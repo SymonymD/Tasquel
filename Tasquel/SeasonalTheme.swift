@@ -356,7 +356,7 @@ private struct SeededRandom {
 /// setting): a turkey's tail fanned out behind it in Thanksgiving's week (`Thanksgiving`:
 /// the US's, or Canada's there); string lights for the week before Christmas's week and
 /// Christmas's week, then confetti for the week after, New Year's Eve's (or, when
-/// Christmas's week holds New Year's Eve too, New Year's Day's). Picked by today. Debug
+/// Christmas's week holds New Year's Eve too, New Year's Day's). Picked by the week on screen. Debug
 /// `-demoHoliday <thanksgiving|holidaySeason|newYear>` shows one on any day.
 enum HolidayMark: String {
     case thanksgiving, holidaySeason, newYear

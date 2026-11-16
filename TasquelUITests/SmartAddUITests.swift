@@ -322,6 +322,9 @@ final class SmartAddUITests: XCTestCase {
         app.buttons["Smart Add"].tap()
         XCTAssertTrue(app.buttons["Task options: List, Carry Over"].waitForExistence(timeout: 10), "Smart Add's list carries over")
 
+        // The card scrolls the field back into view after the add: tapped at once, the tap
+        // landed beside the button and the keyboard went.
+        sleep(1)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
         XCTAssertTrue(app.buttons["Checkbox"].firstMatch.waitForExistence(timeout: 3))
         app.buttons["List"].firstMatch.tap()

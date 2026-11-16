@@ -31,8 +31,9 @@ enum Thanksgiving {
 
 /// A very small turkey that, in Thanksgiving week, sneaks out from behind the Tasquel mark,
 /// turns to face you, screams a little, and runs back behind it (the user's idea, 2026-11-14).
-/// Once each time the app is opened that week (launched, or back from a real trip away: not
-/// Notification Center or Control Center), a moment after; never on a loop (the user's ask).
+/// Once each time the app is opened (launched, or back from a real trip away: not
+/// Notification Center or Control Center), the first time Thanksgiving week is on screen
+/// after it (opened that week, or swiped to it), a moment after; never on a loop (the user's ask).
 /// `-demoTurkey` (Debug) makes any day Thanksgiving week for it. Not with Reduce Motion;
 /// never seen by VoiceOver or in the way of a tap.
 ///
@@ -47,6 +48,10 @@ struct TurkeyCameo: View {
     /// The mark's middle, where the turkey hides, and how far out it comes.
     let hideX: CGFloat
     let outX: CGFloat
+    /// Thanksgiving week is the week on screen. The turkey runs the first time it is after
+    /// each opening, opened in that week or swiped to it (the user, 2026-11-16: swiping to
+    /// Thanksgiving week showed nothing), once; swiped away before it's out, it doesn't come.
+    let isWeekShown: Bool
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var startedAt: Date?
@@ -54,6 +59,8 @@ struct TurkeyCameo: View {
     @State private var opens = 0
     /// Away (in the background) since it was last active; true at launch, which counts.
     @State private var wasAway = true
+    /// The opening it last ran for.
+    @State private var ranForOpen = 0
 
     var body: some View {
         ZStack {
@@ -87,11 +94,12 @@ struct TurkeyCameo: View {
             default: break
             }
         }
-        .task(id: opens) {
-            guard opens > 0 else { return }
-            // A moment after the screen is up, so it's seen.
+        .task(id: "\(opens)-\(isWeekShown)") {
+            guard opens > 0, isWeekShown, ranForOpen != opens else { return }
+            // A moment after the week is up, so it's seen.
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled, scenePhase == .active else { return }
+            ranForOpen = opens
             await run()
         }
     }

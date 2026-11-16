@@ -10,7 +10,7 @@ final class PromoUITests: XCTestCase {
         func mark(_ step: String) { print("PROMO \(step) \(Date().timeIntervalSince1970)") }
         let app = XCUIApplication()
         app.launchArguments = ["-demoData", "-demoPromo", "-demoAppearance", "seasonal", "-demoSeason", "fall",
-                               "-demoToday", "2026-11-17", "-demoFirstCard", "Errands", "-smartAddRules"]
+                               "-demoToday", "2026-11-17", "-demoFirstCard", "Errands", "-smartAddRules", "-allowTurkey"]
         app.launch()
         let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch
         XCTAssertTrue(errands.waitForExistence(timeout: 20))
@@ -61,7 +61,8 @@ final class PromoUITests: XCTestCase {
         let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.62))
         let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.62))
         right.press(forDuration: 0.02, thenDragTo: left, withVelocity: XCUIGestureVelocity(1200), thenHoldForDuration: 0)
-        sleep(3)
+        // Thanksgiving week: its feathers on the mark, and the turkey out 1.5 s after, for 2.5 s.
+        sleep(6)
         mark("end")
     }
 }

@@ -789,7 +789,9 @@ struct ContentView: View {
             let retro = Theme.isRetro(theme)
             // Retro's brackets are wide; the ring is 5% larger.
             let markHeight: CGFloat = retro ? 28.6 : 30
-            let layers = HolidayMark.of(DayKey(today, in: store.calendar), firstWeekday: store.firstWeekday,
+            // The week on screen's holiday (the arriving one while paging): swiping to
+            // Thanksgiving week shows its feathers (the user, 2026-11-16).
+            let layers = HolidayMark.of(shownWeek?.startDay ?? DayKey(today, in: store.calendar), firstWeekday: store.firstWeekday,
                                         calendar: store.calendar)?.layers(retro: retro)
             let layerSize = HolidayMark.layerSize(forMarkHeight: markHeight, retro: retro)
             Button { changeWeek(to: today) } label: {
@@ -814,32 +816,45 @@ struct ContentView: View {
     }
 
     /// Thanksgiving week's turkey (`TurkeyCameo`), in a strip from the screen's edge past the
-    /// mark: it hides behind the mark's middle and comes out 36pt right of it. Only in that
-    /// week (Debug `-demoTurkey`: any week).
+    /// mark: it hides behind the mark's middle and comes out 36pt right of it. It runs once an
+    /// opening, the first time Thanksgiving week is on screen (Debug `-demoTurkey`: any week).
     @ViewBuilder
     private var turkeyCameo: some View {
-        if turkeyRuns {
+        if turkeyAllowed {
             let markMiddle = markLeadingInset + 22
             TurkeyCameo(retro: Theme.isRetro(theme), tint: Theme.textPrimary(theme, rc: rc),
                         markEdge: markMiddle + (Theme.isRetro(theme) ? 16.5 : 15.5),
                         // Retro's title starts sooner ("> Week…"): less far out there.
-                        hideX: markMiddle, outX: markMiddle + (Theme.isRetro(theme) ? 30 : 36))
+                        hideX: markMiddle, outX: markMiddle + (Theme.isRetro(theme) ? 30 : 36),
+                        isWeekShown: isThanksgivingWeek(shownWeek?.startDay ?? DayKey(today, in: store.calendar)))
                 .frame(width: markMiddle + 80, height: 44)
         }
     }
 
-    /// The turkey runs each time the app opens: Thanksgiving week, motion allowed, real data
-    /// (Debug `-demoTurkey`: any week, any data).
-    private var turkeyRuns: Bool {
+    /// The turkey may run: motion allowed, real data (Debug `-demoTurkey`, or `-allowTurkey`
+    /// for the promo, which keeps the usual week: throwaway data too).
+    private var turkeyAllowed: Bool {
         #if DEBUG
-        let demo = ProcessInfo.processInfo.arguments.contains("-demoTurkey")
+        let arguments = ProcessInfo.processInfo.arguments
+        let demo = arguments.contains("-demoTurkey") || arguments.contains("-allowTurkey")
         #else
         let demo = false
         #endif
-        let isWeek = demo || Thanksgiving.isWeek(of: DayKey(today, in: store.calendar), firstWeekday: store.firstWeekday,
-                                                 calendar: store.calendar, region: Locale.current.region?.identifier)
-        return isWeek && !reduceMotion && store.persistenceError == nil && (demo || !ChecklistStore.launchesWithThrowawayData)
+        return !reduceMotion && store.persistenceError == nil && (demo || !ChecklistStore.launchesWithThrowawayData)
     }
+
+    /// The week starting `day`'s is Thanksgiving's, by region (Debug `-demoTurkey`: every week).
+    private func isThanksgivingWeek(_ day: DayKey) -> Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-demoTurkey") { return true }
+        #endif
+        return Thanksgiving.isWeek(of: day, firstWeekday: store.firstWeekday, calendar: store.calendar,
+                                   region: Locale.current.region?.identifier)
+    }
+
+    /// This week is Thanksgiving's, so the turkey runs as the app opens: the What's New pill
+    /// waits for it.
+    private var turkeyRuns: Bool { turkeyAllowed && isThanksgivingWeek(DayKey(today, in: store.calendar)) }
 
     /// The header's "What's New?" (the user asked, 2026-11-14): after an update with a What's
     /// New, a small pill slides out from behind the mark a moment after the app opens, in one
