@@ -2,16 +2,21 @@ import Foundation
 
 /// A calendar date in typed words ("Exam 12/15", "Dentist on Dec 3", "Party December 15th"),
 /// which Smart Add offers as the task's date (its last day) and asks before setting. Only
-/// written-out dates count: numbers with / - or . between, or a month's name with a number.
-/// Not "today" or "Friday": a weekday is already the task's day. Found by Foundation's date
-/// detector (Apple-only, like Smart Add; elsewhere the words stay as typed).
+/// written-out dates count: numbers with / - or . between, or a month's name with a number;
+/// or, with none, a holiday's name ("Thanksgiving groceries", `holiday(in:…)`). Not "today"
+/// or "Friday": a weekday is already the task's day. Found by Foundation's date detector
+/// (Apple-only, like Smart Add; elsewhere the words stay as typed).
 struct TypedDate: Equatable {
     let day: DayKey
     /// The date as typed: "12/15".
     let phrase: String
     /// The words without it (and without an "on", "by", "due", "until" or "for" just before
-    /// it): "Exam". Words that are only a date aren't offered one.
+    /// it): "Exam". Words that are only a date aren't offered one. For a holiday, the words
+    /// as typed: the name keeps it.
     let titleWithoutDate: String
+    /// A holiday named in the words, not a date written out (the user, 2026-11-16:
+    /// "thanksgiving groceries" was a one-time list with no date).
+    var isHoliday = false
 
     /// The first written-out date in `text` from `earliest` on (the viewed week's first day,
     /// or today), at most a year after `today`. A date typed without a year is this year's,
@@ -20,9 +25,9 @@ struct TypedDate: Equatable {
     /// ("2/3", "1/5": fractions to it, unless "on" comes first), so those are read here,
     /// the month first or the day first as `locale` writes dates. Dots and dashes aren't:
     /// "2.5 miles", "3-5 times". A range ("until 12/15", "due 12/15": from now) counts by
-    /// its end.
+    /// its end. With no date written out, a holiday named (`holiday(in:…)`), by `region`.
     static func find(in text: String, earliest: DayKey, today: DayKey, calendar: Calendar,
-                     locale: Locale = .current) -> TypedDate? {
+                     locale: Locale = .current, region: String? = Locale.current.region?.identifier) -> TypedDate? {
         var found: [(range: Range<String.Index>, day: DayKey, hasYear: Bool)] = []
         if let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue) {
             // Read with a slip after the day blanked out ("December 15tg"); the same length,
@@ -64,6 +69,57 @@ struct TypedDate: Equatable {
             guard day >= earliest, today.days(to: day) <= 366,
                   let title = title(text, without: candidate.range) else { continue }
             return TypedDate(day: day, phrase: phrase, titleWithoutDate: title)
+        }
+        return holiday(in: text, from: earliest > today ? earliest : today, today: today, region: region)
+    }
+
+    /// Whether the words make the date a deadline, to have the task done by, so it carries
+    /// over until then, not the day to do it: "by Dec 12", "due 12/12", "until", "till",
+    /// "before" (2026-11-15). A holiday named is one too, unless "on" comes just before it:
+    /// "Thanksgiving groceries" are to get done for it, "call grandma on Thanksgiving" is
+    /// that day's (the user, 2026-11-16). The word is before the date, or in it: Foundation's
+    /// detector reads "due 12/15" or "until 12/15" as one phrase.
+    func isDeadline(in text: String) -> Bool {
+        let escaped = NSRegularExpression.escapedPattern(for: phrase)
+        if isHoliday {
+            return text.range(of: #"\bon\s+(the\s+)?"# + escaped, options: [.regularExpression, .caseInsensitive]) == nil
+        }
+        let word = #"\b(by|due|until|till|before)(\s+on)?\s+"#
+        return phrase.range(of: "^" + word, options: [.regularExpression, .caseInsensitive]) != nil
+            || text.range(of: word + escaped, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// The holidays Smart Add knows by name, each with its day in a year (nil where it isn't
+    /// kept: Thanksgiving outside the US and Canada, as for the turkey). The longer names come
+    /// first, so "Christmas Eve" isn't read as Christmas. Apostrophes straight or curly (the
+    /// keyboard's).
+    private static func holidays(region: String?) -> [(pattern: String, day: (Int) -> DayKey?)] {
+        let s = "['’]?s"
+        return [
+            ("thanksgiving", { Thanksgiving.day(in: $0, region: region) }),
+            (#"(christmas|xmas)\s+eve"#, { DayKey(year: $0, month: 12, day: 24) }),
+            (#"new\s+year"# + s + #"\s+eve|nye"#, { DayKey(year: $0, month: 12, day: 31) }),
+            (#"new\s+year"# + s + #"(\s+day)?"#, { DayKey(year: $0, month: 1, day: 1) }),
+            (#"(christmas|xmas)(\s+day)?"#, { DayKey(year: $0, month: 12, day: 25) }),
+            ("halloween", { DayKey(year: $0, month: 10, day: 31) }),
+            ("valentine" + s + #"(\s+day)?"#, { DayKey(year: $0, month: 2, day: 14) }),
+        ]
+    }
+
+    /// The first holiday named in `text`, on its next day from `earliest` on (this year's, or
+    /// next year's once it has gone by), at most a year after `today`.
+    private static func holiday(in text: String, from earliest: DayKey, today: DayKey, region: String?) -> TypedDate? {
+        var named: [(range: Range<String.Index>, day: (Int) -> DayKey?)] = []
+        for holiday in holidays(region: region) {
+            guard let range = text.range(of: #"\b(?:"# + holiday.pattern + #")\b"#, options: [.regularExpression, .caseInsensitive]),
+                  !named.contains(where: { $0.range.overlaps(range) }) else { continue }
+            named.append((range, holiday.day))
+        }
+        for found in named.sorted(by: { $0.range.lowerBound < $1.range.lowerBound }) {
+            guard let day = [earliest.year, earliest.year + 1].lazy.compactMap(found.day).first(where: { $0 >= earliest }),
+                  today.days(to: day) <= 366 else { continue }
+            return TypedDate(day: day, phrase: String(text[found.range]),
+                             titleWithoutDate: text.trimmingCharacters(in: .whitespaces), isHoliday: true)
         }
         return nil
     }

@@ -41,6 +41,9 @@ final class ChecklistStore {
         var canUndo = true
         /// Why it went there, for the pop-up as the screen follows (`ContentView`).
         var detail = ""
+        /// The pop-up's first word, if not "Added" or "Moved": "Brought" for a past week's task
+        /// brought into this week (`bringIntoCurrentWeek`).
+        var verb: String? = nil
         let token = UUID()
     }
     /// A task is being moved by its handle (a card's edit mode): the week isn't swiped
@@ -231,7 +234,8 @@ final class ChecklistStore {
         let directory = FileManager.default.temporaryDirectory.appending(path: "isolated-\(reusableID ?? UUID().uuidString)")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let store = ChecklistStore(directory: directory, defaults: UserDefaults(suiteName: directory.lastPathComponent) ?? .standard,
-                                   now: demo ? demoClock() : { Date() })
+                                   // `-demoToday` with saved test data too, so a UI test can come back a week later.
+                                   now: demo || arguments.contains("-demoToday") ? demoClock() : { Date() })
         // App Store screenshots: sample tasks, no onboarding (DemoData.swift).
         if demo { store.fillWithDemoData() }
         return store
@@ -1970,6 +1974,52 @@ final class ChecklistStore {
         undismissCopies(of: taskID, after: weeks[wi].startDay)
         noteEdit(categoryID)
         save()
+    }
+
+    /// A past week's task given another mode (its type/mode popup there shows only the modes):
+    /// the past week records it, and Repeating, or Carry Over for a task that isn't done,
+    /// brings it into this week's card of the same name as it would have come with that mode:
+    /// Carry Over with its unchecked items, Repeating unchecked (a list keeps its checks). The
+    /// weeks after follow as usual, and the screen goes there (`addedElsewhere`). Nothing comes
+    /// when a copy is already here, its date has gone by, or this week has no card of that
+    /// name. Returns the copy's ID. The user, 2026-11-16: a list set One-Time by mistake stayed
+    /// in last week, and past weeks couldn't be changed.
+    @discardableResult
+    func bringIntoCurrentWeek(categoryID: UUID, taskID: UUID, fromWeekStarting start: DayKey, mode: TaskMode) -> UUID? {
+        guard persistenceError == nil, let pw = storedWeekIndex(startingOn: start), isPastWeek(weeks[pw]),
+              let pc = weeks[pw].categories.firstIndex(where: { $0.id == categoryID }),
+              let pt = weeks[pw].categories[pc].tasks.firstIndex(where: { $0.id == taskID }) else { return nil }
+        let task = weeks[pw].categories[pc].tasks[pt]
+        let name = weeks[pw].categories[pc].name
+        weeks[pw].categories[pc].tasks[pt].mode = mode
+        weeks[pw].categories[pc].tasks[pt].modeBeforeThisWeekOnly = nil
+        let current = ensureWeekExists(for: currentDate)
+        guard mode == .repeating || (mode == .carryOver && !task.isCompleted),
+              let cw = weeks.firstIndex(where: { $0.id == current.id }),
+              let ci = weeks[cw].categories.firstIndex(where: { $0.name == name }),
+              !weeks[cw].categories.flatMap(\.tasks).contains(where: { $0.carriedFrom == task.id || $0.repeatsFrom == task.id })
+        else {
+            save()
+            return nil
+        }
+        let copy = Self.arriving(mode == .repeating ? Self.resetRecurringTask(task) : Self.carriedCopy(of: task),
+                                 in: weeks[cw].categories[ci])
+        guard !copy.isExpired(before: today) else {
+            save()
+            return nil
+        }
+        weeks[cw].categories[ci].tasks.append(copy)
+        undismissCopies(of: task.id, after: start)
+        noteEdit(named: name)
+        save()
+        let from = start.date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+        addedElsewhere = AddedElsewhere(taskID: copy.id, categoryName: name, weekStart: weeks[cw].startDay, text: task.title,
+                                        message: "“\(task.title)” is here from the week of \(from), \(mode == .repeating ? "repeating" : "carrying over")",
+                                        isSmartAdd: false, canUndo: false,
+                                        detail: mode == .repeating ? "A Repeating task comes back every week."
+                                                                   : "A Carry Over task comes along until it's done.",
+                                        verb: "Brought")
+        return copy.id
     }
 
     /// The saved weeks after `start` forget that the task, or a copy of it, was deleted from

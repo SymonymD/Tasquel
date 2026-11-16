@@ -46,6 +46,11 @@ extension ChecklistStore {
         }
         // `-demoDaysAndPins` (the Seasonal screenshots): 1.1's days, a late task and pins.
         if arguments.contains("-demoDaysAndPins") { addDemoDaysAndPins(in: wi) }
+        // `-demoPromo` (the Thanksgiving promo, 2026-11-16): the cards with no tasks, so the
+        // one being added is all there is to see.
+        if arguments.contains("-demoPromo") {
+            for ci in weeks[wi].categories.indices { weeks[wi].categories[ci].tasks = [] }
+        }
         // `-demoFirstCard <name>` puts that card first, so it opens at the top.
         if let index = arguments.firstIndex(of: "-demoFirstCard"), arguments.indices.contains(index + 1),
            let ci = weeks[wi].categories.firstIndex(where: { $0.name == arguments[index + 1] }) {

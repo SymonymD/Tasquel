@@ -63,6 +63,9 @@ struct TaskOptionsPicker: View {
     /// Cancel or Remove close it all (`onDateDone`) rather than going back to the options.
     var startsOnDate = false
     var onDateDone: (() -> Void)? = nil
+    /// In a past week: only the modes, with this as the hint ("Carry Over or Repeating brings
+    /// it into this week"; `ChecklistStore.bringIntoCurrentWeek`).
+    var pastWeekNote: String? = nil
 
     @State private var pendingType: TaskType?
     @State private var isPickingDate = false
@@ -135,16 +138,18 @@ struct TaskOptionsPicker: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
             columns {
-                column("Type") {
-                    ForEach(TaskType.allCases, id: \.self) { option in
-                        optionButton(option.label, symbol: option.symbol,
-                                     color: Theme.taskType(option, theme, rc: rc),
-                                     isSelected: option == type) {
-                            selectType(option)
+                if pastWeekNote == nil {
+                    column("Type") {
+                        ForEach(TaskType.allCases, id: \.self) { option in
+                            optionButton(option.label, symbol: option.symbol,
+                                         color: Theme.taskType(option, theme, rc: rc),
+                                         isSelected: option == type) {
+                                selectType(option)
+                            }
                         }
                     }
                 }
-                column("After This Week") {
+                column(pastWeekNote == nil ? "After This Week" : "After That Week") {
                     ForEach(TaskMode.ordered, id: \.self) { option in
                         optionButton(option.label, symbol: option.symbol,
                                      color: Theme.taskMode(option, theme, rc: rc),
@@ -189,6 +194,7 @@ struct TaskOptionsPicker: View {
     /// says the card will too, in one line like the others: with the keyboard up, even one
     /// more line pushed Add Task out of the popover.
     private var hint: String {
+        if let pastWeekNote { return pastWeekNote }
         // One line, like the others: with the keyboard up, a second pushed Add Task out.
         if let date, onSelectDate != nil {
             let until = Self.dateText(date)

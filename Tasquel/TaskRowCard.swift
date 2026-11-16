@@ -371,7 +371,7 @@ struct TaskRowCard: View {
                     if isEditingTitle { Spacer(minLength: 0) }
                 }
 
-                if !isPastWeek { rowIcons }
+                if !isPastWeek { rowIcons } else { pastWeekIcons }
             }
             .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: stacksIcons)
 
@@ -547,6 +547,13 @@ struct TaskRowCard: View {
     /// Row icons are 10% larger than the other expanded-card elements.
     private let rowIconSize: CGFloat = 16 * 1.1
 
+    /// In a past week only the type and mode, where another mode brings the task into this
+    /// week (`ChecklistStore.bringIntoCurrentWeek`; the user, 2026-11-16).
+    private var pastWeekIcons: some View {
+        taskOptionsButton
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { iconsWidth = $0 }
+    }
+
     /// The task's type and mode icons; tap to change either.
     private var taskOptionsButton: some View {
         Button { Self.afterEndingTyping { showOptions = true } } label: {
@@ -566,7 +573,25 @@ struct TaskRowCard: View {
     /// The task's type, mode, day and date: from its options button, or from the mark after
     /// its name (`startsOnDate` for a date's calendar, which then closes it all).
     private func taskOptionsPicker(startsOnDate: Bool = false, onDone: @escaping () -> Void) -> TaskOptionsPicker {
-            TaskOptionsPicker(
+        if isPastWeek, let week = weekStart ?? store.selectedWeek?.startDay {
+            // The modes only: Repeating, or Carry Over for a task that isn't done, brings it
+            // into this week once the popup has closed, and the screen goes there.
+            return TaskOptionsPicker(
+                type: task.taskType, mode: task.mode, theme: theme, rc: rc,
+                onSelectType: { _ in },
+                onSelectMode: { mode in
+                    onDone()
+                    let categoryID = categoryID, taskID = task.id
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        store.bringIntoCurrentWeek(categoryID: categoryID, taskID: taskID, fromWeekStarting: week, mode: mode)
+                    }
+                },
+                onDone: onDone,
+                pastWeekNote: task.isCompleted ? "Repeating brings it into this week, unchecked"
+                                               : "Carry Over or Repeating brings it into this week"
+            )
+        }
+        return TaskOptionsPicker(
                 type: task.taskType, mode: task.mode, theme: theme, rc: rc,
                 confirmsLeavingGoal: task.goalTarget != nil || task.goalProgress != nil,
                 onSelectType: { type in
@@ -2414,6 +2439,14 @@ struct AddTaskRowCard: View {
             + (addDay.map { " for " + (store.dayHasGoneBy($0) ? "Next " : "") + Weekday.name($0) } ?? "")
     }
 
+    /// The card is Just this week's: a carry-over or repeating task added there would turn that
+    /// off, so a new list there stays One-Time. Elsewhere a new list is Carry Over unless a mode
+    /// was picked (the user, 2026-11-16: a list is something to finish, and one
+    /// set One-Time by mistake stayed behind in last week).
+    private var isThisWeekOnlyCard: Bool {
+        store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true
+    }
+
     /// The day the next task added gets: one picked in the picker, else the day strip's.
     private var addDay: Int? { didPickDay ? newDay : dayFilter }
 
@@ -2665,7 +2698,12 @@ struct AddTaskRowCard: View {
                         .popover(isPresented: $showOptions) {
                             TaskOptionsPicker(
                                 type: newType, mode: newMode, theme: theme, rc: rc,
-                                onSelectType: { newType = $0; pickedType = true },
+                                onSelectType: { type in
+                                    newType = type
+                                    pickedType = true
+                                    // A new list carries over until it's done (see `isThisWeekOnlyCard`).
+                                    if type == .list, !pickedMode, newMode == .oneTime, !isThisWeekOnlyCard { newMode = .carryOver }
+                                },
                                 onSelectMode: { newMode = $0; pickedMode = true },
                                 onAdd: newTitle.trimmingCharacters(in: .whitespaces).isEmpty ? nil : {
                                     showOptions = false
@@ -2750,15 +2788,9 @@ struct AddTaskRowCard: View {
         withAnimation(.snappy(duration: 0.2)) {
             // Renamed first: a one-time task then goes into its date's week (`setTaskDate`).
             store.renameTask(categoryID: categoryID, taskID: result.taskID, newTitle: typedDate.titleWithoutDate)
-            // "By Dec 12", "due 12/12": a deadline, so it stays in front of you, carrying over
-            // until then; "on Dec 14", or the date alone, is when to do it (2026-11-15).
-            // The word is before the date, or in it: Foundation's detector reads "due 12/15"
-            // or "until 12/15" as one phrase.
-            let word = #"\b(by|due|until|till|before)(\s+on)?\s+"#
-            let deadline = typedDate.phrase.range(of: "^" + word, options: [.regularExpression, .caseInsensitive]) != nil
-                || result.text.range(of: word + NSRegularExpression.escapedPattern(for: typedDate.phrase),
-                                     options: [.regularExpression, .caseInsensitive]) != nil
-            if deadline, store.viewedTask(categoryID, result.taskID)?.mode == .oneTime {
+            // A deadline ("by Dec 12", "Thanksgiving groceries") stays in front of you,
+            // carrying over until then; "on Dec 14", or a date alone, is when to do it.
+            if typedDate.isDeadline(in: result.text), store.viewedTask(categoryID, result.taskID)?.mode == .oneTime {
                 store.updateTaskMode(categoryID: categoryID, taskID: result.taskID, mode: .carryOver)
             }
             store.setTaskDate(categoryID: categoryID, taskID: result.taskID, lastDay: typedDate.day)
@@ -2911,15 +2943,24 @@ struct AddTaskRowCard: View {
                 parsed.items = Array(parts.dropFirst())
             }
         }
+        // A new list carries over until it's done, unless a mode was picked or the words gave
+        // one besides One-Time (see `isThisWeekOnlyCard`).
+        if parsed.type == .list, parsed.mode == .oneTime, !pickedMode, !isThisWeekOnlyCard { parsed.mode = .carryOver }
         // A goal without an amount takes the keyboard for its target; a list without
         // items, for its first item.
         let awaitsTarget = (parsed.type == .goal && parsed.goalTarget == nil) || (parsed.type == .list && parsed.items.isEmpty)
         // Until Set Date, the name keeps the date as typed, so nothing typed is lost: the
         // words themselves when Smart Add kept the rest as typed, else its name and the date.
-        let typedDate = outcome.typedDate.map {
-            TypedDate(day: $0.day, phrase: $0.phrase, titleWithoutDate: parsed.title.isEmpty ? $0.titleWithoutDate : parsed.title)
+        // A holiday stays in the name ("Thanksgiving groceries"), the words as typed if the
+        // name Smart Add made left it out.
+        if let found = outcome.typedDate, found.isHoliday, parsed.title.range(of: found.phrase, options: .caseInsensitive) == nil {
+            parsed.title = TaskTextHints.cleanTitle(outcome.text, fallback: outcome.text)
         }
-        if let found = outcome.typedDate {
+        let typedDate = outcome.typedDate.map {
+            TypedDate(day: $0.day, phrase: $0.phrase, titleWithoutDate: parsed.title.isEmpty ? $0.titleWithoutDate : parsed.title,
+                      isHoliday: $0.isHoliday)
+        }
+        if let found = outcome.typedDate, !found.isHoliday {
             parsed.title = parsed.title == found.titleWithoutDate ? outcome.text : "\(parsed.title) \(found.phrase)"
         }
         let summary = Self.describe(parsed, separator: " · ") + outcome.note

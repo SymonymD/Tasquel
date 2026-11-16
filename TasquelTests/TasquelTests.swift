@@ -2033,6 +2033,58 @@ struct TypedDateTests {
     }
 }
 
+// MARK: - Holidays as dates (Smart Add, 1.1.1)
+
+struct HolidayDateTests {
+    private let calendar = Calendar.weekDates()
+    private let today = DayKey(year: 2026, month: 11, day: 16)
+    private func find(_ text: String, region: String? = "US") -> TypedDate? {
+        TypedDate.find(in: text, earliest: today, today: today, calendar: calendar,
+                       locale: Locale(identifier: "en_US"), region: region)
+    }
+
+    @Test("A holiday's name is its date, and the name keeps it (\"thanksgiving groceries\" had none, 2026-11-16)")
+    func holidaysAreDates() throws {
+        let groceries = try #require(find("thanksgiving groceries"))
+        #expect(groceries.day == DayKey(year: 2026, month: 11, day: 26) && groceries.isHoliday)
+        #expect(groceries.titleWithoutDate == "thanksgiving groceries", "the name keeps the holiday")
+        #expect(groceries.phrase == "thanksgiving")
+        #expect(find("Christmas gifts")?.day == DayKey(year: 2026, month: 12, day: 25))
+        #expect(find("xmas eve dinner")?.day == DayKey(year: 2026, month: 12, day: 24), "Eve, not Christmas")
+        #expect(find("New Year\u{2019}s Eve party")?.day == DayKey(year: 2026, month: 12, day: 31), "a curly apostrophe, as the keyboard types")
+        #expect(find("new years day brunch")?.day == DayKey(year: 2027, month: 1, day: 1))
+        #expect(find("Halloween costume")?.day == DayKey(year: 2027, month: 10, day: 31), "gone by this year: next year's")
+        #expect(find("Valentine's card")?.day == DayKey(year: 2027, month: 2, day: 14))
+        #expect(find("Christmasy sweater") == nil, "whole words only")
+        #expect(find("happy new year") == nil)
+    }
+
+    @Test("Thanksgiving by region: the US's, Canada's, none elsewhere")
+    func thanksgivingByRegion() {
+        #expect(find("thanksgiving food", region: "CA")?.day == DayKey(year: 2027, month: 10, day: 11), "Canada's has gone by this year")
+        #expect(find("thanksgiving food", region: "FR") == nil)
+        #expect(find("thanksgiving food", region: nil) == nil)
+    }
+
+    @Test("A date written out wins over a holiday")
+    func writtenDateFirst() throws {
+        let early = try #require(find("Thanksgiving groceries 11/24"))
+        #expect(early.day == DayKey(year: 2026, month: 11, day: 24) && !early.isHoliday)
+    }
+
+    @Test("A holiday is a deadline (it carries over until then) unless \"on\" comes before it")
+    func holidayDeadlines() throws {
+        let groceries = try #require(find("thanksgiving groceries"))
+        #expect(groceries.isDeadline(in: "thanksgiving groceries"))
+        #expect(try #require(find("turkey by Thanksgiving")).isDeadline(in: "turkey by Thanksgiving"))
+        let call = try #require(find("call grandma on Thanksgiving"))
+        #expect(!call.isDeadline(in: "call grandma on Thanksgiving"), "that day's")
+        // Written dates keep their rule.
+        #expect(try #require(find("pay rent by 12/1")).isDeadline(in: "pay rent by 12/1"))
+        #expect(!(try #require(find("dentist on 12/3")).isDeadline(in: "dentist on 12/3")))
+    }
+}
+
 // MARK: - Fixes from the 2026-11-14 logic test (reviews/logic-test-2026-11-14)
 
 @MainActor @Suite(.serialized)
@@ -5234,4 +5286,86 @@ func wordsInParts() {
     zoo.items = ["harass"]
     let list = TaskTextHints.dropInvented(zoo, from: "go to the zoo to harass penguins")
     #expect(list.type == .list && list.title == "Go to the zoo" && list.items == ["harass penguins"])
+}
+
+// MARK: - A past week's task brought into this week (1.1.1)
+
+/// The user, 2026-11-16: a list set One-Time by mistake stayed in last week, and past weeks
+/// couldn't be changed. A past week's popup now shows the modes, and Carry Over or Repeating
+/// brings the task into this week (`bringIntoCurrentWeek`).
+@MainActor
+struct PastWeekModeTests {
+    private let clock = TestClock(2099, 3, 4)  // Wed; weeks from Monday
+    private func tasquel(_ store: ChecklistStore) -> Tasquel.Category {
+        store.selectedWeek!.categories.first { $0.name == "Tasquel" }!
+    }
+
+    @Test("A past week's One-Time list set to Carry Over comes into this week with its unchecked items, once, and next week follows")
+    func carryOverFromAPastWeek() throws {
+        let store = makeIsolatedStore(clock: clock)
+        store.addCategory(name: "Tasquel", symbol: "star")
+        let card = tasquel(store).id
+        let list = try #require(store.addTask(categoryID: card, title: "v1.2", mode: .oneTime))
+        store.updateTaskType(categoryID: card, taskID: list, type: .list)
+        for item in ["Widgets", "Search", "Annual events"] { _ = store.addSubtask(categoryID: card, taskID: list, title: item) }
+        let annual = try #require(tasquel(store).tasks.first { $0.id == list }?.subtasks.last?.id)
+        store.toggleSubtask(categoryID: card, taskID: list, subtaskID: annual)
+        let lastWeek = store.selectedWeek!.startDay
+
+        clock.now = clock.weeks(1, from: clock.now)
+        store.navigateToDate(clock.now)
+        #expect(!tasquel(store).tasks.contains { $0.title == "v1.2" }, "one-time: it stayed behind")
+
+        let copy = try #require(store.bringIntoCurrentWeek(categoryID: card, taskID: list, fromWeekStarting: lastWeek, mode: .carryOver))
+        let here = try #require(tasquel(store).tasks.first { $0.id == copy })
+        #expect(here.title == "v1.2" && here.mode == .carryOver && here.taskType == .list)
+        #expect(here.subtasks.map(\.title) == ["Widgets", "Search"], "its unchecked items")
+        #expect(store.addedElsewhere?.weekStart == store.selectedWeek!.startDay && store.addedElsewhere?.verb == "Brought",
+                "the screen goes to this week")
+        let past = try #require(store.weeks.first { $0.startDay == lastWeek })
+        #expect(past.categories.flatMap(\.tasks).first { $0.id == list }?.mode == .carryOver, "the past week shows the mode picked")
+
+        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: list, fromWeekStarting: lastWeek, mode: .carryOver) == nil)
+        #expect(tasquel(store).tasks.filter { $0.title == "v1.2" }.count == 1, "not twice")
+
+        store.navigateToDate(clock.weeks(1, from: clock.now))
+        #expect(tasquel(store).tasks.first { $0.title == "v1.2" }?.subtasks.map(\.title) == ["Widgets", "Search"], "next week follows")
+    }
+
+    @Test("Repeating brings even a done task back, unchecked; Carry Over doesn't bring a done one; One-Time nothing")
+    func repeatingDoneAndOneTime() throws {
+        let store = makeIsolatedStore(clock: clock)
+        store.addCategory(name: "Tasquel", symbol: "star")
+        let card = tasquel(store).id
+        let plants = try #require(store.addTask(categoryID: card, title: "Water plants", mode: .oneTime))
+        store.toggleTask(categoryID: card, taskID: plants)
+        let call = try #require(store.addTask(categoryID: card, title: "Call bank", mode: .oneTime))
+        let lastWeek = store.selectedWeek!.startDay
+        clock.now = clock.weeks(1, from: clock.now)
+        store.navigateToDate(clock.now)
+
+        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: plants, fromWeekStarting: lastWeek, mode: .carryOver) == nil,
+                "done: nothing to carry")
+        let repeated = try #require(store.bringIntoCurrentWeek(categoryID: card, taskID: plants, fromWeekStarting: lastWeek, mode: .repeating))
+        let back = try #require(tasquel(store).tasks.first { $0.id == repeated })
+        #expect(back.mode == .repeating && !back.isCompleted, "back unchecked")
+
+        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: call, fromWeekStarting: lastWeek, mode: .oneTime) == nil)
+        #expect(!tasquel(store).tasks.contains { $0.title == "Call bank" })
+    }
+
+    @Test("Nothing comes into a week with no card of that name, or from a week that isn't past")
+    func noCardOrNotPast() throws {
+        let store = makeIsolatedStore(clock: clock)
+        store.addCategory(name: "Tasquel", symbol: "star")
+        let card = tasquel(store).id
+        let task = try #require(store.addTask(categoryID: card, title: "Wallpapers", mode: .oneTime))
+        let thisWeek = store.selectedWeek!.startDay
+        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: task, fromWeekStarting: thisWeek, mode: .carryOver) == nil,
+                "this week isn't past")
+        clock.now = clock.weeks(1, from: clock.now)
+        store.navigateToDate(clock.now)
+        store.deleteCategory(tasquel(store).id)
+        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: task, fromWeekStarting: thisWeek, mode: .carryOver) == nil)
+    }
 }

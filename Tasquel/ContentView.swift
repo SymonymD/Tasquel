@@ -1777,7 +1777,7 @@ struct ContentView: View {
     private var addedElsewhereFollower: some View {
         Color.clear.onChange(of: store.addedElsewhere?.token) {
             guard let note = store.addedElsewhere, note.weekStart != store.selectedWeek?.startDay else { return }
-            let title = "\(note.canUndo ? "Added" : "Moved") to \(weekPhrase(note.weekStart))"
+            let title = "\(note.verb ?? (note.canUndo ? "Added" : "Moved")) to \(weekPhrase(note.weekStart))"
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
                 movedNotice = MovedNotice(title: title, detail: note.detail)
             }
@@ -1797,6 +1797,7 @@ struct ContentView: View {
     /// "next week", or "the week of Dec 14", with the year when it isn't this year's ("the
     /// week of Nov 6, 2028", as the week's title has it).
     private func weekPhrase(_ start: DayKey) -> String {
+        if let currentWeekStart, start == currentWeekStart { return "this week" }
         if let currentWeekStart, start == currentWeekStart.adding(days: 7) { return "next week" }
         let date = start.date(in: store.calendar)
         let style = start.year == store.currentDay.year ? Date.FormatStyle().month(.abbreviated).day().locale(.gregorian)

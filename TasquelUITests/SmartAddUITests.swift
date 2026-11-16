@@ -293,6 +293,48 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over until its date")
     }
 
+    /// A holiday's name is a date and a deadline: "Thanksgiving groceries" is offered its date,
+    /// and Set Date keeps the name and carries it over until then (the user, 2026-11-16: it was
+    /// a one-time list with no date). Thanksgiving only where it's kept, as for the turkey.
+    @MainActor
+    func testHolidayIsADeadline() throws {
+        try XCTSkipUnless(["US", "CA"].contains(Locale.current.region?.identifier ?? ""), "Thanksgiving is the US's and Canada's")
+        typeInFitness("Thanksgiving groceries")
+        app.buttons["Smart Add"].tap()
+        let setDate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Set date to")).firstMatch
+        XCTAssertTrue(setDate.waitForExistence(timeout: 10), "the holiday's date is offered")
+        // The card scrolls the field back into view as the task comes in: tapped at once, the
+        // tap landed on the field where Set Date had been.
+        sleep(1)
+        setDate.tap()
+        XCTAssertTrue(setDate.waitForNonExistence(timeout: 3), "Set Date was taken")
+        XCTAssertTrue(app.staticTexts["Thanksgiving groceries"].exists, "the name keeps the holiday")
+        let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Task options:", "Carry Over"))
+        XCTAssertTrue(options.firstMatch.waitForExistence(timeout: 3), "carrying over until Thanksgiving")
+    }
+
+    /// A new list is Carry Over unless a mode is picked (the user, 2026-11-16: a list is
+    /// something to finish, and one set One-Time by mistake stayed in last week): from Smart
+    /// Add, and from List picked for the next task.
+    @MainActor
+    func testNewListsCarryOver() throws {
+        typeInFitness("Gym bag: shoes, towel")
+        app.buttons["Smart Add"].tap()
+        XCTAssertTrue(app.buttons["Task options: List, Carry Over"].waitForExistence(timeout: 10), "Smart Add's list carries over")
+
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Checkbox"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["List"].firstMatch.tap()
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["New task options: List, Carry Over"].waitForExistence(timeout: 3), "List picked: Carry Over with it")
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("Stretches\n")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Task options: List, Carry Over")).count, 2,
+                       "added as typed, a Carry Over list too")
+    }
+
     private var fitnessCard: XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Fitness,")).firstMatch
     }
