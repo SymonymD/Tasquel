@@ -41,11 +41,20 @@ final class ChecklistStore {
         var canUndo = true
         /// Why it went there, for the pop-up as the screen follows (`ContentView`).
         var detail = ""
-        /// The pop-up's first word, if not "Added" or "Moved": "Brought" for a past week's task
-        /// brought into this week (`bringIntoCurrentWeek`).
-        var verb: String? = nil
+        /// The pop-up's title, if not "Added to …" or "Moved to …": "Brought to this week", or
+        /// "Already in this week", for a past week's task (`bringIntoCurrentWeek`).
+        var title: String? = nil
         let token = UUID()
     }
+    /// A past week's task given Carry Over or Repeating that couldn't come into this week (it's
+    /// done, or its date has gone by): why, for a pop-up in that week (`ContentView`), so the
+    /// popup doesn't just close on nothing (the 2026-11-16 review). Not saved.
+    struct StayedNote: Equatable {
+        let title: String
+        let detail: String
+        let token = UUID()
+    }
+    var stayedNote: StayedNote?
     /// A task is being moved by its handle (a card's edit mode): the week isn't swiped
     /// meanwhile. Read only by gestures, so changing it redraws nothing. Not saved.
     @ObservationIgnored var isReorderingTask = false
@@ -1980,61 +1989,93 @@ final class ChecklistStore {
     /// the past week records it, and Repeating, or Carry Over for a task that isn't done,
     /// brings it into this week's card of the same name as it would have come with that mode:
     /// Carry Over with its unchecked items, Repeating unchecked (a list keeps its checks). The
-    /// weeks after follow as usual, and the screen goes there (`addedElsewhere`). Nothing comes
-    /// when a copy is already here, its date has gone by, or this week has no card of that
-    /// name. Returns the copy's ID. The user, 2026-11-16: a list set One-Time by mistake stayed
-    /// in last week, and past weeks couldn't be changed.
+    /// weeks after follow as usual, and the screen goes there (`addedElsewhere`). The user,
+    /// 2026-11-16: a list set One-Time by mistake stayed in last week, and past weeks couldn't
+    /// be changed. Returns the copy's ID.
+    ///
+    /// Never nothing without a word (the 2026-11-16 review):
+    /// - Already here (a task of that title in the card, as sync matches, or a copy of it
+    ///   through the weeks between): the screen goes to it, "Already in this week".
+    /// - No card of that name this week (deleted, or This week only then): the card comes
+    ///   back, as from Saved Categories, with the task in it. A This week only card here stops
+    ///   being one, as when one of its tasks is given Carry Over or Repeating (`keepCategory`).
+    /// - Done (for Carry Over), or its date gone by: it stays, and a pop-up there says why
+    ///   (`stayedNote`). One-Time brings nothing and says nothing: that's what was picked.
     @discardableResult
     func bringIntoCurrentWeek(categoryID: UUID, taskID: UUID, fromWeekStarting start: DayKey, mode: TaskMode) -> UUID? {
         guard persistenceError == nil, let pw = storedWeekIndex(startingOn: start), isPastWeek(weeks[pw]),
               let pc = weeks[pw].categories.firstIndex(where: { $0.id == categoryID }),
               let pt = weeks[pw].categories[pc].tasks.firstIndex(where: { $0.id == taskID }) else { return nil }
         let task = weeks[pw].categories[pc].tasks[pt]
-        let name = weeks[pw].categories[pc].name
+        let pastCard = weeks[pw].categories[pc]
+        let name = pastCard.name
         weeks[pw].categories[pc].tasks[pt].mode = mode
         weeks[pw].categories[pc].tasks[pt].modeBeforeThisWeekOnly = nil
+        defer { save() }
+        guard mode != .oneTime else { return nil }
+        guard mode == .repeating || !task.isCompleted else {
+            stayedNote = StayedNote(title: "Done tasks don't carry over",
+                                    detail: "Pick Repeating to have “\(task.title)” back every week, unchecked.")
+            return nil
+        }
+        let made = mode == .repeating ? Self.resetRecurringTask(task) : Self.carriedCopy(of: task)
+        if made.isExpired(before: today), let lastDay = made.expiresOn {
+            let shown = lastDay.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+            stayedNote = StayedNote(title: "Its date has gone by", detail: "“\(task.title)” was until \(shown), so it stays in that week.")
+            return nil
+        }
         let current = ensureWeekExists(for: currentDate)
-        guard mode == .repeating || (mode == .carryOver && !task.isCompleted),
-              let cw = weeks.firstIndex(where: { $0.id == current.id }),
-              let ci = weeks[cw].categories.firstIndex(where: { $0.name == name }),
-              !weeks[cw].categories.flatMap(\.tasks).contains(where: { $0.carriedFrom == task.id || $0.repeatsFrom == task.id })
-        else {
-            save()
+        guard let cw = weeks.firstIndex(where: { $0.id == current.id }) else { return nil }
+
+        let isCopy = copyChecker(for: task.id, after: start)
+        let card = weeks[cw].categories.firstIndex { $0.name == name }
+        let present = card.flatMap { ci in weeks[cw].categories[ci].tasks.first { $0.title == task.title } }
+            ?? weeks[cw].categories.flatMap(\.tasks).first { isCopy($0.id) }
+        if let present, let holder = weeks[cw].categories.first(where: { $0.tasks.contains { $0.id == present.id } }) {
+            addedElsewhere = AddedElsewhere(taskID: present.id, categoryName: holder.name, weekStart: weeks[cw].startDay,
+                                            text: task.title, message: "“\(task.title)” is already here",
+                                            isSmartAdd: false, canUndo: false,
+                                            detail: "“\(present.title)” is in \(holder.name) this week, so nothing was added.",
+                                            title: "Already in this week")
             return nil
         }
-        let copy = Self.arriving(mode == .repeating ? Self.resetRecurringTask(task) : Self.carriedCopy(of: task),
-                                 in: weeks[cw].categories[ci])
-        guard !copy.isExpired(before: today) else {
-            save()
-            return nil
+
+        let ci: Int
+        if let card {
+            ci = card
+        } else {
+            let symbol = savedCategories.first { Self.cleanName($0.name).caseInsensitiveCompare(name) == .orderedSame }?.symbol
+            weeks[cw].categories.append(Category(name: name, symbol: symbol ?? pastCard.symbol))
+            weeks[cw].dismissedCategories?.removeAll { $0 == name }
+            ci = weeks[cw].categories.count - 1
+            keepSavedCategory(for: weeks[cw].categories[ci])
         }
+        keepCategory(cw, ci, for: mode)
+        let copy = Self.arriving(made, in: weeks[cw].categories[ci])
         weeks[cw].categories[ci].tasks.append(copy)
         undismissCopies(of: task.id, after: start)
         noteEdit(named: name)
-        save()
         let from = start.date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+        let why = mode == .repeating ? "A Repeating task comes back every week." : "A Carry Over task comes along until it's done."
         addedElsewhere = AddedElsewhere(taskID: copy.id, categoryName: name, weekStart: weeks[cw].startDay, text: task.title,
                                         message: "“\(task.title)” is here from the week of \(from), \(mode == .repeating ? "repeating" : "carrying over")",
                                         isSmartAdd: false, canUndo: false,
-                                        detail: mode == .repeating ? "A Repeating task comes back every week."
-                                                                   : "A Carry Over task comes along until it's done.",
-                                        verb: "Brought")
+                                        detail: card == nil ? "Its card, \(name), is back in this week too. \(why)" : why,
+                                        title: "Brought to this week")
         return copy.id
     }
 
-    /// The saved weeks after `start` forget that the task, or a copy of it, was deleted from
-    /// them, so syncing with the week before brings it back. Copies are found by their links
-    /// (`carriedFrom`, `repeatsFrom`), in saved weeks and the previews shown (a copy deleted two
-    /// weeks ahead is recorded by the copy in the week between). Returns whether any forgot.
-    @discardableResult
-    private func undismissCopies(of taskID: UUID, after start: DayKey) -> Bool {
+    /// Whether a task in a week after `start` is `taskID`'s copy, or a copy of a copy, by the
+    /// links they keep (`carriedFrom`, `repeatsFrom`), in saved weeks and the previews shown
+    /// (a copy two weeks ahead is linked through the copy in the week between).
+    private func copyChecker(for taskID: UUID, after start: DayKey) -> (UUID) -> Bool {
         var links: [UUID: [UUID]] = [:]
         for week in weeks + Array(lastPreviews.values) where week.startDay > start {
             for task in week.categories.flatMap(\.tasks) {
                 links[task.id] = [task.carriedFrom, task.repeatsFrom].compactMap { $0 }
             }
         }
-        func isTaskOrCopy(_ id: UUID) -> Bool {
+        return { id in
             var seen: Set<UUID> = [], queue = [id]
             while let next = queue.popLast() {
                 guard seen.insert(next).inserted else { continue }
@@ -2043,6 +2084,15 @@ final class ChecklistStore {
             }
             return false
         }
+    }
+
+    /// The saved weeks after `start` forget that the task, or a copy of it, was deleted from
+    /// them, so syncing with the week before brings it back (copies found by `copyChecker`; a
+    /// copy deleted two weeks ahead is recorded by the copy in the week between). Returns
+    /// whether any forgot.
+    @discardableResult
+    private func undismissCopies(of taskID: UUID, after start: DayKey) -> Bool {
+        let isTaskOrCopy = copyChecker(for: taskID, after: start)
         var changed = false
         for wi in weeks.indices where weeks[wi].startDay > start {
             guard let dismissed = weeks[wi].dismissedCarryOvers, dismissed.contains(where: isTaskOrCopy) else { continue }

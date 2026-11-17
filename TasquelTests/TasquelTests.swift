@@ -5320,13 +5320,14 @@ struct PastWeekModeTests {
         let here = try #require(tasquel(store).tasks.first { $0.id == copy })
         #expect(here.title == "v1.2" && here.mode == .carryOver && here.taskType == .list)
         #expect(here.subtasks.map(\.title) == ["Widgets", "Search"], "its unchecked items")
-        #expect(store.addedElsewhere?.weekStart == store.selectedWeek!.startDay && store.addedElsewhere?.verb == "Brought",
+        #expect(store.addedElsewhere?.weekStart == store.selectedWeek!.startDay && store.addedElsewhere?.title == "Brought to this week",
                 "the screen goes to this week")
         let past = try #require(store.weeks.first { $0.startDay == lastWeek })
         #expect(past.categories.flatMap(\.tasks).first { $0.id == list }?.mode == .carryOver, "the past week shows the mode picked")
 
         #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: list, fromWeekStarting: lastWeek, mode: .carryOver) == nil)
         #expect(tasquel(store).tasks.filter { $0.title == "v1.2" }.count == 1, "not twice")
+        #expect(store.addedElsewhere?.title == "Already in this week" && store.addedElsewhere?.taskID == copy, "it's shown instead")
 
         store.navigateToDate(clock.weeks(1, from: clock.now))
         #expect(tasquel(store).tasks.first { $0.title == "v1.2" }?.subtasks.map(\.title) == ["Widgets", "Search"], "next week follows")
@@ -5346,15 +5347,18 @@ struct PastWeekModeTests {
 
         #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: plants, fromWeekStarting: lastWeek, mode: .carryOver) == nil,
                 "done: nothing to carry")
+        #expect(store.stayedNote?.title == "Done tasks don't carry over", "and it says so")
+        store.stayedNote = nil
         let repeated = try #require(store.bringIntoCurrentWeek(categoryID: card, taskID: plants, fromWeekStarting: lastWeek, mode: .repeating))
         let back = try #require(tasquel(store).tasks.first { $0.id == repeated })
         #expect(back.mode == .repeating && !back.isCompleted, "back unchecked")
 
         #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: call, fromWeekStarting: lastWeek, mode: .oneTime) == nil)
         #expect(!tasquel(store).tasks.contains { $0.title == "Call bank" })
+        #expect(store.stayedNote == nil, "One-Time was picked: nothing to say")
     }
 
-    @Test("Nothing comes into a week with no card of that name, or from a week that isn't past")
+    @Test("Nothing comes from a week that isn't past; a card this week doesn't have comes back with the task")
     func noCardOrNotPast() throws {
         let store = makeIsolatedStore(clock: clock)
         store.addCategory(name: "Tasquel", symbol: "star")
@@ -5366,6 +5370,84 @@ struct PastWeekModeTests {
         clock.now = clock.weeks(1, from: clock.now)
         store.navigateToDate(clock.now)
         store.deleteCategory(tasquel(store).id)
-        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: task, fromWeekStarting: thisWeek, mode: .carryOver) == nil)
+        #expect(!store.selectedWeek!.categories.contains { $0.name == "Tasquel" })
+        let copy = try #require(store.bringIntoCurrentWeek(categoryID: card, taskID: task, fromWeekStarting: thisWeek, mode: .carryOver))
+        let back = try #require(store.selectedWeek!.categories.first { $0.name == "Tasquel" }, "the card comes back")
+        #expect(back.symbol == "star" && !back.isThisWeekOnly)
+        #expect(back.tasks.map(\.id) == [copy] && back.tasks.first?.mode == .carryOver, "with the task in it")
+        #expect(store.addedElsewhere?.detail.hasPrefix("Its card, Tasquel, is back") == true, "and it says so")
+    }
+
+    // The 2026-11-16 review: the check for a copy already here looked only for a direct copy.
+
+    @Test("A copy two weeks on, renamed there, is already here: nothing is added, and the screen goes to it")
+    func copyOfACopyIsAlreadyHere() throws {
+        let store = makeIsolatedStore(clock: clock)
+        store.addCategory(name: "Tasquel", symbol: "star")
+        let card = tasquel(store).id
+        let original = try #require(store.addTask(categoryID: card, title: "Groceries", mode: .carryOver))
+        let twoWeeksAgo = store.selectedWeek!.startDay
+        for _ in 0..<2 {
+            clock.now = clock.weeks(1, from: clock.now)
+            store.navigateToDate(clock.now)
+        }
+        let here = try #require(tasquel(store).tasks.first { $0.title == "Groceries" }, "carried two weeks on")
+        store.renameTask(categoryID: tasquel(store).id, taskID: here.id, newTitle: "Groceries for Sat")
+
+        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: original, fromWeekStarting: twoWeeksAgo, mode: .repeating) == nil)
+        #expect(tasquel(store).tasks.count == 1, "not a second one")
+        #expect(store.addedElsewhere?.title == "Already in this week" && store.addedElsewhere?.taskID == here.id)
+    }
+
+    @Test("A task typed again this week by hand is already here: matched by title in the card, as sync does")
+    func retypedByHandIsAlreadyHere() throws {
+        let store = makeIsolatedStore(clock: clock)
+        store.addCategory(name: "Tasquel", symbol: "star")
+        let card = tasquel(store).id
+        let list = try #require(store.addTask(categoryID: card, title: "v1.2", mode: .oneTime))
+        let lastWeek = store.selectedWeek!.startDay
+        clock.now = clock.weeks(1, from: clock.now)
+        store.navigateToDate(clock.now)
+        let typed = try #require(store.addTask(categoryID: tasquel(store).id, title: "v1.2", mode: .carryOver))
+
+        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: list, fromWeekStarting: lastWeek, mode: .carryOver) == nil)
+        #expect(tasquel(store).tasks.map(\.id) == [typed])
+        #expect(store.addedElsewhere?.taskID == typed)
+    }
+
+    @Test("Into a This week only card: the task keeps the mode picked, and the card stops being this week only")
+    func intoAThisWeekOnlyCard() throws {
+        let store = makeIsolatedStore(clock: clock)
+        store.addCategory(name: "Tasquel", symbol: "star")
+        let card = tasquel(store).id
+        let task = try #require(store.addTask(categoryID: card, title: "Wallpapers", mode: .oneTime))
+        _ = store.addTask(categoryID: card, title: "Gym", mode: .repeating)
+        let lastWeek = store.selectedWeek!.startDay
+        clock.now = clock.weeks(1, from: clock.now)
+        store.navigateToDate(clock.now)
+        store.setCategoryThisWeekOnly(tasquel(store).id, true)
+
+        let copy = try #require(store.bringIntoCurrentWeek(categoryID: card, taskID: task, fromWeekStarting: lastWeek, mode: .carryOver))
+        #expect(tasquel(store).tasks.first { $0.id == copy }?.mode == .carryOver, "carrying over, as it says")
+        #expect(!tasquel(store).isThisWeekOnly)
+        #expect(tasquel(store).tasks.first { $0.title == "Gym" }?.mode == .repeating, "its other tasks get their modes back")
+    }
+
+    @Test("A task whose date has gone by stays, and a pop-up says why")
+    func dateGoneByStays() throws {
+        let store = makeIsolatedStore(clock: clock)
+        store.addCategory(name: "Tasquel", symbol: "star")
+        let card = tasquel(store).id
+        let task = try #require(store.addTask(categoryID: card, title: "Return books", mode: .oneTime))
+        store.setTaskExpiry(categoryID: card, taskID: task, lastDay: store.currentDay.adding(days: 1))
+        let lastWeek = store.selectedWeek!.startDay
+        clock.now = clock.weeks(1, from: clock.now)
+        store.navigateToDate(clock.now)
+
+        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: task, fromWeekStarting: lastWeek, mode: .carryOver) == nil)
+        #expect(!tasquel(store).tasks.contains { $0.title == "Return books" })
+        #expect(store.stayedNote?.title == "Its date has gone by")
+        #expect(store.stayedNote?.detail.contains("“Return books” was until Thu, Mar 5") == true)
+        #expect(store.addedElsewhere == nil, "the screen stays in that week")
     }
 }

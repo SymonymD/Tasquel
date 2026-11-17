@@ -41,6 +41,64 @@ final class PastWeekUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over")
     }
 
+    /// The 2026-11-16 review: when nothing came, the popup just closed. A done task given Carry
+    /// Over says why it stays; Repeating brings it; picking it again shows the one already here.
+    @MainActor
+    func testPastWeekTaskSaysWhatHappened() throws {
+        let id = "pastweek-\(UUID().uuidString)"
+        let app = XCUIApplication()
+        app.launchArguments = ["-isolatedDataID", id, "-demoToday", "2026-11-10"]
+        app.launch()
+        if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 5) { app.buttons["Skip"].tap() }
+        openErrands(app)
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("Wallpapers\n")
+        let complete = app.buttons["Complete Wallpapers"]
+        XCTAssertTrue(complete.waitForExistence(timeout: 3))
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        sleep(1)
+        complete.tap()
+        sleep(1)
+        app.terminate()
+
+        app.launchArguments = ["-isolatedDataID", id, "-demoToday", "2026-11-17"]
+        app.launch()
+        let previous = app.buttons["Previous week"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 10))
+        previous.tap()
+        openErrands(app)
+        let oneTime = app.buttons["Task options: Checkbox, One-Time"]
+        XCTAssertTrue(oneTime.waitForExistence(timeout: 3))
+        oneTime.tap()
+        app.buttons["Carry Over"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Done tasks don't carry over"].waitForExistence(timeout: 5), "it says why nothing came")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of Nov 9")).firstMatch.exists,
+                      "and stays in that week")
+        app.buttons["Moved OK"].tap()
+        sleep(1)
+
+        let carryOver = app.buttons["Task options: Checkbox, Carry Over"]
+        XCTAssertTrue(carryOver.waitForExistence(timeout: 3), "the past week records the mode")
+        carryOver.tap()
+        app.buttons["Repeating"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Brought to this week"].waitForExistence(timeout: 5))
+        app.buttons["Moved OK"].tap()
+        sleep(1)
+
+        previous.tap()
+        sleep(1)
+        let repeating = app.buttons["Task options: Checkbox, Repeating"].firstMatch
+        if !repeating.waitForExistence(timeout: 2) { openErrands(app) }
+        XCTAssertTrue(repeating.waitForExistence(timeout: 3))
+        repeating.tap()
+        app.buttons["Repeating"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Already in this week"].waitForExistence(timeout: 5), "not a second one: the one here")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of Nov 16")).firstMatch.exists)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Wallpapers")).count, 1, "once")
+    }
+
     @MainActor
     private func openErrands(_ app: XCUIApplication) {
         let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch

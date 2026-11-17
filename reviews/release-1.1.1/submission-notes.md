@@ -8,7 +8,7 @@ Unchanged from 1.1 (it can be changed any time without a review).
 
 ## What's New in This Version
 
-- Bring back a task from a past week: in that week, tap its type and mode and pick Carry Over or Repeating, and it comes into this week.
+- Bring back a task from a past week: in that week, tap its type and mode and pick Carry Over or Repeating, and it comes into this week, with its card if this week doesn't have it.
 - Holidays in Smart Add: "Thanksgiving groceries" offers Thanksgiving's date and carries over until then. Christmas, New Year's, Halloween and Valentine's Day work too.
 - New lists start as Carry Over, so a list stays with you until it's done.
 - Swipe ahead to a holiday's week and the Tasquel mark dresses up for it.

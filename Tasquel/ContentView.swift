@@ -113,6 +113,11 @@ struct ContentView: View {
     @State private var houseStageSide: BarHouseSide = .left
     /// Counts moves, so the steps of one left over aren't played after the next.
     @State private var houseMoveGeneration = 0
+    /// When the house's current move, and the selector's edge with it, will have settled
+    /// (`moveBarHouse`), for the week's handover (`changeWeek`). Kept in a box: setting it
+    /// redraws nothing.
+    @State private var houseSettles = HouseSettles()
+    private final class HouseSettles { var at = Date.distantPast }
     /// The week's title: 5% under .title2's 22pt, and growing with Dynamic Type like it.
     @ScaledMetric(relativeTo: .title2) private var weekTitleSize: CGFloat = 20.9
     /// The What's New pill's words: 9pt at the default size, growing with the text up to 13
@@ -612,18 +617,31 @@ struct ContentView: View {
         } completion: {
             // The neighbor page now fills the screen. Make it the current week in
             // place, without animation: it moves to slot 0 as the offset returns to 0.
-            var settle = Transaction()
-            settle.disablesAnimations = true
-            withTransaction(settle) {
-                store.navigateToDate(date)
-                // Its order at once, as it slid in (`gridEntries`): left to `onChange`, a
-                // frame could show it in the old week's order.
-                refreshSortOrder()
-                pagerTarget = nil
-                arrivingWeek = nil
-                pager.offset = 0
+            func handOver() {
+                var settle = Transaction()
+                settle.disablesAnimations = true
+                withTransaction(settle) {
+                    store.navigateToDate(date)
+                    // Its order at once, as it slid in (`gridEntries`): left to `onChange`, a
+                    // frame could show it in the old week's order.
+                    refreshSortOrder()
+                    pagerTarget = nil
+                    arrivingWeek = nil
+                    pager.offset = 0
+                }
+                isChangingWeek = false
             }
-            isChangingWeek = false
+            // Once the bar's house has settled too: the handover's work (the new neighbor
+            // page) holds the main thread for a few frames, which froze the house's move
+            // there and it jumped the last points into place (the user, 2026-11-16: going
+            // back a week, at Edit's place). Its move runs a little past the slide's on a
+            // tap (0.72s against ~0.6s), and well past it on a quick swipe.
+            let wait = houseSettles.at.timeIntervalSinceNow
+            if wait > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { handOver() }
+            } else {
+                handOver()
+            }
         }
         return true
     }
@@ -1266,7 +1284,16 @@ struct ContentView: View {
             if let side { houseStageSide = side }
             houseAttached = side == nil
             withAnimation(.easeInOut(duration: 0.2)) { houseStage = side == nil ? .inside : .out }
+            houseSettles.at = .now + 0.2
             return
+        }
+        // When the steps below, and the selector's edge drawing in or out (0.45s), are done.
+        let comeOutTakes = side == .left ? 0.24 + 0.45 : 0.28 + 0.45
+        switch (side, houseStage) {
+        case (nil, .inside): break
+        case (nil, _): houseSettles.at = .now + 0.45
+        case (_?, .inside): houseSettles.at = .now + comeOutTakes
+        case (_?, _): houseSettles.at = .now + 0.2 + comeOutTakes
         }
         withAnimation(.easeIn(duration: 0.15)) { houseAttached = true }
         func comeOut(_ side: BarHouseSide) {
@@ -1792,11 +1819,20 @@ struct ContentView: View {
     private var addedElsewhereFollower: some View {
         Color.clear.onChange(of: store.addedElsewhere?.token) {
             guard let note = store.addedElsewhere, note.weekStart != store.selectedWeek?.startDay else { return }
-            let title = "\(note.verb ?? (note.canUndo ? "Added" : "Moved")) to \(weekPhrase(note.weekStart))"
+            let title = note.title ?? "\(note.canUndo ? "Added" : "Moved") to \(weekPhrase(note.weekStart))"
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
                 movedNotice = MovedNotice(title: title, detail: note.detail)
             }
             changeWeek(to: note.weekStart.adding(days: 3).date(in: store.calendar))
+        }
+        // A past week's task that stayed there: the same pop-up, in that week.
+        .onChange(of: store.stayedNote?.token) {
+            guard let note = store.stayedNote else { return }
+            store.stayedNote = nil
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+                movedNotice = MovedNotice(title: note.title, detail: note.detail)
+            }
+            AccessibilityNotification.Announcement("\(note.title). \(note.detail)").post()
         }
     }
 
