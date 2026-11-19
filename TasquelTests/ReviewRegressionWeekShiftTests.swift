@@ -69,7 +69,7 @@ struct ReviewRegressionWeekShiftTests {
         let pinned = current.tasks.filter(\.isPinned).map(\.title)
         print("REVIEW: after the switch the current \(card.name) (week of \(store.selectedWeek!.startDay)) has pinned \(pinned); vet in \(found(store, "Call the vet").map { "\($0.week)" })")
         #expect(found(store, "Call the vet").map(\.week) == [day(2026, 11, 15)], "moved into the week holding Nov 18")
-        #expect(pinned.count <= Category.maxPins, "at most two pinned tasks in a card")
+        #expect(pinned.count <= Category.maxPinnedTasks, "at most two pinned tasks in a card")
     }
 
     /// Finding: Sunday starts, on a Sunday, a Just this week card's task for Wednesday (Nov 18).

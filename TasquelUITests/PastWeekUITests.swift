@@ -99,6 +99,50 @@ final class PastWeekUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Wallpapers")).count, 1, "once")
     }
 
+    /// A task of its name already here in another mode: the mode popup asks Keep Both or Make
+    /// That One <mode> first (the user, 2026-11-18); Keep Both brings it beside it.
+    @MainActor
+    func testNamesakeHereAsksFirst() throws {
+        let id = "pastweek-\(UUID().uuidString)"
+        let app = XCUIApplication()
+        app.launchArguments = ["-isolatedDataID", id, "-demoToday", "2026-11-10"]
+        app.launch()
+        if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 5) { app.buttons["Skip"].tap() }
+        openErrands(app)
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("Wallpapers\n")
+        XCTAssertTrue(app.staticTexts["Wallpapers"].waitForExistence(timeout: 3))
+        app.terminate()
+
+        // This week, "Wallpapers" typed again, in the usual mode.
+        app.launchArguments = ["-isolatedDataID", id, "-demoToday", "2026-11-17"]
+        app.launch()
+        openErrands(app)
+        let here = app.addTaskField
+        XCTAssertTrue(here.waitForExistence(timeout: 3))
+        here.tap()
+        here.typeText("Wallpapers\n")
+        XCTAssertTrue(app.staticTexts["Wallpapers"].waitForExistence(timeout: 3))
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        sleep(1)
+
+        app.buttons["Previous week"].tap()
+        sleep(1)
+        let oneTime = app.buttons["Task options: Checkbox, One-Time"]
+        if !oneTime.waitForExistence(timeout: 2) { openErrands(app) }
+        XCTAssertTrue(oneTime.waitForExistence(timeout: 3))
+        oneTime.tap()
+        app.buttons["Repeating"].firstMatch.tap()
+        let keepBoth = app.buttons["Keep Both"]
+        XCTAssertTrue(keepBoth.waitForExistence(timeout: 5), "it asks first")
+        XCTAssertTrue(app.buttons["Make That One Repeating"].exists)
+        keepBoth.tap()
+        XCTAssertTrue(app.staticTexts["Brought to this week"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Wallpapers")).count, 2, "both here")
+    }
+
     @MainActor
     private func openErrands(_ app: XCUIApplication) {
         let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch

@@ -34,8 +34,12 @@ struct AddCategorySheet: View {
     var body: some View {
         NavigationStack {
             List {
+                // The theme's card fill, as in Settings ▸ Saved Categories: the system's rows
+                // were white on Seasonal's cream (the user, 2026-11-19).
                 createSection
+                    .listRowBackground(rowFill)
                 savedSection
+                    .listRowBackground(rowFill)
             }
             // The keyboard opens with the row, so one tap is enough. Once, when the row
             // opens: an onAppear fired again whenever the List rebuilt the row (as when
@@ -75,6 +79,11 @@ struct AddCategorySheet: View {
         // stayed blue, the 2026-11-15 review).
         .tint(Theme.isRetro(store.appearanceMode) || Theme.isSeasonal(store.appearanceMode)
               ? Theme.accent(store.appearanceMode, rc: store.retroColor) : nil)
+    }
+
+    /// Rows on the theme's own card color where the sheet has the theme's background.
+    private var rowFill: Color? {
+        Theme.hasOwnBackground(store.appearanceMode) ? Theme.cardFill(store.appearanceMode) : nil
     }
 
     private var createSection: some View {

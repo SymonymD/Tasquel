@@ -99,6 +99,10 @@ final class ChecklistStore {
     var calendarEventsEnabled = false
     /// Settings ▸ Expiration Reminders: a notification the day before a task's last day.
     var remindsBeforeExpiry = true
+    /// Settings ▸ Categories ▸ Sort Checked Items: a list's checked items (and a task's checked
+    /// sub-tasks) shown after the unchecked ones, as Notes does (the user asked, 2026-11-18).
+    /// Only how they're shown: `subtasks` keeps its order. Default on.
+    var sortsCheckedItems = true
     /// Weeks start on Monday unless the user chooses Sunday.
     var weekStartsOnSunday = false
     var selectedCalendarIDs: [String]?
@@ -439,6 +443,7 @@ final class ChecklistStore {
         /// making the whole settings file unreadable.
         var categorySort: String?
         var remindsBeforeExpiry: Bool?
+        var sortsCheckedItems: Bool?
     }
 
     func loadSettings() {
@@ -461,6 +466,7 @@ final class ChecklistStore {
             removedSavedCategoryNames = settings.removedSavedCategoryNames ?? []
             categorySort = settings.categorySort.flatMap(CategorySortOrder.init(rawValue:)) ?? .manual
             remindsBeforeExpiry = settings.remindsBeforeExpiry ?? true
+            sortsCheckedItems = settings.sortsCheckedItems ?? true
             settingsLoadError = nil
         } catch {
             settingsLoadError = "Your settings could not be opened. The file has not been changed."
@@ -482,7 +488,8 @@ final class ChecklistStore {
                 offeredStarterNames: offeredStarterNames,
                 removedSavedCategoryNames: removedSavedCategoryNames,
                 categorySort: categorySort.rawValue,
-                remindsBeforeExpiry: remindsBeforeExpiry
+                remindsBeforeExpiry: remindsBeforeExpiry,
+                sortsCheckedItems: sortsCheckedItems
             )
             let data = try JSONEncoder().encode(settings)
             try data.write(to: settingsURL, options: .atomic)
@@ -667,6 +674,11 @@ final class ChecklistStore {
         saveSettings()
     }
 
+    func setSortsCheckedItems(_ sorts: Bool) {
+        sortsCheckedItems = sorts
+        saveSettings()
+    }
+
     func setCalendarEventsEnabled(_ enabled: Bool) {
         calendarEventsEnabled = enabled
         saveSettings()
@@ -813,7 +825,7 @@ final class ChecklistStore {
         if let cached = previewCache[monday] { return cached }
         let stored = storedWeekIndex(startingOn: monday).map { weeks[$0] }
         var week = stored ?? makeWeek(startingOn: monday)
-        if let source = mostRecentWeekBefore(monday) { week = caughtUp(week, from: source) }
+        if let source = mostRecentWeekBefore(monday) { week = caughtUp(week, from: source, lines: TaskLines(weeks)) }
         if let last = lastPreviews[monday] {
             if let stored {
                 // What sync adds to a saved week (a card it doesn't have, a task copied from
@@ -831,17 +843,16 @@ final class ChecklistStore {
 
     /// `week` caught up with `source`, the week before it, as viewing it would: copies follow
     /// their sources, deletions reach on, expired tasks go. Changes nothing saved. A past
-    /// week stays as it is.
-    private func caughtUp(_ week: Week, from source: Week) -> Week {
+    /// week stays as it is. `lines` knows the saved weeks and any built ones `source` came from.
+    private func caughtUp(_ week: Week, from source: Week, lines: TaskLines) -> Week {
         guard !isPastWeek(week) else { return week }
         var week = week
-        if let dismissed = extendedDismissals(of: week, from: source) { week.dismissedCarryOvers = dismissed }
+        if let dismissed = extendedDismissals(of: week, from: source, lines: lines) { week.dismissedCarryOvers = dismissed }
         // A later week follows the week before, whether or not it was once current (see
         // `syncSavedWeek`).
         let isFuture = isFutureWeek(week)
         let cutoff = expiryCutoff(for: week)
-        if isFuture { _ = Self.syncRecurringTasks(into: &week, from: source, addsCategories: true, cutoff: cutoff) }
-        _ = Self.syncCarryOverTasks(into: &week, from: source, followsSource: isFuture, cutoff: cutoff)
+        _ = Self.syncTasks(into: &week, from: source, lines: lines, follows: isFuture, addsCategories: isFuture, cutoff: cutoff)
         // As `removeExpiredTasks` does for saved weeks.
         for ci in week.categories.indices { week.categories[ci].tasks.removeAll { $0.isExpired(before: cutoff) } }
         return week
@@ -852,23 +863,25 @@ final class ChecklistStore {
     /// week (a check, a new date, a rename, a deleted copy) hasn't reached it yet; previews
     /// catch up from it as saved. This catches each saved later week up from the one before
     /// it as caught up, and builds an unsaved week from the latest of those. The current
-    /// week and earlier ones are as saved. Read only: for reminders (2026-11-14).
-    private func weekAsItWillBe(startingOn monday: DayKey, _ memo: inout [DayKey: Week]) -> Week {
+    /// week and earlier ones are as saved. Read only: for reminders (2026-11-14). `lines`
+    /// learns each week built (one `TaskLines` for every call with the same `memo`).
+    private func weekAsItWillBe(startingOn monday: DayKey, _ memo: inout [DayKey: Week], lines: TaskLines) -> Week {
         if let week = memo[monday] { return week }
         let stored = storedWeekIndex(startingOn: monday).map { weeks[$0] }
         let week: Week
         if let stored, !isFutureWeek(stored) {
             week = stored
         } else if let before = mostRecentWeekBefore(monday) {
-            let source = weekAsItWillBe(startingOn: before.startDay, &memo)
+            let source = weekAsItWillBe(startingOn: before.startDay, &memo, lines: lines)
             var built = stored ?? Week(startDay: monday)
             if stored == nil {
                 built.categories = rollForwardCategories(from: source, cutoff: expiryCutoff(forWeekStarting: monday))
             }
-            week = caughtUp(built, from: source)
+            week = caughtUp(built, from: source, lines: lines)
         } else {
             week = stored ?? makeWeek(startingOn: monday)
         }
+        lines.note(week)
         memo[monday] = week
         return week
     }
@@ -987,7 +1000,8 @@ final class ChecklistStore {
               !isPastWeek(weeks[wi]),
               let sourceWeek = mostRecentWeekBefore(monday) else { return }
         var changed = false
-        if let dismissed = extendedDismissals(of: weeks[wi], from: sourceWeek) {
+        let lines = TaskLines(weeks)
+        if let dismissed = extendedDismissals(of: weeks[wi], from: sourceWeek, lines: lines) {
             weeks[wi].dismissedCarryOvers = dismissed
             changed = true
         }
@@ -1009,10 +1023,9 @@ final class ChecklistStore {
         let isFinalSync = !isFuture && weeks[wi].didFinalSync == false
         let follows = isFuture || isFinalSync
         let cutoff = expiryCutoff(for: weeks[wi])
-        if follows {
-            changed = Self.syncRecurringTasks(into: &weeks[wi], from: sourceWeek, addsCategories: isFuture, cutoff: cutoff)
+        if Self.syncTasks(into: &weeks[wi], from: sourceWeek, lines: lines, follows: follows, addsCategories: isFuture, cutoff: cutoff) {
+            changed = true
         }
-        if Self.syncCarryOverTasks(into: &weeks[wi], from: sourceWeek, followsSource: follows, cutoff: cutoff) { changed = true }
         if isFinalSync {
             weeks[wi].didFinalSync = true
             changed = true
@@ -1026,27 +1039,13 @@ final class ChecklistStore {
     /// of it), and so on each week. Any task in `source` whose links lead back to a
     /// dismissed task is dismissed too. Returns the week's dismissals with those added, or
     /// nil when there's nothing to add. (Returned, not changed in place: it reads `weeks`.)
-    private func extendedDismissals(of week: Week, from source: Week) -> [UUID]? {
+    private func extendedDismissals(of week: Week, from source: Week, lines: TaskLines) -> [UUID]? {
         let dismissed = Set(week.dismissedCarryOvers ?? [])
         guard !dismissed.isEmpty else { return nil }
-        var links: [UUID: [UUID]] = [:]
-        for task in weeks.lazy.flatMap(\.categories).flatMap(\.tasks) {
-            links[task.id] = [task.carriedFrom, task.repeatsFrom].compactMap { $0 }
-        }
-        func leadsToDismissed(_ id: UUID) -> Bool {
-            var seen: Set<UUID> = [], queue = [id]
-            while let next = queue.popLast() {
-                guard seen.insert(next).inserted else { continue }
-                if dismissed.contains(next) { return true }
-                queue += links[next] ?? []
-            }
-            return false
-        }
+        lines.note(source)
         var added: [UUID] = []
         for task in source.categories.flatMap(\.tasks) where !dismissed.contains(task.id) {
-            if [task.carriedFrom, task.repeatsFrom].compactMap({ $0 }).contains(where: leadsToDismissed) {
-                added.append(task.id)
-            }
+            if task.copiedFrom.map(dismissed.contains) == true || lines.isCopy(task.id, ofAny: dismissed) { added.append(task.id) }
         }
         guard !added.isEmpty else { return nil }
         return (week.dismissedCarryOvers ?? []) + added
@@ -1064,10 +1063,10 @@ final class ChecklistStore {
         guard !skipped.isEmpty else { return }
         for wi in skipped {
             if let source = mostRecentWeekBefore(weeks[wi].startDay) {
-                if let dismissed = extendedDismissals(of: weeks[wi], from: source) { weeks[wi].dismissedCarryOvers = dismissed }
+                let lines = TaskLines(weeks)
+                if let dismissed = extendedDismissals(of: weeks[wi], from: source, lines: lines) { weeks[wi].dismissedCarryOvers = dismissed }
                 let cutoff = expiryCutoff(for: weeks[wi])
-                _ = Self.syncRecurringTasks(into: &weeks[wi], from: source, addsCategories: false, cutoff: cutoff)
-                _ = Self.syncCarryOverTasks(into: &weeks[wi], from: source, followsSource: true, cutoff: cutoff)
+                _ = Self.syncTasks(into: &weeks[wi], from: source, lines: lines, follows: true, addsCategories: false, cutoff: cutoff)
             }
             weeks[wi].didFinalSync = true
         }
@@ -1233,19 +1232,8 @@ final class ChecklistStore {
     /// its own later week) is decided by its date's week instead (2026-11-14).
     var expiryReminders: [ExpiryReminder] {
         guard remindsBeforeExpiry else { return [] }
-        var parent: [UUID: UUID] = [:]
-        func note(_ week: Week) {
-            for category in week.categories {
-                for task in category.tasks { if let source = task.carriedFrom ?? task.repeatsFrom { parent[task.id] = source } }
-            }
-        }
-        func line(_ id: UUID) -> UUID {
-            var id = id
-            var seen: Set<UUID> = []
-            while let source = parent[id], seen.insert(id).inserted { id = source }
-            return id
-        }
-        weeks.forEach(note)
+        let lines = TaskLines(weeks)
+        let line = lines.first(of:)
         // Each dated task's line and date, and the first week it's in.
         var order: [(line: UUID, last: DayKey)] = []
         var firstWeek: [String: DayKey] = [:]
@@ -1265,8 +1253,7 @@ final class ChecklistStore {
         let now = now()
         var memo: [DayKey: Week] = [:]
         func copy(of taskLine: UUID, lastDay: DayKey, inWeekContaining day: DayKey) -> (task: ChecklistTask, category: String)? {
-            let week = weekAsItWillBe(startingOn: weekStartDay(containing: day.date(in: calendar)), &memo)
-            note(week)
+            let week = weekAsItWillBe(startingOn: weekStartDay(containing: day.date(in: calendar)), &memo, lines: lines)
             for category in week.categories {
                 if let task = category.tasks.first(where: { $0.expiresOn == lastDay && line($0.id) == taskLine }) {
                     return (task, category.name)
@@ -1297,7 +1284,7 @@ final class ChecklistStore {
         let currentStart = weekStartDay(containing: now())
         guard monday >= currentStart || storedWeekIndex(startingOn: monday) != nil else { return [:] }
         var memo: [DayKey: Week] = [:]
-        let week = weekAsItWillBe(startingOn: monday, &memo)
+        let week = weekAsItWillBe(startingOn: monday, &memo, lines: TaskLines(weeks))
         var marks: [DayKey: CalendarMark] = [:]
         let end = monday.adding(days: 6)
         for category in week.categories {
@@ -1315,72 +1302,159 @@ final class ChecklistStore {
         max(today, selectedWeek?.startDay ?? today)
     }
 
-    /// Adds `source`'s unfinished carry-over tasks that `week` is missing, skipping ones
-    /// the user deleted from `week`. With `followsSource` (a future week, or a week's
-    /// final sync), copies the user hasn't touched (nothing checked) also follow their
-    /// source: they pick up its new unchecked items, and go away once it's finished or
-    /// no longer carries over. Copies the user changed in `week` are left alone.
-    /// Returns whether anything changed.
-    private static func syncCarryOverTasks(into week: inout Week, from source: Week, followsSource: Bool, cutoff: DayKey) -> Bool {
+    /// Brings `week`'s copies in line with `source`, the most recent week before it, by one
+    /// rule for what's already there (`Week.copy(of:comingAs:card:from:lines:)`), in this week's
+    /// card for each of the source's cards (`Week.cardIndex`; not This week only cards):
+    /// - With `follows` (a later week, or a week's final sync): copies made before copies
+    ///   remembered their source are adopted; untouched copies follow their source (name, type,
+    ///   goal, items) or go away with it (finished, deleted, or in another mode now), and a copy
+    ///   the user started stays as their own when its task changes mode, the task coming in its
+    ///   new mode beside it; repeating tasks the week doesn't have are added.
+    /// - Always: unfinished carry-over tasks the week doesn't have are added.
+    /// - With `addsCategories` (a later week, which also follows): a card the week doesn't have
+    ///   is added with them (not in a current week, whose deletions are the user's).
+    /// Nothing the user deleted from `week` is added back, and copies the user changed there
+    /// are theirs: never followed, removed or adopted. Returns whether anything changed.
+    private static func syncTasks(into week: inout Week, from source: Week, lines: TaskLines,
+                                  follows: Bool, addsCategories: Bool, cutoff: DayKey) -> Bool {
         var changed = false
+        lines.note(source)
+        lines.note(week)
+        var present = WeekCopies(week, lines: lines)
         let dismissed = Set(week.dismissedCarryOvers ?? [])
-        for sourceCategory in source.categories where !sourceCategory.isThisWeekOnly {
-            guard let ci = week.categories.firstIndex(where: { $0.name == sourceCategory.name }) else { continue }
-            let sources = Dictionary(sourceCategory.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let dismissedTitles = Set(week.dismissedRepeating ?? [])
+        let dismissedCategories = Set(week.dismissedCategories ?? [])
+        // Deleted from this week: by its own ID or its source's (a week in between was saved
+        // later); a repeating task also by title, for copies that never knew their source.
+        let isDismissedCarryOver = { (task: ChecklistTask) in
+            dismissed.contains(task.id) || task.carriedFrom.map(dismissed.contains) == true
+        }
+        let isDismissedRepeating = { (task: ChecklistTask) in
+            dismissed.contains(task.id) || task.repeatsFrom.map(dismissed.contains) == true
+                || dismissedTitles.contains(task.title)
+        }
+        // A task that comes into a later week as a copy (`mode`, as sync adds it).
+        let comes = { (task: ChecklistTask) in
+            task.mode == .repeating || (task.mode == .carryOver && !task.isCompleted)
+        }
 
-            if followsSource {
-                // Copies made before copies remembered their source (same title, never
-                // touched) are adopted, so they follow too instead of going stale.
-                for task in sourceCategory.tasks where task.mode == .carryOver && !task.isCompleted {
-                    let tasks = week.categories[ci].tasks
-                    guard !tasks.contains(where: { $0.carriedFrom == task.id }),
-                          let ti = tasks.firstIndex(where: {
-                              $0.carriedFrom == nil && !$0.isUserEdited && $0.title == task.title && $0.mode == .carryOver &&
-                                  !$0.isCompleted && !$0.subtasks.contains(where: \.isCompleted)
-                          }) else { continue }
-                    week.categories[ci].tasks[ti].carriedFrom = task.id
+        for sourceCategory in source.categories where !sourceCategory.isThisWeekOnly {
+            let sourceTasks = sourceCategory.tasks
+            let ci: Int
+            if let found = week.cardIndex(for: sourceCategory, of: source, lines: lines) {
+                ci = found
+            } else {
+                guard follows, addsCategories, !dismissedCategories.contains(sourceCategory.name) else { continue }
+                // A card missing from a later week: added, and filled below like any other.
+                var card = Category(name: sourceCategory.name, symbol: sourceCategory.symbol)
+                card.isPinned = sourceCategory.isPinned
+                week.categories.append(card)
+                ci = week.categories.count - 1
+                changed = true
+            }
+
+            if follows {
+                // Adopted: an untouched copy from before copies remembered their source, matched
+                // as the rule matches by name (a carry-over with nothing checked yet).
+                for task in sourceTasks where comes(task) && !week.has(task, comingAs: task.mode, card: nil, from: source, copies: present) {
+                    guard let ti = week.categories[ci].tasks.firstIndex(where: { old in
+                        old.copiedFrom == nil && !old.isUserEdited && old.isNamesake(of: task, as: task.mode)
+                            && (task.mode == .repeating || (!old.isCompleted && !old.subtasks.contains(where: \.isCompleted)))
+                    }) else { continue }
+                    present.removed(week.categories[ci].tasks[ti])
+                    if task.mode == .repeating {
+                        week.categories[ci].tasks[ti].repeatsFrom = task.id
+                    } else {
+                        week.categories[ci].tasks[ti].carriedFrom = task.id
+                    }
+                    present.added(week.categories[ci].tasks[ti])
                     changed = true
                 }
 
+                // Untouched copies follow their source or go with it.
+                let byID = Dictionary(sourceTasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+                // A copy that stays as the user's own: no longer its task's copy, so the task
+                // comes beside it in the mode it has now.
+                func makeOwn(_ ti: Int) {
+                    let copy = week.categories[ci].tasks[ti]
+                    var own = copy
+                    own.carriedFrom = nil
+                    own.repeatsFrom = nil
+                    markEdited(&own)
+                    present.removed(copy)
+                    week.categories[ci].tasks[ti] = own
+                    present.added(own)
+                    changed = true
+                }
                 for ti in week.categories[ci].tasks.indices.reversed() {
                     let copy = week.categories[ci].tasks[ti]
-                    guard let sourceID = copy.carriedFrom, copy.syncMode == .carryOver, !copy.isUserEdited,
-                          !copy.isCompleted, !copy.subtasks.contains(where: \.isCompleted) else { continue }
-                    // Linked to the source, or to the copy the source week has of it (a
-                    // week in between was saved after this one).
-                    let source = sources[sourceID] ?? sourceCategory.tasks.first { $0.carriedFrom == sourceID }
-                    if let task = source, task.mode == .carryOver, !task.isCompleted {
-                        var followed = following(task, copy: copy)
-                        followed.carriedFrom = task.id
+                    guard let from = copy.copiedFrom else { continue }
+                    // The mode it was copied in, as its link says (one the user changed may have
+                    // another now).
+                    let cameAs: TaskMode = copy.carriedFrom != nil ? .carryOver : .repeating
+                    // Its source: the task it was copied from, or the source week's task in its
+                    // line (it was copied before the week in between was saved), in that mode first.
+                    let task = byID[from]
+                        ?? sourceTasks.first { $0.mode == cameAs && lines.sameLine($0.id, copy.id) }
+                        ?? sourceTasks.first { lines.sameLine($0.id, copy.id) }
+                    guard !copy.isUserEdited, copy.syncMode != .oneTime else {
+                        // The user changed it here: it neither follows nor goes. If its task now
+                        // comes in another mode than it was copied in, the task comes beside it.
+                        if let task, comes(task), task.mode != cameAs { makeOwn(ti) }
+                        continue
+                    }
+                    let started = copy.isCompleted || copy.subtasks.contains(where: \.isCompleted)
+                        || (copy.syncMode == .repeating && (copy.goalProgress ?? 0) != 0)
+                    if let task, task.mode == copy.syncMode {
+                        if copy.syncMode == .carryOver {
+                            // A carried copy with something checked is the user's work there.
+                            guard !started else { continue }
+                            guard !task.isCompleted else {
+                                present.removed(week.categories[ci].tasks.remove(at: ti))
+                                changed = true
+                                continue
+                            }
+                        }
+                        var followed = copy.syncMode == .carryOver ? following(task, copy: copy) : followingRepeating(task, copy: copy)
+                        if copy.syncMode == .carryOver { followed.carriedFrom = task.id } else { followed.repeatsFrom = task.id }
                         if followed != copy {
+                            present.removed(copy)
                             week.categories[ci].tasks[ti] = followed
+                            present.added(followed)
                             changed = true
                         }
-                    } else {
-                        week.categories[ci].tasks.remove(at: ti)
+                    } else if !started || copy.taskType == .list && copy.syncMode == .repeating {
+                        // Its source is finished with: deleted, or in another mode. (A repeating
+                        // list's checks came with it: they don't say the user started on it.)
+                        present.removed(week.categories[ci].tasks.remove(at: ti))
                         changed = true
+                    } else if let task, comes(task) {
+                        // Started here, and its task now comes in another mode: it stays as the
+                        // user's own, and the task comes in its new mode beside it.
+                        makeOwn(ti)
                     }
+                }
+
+                for task in sourceTasks
+                where task.mode == .repeating && !isDismissedRepeating(task) && !task.isExpired(before: cutoff)
+                    && !week.has(task, comingAs: .repeating, card: ci, from: source, copies: present) {
+                    let copy = arriving(resetRecurringTask(task), in: week.categories[ci])
+                    week.categories[ci].tasks.append(copy)
+                    present.added(copy)
+                    changed = true
                 }
             }
 
-            for task in sourceCategory.tasks
-            where task.mode == .carryOver && !task.isCompleted && !dismissed.contains(task.id)
-                && task.carriedFrom.map(dismissed.contains) != true && !task.isExpired(before: cutoff) {
-                // Also present when this week's copy links to what the source itself was
-                // carried from (it was made before the week in between existed).
-                // Its copy may be in another card too: this one was renamed and a new card
-                // took the old name. (Tasks never move between cards.)
-                let isCopy = { (copy: ChecklistTask) in
-                    copy.carriedFrom == task.id || (task.carriedFrom != nil && copy.carriedFrom == task.carriedFrom)
-                }
-                let present = week.categories[ci].tasks.contains { isCopy($0) || $0.title == task.title }
-                    || week.categories.contains { $0.tasks.contains(where: isCopy) }
-                guard !present else { continue }
-                week.categories[ci].tasks.append(arriving(carriedCopy(of: task), in: week.categories[ci]))
+            for task in sourceTasks
+            where task.mode == .carryOver && !task.isCompleted && !isDismissedCarryOver(task) && !task.isExpired(before: cutoff)
+                && !week.has(task, comingAs: .carryOver, card: ci, from: source, copies: present) {
+                let copy = arriving(carriedCopy(of: task), in: week.categories[ci])
+                week.categories[ci].tasks.append(copy)
+                present.added(copy)
                 changed = true
             }
-            if followsSource, !(week.userOrderedCategories ?? []).contains(sourceCategory.name),
-               orderLikeSource(&week.categories[ci].tasks, source: sourceCategory.tasks) { changed = true }
+            if follows, !(week.userOrderedCategories ?? []).contains(week.categories[ci].name),
+               orderLikeSource(&week.categories[ci].tasks, source: sourceTasks) { changed = true }
         }
         return changed
     }
@@ -1401,7 +1475,10 @@ final class ChecklistStore {
     /// A copy of a carry-over task for the next week: its unchecked sub-tasks and its
     /// goal progress so far.
     private static func carriedCopy(of task: ChecklistTask) -> ChecklistTask {
-        var newTask = ChecklistTask(title: task.title, mode: .carryOver, subtasks: task.subtasks.filter { !$0.isCompleted }.map { SubTask(title: $0.title) })
+        var newTask = ChecklistTask(title: task.title, mode: .carryOver, subtasks: task.subtasks.filter { !$0.isCompleted }.map {
+            SubTask(title: $0.title, keepsDuplicate: $0.keepsDuplicate)
+        })
+        newTask.keepsDuplicate = task.keepsDuplicate
         newTask.taskType = task.taskType
         newTask.goalTarget = task.goalTarget
         newTask.goalProgress = task.goalProgress
@@ -1435,89 +1512,9 @@ final class ChecklistStore {
         let present = Set(copy.subtasks.map(\.title))
         copy.subtasks += task.subtasks
             .filter { !$0.isCompleted && !present.contains($0.title) }
-            .map { SubTask(title: $0.title) }
+            .map { SubTask(title: $0.title, keepsDuplicate: $0.keepsDuplicate) }
+        keepDuplicates(of: task, in: &copy)
         return copy
-    }
-
-    /// Brings `week`'s repeating tasks in line with the source week's: copies follow
-    /// their source (a renamed task is renamed, not added again), untouched copies of
-    /// tasks that stopped repeating or were deleted go away, and missing ones are added,
-    /// skipping ones the user deleted from `week`. With `addsCategories`, missing
-    /// categories are added too (not in a current week, whose deletions are the user's).
-    /// Returns whether anything changed.
-    private static func syncRecurringTasks(into week: inout Week, from sourceWeek: Week, addsCategories: Bool, cutoff: DayKey) -> Bool {
-        var changed = false
-        let dismissedTitles = Set(week.dismissedRepeating ?? [])
-        let dismissedIDs = Set(week.dismissedCarryOvers ?? [])
-        // A source the user deleted a copy of, or a task repeating that source (a week in
-        // between was saved later). Titles only come from copies that never knew their source.
-        let isDismissed = { (task: ChecklistTask) in
-            dismissedIDs.contains(task.id) || task.repeatsFrom.map(dismissedIDs.contains) == true
-                || dismissedTitles.contains(task.title)
-        }
-        let dismissedCategories = Set(week.dismissedCategories ?? [])
-
-        for sourceCategory in sourceWeek.categories where !sourceCategory.isThisWeekOnly {
-            let recurringTasks = sourceCategory.tasks.filter { $0.mode == .repeating }
-            guard let ci = week.categories.firstIndex(where: { $0.name == sourceCategory.name }) else {
-                guard addsCategories, !dismissedCategories.contains(sourceCategory.name) else { continue }
-                // Category missing from future week — add it (with any recurring tasks)
-                var newCat = Category(name: sourceCategory.name, symbol: sourceCategory.symbol)
-                // Pinned only while the week has room: at most two pinned cards.
-                newCat.isPinned = sourceCategory.isPinned && week.categories.filter(\.isPinned).count < Category.maxPins
-                newCat.tasks = recurringTasks.filter { !isDismissed($0) && !$0.isExpired(before: cutoff) }.map { resetRecurringTask($0) }
-                week.categories.append(newCat)
-                changed = true
-                continue
-            }
-            let sources = Dictionary(sourceCategory.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-
-            // Copies made before they remembered their source are adopted by title.
-            for task in recurringTasks {
-                let tasks = week.categories[ci].tasks
-                guard !tasks.contains(where: { $0.repeatsFrom == task.id }),
-                      let ti = tasks.firstIndex(where: { $0.repeatsFrom == nil && $0.carriedFrom == nil && !$0.isUserEdited && $0.mode == .repeating && $0.title == task.title })
-                else { continue }
-                week.categories[ci].tasks[ti].repeatsFrom = task.id
-                changed = true
-            }
-
-            for ti in week.categories[ci].tasks.indices.reversed() {
-                let copy = week.categories[ci].tasks[ti]
-                // A copy the user changed in this week is theirs: it neither follows nor goes away.
-                guard let sourceID = copy.repeatsFrom, copy.syncMode == .repeating, !copy.isUserEdited else { continue }
-                // Linked to the source, or to the task the source itself repeats (a week
-                // in between was saved after this one).
-                let source = sources[sourceID] ?? sourceCategory.tasks.first { $0.repeatsFrom == sourceID }
-                if let task = source, task.mode == .repeating {
-                    var followed = followingRepeating(task, copy: copy)
-                    followed.repeatsFrom = task.id
-                    if followed != copy {
-                        week.categories[ci].tasks[ti] = followed
-                        changed = true
-                    }
-                } else if copy.taskType == .list || (!copy.isCompleted && (copy.goalProgress ?? 0) == 0
-                                                       && !copy.subtasks.contains(where: \.isCompleted)) {
-                    // (A list's checks came with it: repeating lists keep them, so they
-                    // don't say the user started on this copy.)
-                    week.categories[ci].tasks.remove(at: ti)
-                    changed = true
-                }
-            }
-
-            for task in recurringTasks where !isDismissed(task) && !task.isExpired(before: cutoff) {
-                // A copy the user edited keeps its old link: it still counts as this task's
-                // copy, in any card (this one may be a new card with a renamed one's old name).
-                guard !week.categories.contains(where: { $0.tasks.contains {
-                    $0.repeatsFrom == task.id || (task.repeatsFrom != nil && $0.repeatsFrom == task.repeatsFrom)
-                } }) else { continue }
-                week.categories[ci].tasks.append(arriving(resetRecurringTask(task), in: week.categories[ci]))
-                changed = true
-            }
-            if !(week.userOrderedCategories ?? []).contains(sourceCategory.name),
-               orderLikeSource(&week.categories[ci].tasks, source: sourceCategory.tasks) { changed = true }
-        }
-        return changed
     }
 
     /// A later week's copy of a repeating task updated from its source: name (unless it has
@@ -1539,7 +1536,10 @@ final class ChecklistStore {
             let sourceTitles = Set(task.subtasks.map(\.title))
             copy.subtasks.removeAll { !$0.isCompleted && !sourceTitles.contains($0.title) }
             let present = Set(copy.subtasks.map(\.title))
-            copy.subtasks += task.subtasks.filter { !present.contains($0.title) }.map { SubTask(title: $0.title) }
+            copy.subtasks += task.subtasks.filter { !present.contains($0.title) }.map {
+                SubTask(title: $0.title, keepsDuplicate: $0.keepsDuplicate)
+            }
+            keepDuplicates(of: task, in: &copy)
             if copy.subtasks != original.subtasks, !copy.subtasks.isEmpty {
                 copy.isCompleted = copy.subtasks.allSatisfy(\.isCompleted)
             }
@@ -1554,13 +1554,27 @@ final class ChecklistStore {
         return copy
     }
 
+    /// A following copy takes its source's Keep Both (the Duplicate mark's), and its items take
+    /// those of the source's items of their names.
+    private static func keepDuplicates(of task: ChecklistTask, in copy: inout ChecklistTask) {
+        copy.keepsDuplicate = task.keepsDuplicate
+        let kept = Set(task.subtasks.filter(\.keepsDuplicate).map(\.title))
+        let named = Set(task.subtasks.map(\.title))
+        for i in copy.subtasks.indices where named.contains(copy.subtasks[i].title) {
+            copy.subtasks[i].keepsDuplicate = kept.contains(copy.subtasks[i].title)
+        }
+    }
+
     /// Next week's copy of a repeating task: unchecked, with goal progress back to zero.
     /// A repeating list keeps its items as they were, checked ones included (like a
     /// standing shopping list), and is done only if every item is still checked.
     private static func resetRecurringTask(_ task: ChecklistTask) -> ChecklistTask {
         let keepsItems = task.taskType == .list
-        let subtasks = task.subtasks.map { SubTask(title: $0.title, isCompleted: keepsItems && $0.isCompleted) }
+        let subtasks = task.subtasks.map {
+            SubTask(title: $0.title, isCompleted: keepsItems && $0.isCompleted, keepsDuplicate: $0.keepsDuplicate)
+        }
         var newTask = ChecklistTask(title: task.title, mode: .repeating, subtasks: subtasks)
+        newTask.keepsDuplicate = task.keepsDuplicate
         newTask.isCompleted = keepsItems && !subtasks.isEmpty && subtasks.allSatisfy(\.isCompleted)
         newTask.taskType = task.taskType
         newTask.goalTarget = task.goalTarget
@@ -1693,7 +1707,7 @@ final class ChecklistStore {
     /// pinned once the card has its two pinned tasks (a copy's pin could make a third).
     private static func arriving(_ task: ChecklistTask, in category: Category) -> ChecklistTask {
         var task = category.isThisWeekOnly ? madeOneTime(task) : task
-        if task.isPinned && category.pinnedTaskCount >= Category.maxPins { task.isPinned = false }
+        if task.isPinned && category.pinnedTaskCount >= Category.maxPinnedTasks { task.isPinned = false }
         return task
     }
 
@@ -1994,15 +2008,18 @@ final class ChecklistStore {
     /// be changed. Returns the copy's ID.
     ///
     /// Never nothing without a word (the 2026-11-16 review):
-    /// - Already here (a task of that title in the card, as sync matches, or a copy of it
-    ///   through the weeks between): the screen goes to it, "Already in this week".
-    /// - No card of that name this week (deleted, or This week only then): the card comes
+    /// - Already here, by the rule sync uses (`Week.copy(of:comingAs:card:from:lines:)`: a task in
+    ///   its line, in any card, or one of its name, day and the mode picked in its card): the
+    ///   screen goes to it, "Already in this week".
+    /// - Into this week's card of its name, or the card it was renamed to since (`Week.cardIndex`).
+    /// - Neither this week (deleted, or This week only then): the card comes
     ///   back, as from Saved Categories, with the task in it. A This week only card here stops
     ///   being one, as when one of its tasks is given Carry Over or Repeating (`keepCategory`).
     /// - Done (for Carry Over), or its date gone by: it stays, and a pop-up there says why
     ///   (`stayedNote`). One-Time brings nothing and says nothing: that's what was picked.
     @discardableResult
-    func bringIntoCurrentWeek(categoryID: UUID, taskID: UUID, fromWeekStarting start: DayKey, mode: TaskMode) -> UUID? {
+    func bringIntoCurrentWeek(categoryID: UUID, taskID: UUID, fromWeekStarting start: DayKey, mode: TaskMode,
+                              keepingBoth: Bool = false) -> UUID? {
         guard persistenceError == nil, let pw = storedWeekIndex(startingOn: start), isPastWeek(weeks[pw]),
               let pc = weeks[pw].categories.firstIndex(where: { $0.id == categoryID }),
               let pt = weeks[pw].categories[pc].tasks.firstIndex(where: { $0.id == taskID }) else { return nil }
@@ -2027,11 +2044,13 @@ final class ChecklistStore {
         let current = ensureWeekExists(for: currentDate)
         guard let cw = weeks.firstIndex(where: { $0.id == current.id }) else { return nil }
 
-        let isCopy = copyChecker(for: task.id, after: start)
-        let card = weeks[cw].categories.firstIndex { $0.name == name }
-        let present = card.flatMap { ci in weeks[cw].categories[ci].tasks.first { $0.title == task.title } }
-            ?? weeks[cw].categories.flatMap(\.tasks).first { isCopy($0.id) }
-        if let present, let holder = weeks[cw].categories.first(where: { $0.tasks.contains { $0.id == present.id } }) {
+        // Already here by the one rule for copies (`Week.copy(of:comingAs:card:from:lines:)`), and
+        // into the card of its name or the card it was renamed to since (`Week.cardIndex`).
+        let lines = TaskLines(weeks + Array(lastPreviews.values))
+        let card = weeks[cw].cardIndex(for: pastCard, of: weeks[pw], lines: lines)
+        if let place = weeks[cw].copy(of: task, comingAs: mode, card: card, from: weeks[pw], lines: lines) {
+            let holder = weeks[cw].categories[place.category]
+            let present = holder.tasks[place.task]
             addedElsewhere = AddedElsewhere(taskID: present.id, categoryName: holder.name, weekStart: weeks[cw].startDay,
                                             text: task.title, message: "“\(task.title)” is already here",
                                             isSmartAdd: false, canUndo: false,
@@ -2053,11 +2072,15 @@ final class ChecklistStore {
         keepCategory(cw, ci, for: mode)
         let copy = Self.arriving(made, in: weeks[cw].categories[ci])
         weeks[cw].categories[ci].tasks.append(copy)
+        // Keep Both, picked when this week's card had a task of its name in another mode
+        // (`namesakeInCurrentWeek`): neither is marked Duplicate.
+        if keepingBoth { Self.keepDuplicates(named: copy.title, day: copy.dayOfWeek, in: &weeks[cw].categories[ci]) }
         undismissCopies(of: task.id, after: start)
-        noteEdit(named: name)
+        let cardName = weeks[cw].categories[ci].name
+        noteEdit(named: cardName)
         let from = start.date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
         let why = mode == .repeating ? "A Repeating task comes back every week." : "A Carry Over task comes along until it's done."
-        addedElsewhere = AddedElsewhere(taskID: copy.id, categoryName: name, weekStart: weeks[cw].startDay, text: task.title,
+        addedElsewhere = AddedElsewhere(taskID: copy.id, categoryName: cardName, weekStart: weeks[cw].startDay, text: task.title,
                                         message: "“\(task.title)” is here from the week of \(from), \(mode == .repeating ? "repeating" : "carrying over")",
                                         isSmartAdd: false, canUndo: false,
                                         detail: card == nil ? "Its card, \(name), is back in this week too. \(why)" : why,
@@ -2065,34 +2088,14 @@ final class ChecklistStore {
         return copy.id
     }
 
-    /// Whether a task in a week after `start` is `taskID`'s copy, or a copy of a copy, by the
-    /// links they keep (`carriedFrom`, `repeatsFrom`), in saved weeks and the previews shown
-    /// (a copy two weeks ahead is linked through the copy in the week between).
-    private func copyChecker(for taskID: UUID, after start: DayKey) -> (UUID) -> Bool {
-        var links: [UUID: [UUID]] = [:]
-        for week in weeks + Array(lastPreviews.values) where week.startDay > start {
-            for task in week.categories.flatMap(\.tasks) {
-                links[task.id] = [task.carriedFrom, task.repeatsFrom].compactMap { $0 }
-            }
-        }
-        return { id in
-            var seen: Set<UUID> = [], queue = [id]
-            while let next = queue.popLast() {
-                guard seen.insert(next).inserted else { continue }
-                if next == taskID { return true }
-                queue += links[next] ?? []
-            }
-            return false
-        }
-    }
-
     /// The saved weeks after `start` forget that the task, or a copy of it, was deleted from
-    /// them, so syncing with the week before brings it back (copies found by `copyChecker`; a
-    /// copy deleted two weeks ahead is recorded by the copy in the week between). Returns
-    /// whether any forgot.
+    /// them, so syncing with the week before brings it back (copies found through `TaskLines`,
+    /// in saved weeks and the previews shown: a copy deleted two weeks ahead is recorded by the
+    /// copy in the week between). Returns whether any forgot.
     @discardableResult
     private func undismissCopies(of taskID: UUID, after start: DayKey) -> Bool {
-        let isTaskOrCopy = copyChecker(for: taskID, after: start)
+        let lines = TaskLines(weeks + Array(lastPreviews.values))
+        let isTaskOrCopy = { (id: UUID) in id == taskID || lines.isCopy(id, of: taskID) }
         var changed = false
         for wi in weeks.indices where weeks[wi].startDay > start {
             guard let dismissed = weeks[wi].dismissedCarryOvers, dismissed.contains(where: isTaskOrCopy) else { continue }
@@ -2100,6 +2103,95 @@ final class ChecklistStore {
             changed = true
         }
         return changed
+    }
+
+    /// Bringing a past week's task back (`bringIntoCurrentWeek`) where this week's card for it
+    /// has a task of its name and day in another mode: that task, which bringing it back would
+    /// put a second one beside, so the past week's mode popup asks first (Keep Both, or give
+    /// that one the mode picked; the user's ask, 2026-11-18). Nil when there's none, or when
+    /// bringing it back would add nothing anyway (already here by the rule for copies, done,
+    /// past its date, One-Time) or this week hasn't been made yet.
+    func namesakeInCurrentWeek(categoryID: UUID, taskID: UUID, fromWeekStarting start: DayKey,
+                               mode: TaskMode) -> (title: String, mode: TaskMode, cardName: String)? {
+        namesakePlace(categoryID: categoryID, taskID: taskID, fromWeekStarting: start, mode: mode).map { place in
+            let card = weeks[place.cw].categories[place.ci]
+            return (card.tasks[place.ti].title, card.tasks[place.ti].syncMode, card.name)
+        }
+    }
+
+    private func namesakePlace(categoryID: UUID, taskID: UUID, fromWeekStarting start: DayKey,
+                               mode: TaskMode) -> (pw: Int, pc: Int, pt: Int, cw: Int, ci: Int, ti: Int)? {
+        guard persistenceError == nil, mode != .oneTime,
+              let pw = storedWeekIndex(startingOn: start), isPastWeek(weeks[pw]),
+              let pc = weeks[pw].categories.firstIndex(where: { $0.id == categoryID }),
+              let pt = weeks[pw].categories[pc].tasks.firstIndex(where: { $0.id == taskID }),
+              let cw = storedWeekIndex(startingOn: weekStartDay(containing: currentDate)) else { return nil }
+        let task = weeks[pw].categories[pc].tasks[pt]
+        guard mode == .repeating || !task.isCompleted, !task.isExpired(before: today) else { return nil }
+        let lines = TaskLines(weeks + Array(lastPreviews.values))
+        let pastCard = weeks[pw].categories[pc]
+        guard let ci = weeks[cw].cardIndex(for: pastCard, of: weeks[pw], lines: lines),
+              weeks[cw].copy(of: task, comingAs: mode, card: ci, from: weeks[pw], lines: lines) == nil else { return nil }
+        let key = DuplicateNames.key(task.title)
+        guard let ti = weeks[cw].categories[ci].tasks.firstIndex(where: {
+            DuplicateNames.key($0.title) == key && $0.dayOfWeek == task.dayOfWeek && $0.syncMode != mode
+        }) else { return nil }
+        return (pw, pc, pt, cw, ci, ti)
+    }
+
+    /// Instead of bringing a past week's task back beside a task of its name this week
+    /// (`namesakeInCurrentWeek`): that task takes the mode picked, as if picked there, and the
+    /// past week records the mode, as bringing it back does. The screen goes to it.
+    func giveNamesakeMode(categoryID: UUID, taskID: UUID, fromWeekStarting start: DayKey, mode: TaskMode) {
+        guard let place = namesakePlace(categoryID: categoryID, taskID: taskID, fromWeekStarting: start, mode: mode) else { return }
+        weeks[place.pw].categories[place.pc].tasks[place.pt].mode = mode
+        weeks[place.pw].categories[place.pc].tasks[place.pt].modeBeforeThisWeekOnly = nil
+        let (cw, ci, ti) = (place.cw, place.ci, place.ti)
+        weeks[cw].categories[ci].tasks[ti].mode = mode
+        weeks[cw].categories[ci].tasks[ti].modeBeforeThisWeekOnly = nil
+        markEdited(cw, ci, ti)
+        keepCategory(cw, ci, for: mode)
+        let task = weeks[cw].categories[ci].tasks[ti]
+        undismissCopies(of: task.id, after: weeks[cw].startDay)
+        let name = weeks[cw].categories[ci].name
+        noteEdit(named: name)
+        let why = mode == .repeating ? "A Repeating task comes back every week." : "A Carry Over task comes along until it's done."
+        addedElsewhere = AddedElsewhere(taskID: task.id, categoryName: name, weekStart: weeks[cw].startDay, text: task.title,
+                                        message: "“\(task.title)” is \(mode.label) now", isSmartAdd: false, canUndo: false,
+                                        detail: why, title: "Made \(mode.label)")
+        save()
+    }
+
+    /// Keep Both, from a task's Duplicate mark (the user's ask, 2026-11-18): every task of its
+    /// name and day in its card is kept beside the others (`keepsDuplicate`), so none is marked.
+    /// Like a pin, not an edit; saved later weeks' untouched copies take it as they follow.
+    func keepDuplicates(categoryID: UUID, taskID: UUID) {
+        guard let task = viewedTask(categoryID, taskID), let wi = editableSelectedWeekIndex(),
+              let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }) else { return }
+        Self.keepDuplicates(named: task.title, day: task.dayOfWeek, in: &weeks[wi].categories[ci])
+        save()
+    }
+
+    private static func keepDuplicates(named title: String, day: Int?, in category: inout Category) {
+        let key = DuplicateNames.key(title)
+        for ti in category.tasks.indices where category.tasks[ti].dayOfWeek == day && DuplicateNames.key(category.tasks[ti].title) == key {
+            category.tasks[ti].keepsDuplicate = true
+        }
+    }
+
+    /// Keep Both, from a list item's (or sub-task's) Duplicate mark: every item of its name
+    /// in the list is kept beside the others.
+    func keepDuplicateItems(categoryID: UUID, taskID: UUID, subtaskID: UUID) {
+        guard let item = viewedTask(categoryID, taskID)?.subtasks.first(where: { $0.id == subtaskID }),
+              let wi = editableSelectedWeekIndex(),
+              let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
+              let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
+        let key = DuplicateNames.key(item.title)
+        for si in weeks[wi].categories[ci].tasks[ti].subtasks.indices
+        where DuplicateNames.key(weeks[wi].categories[ci].tasks[ti].subtasks[si].title) == key {
+            weeks[wi].categories[ci].tasks[ti].subtasks[si].keepsDuplicate = true
+        }
+        save()
     }
 
     /// Folds a list's items away, or opens it again. A view choice, not an edit: the task
@@ -2124,7 +2216,7 @@ final class ChecklistStore {
         }
     }
 
-    /// Pins a task to the top of its card, or unpins it, up to `Category.maxPins` a card.
+    /// Pins a task to the top of its card, or unpins it, up to `Category.maxPinnedTasks` a card.
     /// Like a fold: not an edit (no edited mark, no card edit time), a delete's Undo stays
     /// with the pin made in its snapshot too, and the task's untouched copies in later saved
     /// weeks take it (except in a card already holding two pins).
@@ -2132,14 +2224,14 @@ final class ChecklistStore {
         guard let task = viewedTask(categoryID, taskID), task.isPinned != pinned,
               let wi = editableSelectedWeekIndex(),
               let category = weeks[wi].categories.first(where: { $0.id == categoryID }),
-              !pinned || category.pinnedTaskCount < Category.maxPins else { return }
+              !pinned || category.pinnedTaskCount < Category.maxPinnedTasks else { return }
         let start = weeks[wi].startDay
         Self.pin(taskID, from: start, pinned: pinned, in: &weeks)
         if weeksBeforeDelete != nil {
             // Undo's copy still holds a deleted pinned task: where its card has two pinned
             // already, Undo would bring back a third, so it ends instead.
             let full = weeksBeforeDelete!.first { $0.startDay == start }?.categories.first { $0.id == categoryID }
-                .map { $0.pinnedTaskCount >= Category.maxPins } ?? false
+                .map { $0.pinnedTaskCount >= Category.maxPinnedTasks } ?? false
             if pinned && full { clearUndo() } else { Self.pin(taskID, from: start, pinned: pinned, in: &weeksBeforeDelete!) }
         }
         save(keepsUndo: true)
@@ -2148,7 +2240,7 @@ final class ChecklistStore {
     private static func pin(_ taskID: UUID, from start: DayKey, pinned: Bool, in weeks: inout [Week]) {
         for (wi, ci, ti) in taskAndUntouchedCopies(of: taskID, from: start, in: weeks) {
             guard !pinned || weeks[wi].startDay == start
-                    || weeks[wi].categories[ci].pinnedTaskCount < Category.maxPins else { continue }
+                    || weeks[wi].categories[ci].pinnedTaskCount < Category.maxPinnedTasks else { continue }
             weeks[wi].categories[ci].tasks[ti].isPinned = pinned
         }
     }
@@ -2179,22 +2271,17 @@ final class ChecklistStore {
     }
 
     /// Pins a card to the start of the grid, or unpins it, from the viewed week on: the
-    /// cards with its name in later weeks too (except in a week already holding two pins).
-    /// Up to `Category.maxPins` a week. Not an edit (no card edit time, so the card sort
-    /// doesn't change), and a delete's Undo stays, with the pin made in its snapshot too.
+    /// cards with its name in later weeks too. Any number of cards. Not an edit (no card
+    /// edit time, so the card sort doesn't change), and a delete's Undo stays, with the pin
+    /// made in its snapshot too.
     func setCategoryPinned(categoryID: UUID, pinned: Bool) {
         guard let wi = editableSelectedWeekIndex(),
               let category = weeks[wi].categories.first(where: { $0.id == categoryID }),
-              category.isPinned != pinned,
-              !pinned || weeks[wi].categories.filter(\.isPinned).count < Category.maxPins else { return }
+              category.isPinned != pinned else { return }
         let start = weeks[wi].startDay
         Self.pinCategory(categoryID, named: category.name, from: start, pinned: pinned, in: &weeks)
         if weeksBeforeDelete != nil {
-            // As with tasks: a deleted pinned card in Undo's copy would make a third.
-            let full = (weeksBeforeDelete!.first { $0.startDay == start }?.categories.filter(\.isPinned).count ?? 0) >= Category.maxPins
-            if pinned && full { clearUndo() } else {
-                Self.pinCategory(categoryID, named: category.name, from: start, pinned: pinned, in: &weeksBeforeDelete!)
-            }
+            Self.pinCategory(categoryID, named: category.name, from: start, pinned: pinned, in: &weeksBeforeDelete!)
         }
         save(keepsUndo: true)
     }
@@ -2205,8 +2292,7 @@ final class ChecklistStore {
             let isViewed = weeks[wi].startDay == start
             for ci in weeks[wi].categories.indices {
                 let category = weeks[wi].categories[ci]
-                guard isViewed ? category.id == categoryID : category.name == name, category.isPinned != pinned,
-                      !pinned || isViewed || weeks[wi].categories.filter(\.isPinned).count < Category.maxPins else { continue }
+                guard isViewed ? category.id == categoryID : category.name == name, category.isPinned != pinned else { continue }
                 weeks[wi].categories[ci].isPinned = pinned
             }
         }

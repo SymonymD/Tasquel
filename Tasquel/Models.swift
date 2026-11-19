@@ -151,6 +151,25 @@ struct SubTask: Codable, Identifiable, Equatable {
     var id = UUID()
     var title: String
     var isCompleted: Bool = false
+    /// Kept beside another item of its name (the Duplicate mark's Keep Both): not marked while
+    /// every item of that name is kept. Copies take it. (`ChecklistTask.keepsDuplicate`)
+    var keepsDuplicate = false
+
+    /// Items as shown (Settings ▸ Sort Checked Items, the user's ask, 2026-11-18, as Notes
+    /// does): with `checkedLast`, the unchecked ones first and then the checked, each in their
+    /// saved order, so an unchecked item goes back to its place. `held` (the order on screen a
+    /// moment ago, while checks are coming) wins over both: items it lacks go after. Only how
+    /// they're shown: `subtasks` never moves.
+    static func shown(_ items: [SubTask], checkedLast: Bool, held: [UUID]? = nil) -> [SubTask] {
+        if let held {
+            let place = Dictionary(held.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+            return items.enumerated()
+                .sorted { (place[$0.element.id] ?? Int.max, $0.offset) < (place[$1.element.id] ?? Int.max, $1.offset) }
+                .map(\.element)
+        }
+        guard checkedLast else { return items }
+        return items.filter { !$0.isCompleted } + items.filter(\.isCompleted)
+    }
 }
 
 // MARK: - Models
@@ -194,7 +213,7 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// A list with its items folded away (its chevron). Not an edit: it doesn't make the task
     /// the user's own. Copies made for later weeks take it with them. Only lists fold.
     var isListFolded = false
-    /// Pinned to the top of its card (in the card's edit mode, up to `Category.maxPins`).
+    /// Pinned to the top of its card (in the card's edit mode, up to `Category.maxPinnedTasks`).
     /// Not an edit, like a fold, and copies made for later weeks take it with them.
     var isPinned = false
     /// The task's last day: picked with the clock in its card's edit mode, as a date or as a
@@ -213,6 +232,11 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// this week isn't "late": nothing was missed (on a Saturday, "every Tuesday" for the
     /// trash showed "Tue · late" at once, 2026-11-14). Copies don't take it.
     var daySetOn: DayKey? = nil
+    /// Kept beside another task of its name in its card (the Duplicate mark's Keep Both, the
+    /// user's ask, 2026-11-18): not marked while every task of that name and day is kept, and a
+    /// new one marks them all again. Not an edit, like a pin; copies take it, so next week's
+    /// aren't marked either.
+    var keepsDuplicate = false
 
     /// Whether the list's items are folded away right now (another type keeps the setting
     /// but always shows its sub-tasks).
@@ -291,6 +315,7 @@ extension SubTask {
         id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
         isCompleted = try container.decodeIfPresent(Bool.self, forKey: .isCompleted) ?? false
+        keepsDuplicate = (try? container.decodeIfPresent(Bool.self, forKey: .keepsDuplicate)) ?? false
     }
 }
 
@@ -323,6 +348,7 @@ extension ChecklistTask {
         expiresWithWeek = (try? container.decodeIfPresent(Bool.self, forKey: .expiresWithWeek)) ?? false
         dayOfWeek = (try? container.decodeIfPresent(Int.self, forKey: .dayOfWeek)).flatMap { (1...7).contains($0) ? $0 : nil }
         daySetOn = (try? container.decodeIfPresent(DayKey.self, forKey: .daySetOn)) ?? nil
+        keepsDuplicate = (try? container.decodeIfPresent(Bool.self, forKey: .keepsDuplicate)) ?? false
     }
 }
 
@@ -402,12 +428,13 @@ struct Category: Codable, Identifiable, Equatable {
     var tasks: [ChecklistTask] = []
     /// Added "for this week only": not rolled forward into later weeks.
     var isThisWeekOnly = false
-    /// Pinned to the start of the grid (in Edit, up to `maxPins`), whatever the card sort.
-    /// Later weeks' cards with its name take it too. Not an edit.
+    /// Pinned to the start of the grid (in Edit), whatever the card sort; any number of
+    /// cards (two at most until 2026-11-19, the user: "remove the limit"). Later weeks'
+    /// cards with its name take it too. Not an edit.
     var isPinned = false
 
-    /// How many cards a week, and tasks a card, can be pinned.
-    static let maxPins = 2
+    /// How many tasks a card can pin.
+    static let maxPinnedTasks = 2
 
     /// The tasks as the card shows them: pinned ones first; then in each of those two groups,
     /// the ones with a day in the week's order of days, then the ones without, each in its
@@ -499,14 +526,16 @@ enum DuplicateNames {
         name.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// The ones whose name another of them also has (blank names aside).
-    static func duplicated<T: Identifiable>(_ items: [T], name: (T) -> String) -> Set<T.ID> {
-        var byName: [String: [T.ID]] = [:]
+    /// The ones whose name another of them also has (blank names aside), unless every one of
+    /// that name was kept beside the others (`kept`, the mark's Keep Both); one that wasn't
+    /// marks them all again.
+    static func duplicated<T: Identifiable>(_ items: [T], name: (T) -> String, kept: (T) -> Bool = { _ in false }) -> Set<T.ID> {
+        var byName: [String: [T]] = [:]
         for item in items {
             let key = key(name(item))
-            if !key.isEmpty { byName[key, default: []].append(item.id) }
+            if !key.isEmpty { byName[key, default: []].append(item) }
         }
-        return Set(byName.values.filter { $0.count > 1 }.joined())
+        return Set(byName.values.filter { $0.count > 1 && !$0.allSatisfy(kept) }.joined().map(\.id))
     }
 }
 
@@ -516,14 +545,14 @@ extension Category {
     /// Mon/Wed/Fri gym days were all marked Duplicate (2026-11-14).
     var duplicateTaskIDs: Set<UUID> {
         Dictionary(grouping: tasks, by: \.dayOfWeek).values.reduce(into: Set<UUID>()) { found, sameDay in
-            found.formUnion(DuplicateNames.duplicated(sameDay) { $0.title })
+            found.formUnion(DuplicateNames.duplicated(sameDay, name: \.title, kept: \.keepsDuplicate))
         }
     }
 }
 
 extension ChecklistTask {
     /// Sub-tasks or list items with the same name as another one of this task's.
-    var duplicateSubtaskIDs: Set<UUID> { DuplicateNames.duplicated(subtasks) { $0.title } }
+    var duplicateSubtaskIDs: Set<UUID> { DuplicateNames.duplicated(subtasks, name: \.title, kept: \.keepsDuplicate) }
 }
 
 extension Category {

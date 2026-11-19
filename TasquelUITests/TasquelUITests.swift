@@ -119,13 +119,14 @@ final class TasquelUITests: XCTestCase {
         let editButton = app.buttons["Edit"]
         XCTAssertTrue(editButton.waitForExistence(timeout: 3))
         editButton.tap()
-        XCTAssertTrue(app.staticTexts["Add Category"].waitForExistence(timeout: 3), "Edit mode should show Add Category")
-        // The first tile, top left, in view however many cards there are (2026-11-15).
-        let add = app.staticTexts["Add Category"]
-        let errands = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Errands")).firstMatch
-        XCTAssertTrue(errands.waitForExistence(timeout: 3))
-        XCTAssertLessThan(add.frame.midY, errands.frame.maxY, "in the first row")
-        XCTAssertLessThan(add.frame.midX, errands.frame.midX, "in the top-left slot")
+        // Add Category's +, out of Done to its left in the bottom bar, in view however far the
+        // cards are scrolled (2026-11-18; the grid's first tile scrolled out of view).
+        let add = app.buttons["Add Category"]
+        XCTAssertTrue(add.waitForExistence(timeout: 3), "Edit mode should show Add Category")
+        sleep(1)  // the + settles beside Done
+        let done = app.buttons["Done Editing"]
+        XCTAssertEqual(add.frame.midY, done.frame.midY, accuracy: 2, "in the bottom bar")
+        XCTAssertLessThanOrEqual(add.frame.maxX, done.frame.minX + 1, "left of Done")
         add.tap()
         XCTAssertTrue(app.navigationBars["Add Category"].waitForExistence(timeout: 3), "it opens Add Category")
         XCTAssertTrue(app.buttons["Edit Saved Categories"].exists, "with Edit beside Saved Categories")

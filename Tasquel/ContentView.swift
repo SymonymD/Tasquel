@@ -11,6 +11,12 @@ struct ContentView: View {
     /// A category was added in the open Add Category sheet (Edit ends when it closes).
     @State private var addedCategoryInSheet = false
     @State private var expandedCategoryKeys: Set<CategoryLayoutKey> = []
+    /// The open cards as the neighbor weeks' pages show them: this week's, caught up once an
+    /// opening or closing has played (`followOpenCardsOnNeighbors`), without animation, or at
+    /// once as a week swipe or change starts. Opening a card opened it on all three pages, each
+    /// animated and building its rows: ~40% of the work of opening one (2026-11-18).
+    @State private var neighborExpandedKeys: Set<CategoryLayoutKey> = []
+    @State private var neighborFollows = 0
     @State private var categoryDisplayOrder: [CategoryLayoutKey] = []
     @State private var lastToggledCategory: CategoryLayoutKey?
     @State private var isEditing = false
@@ -113,6 +119,12 @@ struct ContentView: View {
     @State private var houseStageSide: BarHouseSide = .left
     /// Counts moves, so the steps of one left over aren't played after the next.
     @State private var houseMoveGeneration = 0
+    /// Add Category's + while editing (`addCategoryPlus`, `moveAddCategoryPlus`): hidden inside
+    /// Done, it comes up out of it as editing starts, as the house comes out of the selector,
+    /// and goes back in as editing ends. Its glass blends with Done's while attached.
+    @State private var plusStage: BarHouseStage = .inside
+    @State private var plusAttached = true
+    @State private var plusMoveGeneration = 0
     /// When the house's current move, and the selector's edge with it, will have settled
     /// (`moveBarHouse`), for the week's handover (`changeWeek`). Kept in a box: setting it
     /// redraws nothing.
@@ -198,7 +210,7 @@ struct ContentView: View {
                         // Keyed by week, so the page that slides in keeps its identity when
                         // it becomes current; only the new off-screen neighbor is built.
                         ForEach(pagerPages(current: week)) { page in
-                            weekContent(page.week)
+                            weekContent(page.week, isViewed: page.slot == 0)
                                 .environment(\.cardWeekStart, page.week.startDay)
                                 .environment(\.taskDayFilter, dayFilter)
                                 .offset(x: CGFloat(page.slot) * weekPageWidth)
@@ -212,14 +224,31 @@ struct ContentView: View {
                         }
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { weekPageWidth = $0 }
+                    // Its own shape for the swipe: while a week change finishes, the page on screen
+                    // is the arriving one, which takes no touches until the handover, so a swipe
+                    // then reached nothing and nothing moved (the user swiped twice; 19 of 66
+                    // swipes on the phone, 2026-11-18, all begun 0.5–0.75s after the last release).
+                    .contentShape(Rectangle())
                     .modifier(WeekSwipeGesture(onChanged: weekSwipeChanged, onEnded: weekSwipeEnded) {
+                        #if DEBUG
+                        FrameProbe.mark("drag-cancelled axis=\(weekSwipe.axis.map { "\($0)" } ?? "none")")
+                        #endif
                         // Cancelled rather than ended: put the page back.
                         guard weekSwipe.axis != nil else { return }
                         endWeekSwipe()
                         if !isChangingWeek { withAnimation(.snappy(duration: 0.25)) { pager.offset = 0 } }
                     })
                     // The cards scroll up under the header's frosted glass.
-                    .safeAreaInset(edge: .top, spacing: 0) { weekHeader(week) }
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        weekHeader(week)
+                        #if DEBUG
+                            .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { value in
+                                if FrameProbe.isOn {
+                                    FrameProbe.mark(String(format: "header-drag dx=%.0f dy=%.0f", value.translation.width, value.translation.height))
+                                }
+                            })
+                        #endif
+                    }
                 } else {
                     weekTitleRow
                     Spacer()
@@ -330,6 +359,9 @@ struct ContentView: View {
             WhatsNewSheet(store: store, fromButton: fromButton)
         }
         .onAppear {
+            #if DEBUG
+            FrameProbe.shared.start()
+            #endif
             today = store.currentDate
             currentWeekStart = store.weekStartDay(containing: today)
             appOpens += 1
@@ -378,6 +410,7 @@ struct ContentView: View {
                 store.keyboardDoneRequests += 1
                 dismissKeyboard()
             }
+            moveAddCategoryPlus(out: isEditing)
             // Edit mode is for managing categories: collapse everything, and reopen the
             // same cards afterwards, each where it was (at the start of its row).
             withAnimation(cardAnimation) {
@@ -404,6 +437,7 @@ struct ContentView: View {
                 refreshSortOrder()  // in its own order at once (see `changeWeek`)
             }
             isChangingWeek = false
+            playQueuedWeekSwipe()
         }
         .background {
             sortOrderWatcher
@@ -498,9 +532,22 @@ struct ContentView: View {
             let axis: Axis = cardDrag == nil && !store.isReorderingTask
                 && abs(value.translation.width) > abs(value.translation.height) ? .horizontal : .vertical
             weekSwipe.axis = axis
+            #if DEBUG
+            if axis == .vertical {
+                FrameProbe.mark(String(format: "drag-vertical dx=%.0f dy=%.0f", value.translation.width, value.translation.height))
+            }
+            #endif
             // Track from here so the grid doesn't jump by the recognition distance.
             weekSwipe.origin = value.translation.width
             if axis == .horizontal {
+                #if DEBUG
+                FrameProbe.mark(isChangingWeek ? "drag-start during-change" : "drag-start")
+                #endif
+                // The last change's slide looks done long before it hands over (its spring's
+                // tail, then the bar's house): this swipe hands it over now and goes on from it.
+                finishWeekChange()
+                // The neighbor pages show this week's open cards before they come into view.
+                followOpenCardsOnNeighbors(now: true)
                 isSwipingWeeks = true
                 // The page is disabled for the swipe from now on, which took its field's
                 // focus but left the keyboard up. What's typed is saved to this week.
@@ -516,20 +563,60 @@ struct ContentView: View {
 
     private func weekSwipeEnded(_ value: DragGesture.Value) {
         defer { endWeekSwipe() }
+        // A swipe while the last change is still sliding in or handing over (about a second
+        // after a swipe's release, `isChangingWeek`) is played once it's done: it used to be
+        // dropped, and the user swiped twice for one week (2026-11-18).
+        if weekSwipe.axis == .horizontal, isChangingWeek, cardDrag == nil, let weeks = swipeWeeks(value) {
+            weekSwipe.queued = weeks
+            #if DEBUG
+            FrameProbe.mark("queued \(weeks)")
+            #endif
+            return
+        }
         guard weekSwipe.axis == .horizontal, !isChangingWeek, cardDrag == nil else {
             // (Not while a page slides in: that would pull it back.)
             if cardDrag == nil && !isChangingWeek { withAnimation(.snappy(duration: 0.25)) { pager.offset = 0 } }
             return
         }
-        let distance = value.translation.width - weekSwipe.origin
-        let predicted = value.predictedEndTranslation.width - weekSwipe.origin
+        #if DEBUG
+        FrameProbe.mark("release")
+        #endif
         let velocity = value.velocity.width
-        if abs(distance) > weekPageWidth * 0.25 || abs(predicted) > weekPageWidth * 0.5 {
-            let weeks = (abs(distance) > weekPageWidth * 0.25 ? distance : predicted) < 0 ? 1 : -1
+        if let weeks = swipeWeeks(value) {
             changeWeek(by: weeks, velocity: velocity)
         } else {
             withAnimation(pagingSpring(to: 0, velocity: velocity)) { pager.offset = 0 }
         }
+    }
+
+    /// The week a released swipe goes to (1 next, -1 previous): past a quarter of the width,
+    /// or flicked past half. Nil: it goes back.
+    private func swipeWeeks(_ value: DragGesture.Value) -> Int? {
+        let distance = value.translation.width - weekSwipe.origin
+        let predicted = value.predictedEndTranslation.width - weekSwipe.origin
+        guard abs(distance) > weekPageWidth * 0.25 || abs(predicted) > weekPageWidth * 0.5 else { return nil }
+        return (abs(distance) > weekPageWidth * 0.25 ? distance : predicted) < 0 ? 1 : -1
+    }
+
+    /// Makes the week that slid in the current one, if a change is waiting to (once only: the
+    /// slide's completion and the next swipe both call it). `only`: if it's that change.
+    @discardableResult
+    private func finishWeekChange(only change: Int? = nil) -> Bool {
+        guard let pending = weekSwipe.pendingHandOver, change == nil || pending.change == change else { return false }
+        weekSwipe.pendingHandOver = nil
+        #if DEBUG
+        FrameProbe.mark("handover")
+        defer { DispatchQueue.main.async { FrameProbe.mark("handover-next-runloop") } }
+        #endif
+        pending.handOver()
+        return true
+    }
+
+    /// A swipe made while the last change was still going on, now that it's done.
+    private func playQueuedWeekSwipe() {
+        guard let weeks = weekSwipe.queued else { return }
+        weekSwipe.queued = nil
+        changeWeek(by: weeks)
     }
 
     /// The drag is over (ended or cancelled): the next one decides its direction afresh.
@@ -591,6 +678,8 @@ struct ContentView: View {
             withAnimation(.snappy(duration: 0.25)) { pager.offset = 0 }
             return false
         }
+        // The page arriving shows this week's open cards (see `neighborExpandedKeys`).
+        followOpenCardsOnNeighbors(now: true)
         // A title being typed is saved to the week it belongs to, before the week changes.
         dismissKeyboard()
         guard !reduceMotion else {
@@ -612,24 +701,35 @@ struct ContentView: View {
         // settled, so the cards never snap the last few points into place.
         arrivingWeek = store.previewWeek(for: date)
         let endOffset = -CGFloat(slot) * weekPageWidth
+        // Handed over once the slide and the bar's house are done (below), or at once by the
+        // next swipe (`finishWeekChange`), whichever is first.
+        weekSwipe.changes += 1
+        let change = weekSwipe.changes
+        weekSwipe.pendingHandOver = (change, {
+            var settle = Transaction()
+            settle.disablesAnimations = true
+            withTransaction(settle) {
+                store.navigateToDate(date)
+                // Its order at once, as it slid in (`gridEntries`): left to `onChange`, a
+                // frame could show it in the old week's order.
+                refreshSortOrder()
+                pagerTarget = nil
+                arrivingWeek = nil
+                pager.offset = 0
+            }
+            isChangingWeek = false
+        })
         withAnimation(pagingSpring(to: endOffset, velocity: velocity), completionCriteria: .removed) {
             pager.offset = endOffset
         } completion: {
+            #if DEBUG
+            FrameProbe.mark("settled")
+            #endif
             // The neighbor page now fills the screen. Make it the current week in
             // place, without animation: it moves to slot 0 as the offset returns to 0.
+            // (Only this change: a swipe may have handed it over already and begun another.)
             func handOver() {
-                var settle = Transaction()
-                settle.disablesAnimations = true
-                withTransaction(settle) {
-                    store.navigateToDate(date)
-                    // Its order at once, as it slid in (`gridEntries`): left to `onChange`, a
-                    // frame could show it in the old week's order.
-                    refreshSortOrder()
-                    pagerTarget = nil
-                    arrivingWeek = nil
-                    pager.offset = 0
-                }
-                isChangingWeek = false
+                if finishWeekChange(only: change) { playQueuedWeekSwipe() }
             }
             // Once the bar's house has settled too: the handover's work (the new neighbor
             // page) holds the main thread for a few frames, which froze the house's move
@@ -833,46 +933,68 @@ struct ContentView: View {
         }
     }
 
-    /// Thanksgiving week's turkey (`TurkeyCameo`), in a strip from the screen's edge past the
-    /// mark: it hides behind the mark's middle and comes out 36pt right of it. It runs once an
-    /// opening, the first time Thanksgiving week is on screen (Debug `-demoTurkey`: any week).
+    /// The holiday's character (`HolidayCameo`): Thanksgiving week's turkey, Christmas week's
+    /// raccoon, in a strip across the header: it hides behind the mark's middle and comes out
+    /// 36pt right of it, and the raccoon may go on behind the title or off the far side
+    /// (`RaccoonDrawing.Run`). It runs once an opening, the first time the holiday's week is
+    /// on screen (Debug `-demoTurkey`, `-demoRaccoon`: any week).
     @ViewBuilder
-    private var turkeyCameo: some View {
-        if turkeyAllowed {
+    private var holidayCameo: some View {
+        if cameoAllowed {
             let markMiddle = markLeadingInset + 22
-            TurkeyCameo(retro: Theme.isRetro(theme), tint: Theme.textPrimary(theme, rc: rc),
-                        markEdge: markMiddle + (Theme.isRetro(theme) ? 16.5 : 15.5),
-                        // Retro's title starts sooner ("> Week…"): less far out there.
-                        hideX: markMiddle, outX: markMiddle + (Theme.isRetro(theme) ? 30 : 36),
-                        isWeekShown: isThanksgivingWeek(shownWeek?.startDay ?? DayKey(today, in: store.calendar)))
-                .frame(width: markMiddle + 80, height: 44)
+            HolidayCameo(retro: Theme.isRetro(theme), tint: Theme.textPrimary(theme, rc: rc),
+                         markEdge: markMiddle + (Theme.isRetro(theme) ? 16.5 : 15.5),
+                         // Retro's title starts sooner ("> Week…"): less far out there.
+                         hideX: markMiddle, outX: markMiddle + (Theme.isRetro(theme) ? 30 : 36),
+                         titleSpan: weekTitleSpan,
+                         kind: cameoKind(shownWeek?.startDay ?? DayKey(today, in: store.calendar)))
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
         }
     }
 
-    /// The turkey may run: motion allowed, real data (Debug `-demoTurkey`, or `-allowTurkey`
-    /// for the promo, which keeps the usual week: throwaway data too).
-    private var turkeyAllowed: Bool {
+    /// Where the week's title is across its row, as laid out: centered between its leading
+    /// inset and 56pt from the trailing edge, at most that wide (it shrinks to fit).
+    private var weekTitleSpan: ClosedRange<CGFloat> {
+        let inset = weekTitleLeadingInset
+        let room = max(weekTitleRowWidth - inset - 56, 0)
+        let width = min(weekTitleNaturalWidth, room)
+        let start = inset + (room - width) / 2
+        return start...(start + width)
+    }
+
+    /// A holiday's character may run: motion allowed, real data (Debug `-demoTurkey`,
+    /// `-demoRaccoon`, or `-allowTurkey` for the promo, which keeps the usual weeks: throwaway
+    /// data too).
+    private var cameoAllowed: Bool {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        let demo = arguments.contains("-demoTurkey") || arguments.contains("-allowTurkey")
+        let demo = arguments.contains("-demoTurkey") || arguments.contains("-demoRaccoon") || arguments.contains("-allowTurkey")
         #else
         let demo = false
         #endif
         return !reduceMotion && store.persistenceError == nil && (demo || !ChecklistStore.launchesWithThrowawayData)
     }
 
-    /// The week starting `day`'s is Thanksgiving's, by region (Debug `-demoTurkey`: every week).
-    private func isThanksgivingWeek(_ day: DayKey) -> Bool {
+    /// The character of the week starting `day`, if it's a holiday's: Thanksgiving's, by region,
+    /// or Christmas's (Debug `-demoTurkey`, `-demoRaccoon`: every week).
+    private func cameoKind(_ day: DayKey) -> CameoKind? {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-demoTurkey") { return true }
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-demoTurkey") { return .turkey }
+        if arguments.contains("-demoRaccoon") { return .raccoon }
         #endif
-        return Thanksgiving.isWeek(of: day, firstWeekday: store.firstWeekday, calendar: store.calendar,
-                                   region: Locale.current.region?.identifier)
+        if Thanksgiving.isWeek(of: day, firstWeekday: store.firstWeekday, calendar: store.calendar,
+                               region: Locale.current.region?.identifier) { return .turkey }
+        if Christmas.isWeek(of: day, firstWeekday: store.firstWeekday, calendar: store.calendar) { return .raccoon }
+        return nil
     }
 
-    /// This week is Thanksgiving's, so the turkey runs as the app opens: the What's New pill
-    /// waits for it.
-    private var turkeyRuns: Bool { turkeyAllowed && isThanksgivingWeek(DayKey(today, in: store.calendar)) }
+    /// This week is a holiday's, so its character runs as the app opens: the What's New pill
+    /// waits for it. Nil otherwise.
+    private var cameoRunning: CameoKind? {
+        cameoAllowed ? cameoKind(DayKey(today, in: store.calendar)) : nil
+    }
 
     /// The header's "What's New?" (the user asked, 2026-11-14): after an update with a What's
     /// New, a small pill slides out from behind the mark a moment after the app opens, in one
@@ -932,12 +1054,12 @@ struct ContentView: View {
                     withAnimation(whatsNewAnimation) { isWhatsNewOut = false }
                     return
                 }
-                if turkeyRuns {
-                    // Thanksgiving week: the turkey first, each time the app opens (out 1.5 s
-                    // after, for 2.5 s), then the pill (the user's call, 2026-11-15: with the
+                if let cameo = cameoRunning {
+                    // A holiday's week: its character first, each time the app opens (out 1.5 s
+                    // after, for its run), then the pill (the user's call, 2026-11-15: with the
                     // pill first, updaters who left it never saw the turkey all week).
                     withAnimation(whatsNewAnimation) { isWhatsNewOut = false }
-                    try? await Task.sleep(for: .seconds(4.4))
+                    try? await Task.sleep(for: .seconds(HolidayCameo.delay + cameo.duration + 0.4))
                 } else {
                     guard !isWhatsNewOut else { return }
                     // A moment after opening, so it's seen.
@@ -1149,7 +1271,9 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")
-            .frame(width: max(Self.barButtonSize, editSideWidth), alignment: .leading)
+            // While Add Category's + is out beside Done, just its own width: the selector
+            // moves over into the room (`addCategoryPlus`).
+            .frame(width: isPlusOut ? Self.barButtonSize : max(Self.barButtonSize, editSideWidth), alignment: .leading)
 
             Spacer(minLength: 4)
 
@@ -1170,6 +1294,9 @@ struct ContentView: View {
 
             Spacer(minLength: 4)
 
+            // Room for Add Category's +, which comes out of Done to its left while editing.
+            Color.clear.frame(width: isPlusOut ? Self.plusSlot : 0, height: 1)
+
             // Edit / Done. The side is as wide as the wider of the two words (both laid out,
             // hidden), so the selector doesn't move when editing starts; the Settings side
             // copies its width. (Sized for two buttons, the sides left the arrows ~30pt on
@@ -1178,6 +1305,8 @@ struct ContentView: View {
                 editLabel(editing: false).hidden()
                 editLabel(editing: true).hidden()
                 if !shownWeekIsPast {
+                    // With Add Category's +, whose glass grows out of Done's (`addCategoryPlus`).
+                    GlassEffectContainer(spacing: plusAttached && !reduceMotion ? Self.houseBlend : 0) {
                     Button {
                         withAnimation(.snappy(duration: 0.25)) { isEditing.toggle() }
                     } label: {
@@ -1199,6 +1328,8 @@ struct ContentView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isEditing ? "Done Editing" : "Edit")
+                    .background { addCategoryPlus }
+                    }
                     .transition(.opacity)
                 }
             }
@@ -1220,7 +1351,9 @@ struct ContentView: View {
     /// Inside the selector's middle, just inside its edge, at its place.
     private enum BarHouseStage { case inside, atEdge, out }
     private var barHouseSide: BarHouseSide? {
-        guard store.persistenceError == nil, let week = shownWeek else { return nil }
+        // While editing the house waits inside the selector: beside Settings, the selector,
+        // the + and Done it had no room on an SE (`addCategoryPlus`). Back out with Done.
+        guard store.persistenceError == nil, !isEditing, let week = shownWeek else { return nil }
         return store.isFutureWeek(week) ? .left : store.isPastWeek(week) ? .right : nil
     }
 
@@ -1399,6 +1532,112 @@ struct ContentView: View {
         .allowsHitTesting(barHouseSide != nil)
     }
 
+    /// The + beside Done: the gap between them, and the room it takes in the row.
+    private static let plusGap: CGFloat = 6
+    private static let plusSlot: CGFloat = barButtonSize + plusGap
+    /// The + is out beside Done, so the row makes room for it.
+    private var isPlusOut: Bool { (reduceMotion ? (isEditing ? .out : .inside) : plusStage) == .out }
+
+    /// From Done's leading edge to the +'s middle at a stage: in Done's middle, just inside
+    /// its leading edge, or beside it.
+    private func plusX(_ stage: BarHouseStage, doneWidth: CGFloat) -> CGFloat {
+        switch stage {
+        case .inside: doneWidth / 2
+        case .atEdge: Self.barButtonSize * 0.7 / 2 + 3
+        case .out: -(Self.plusGap + Self.barButtonSize / 2)
+        }
+    }
+
+    /// Add Category while editing (the user's design, 2026-11-18): a + that comes out of Done
+    /// to its left as Edit turns into it, the way the bar's house comes out of the selector,
+    /// nudging the week selector over: Settings' side gives up the width it kept to match
+    /// Done's, and on a narrow phone the selector's buttons narrow a little (on an SE from
+    /// 44pt to about 38). The house waits inside the selector meanwhile (`barHouseSide`). It
+    /// goes back in as editing ends. Always on screen however far the cards are scrolled: as
+    /// the grid's first tile it was above the screen when scrolled down, and at the grid's
+    /// end below it (the user, 2026-11-15 and 2026-11-18). Always there, hidden inside Done
+    /// while not editing (a glass container drops a glass view the moment it's removed).
+    /// VoiceOver's and UI tests' button is where the + settles, there as soon as editing starts.
+    private var addCategoryPlus: some View {
+        let stage = reduceMotion ? .out : plusStage
+        let size = stage == .out ? Self.barButtonSize : Self.barButtonSize * 0.7
+        return GeometryReader { done in
+            let y = done.size.height / 2
+            ZStack {
+                if isEditing {
+                    Button { showAddCategory = true } label: {
+                        Color.clear
+                            .frame(width: Self.barButtonSize, height: Self.barButtonSize)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Add Category")
+                    .position(x: plusX(.out, doneWidth: done.size.width), y: y)
+                }
+                Button { showAddCategory = true } label: {
+                    // Drawn at its full size and scaled, so it grows smoothly.
+                    Image(systemName: Theme.isRetro(theme) ? "plus.square" : "plus")
+                        .font(.system(size: Self.barIconSize, weight: .medium))
+                        .foregroundStyle(Theme.isRetro(theme) ? Theme.accent(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
+                        // In once it's clear of Done, out as soon as it heads back: on the
+                        // glass's own move, the + lay over the word Done or Edit for a moment.
+                        .opacity(stage == .out ? 1 : 0)
+                        .animation(stage == .out ? .easeIn(duration: 0.15).delay(Self.plusWait + 0.12) : nil,
+                                   value: stage == .out)
+                        .scaleEffect(size / Self.barButtonSize)
+                        .frame(width: size, height: size)
+                        .modifier(BarBackground(shape: Self.barButtonShape(theme), theme: theme, rc: rc))
+                        .frame(width: max(size, 44), height: max(size, 44))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .hiddenFromVoiceOver()
+                .position(x: plusX(stage, doneWidth: done.size.width), y: y)
+            }
+        }
+        .opacity(reduceMotion && !isEditing ? 0 : 1)
+        .allowsHitTesting(isEditing && stage == .out)
+    }
+
+    /// The +'s moves: out, from Done's middle through its leading edge to its place beside it,
+    /// on one spring, growing, joined by a neck of glass that lets go as it pulls away, the row
+    /// making room as it goes; back, it rejoins Done and slips inside, the row closing up.
+    /// Reduce Motion: it fades in and out beside Done.
+    ///
+    /// Set in the redraw that editing starting or ending makes anyway, and played `plusWait`
+    /// after it: that redraw (every card, on three weeks of pages) held the main thread about
+    /// 0.3s in the simulator, and the + moving meanwhile jumped (the user, 2026-11-18: "a
+    /// little jerky"); set a moment later instead, its own redraw of the screen cost the
+    /// spring's first ~40ms. One spring, not a step to Done's edge and then a spring from rest,
+    /// which stopped and started again between them.
+    private func moveAddCategoryPlus(out: Bool) {
+        plusMoveGeneration += 1
+        let generation = plusMoveGeneration
+        func later(_ delay: Double, _ step: @escaping () -> Void) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard generation == plusMoveGeneration else { return }
+                step()
+            }
+        }
+        if reduceMotion {
+            plusAttached = !out
+            withAnimation(.easeInOut(duration: 0.2)) { plusStage = out ? .out : .inside }
+            return
+        }
+        let wait = Self.plusWait
+        if out {
+            plusAttached = true
+            withAnimation(.spring(duration: 0.5, bounce: 0.15).delay(wait)) { plusStage = .out }
+            later(wait + 0.16) { withAnimation(.easeOut(duration: 0.2)) { plusAttached = false } }
+        } else {
+            later(wait) { withAnimation(.easeIn(duration: 0.1)) { plusAttached = true } }
+            withAnimation(.spring(duration: 0.35, bounce: 0).delay(wait)) { plusStage = .inside }
+        }
+    }
+
+    /// How long the + waits for the redraw editing makes before it moves (`moveAddCategoryPlus`).
+    private static let plusWait = 0.15
+
     /// Edit or Done in words, not an icon: "Edit" says what it does, and a pencil is each
     /// card's own edit button.
     private func editLabel(editing: Bool) -> some View {
@@ -1448,9 +1687,9 @@ struct ContentView: View {
                 withTransaction(instant) { weekTitleRowWidth = width }
             }
             .overlay(alignment: .leading) {
-                // The turkey and What's New first, so the mark is drawn over them.
+                // The holiday's character and What's New first, so the mark is drawn over them.
                 ZStack(alignment: .leading) {
-                    turkeyCameo
+                    holidayCameo
                     whatsNewButton
                     homeButton
                 }
@@ -1500,7 +1739,9 @@ struct ContentView: View {
                     .overlay(alignment: .bottom) { Theme.cardBorder(theme, rc: rc).frame(height: 1) }
                     .ignoresSafeArea(edges: .top)
             } else {
+                // In Seasonal the frost takes the season's card color (`Theme.headerTint`).
                 Rectangle().fill(.thinMaterial)
+                    .overlay { Theme.headerTint(theme) }
                     .ignoresSafeArea(edges: .top)
             }
         }
@@ -1558,9 +1799,9 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private func weekContent(_ week: Week) -> some View {
+    private func weekContent(_ week: Week, isViewed: Bool) -> some View {
         let categories = week.categories
-        let showAdd = isEditing && !store.isPastWeek(week)
+        let openKeys = isViewed ? expandedCategoryKeys : neighborExpandedKeys
 
         // The reader lets a field keep itself in view (see `cardGridScroll`).
         ScrollViewReader { scroll in
@@ -1568,17 +1809,12 @@ struct ContentView: View {
                 VStack(spacing: 8) {
                     // Expanded cards take a full row; other open cards remain open.
                     CategoryGridLayout(spacing: 8, columns: gridColumns, halfWidthOpen: halfWidthOpen, laneMemory: laneMemory) {
-                        // First, in the top-left slot: at the grid's end it was below the screen
-                        // with ten cards (the user, 2026-11-15). Card drags go by the cards'
-                        // measured frames, so the tile ahead of them changes nothing there.
-                        if showAdd {
-                            addCategoryButton
-                                .transition(.opacity)
-                        }
+                        // (Add Category is the bottom bar's + while editing, `addCategoryPlus`: as
+                        // a tile here it scrolled out of view, 2026-11-18.)
                         // By category ID, not by the entry's name key: a renamed card stays the
                         // same view, so a menu, sheet or field open in it survives the rename.
                         ForEach(gridEntries(for: week), id: \.category.id) { entry in
-                            let isExpanded = expandedCategoryKeys.contains(entry.id)
+                            let isExpanded = openKeys.contains(entry.id)
                             let weekStart = week.startDay
                             GridCard(
                                 key: entry.id,
@@ -1607,6 +1843,9 @@ struct ContentView: View {
                                 // these closures while other cards in its week do (`GridCard`).
                                 onExpand: { expandCard(entry.id, in: liveWeek(startingOn: weekStart) ?? week) },
                                 onCollapse: {
+                                    #if DEBUG
+                                    FrameProbe.mark("close")
+                                    #endif
                                     withAnimation(cardAnimation) { collapseCategory(entry.id) }
                                 },
                                 onRenamed: { renameCardKey(entry.id, to: $0) }
@@ -1637,8 +1876,10 @@ struct ContentView: View {
                             // open card is for its tasks.)
                             .modifier(CardDragGesture(
                                 isCollapsed: !isExpanded,
-                                // Sorted by last edit, cards stay where the sort puts them.
-                                canDrag: !store.isPastWeek(week) && store.categorySort == .manual,
+                                // Sorted by last edit, cards stay where the sort puts them, but
+                                // pinned ones, which the sort doesn't place, still move among
+                                // themselves (the user, 2026-11-19).
+                                canDrag: canMoveCard(entry.category, in: week),
                                 onTap: {
                                     // A hold that's released without moving isn't a tap.
                                     guard cardDrag == nil, Date().timeIntervalSince(lastCardDrop) > 0.5 else { return }
@@ -1649,7 +1890,7 @@ struct ContentView: View {
                                 onDrop: { dropCard(in: week) }
                             ))
                             .accessibilityActions {
-                                if !store.isPastWeek(week) && !isExpanded && store.categorySort == .manual { cardMoveActions(entry.id, in: week) }
+                                if !isExpanded && canMoveCard(entry.category, in: week) { cardMoveActions(entry.id, in: week) }
                                 // Also on the week title; the Undo button itself stays while VoiceOver is on.
                                 if store.lastDelete != nil { Button("Undo delete") { undoDelete() } }
                             }
@@ -1926,6 +2167,7 @@ struct ContentView: View {
     private var sortOrderWatcher: some View {
         Color.clear
             .onChange(of: viewedCategories) { old, new in reconcileCardKeys(from: old, to: new) }
+            .onChange(of: expandedCategoryKeys) { followOpenCardsOnNeighbors() }
             // Categories added or deleted while editing take their sorted places.
             .onChange(of: isEditing) { _, editing in
                 if !editing { refreshSortOrder() }
@@ -1955,10 +2197,14 @@ struct ContentView: View {
             .foregroundStyle(Theme.textSecondary(theme, rc: rc))
     }
 
+    private var hasPinnedCards: Bool { store.selectedWeek?.categories.contains(where: \.isPinned) ?? false }
+
     private var editModeHint: String {
         switch (store.categorySort == .manual, Theme.isRetro(theme)) {
         case (true, true): "> hold + drag a card to move it"
         case (true, false): "Hold and drag a card to move it"
+        case (false, true) where hasPinnedCards: "> sorted by last edit // hold + drag a pinned card"
+        case (false, false) where hasPinnedCards: "Sorted by last edit · Hold and drag a pinned card to move it"
         case (false, true): "> sorted by last edit // manual in settings to move"
         case (false, false): "Sorted by last edit · Choose Manual in Settings to move cards"
         }
@@ -1999,8 +2245,28 @@ struct ContentView: View {
         return store.previewWeek(for: start.date(in: store.calendar))
     }
 
+    /// The neighbor weeks' pages take this week's open cards 1.5s after the last opening or
+    /// closing, or `now` (a week swipe starting, any week change), without animation: off
+    /// screen, they needn't play it, nor build an opened card's rows while it opens. Their
+    /// catching up holds the main thread ~90ms (2026-11-18, simulator): at 0.5s, quick opening
+    /// and closing ran into it.
+    private func followOpenCardsOnNeighbors(now: Bool = false) {
+        neighborFollows += 1
+        let follow = neighborFollows
+        let apply = {
+            guard follow == neighborFollows, neighborExpandedKeys != expandedCategoryKeys else { return }
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { neighborExpandedKeys = expandedCategoryKeys }
+        }
+        if now { apply() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: apply) }
+    }
+
     private func expandCard(_ key: CategoryLayoutKey, in week: Week) {
         guard !isEditing else { return }  // edit mode keeps cards collapsed
+        #if DEBUG
+        FrameProbe.mark("open")
+        #endif
         withAnimation(cardAnimation) { expandCategory(key, in: week) }
     }
 
@@ -2051,6 +2317,11 @@ struct ContentView: View {
     /// Card places in the week being viewed.
     private var cardFrames: [CategoryLayoutKey: CGRect] {
         store.selectedWeek.flatMap { cardFrameStore.frames[$0.startDay] } ?? [:]
+    }
+
+    /// Cards move by hand with Sort Cards on Manual, and pinned cards whatever the sort.
+    private func canMoveCard(_ category: Category, in week: Week) -> Bool {
+        !store.isPastWeek(week) && (store.categorySort == .manual || category.isPinned)
     }
 
     private func liftCard(_ key: CategoryLayoutKey, in week: Week) {
@@ -2155,14 +2426,21 @@ struct ContentView: View {
     }
 
     /// The order to save after moving one card: the week's own order with `key` moved to
-    /// just before the card that follows it on screen. (On screen, an open card may sit at
-    /// the start of its row only while it's open; that mustn't be saved.)
+    /// just before the card of its group (pinned, or not) that follows it on screen, else
+    /// just after the one before it. (On screen, an open card may sit at the start of its row
+    /// only while it's open; that mustn't be saved. And with Sort Cards on, the unpinned cards
+    /// shown after the pinned ones are in the sort's order, not the week's: a pinned card
+    /// dropped last went before the first of them in the week's order, among the pinned.)
     private func savedOrder(moving key: CategoryLayoutKey, shownAs shown: [CategoryLayoutKey], in week: Week) -> [CategoryLayoutKey] {
         let keysByID = categoryKeys(for: week.categories)
         var order = week.categories.compactMap { keysByID[$0.id] }.filter { $0 != key }
-        let after = shown.drop { $0 != key }.dropFirst()
-        if let next = after.first(where: { order.contains($0) }), let index = order.firstIndex(of: next) {
+        let pinned = Set(week.categories.filter(\.isPinned).compactMap { keysByID[$0.id] })
+        let group = shown.filter { pinned.contains($0) == pinned.contains(key) && ($0 == key || order.contains($0)) }
+        guard let place = group.firstIndex(of: key) else { return order + [key] }
+        if let next = group.dropFirst(place + 1).first, let index = order.firstIndex(of: next) {
             order.insert(key, at: index)
+        } else if place > 0, let index = order.firstIndex(of: group[place - 1]) {
+            order.insert(key, at: index + 1)
         } else {
             order.append(key)
         }
@@ -2311,24 +2589,6 @@ struct ContentView: View {
         let generation: Int
     }
 
-    @ViewBuilder
-    private var addCategoryButton: some View {
-        Button { showAddCategory = true } label: {
-            VStack(spacing: 8) {
-                Image(systemName: Theme.isRetro(theme) ? "plus.square" : "plus")
-                    .font(.title2).foregroundStyle(Theme.textSecondary(theme, rc: rc))
-                Text(Theme.isRetro(theme) ? "+ NEW_CATEGORY" : "Add Category")
-                    .font(Theme.captionFont(theme)).foregroundStyle(Theme.textSecondary(theme, rc: rc))
-            }
-            .frame(maxWidth: .infinity, minHeight: 140)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.cardCornerRadius(theme))
-                    .strokeBorder(style: StrokeStyle(lineWidth: Theme.isRetro(theme) ? 1 : 2, dash: Theme.isRetro(theme) ? [] : [8]))
-                    .foregroundStyle(Theme.isRetro(theme) ? Theme.cardBorder(theme, rc: rc) : Theme.textTertiary(theme, rc: rc))
-            )
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 // MARK: - Week Pager Support
@@ -2386,6 +2646,12 @@ private final class WeekSwipeTracker {
     var axis: Axis?
     /// The drag's translation when its direction was decided.
     var origin: CGFloat = 0
+    /// A swipe released while the last week change was still going on: played after it.
+    var queued: Int?
+    /// The week change's handover, waiting for its slide (and the bar's house) to finish, and
+    /// which change it is (`changes` counts them).
+    var pendingHandOver: (change: Int, handOver: () -> Void)?
+    var changes = 0
 }
 
 /// The week swipe's drag, in its own view with the state that notices iOS cancelling it
@@ -2649,7 +2915,11 @@ private struct PullToCloseAll: ViewModifier {
             } action: { _, overscroll in
                 pull = overscroll
             }
-            .onScrollPhaseChange { _, phase in
+            .onScrollPhaseChange { old, phase in
+                #if DEBUG
+                if phase == .interacting { FrameProbe.mark("scroll") }
+                if phase == .decelerating { FrameProbe.mark("scroll-flung") }
+                #endif
                 let wasArmed = isArmed
                 isTouching = phase == .interacting
                 if wasArmed && phase != .interacting { onClose() }

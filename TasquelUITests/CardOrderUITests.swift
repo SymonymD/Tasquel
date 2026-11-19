@@ -51,6 +51,41 @@ final class CardOrderUITests: XCTestCase {
         XCTAssertLessThan(card("Appointments").frame.minY + 1, card("Study").frame.maxY, "Appointments moved before Study")
     }
 
+    /// Sorted by last edit, pinned cards still move by hand among themselves (the user,
+    /// 2026-11-19), and the move holds with an unpinned card between them in the week's own
+    /// order (Work, here): Errands dropped last among them went back first.
+    @MainActor
+    func testPinnedCardsMoveWhateverTheSort() throws {
+        app.buttons["Settings"].tap()
+        let sort = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sort Cards")).firstMatch
+        for _ in 0..<4 where !sort.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        sort.tap()
+        app.buttons["Recently Edited First"].tap()
+        app.buttons["Done"].firstMatch.tap()
+        sleep(1)
+        app.buttons["Edit"].tap()
+        for name in ["Errands", "Fitness", "Study"] {
+            let pin = app.buttons["Pin \(name)"]
+            XCTAssertTrue(pin.waitForExistence(timeout: 3))
+            pin.tap()
+        }
+        XCTAssertTrue(app.staticTexts["Sorted by last edit · Hold and drag a pinned card to move it"].exists)
+        app.buttons["Done Editing"].tap()
+        sleep(1)
+
+        card("Errands").press(forDuration: 1.0, thenDragTo: card("Study"))
+        sleep(1)
+        let fitness = card("Fitness").frame, study = card("Study").frame, errands = card("Errands").frame
+        XCTAssertEqual(fitness.minY, study.minY, accuracy: 2, "Fitness and Study lead now")
+        XCTAssertLessThan(fitness.minX, study.minX)
+        XCTAssertGreaterThan(errands.minY, study.minY + 1, "Errands is the last pinned card")
+        for other in ["Work", "Appointments"] {
+            let frame = card(other).frame
+            XCTAssertTrue(errands.minY < frame.minY - 1 || (abs(errands.minY - frame.minY) < 2 && errands.minX < frame.minX),
+                          "still ahead of \(other), which isn't pinned")
+        }
+    }
+
     /// Choosing a sort with a card open applies it when Settings closes, with the open card
     /// still open.
     @MainActor
@@ -83,8 +118,9 @@ final class CardOrderUITests: XCTestCase {
         }
     }
 
-    /// Pinned in Edit, Study and Appointments go to the start of the grid; a third card
-    /// can't be pinned. A task pinned in its card's edit mode goes to the top of the card.
+    /// Pinned in Edit, Study and Appointments go to the start of the grid, and a third card
+    /// can be pinned too (any number; two until 2026-11-19). A task pinned in its card's edit
+    /// mode goes to the top of the card.
     @MainActor
     func testPinningCardsAndTasks() throws {
         app.buttons["Edit"].tap()
@@ -94,7 +130,11 @@ final class CardOrderUITests: XCTestCase {
         app.buttons["Pin Appointments"].tap()
         sleep(1)
         XCTAssertEqual(app.buttons["Pin Study"].label, "Unpin Study")
-        XCTAssertFalse(app.buttons["Pin Work"].isEnabled, "two cards is the most")
+        XCTAssertTrue(app.buttons["Pin Work"].isEnabled, "no limit on cards")
+        app.buttons["Pin Work"].tap()
+        XCTAssertEqual(app.buttons["Pin Work"].label, "Unpin Work")
+        app.buttons["Pin Work"].tap()
+        XCTAssertEqual(app.buttons["Pin Work"].label, "Pin Work to the top")
         app.buttons["Done Editing"].tap()
         sleep(1)
 

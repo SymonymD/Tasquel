@@ -197,6 +197,7 @@ private struct TemplateEditor: View {
     @State var draft: SavedCategoriesView.TemplateDraft
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isNameFocused: Bool
+    private var theme: AppearanceMode { store.appearanceMode }
 
     private var isTaken: Bool { store.isSavedCategoryNameTaken(draft.name, excluding: draft.id) }
     private var canSave: Bool { !ChecklistStore.cleanName(draft.name).isEmpty && !isTaken }
@@ -225,7 +226,12 @@ private struct TemplateEditor: View {
                         Text("Tap the icon to change it.")
                     }
                 }
+                .listRowBackground(Theme.hasOwnBackground(theme) ? Theme.cardFill(theme) : nil)
             }
+            // The theme's own background and rows, as in the list it opens from (it had the
+            // system's gray and white in Seasonal, 2026-11-19).
+            .scrollContentBackground(Theme.hasOwnBackground(theme) ? .hidden : .automatic)
+            .background(Theme.hasOwnBackground(theme) ? Theme.background(theme) : Color.clear)
             .navigationTitle(draft.id == nil ? "New Saved Category" : "Edit Saved Category")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -241,6 +247,8 @@ private struct TemplateEditor: View {
         .emojiPickerHost()
         .preferredColorScheme(store.colorScheme)
         .fontDesign(Theme.isRetro(store.appearanceMode) ? .monospaced : nil)
+        // Cancel and Save in the theme's accent, as in Add Category.
+        .tint(Theme.isRetro(theme) || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: store.retroColor) : nil)
     }
 
     private func save() {

@@ -1582,25 +1582,26 @@ struct PinTests {
         #expect(later.filter(\.isPinned).map(\.title) == ["Groceries", "Gym"], "a week built later takes the pins")
     }
 
-    @Test("Up to two cards are pinned, from the viewed week on, and pinning isn't an edit")
+    @Test("Any number of cards are pinned, from the viewed week on, and pinning isn't an edit")
     func categoryPins() {
         let store = makeIsolatedStore()
-        let names = ["Work", "Home", "Errands"]
+        let names = ["Work", "Home", "Errands", "Fitness"]
         store.weeks = [thisMonday, nextMonday].map { Week(startDate: $0, categories: names.map { Tasquel.Category(name: $0, symbol: "star") }) }
         store.selectedDate = thisMonday
         let categories = store.selectedWeek!.categories
-        store.setCategoryPinned(categoryID: categories[2].id, pinned: true)
-        store.setCategoryPinned(categoryID: categories[1].id, pinned: true)
-        store.setCategoryPinned(categoryID: categories[0].id, pinned: true)
-        #expect(store.selectedWeek!.categories.map(\.isPinned) == [false, true, true], "two is the most")
-        #expect(week(store, nextMonday).categories.map(\.isPinned) == [false, true, true], "next week's cards too")
+        for card in categories.dropFirst() { store.setCategoryPinned(categoryID: card.id, pinned: true) }
+        #expect(store.selectedWeek!.categories.map(\.isPinned) == [false, true, true, true], "past the two of 1.1")
+        #expect(week(store, nextMonday).categories.map(\.isPinned) == [false, true, true, true], "next week's cards too")
         #expect(store.categoryEditTimes.isEmpty, "pinning doesn't change the card sort")
-        #expect(store.ensureWeekExists(for: mondayAfter).categories.map(\.isPinned) == [false, true, true],
+        #expect(store.ensureWeekExists(for: mondayAfter).categories.map(\.isPinned) == [false, true, true, true],
                 "a week built later takes them")
 
-        store.setCategoryPinned(categoryID: categories[1].id, pinned: false)
-        #expect(store.selectedWeek!.categories.map(\.isPinned) == [false, false, true])
-        #expect(week(store, mondayAfter).categories.map(\.isPinned) == [false, false, true])
+        // Unpinned next week, to rearrange it: this week keeps its pins.
+        store.selectedDate = nextMonday
+        store.setCategoryPinned(categoryID: store.selectedWeek!.categories[1].id, pinned: false)
+        #expect(store.selectedWeek!.categories.map(\.isPinned) == [false, false, true, true])
+        #expect(week(store, mondayAfter).categories.map(\.isPinned) == [false, false, true, true], "and the weeks after it")
+        #expect(week(store, thisMonday).categories.map(\.isPinned) == [false, true, true, true], "the week before keeps it")
     }
 
     @Test("Pinning keeps a delete's Undo, and files from before pins load unpinned")
@@ -2161,24 +2162,19 @@ struct LogicTestFixesTests {
         #expect(store.expiryReminders.filter { $0.title == "Call expires tomorrow" }.count == 1, "the second keeps its own")
     }
 
-    @Test("5: sync and Undo never make a third pinned task or card")
+    @Test("5: sync and Undo never make a third pinned task")
     func pinsStayTwo() {
         let home = Home(), store = home.store
         home.view(11)
         for title in ["Bank", "Post office"] {
             store.setTaskPinned(categoryID: home.card("Errands").id, taskID: home.add("Errands", title, .oneTime), pinned: true)
         }
-        store.setCategoryPinned(categoryID: home.card("Work").id, pinned: true)
-        store.setCategoryPinned(categoryID: home.card("Fitness").id, pinned: true)
         home.view(4)
         for title in ["Groceries", "Pharmacy"] {
             store.setTaskPinned(categoryID: home.card("Errands").id, taskID: home.add("Errands", title, .repeating), pinned: true)
         }
-        store.addCategory(name: "School", symbol: "book")
-        store.setCategoryPinned(categoryID: home.card("School").id, pinned: true)
         home.view(11)
         #expect(home.card("Errands").pinnedTaskCount <= 2)
-        #expect(store.selectedWeek!.categories.filter(\.isPinned).count <= 2)
 
         // A pin made while a pinned task's delete can be undone ends the Undo.
         home.view(4)
@@ -2480,6 +2476,15 @@ struct SeasonTests {
 
     private func season(_ month: Int, _ day: Int, region: String = "US") -> Season {
         Season.of(date(month, day), timeZone: TimeZone(identifier: "America/New_York")!, region: Locale.Region(region))
+    }
+
+    @Test("In Seasonal the header's frost takes the season's card color, light or dark; other looks keep the plain frost")
+    func headerTint() {
+        #expect(Theme.headerTint(.seasonal, palette: .fall, dark: true) == Color(hex: 0x33231A).opacity(0.7))
+        #expect(Theme.headerTint(.seasonal, palette: .winter, dark: false) == SeasonPalette.winter.card.color(dark: false).opacity(0.7))
+        for look in [AppearanceMode.system, .light, .dark] {
+            #expect(Theme.headerTint(look, palette: .fall, dark: true) == .clear)
+        }
     }
 
     @Test("Seasons change on their usual start dates")
@@ -5449,5 +5454,49 @@ struct PastWeekModeTests {
         #expect(store.stayedNote?.title == "Its date has gone by")
         #expect(store.stayedNote?.detail.contains("“Return books” was until Thu, Mar 5") == true)
         #expect(store.addedElsewhere == nil, "the screen stays in that week")
+    }
+}
+
+/// Settings ▸ Sort Checked Items (the user's ask, 2026-11-18, as Notes does).
+struct CheckedItemsTests {
+    private func items(_ checks: [Bool]) -> [SubTask] {
+        checks.enumerated().map { SubTask(title: "Item \($0.offset)", isCompleted: $0.element) }
+    }
+
+    @Test("Checked items go after the unchecked, each in their saved order")
+    func checkedLast() {
+        let list = items([true, false, true, false, false])
+        let shown = SubTask.shown(list, checkedLast: true).map(\.title)
+        #expect(shown == ["Item 1", "Item 3", "Item 4", "Item 0", "Item 2"])
+        #expect(SubTask.shown(list, checkedLast: false).map(\.title) == list.map(\.title), "off: as saved")
+    }
+
+    @Test("Unchecked again, an item goes back to its place among the unchecked")
+    func uncheckedGoesBack() {
+        var list = items([false, true, false])
+        #expect(SubTask.shown(list, checkedLast: true).map(\.title) == ["Item 0", "Item 2", "Item 1"])
+        list[1].isCompleted = false
+        #expect(SubTask.shown(list, checkedLast: true).map(\.title) == ["Item 0", "Item 1", "Item 2"])
+    }
+
+    @Test("A held order keeps items where they were; ones it lacks go after")
+    func heldOrder() {
+        var list = items([false, false, false])
+        let held = SubTask.shown(list, checkedLast: true).map(\.id)
+        list[0].isCompleted = true
+        list.append(SubTask(title: "New"))
+        let shown = SubTask.shown(list, checkedLast: true, held: held).map(\.title)
+        #expect(shown == ["Item 0", "Item 1", "Item 2", "New"])
+    }
+
+    @Test("On by default, and saved")
+    func savedSetting() {
+        let directory = makeTempDirectory()
+        let defaults = UserDefaults(suiteName: "TasquelTests-\(UUID().uuidString)")!
+        let store = makeIsolatedStore(directory: directory, defaults: defaults)
+        #expect(store.sortsCheckedItems)
+        store.setSortsCheckedItems(false)
+        let reopened = makeIsolatedStore(directory: directory, defaults: defaults)
+        #expect(!reopened.sortsCheckedItems)
     }
 }

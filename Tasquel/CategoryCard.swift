@@ -44,6 +44,16 @@ struct CategoryGridCard: View {
     @State private var editedName = ""
     @State private var nameError: String?
     @FocusState private var isNameFocused: Bool
+    /// The open contents exist only while the card is open, and a moment after, for the fade as
+    /// it closes (`keepsOpenContent`). Every closed card used to hold them, hidden, on all three
+    /// weeks of pages, so every week swipe, scroll and card opening worked through every task
+    /// row of the week three times over (2026-11-18, the user's data: a week's handover 394ms
+    /// of main-thread work, 80 with this). They're also kept while a row needs them: its Smart
+    /// Add still working adds the task once done (`holdsOpenContent`).
+    @State private var keepsOpenContent = false
+    @State private var isOpenNow = false
+    @State private var openContentHolds = 0
+    @State private var openContentReleases = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -66,6 +76,23 @@ struct CategoryGridCard: View {
     private static let openPadding = 14 * expandedCardScale
     private var openContentWidth: CGFloat? { gridWidth.map { max(0, $0 - 2 * Self.openPadding) } }
     private var design: Font.Design { Theme.isRetro(theme) ? .monospaced : .default }
+
+    /// Lets the open contents go once the closing fade is over (the card spring is 0.45s), unless
+    /// it opened again or a row still needs them.
+    private func releaseOpenContentSoon() {
+        openContentReleases += 1
+        let release = openContentReleases
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            guard release == openContentReleases, !isOpenNow, openContentHolds == 0 else { return }
+            keepsOpenContent = false
+        }
+    }
+
+    /// A row needs the open contents kept (true) or no longer does (false).
+    private func holdOpenContent(_ held: Bool) {
+        openContentHolds = max(0, openContentHolds + (held ? 1 : -1))
+        if !held && openContentHolds == 0 && !isOpenNow { releaseOpenContentSoon() }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: isExpanded ? 8 : 6) {
@@ -107,14 +134,28 @@ struct CategoryGridCard: View {
                 CollapsedCategoryContent(category: category, store: store, isPastWeek: isPastWeek, isEditing: isEditing)
                     .hiddenFromVoiceOver()
                     .modifier(CardContentCrossFade(isHidden: isExpanded))
-                ExpandedCategoryContent(
-                    category: category, store: store, isEditing: isEditingTasks,
-                    isPastWeek: isPastWeek, onCollapse: onCollapse
-                )
-                .environment(\.isCardOpen, isExpanded)
-                .modifier(CardContentCrossFade(isHidden: !isExpanded, width: openContentWidth))
+                if isExpanded || keepsOpenContent {
+                    ExpandedCategoryContent(
+                        category: category, store: store, isEditing: isEditingTasks,
+                        isPastWeek: isPastWeek, onCollapse: onCollapse
+                    )
+                    .environment(\.isCardOpen, isExpanded)
+                    .environment(\.holdsOpenContent, holdOpenContent)
+                    .modifier(CardContentCrossFade(isHidden: !isExpanded, width: openContentWidth))
+                    // Built as the card opens: it fades in as it always did from hidden.
+                    .transition(.opacity)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .onChange(of: isExpanded, initial: true) { _, open in
+            isOpenNow = open
+            if open {
+                openContentReleases += 1
+                keepsOpenContent = true
+            } else {
+                releaseOpenContentSoon()
+            }
         }
         .padding(isExpanded ? Self.openPadding : 12)
         .frame(maxWidth: .infinity, minHeight: isExpanded ? 0 : 120, maxHeight: .infinity, alignment: .topLeading)
@@ -385,15 +426,13 @@ struct CategoryGridCard: View {
 // MARK: - Pin Badge
 
 /// In Edit, at a closed card's bottom-leading corner: pins the card to the start of the grid,
-/// or unpins it. With two pinned, the other cards' pins are dimmed.
+/// or unpins it.
 private struct CardPinBadge: View {
     let category: Category
     let store: ChecklistStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let canPin = category.isPinned
-            || (store.selectedWeek?.categories.filter(\.isPinned).count ?? 0) < Category.maxPins
         Button {
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
                 store.setCategoryPinned(categoryID: category.id, pinned: !category.isPinned)
@@ -402,13 +441,10 @@ private struct CardPinBadge: View {
             Image(systemName: "pin.circle.fill")
                 .font(.title3)
                 .foregroundStyle(.white, category.isPinned ? Theme.pinned(store.appearanceMode, rc: store.retroColor) : Color.gray)
-                .opacity(canPin ? 1 : 0.35)
                 .touchTarget()
         }
         .buttonStyle(.plain)
-        .disabled(!canPin)
         .accessibilityLabel(category.isPinned ? "Unpin \(category.name)" : "Pin \(category.name) to the top")
-        .accessibilityHint(canPin ? "" : "Two cards are pinned. Unpin one to pin this one.")
         .accessibilityIdentifier("Pin \(category.name)")
     }
 }
@@ -1015,8 +1051,11 @@ private struct HiddenContentLayout: Layout {
 
 extension EnvironmentValues {
     /// Whether the card holding a view is open. An open card's contents stay in place
-    /// (hidden) while it's closed, so a field there mustn't take the keyboard then.
+    /// (hidden) a moment after it's closed, so a field there mustn't take the keyboard then.
     @Entry var isCardOpen = true
+    /// Tells the card that a row needs its open contents kept (true) while closed, or no
+    /// longer does (false): a Smart Add still working (`CategoryGridCard.keepsOpenContent`).
+    @Entry var holdsOpenContent: (Bool) -> Void = { _ in }
     /// The width of the week's grid of cards (an open card's width), once measured.
     @Entry var cardGridWidth: CGFloat? = nil
     /// Told when a task's options or date calendar open (true) and close (false): its card

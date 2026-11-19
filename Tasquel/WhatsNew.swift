@@ -26,7 +26,7 @@ enum WhatsNew {
              detail: "Give a task a date: a one-time task goes into that week, and a carry-over one comes along until then. The date shows after its name, and a notification reminds you the day before. Smart Add spots dates you type.",
              color: .green),
         Item(symbol: "pin.fill", title: "Pins",
-             detail: "Keep up to two cards first in the grid, and up to two tasks at the top of a card. Pin them in edit mode; a pinned task shows a pin.",
+             detail: "Keep cards first in the grid, and up to two tasks at the top of a card. Pin them in edit mode; a pinned task shows a pin.",
              color: .orange),
         Item(symbol: "circle.dashed", title: "Progress Rings",
              detail: "A card's ring fills as you go, counting each step of a goal and each item of a list.",

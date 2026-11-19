@@ -127,10 +127,11 @@ struct SettingsSheet: View {
                     Label("Saved Categories", systemImage: "square.stack")
                 }
                 sortPicker
+                checkedItemsToggle
             } header: {
                 Text("Categories")
             } footer: {
-                Text("Manual: hold and drag cards to move them. Sorted cards rearrange only when you open the app, change week, or close every card, never while you're using them.")
+                Text("Manual: hold and drag cards to move them. Sorted cards rearrange only when you open the app, change week, or close every card, never while you're using them. \(Self.checkedItemsFooter)")
             }
             .listRowBackground(rowBackground)
             // Hidden entirely while calendar integration is turned off.
@@ -227,6 +228,10 @@ struct SettingsSheet: View {
                     }
                     .buttonStyle(.plain)
                     sortPicker
+                    checkedItemsToggle
+                    Text(Self.checkedItemsFooter)
+                        .font(Theme.captionFont(theme))
+                        .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                 }
                 if FeatureAccess.isCalendarUnlocked {
                     retroSection("CALENDAR") {
@@ -507,6 +512,20 @@ struct SettingsSheet: View {
         .accessibilityLabel("Sort Cards")
         .accessibilityValue(store.categorySort.label)
     }
+
+    /// A list's checked items (and a task's checked sub-tasks) after the unchecked ones.
+    private var checkedItemsToggle: some View {
+        Toggle(isOn: Binding(get: { store.sortsCheckedItems }, set: { store.setSortsCheckedItems($0) })) {
+            if retro {
+                Text("> Sort Checked Items").font(Theme.bodyFont(theme)).accessibilityLabel("Sort Checked Items")
+            } else {
+                Label("Sort Checked Items", systemImage: "checklist.checked")
+            }
+        }
+        .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
+    }
+
+    private static let checkedItemsFooter = "Sort Checked Items: checked items in lists and sub-tasks move below the rest."
 
     /// Sunday or Monday. Changing it moves saved weeks by a day so tasks stay with their week.
     private var weekStartRow: some View {

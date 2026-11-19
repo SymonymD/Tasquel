@@ -93,6 +93,18 @@ enum Theme {
         case .system, .light: Color(.secondarySystemGroupedBackground)
         }
     }
+    /// What tints the header's frost (the week's title and days, ContentView `weekHeader`): in
+    /// Seasonal the season's card color, so the header is warm like the cards, not the system's
+    /// gray (in dark mode the frost alone was a muddy gray over Fall's browns, the user,
+    /// 2026-11-17); otherwise nothing, the plain frost. A plain color, like every Seasonal one.
+    static func headerTint(_ m: AppearanceMode) -> Color {
+        headerTint(m, palette: season, dark: SeasonalScheme.shared.isDark)
+    }
+
+    static func headerTint(_ m: AppearanceMode, palette: SeasonPalette, dark: Bool) -> Color {
+        isSeasonal(m) ? palette.card.color(dark: dark).opacity(0.7) : .clear
+    }
+
     static func navCapsule(_ m: AppearanceMode) -> Color {
         switch m {
         case .retro: Color(white: 0.1)

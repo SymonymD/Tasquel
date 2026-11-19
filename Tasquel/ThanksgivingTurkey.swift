@@ -29,33 +29,90 @@ enum Thanksgiving {
     }
 }
 
-/// A very small turkey that, in Thanksgiving week, sneaks out from behind the Tasquel mark,
-/// turns to face you, screams a little, and runs back behind it (the user's idea, 2026-11-14).
-/// Once each time the app is opened (launched, or back from a real trip away: not
-/// Notification Center or Control Center), the first time Thanksgiving week is on screen
-/// after it (opened that week, or swiped to it), a moment after; never on a loop (the user's ask).
-/// `-demoTurkey` (Debug) makes any day Thanksgiving week for it. Not with Reduce Motion;
-/// never seen by VoiceOver or in the way of a tap.
+/// The holiday's character that runs out from behind the mark (`HolidayCameo`): the turkey in
+/// Thanksgiving week, the raccoon with its sack of presents in Christmas week.
+enum CameoKind: String, Equatable {
+    case turkey, raccoon
+
+    /// Its longest run (What's New waits this long).
+    var duration: Double {
+        switch self {
+        case .turkey: TurkeyDrawing.duration
+        case .raccoon: RaccoonDrawing.duration
+        }
+    }
+}
+
+/// One run of a holiday's character: which one, and for the raccoon, its way out.
+struct CameoRun: Equatable {
+    let kind: CameoKind
+    var raccoon: RaccoonDrawing.Run = .back
+
+    var duration: Double { kind == .raccoon ? raccoon.duration : kind.duration }
+    /// It hides behind the week's title, which then hides it.
+    var hidesBehindTitle: Bool { kind == .raccoon && raccoon == .title }
+
+    /// The raccoon's way out, at random, never the same twice running; `.title` only where the
+    /// title is clear of it while it's out. Debug `-demoRaccoonRun <back|title|dash>` picks.
+    static func nextRaccoonRun(after last: RaccoonDrawing.Run?, titleRoom: Bool) -> RaccoonDrawing.Run {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-demoRaccoonRun"), arguments.indices.contains(index + 1),
+           let run = RaccoonDrawing.Run(rawValue: arguments[index + 1]) { return run }
+        #endif
+        let choices = RaccoonDrawing.Run.allCases.filter { $0 != last && ($0 != .title || titleRoom) }
+        return choices.randomElement() ?? .back
+    }
+
+    func draw(t: Double, retro: Bool, tint: Color, hideX: CGFloat, outX: CGFloat, titleStart: CGFloat,
+              in context: inout GraphicsContext, size: CGSize) {
+        switch kind {
+        case .turkey:
+            TurkeyDrawing(t: t, retro: retro, tint: tint, hideX: hideX, outX: outX).draw(in: &context, size: size)
+        case .raccoon:
+            RaccoonDrawing(t: t, retro: retro, tint: tint, hideX: hideX, outX: outX, run: raccoon, titleStart: titleStart)
+                .draw(in: &context, size: size)
+        }
+    }
+}
+
+/// A holiday's very small character that sneaks out from behind the Tasquel mark and runs back:
+/// in Thanksgiving week a turkey that turns to face you and screams a little (the user's idea,
+/// 2026-11-14), in Christmas week a raccoon making off with a sack of presents that freezes when
+/// it sees you (2026-11-18). Once each time the app is opened (launched, or back from a real
+/// trip away: not Notification Center or Control Center), the first time the holiday's week is
+/// on screen after it (opened that week, or swiped to it), a moment after; never on a loop (the
+/// user's ask). Debug `-demoTurkey` / `-demoRaccoon` make any week the holiday's. Not with Reduce
+/// Motion; never seen by VoiceOver or in the way of a tap.
 ///
-/// Drawn by `TurkeyDrawing` from the time since it started, so the whole run is one smooth
-/// timeline (no chained animations). It lives in a strip that starts at the mark: the mark
-/// is drawn over it, and it's shown only right of the mark's ring, so it comes from behind.
-struct TurkeyCameo: View {
+/// Drawn by the character's drawing (`CameoKind`) from the time since it started, so the whole
+/// run is one smooth timeline (no chained animations). It lives in a strip that starts at the
+/// mark: the mark is drawn over it, and it's shown only right of the mark's ring, so it comes
+/// from behind.
+struct HolidayCameo: View {
     let retro: Bool
     let tint: Color
-    /// Where the mark's ring ends, from the strip's leading edge: the turkey shows past it.
+    /// Where the mark's ring ends, from the strip's leading edge: the character shows past it.
     let markEdge: CGFloat
-    /// The mark's middle, where the turkey hides, and how far out it comes.
+    /// The mark's middle, where the character hides, and how far out it comes.
     let hideX: CGFloat
     let outX: CGFloat
-    /// Thanksgiving week is the week on screen. The turkey runs the first time it is after
-    /// each opening, opened in that week or swiped to it (the user, 2026-11-16: swiping to
-    /// Thanksgiving week showed nothing), once; swiped away before it's out, it doesn't come.
-    let isWeekShown: Bool
+    /// Where the week's title is, from the strip's leading edge: the raccoon can hide behind
+    /// it. The strip goes across the whole header, so the raccoon can also run off its far side.
+    let titleSpan: ClosedRange<CGFloat>
+    /// The character of the week on screen, if it's a holiday's. It runs the first time a
+    /// holiday's week is on screen after each opening, opened in that week or swiped to it (the
+    /// user, 2026-11-16: swiping to Thanksgiving week showed nothing), once; swiped away before
+    /// it's out, it doesn't come.
+    let kind: CameoKind?
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var startedAt: Date?
-    /// Counts the app's openings; each one brings the turkey out once.
+    /// The run going on: it finishes as itself if the week changes meanwhile.
+    @State private var running: CameoRun?
+    /// The raccoon's last way out, so the next is another.
+    @State private var lastRaccoonRun: RaccoonDrawing.Run?
+    /// Counts the app's openings; each one brings the character out once.
     @State private var opens = 0
     /// Away (in the background) since it was last active; true at launch, which counts.
     @State private var wasAway = true
@@ -66,12 +123,13 @@ struct TurkeyCameo: View {
         ZStack {
             // A timeline of its own for each run: a paused one took most of a second to get
             // going again, and the turkey was first seen already out.
-            if let startedAt {
+            if let startedAt, let running {
                 TimelineView(.animation) { timeline in
                     Canvas { context, size in
                         let t = timeline.date.timeIntervalSince(startedAt)
-                        guard t >= 0, t <= TurkeyDrawing.duration else { return }
-                        TurkeyDrawing(t: t, retro: retro, tint: tint, hideX: hideX, outX: outX).draw(in: &context, size: size)
+                        guard t >= 0, t <= running.duration else { return }
+                        running.draw(t: t, retro: retro, tint: tint, hideX: hideX, outX: outX,
+                                     titleStart: titleSpan.lowerBound, in: &context, size: size)
                     }
                 }
             }
@@ -80,6 +138,11 @@ struct TurkeyCameo: View {
         .mask(alignment: .leading) {
             HStack(spacing: 0) {
                 Color.clear.frame(width: markEdge)
+                if running?.hidesBehindTitle == true {
+                    // Behind the title too, from its first letter to its last.
+                    Rectangle().frame(width: max(titleSpan.lowerBound - markEdge, 0))
+                    Color.clear.frame(width: titleSpan.upperBound - max(titleSpan.lowerBound, markEdge))
+                }
                 Rectangle()
             }
         }
@@ -94,20 +157,31 @@ struct TurkeyCameo: View {
             default: break
             }
         }
-        .task(id: "\(opens)-\(isWeekShown)") {
-            guard opens > 0, isWeekShown, ranForOpen != opens else { return }
+        .task(id: "\(opens)-\(kind?.rawValue ?? "")") {
+            guard opens > 0, let kind, ranForOpen != opens else { return }
             // A moment after the week is up, so it's seen.
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await Task.sleep(for: .seconds(HolidayCameo.delay))
             guard !Task.isCancelled, scenePhase == .active else { return }
             ranForOpen = opens
-            await run()
+            await run(kind)
         }
     }
 
-    private func run() async {
+    /// How long after the week is up the character comes out.
+    static let delay: Double = 1.5
+
+    private func run(_ kind: CameoKind) async {
+        var run = CameoRun(kind: kind)
+        if kind == .raccoon {
+            run.raccoon = CameoRun.nextRaccoonRun(after: lastRaccoonRun,
+                                                  titleRoom: RaccoonDrawing.hasRoom(titleStart: titleSpan.lowerBound, outX: outX))
+            lastRaccoonRun = run.raccoon
+        }
+        running = run
         startedAt = .now
-        try? await Task.sleep(for: .seconds(TurkeyDrawing.duration + 0.1))
+        try? await Task.sleep(for: .seconds(run.duration + 0.1))
         startedAt = nil
+        running = nil
     }
 }
 

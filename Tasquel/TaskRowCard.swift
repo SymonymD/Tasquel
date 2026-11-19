@@ -116,13 +116,22 @@ struct ExpiryCheckRing: View {
 extension Text {
     /// "⧉ Duplicate" after a task's or item's name whose name another one in its card (or
     /// list) has; Retro "[DUP]". Caption-sized, in orange that keeps 4:1, never struck through.
+    /// Its word is a link (`duplicateLink`): a tap on it offers Keep Both or Delete This One
+    /// (the user's ask, 2026-11-18). A link, in the name's own text, so it wraps with the name
+    /// as before; the rest of the name still renames. The row shows links in the mark's orange
+    /// (`tint`) and answers `duplicateLink` (`openURL`).
     static func duplicateMark(_ theme: AppearanceMode) -> Text {
         let retro = Theme.isRetro(theme)
-        let mark = retro ? Text(verbatim: "[DUP]") : Text("\(Image(systemName: "square.on.square"))\u{00A0}Duplicate")
+        var word = AttributedString(retro ? "[DUP]" : "Duplicate")
+        word.link = duplicateLink
+        let mark = retro ? Text(word) : Text("\(Image(systemName: "square.on.square"))\u{00A0}\(Text(word))")
         return mark
             .font(.expandedCard(.caption1, design: retro ? .monospaced : .default))
             .foregroundStyle(Theme.duplicate(theme))
     }
+
+    /// The Duplicate mark's link: not opened, the row answers it with Keep Both or Delete.
+    static let duplicateLink = URL(string: "tasquel-duplicate:mark")!
 
     /// How wide the mark is (it doesn't break), for a row deciding where its icons go.
     static func duplicateMarkWidth(retro: Bool) -> CGFloat {
@@ -208,6 +217,15 @@ struct TaskRowCard: View {
     @State private var isEditingGoal = false
     @FocusState private var focusedGoalField: GoalFocus?
     @State private var showOptions = false
+    /// The Duplicate mark was tapped: Keep Both or Delete This One.
+    @State private var showsDuplicateOptions = false
+    /// A past week's mode picked where this week's card has a task of its name in another
+    /// mode (`ChecklistStore.namesakeInCurrentWeek`): Keep Both, or make that one this mode.
+    @State private var namesakeAsk: NamesakeAsk?
+    struct NamesakeAsk: Identifiable {
+        let id = UUID()
+        let mode: TaskMode, week: DayKey, title: String, theirMode: TaskMode, cardName: String
+    }
     /// A finger is on the reorder handle.
     @GestureState private var isHoldingHandle = false
     /// The row's width, its checkbox's (or goal ring's) and its icons', for `stacksIcons`.
@@ -232,6 +250,12 @@ struct TaskRowCard: View {
     private var isHighlighted: Bool { store.highlightedTaskID == task.id }
     /// The add-sub-task (or a list's add-item) field is open.
     @State private var isAddingSubtask = false
+    /// Its items' order as on screen when a check came, kept `itemSettleDelay` after the last
+    /// one (Sort Checked Items): a checked item stays put a moment, then moves down, so quick
+    /// taps down a list don't land on items that slid up under the finger. Nil: as sorted.
+    @State private var heldItemOrder: [UUID]?
+    @State private var itemOrderHolds = 0
+    static let itemSettleDelay = 1.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isCardOpen) private var isCardOpen
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -243,6 +267,25 @@ struct TaskRowCard: View {
     /// A list with its items folded away. Past weeks show everything: they're view only,
     /// and a folded list there couldn't be opened to see what was in it.
     private var isFolded: Bool { task.isFolded && !isPastWeek }
+
+    /// Its items (or sub-tasks) as shown: checked ones last with Sort Checked Items on, held
+    /// in place for a moment after a check (`heldItemOrder`).
+    private var shownSubtasks: [SubTask] {
+        SubTask.shown(task.subtasks, checkedLast: store.sortsCheckedItems, held: heldItemOrder)
+    }
+
+    /// Keeps the items where they are until `itemSettleDelay` after the last check, then lets
+    /// them glide into place. Called before a check changes them, in the same tap.
+    private func holdItemOrder() {
+        guard store.sortsCheckedItems, !task.subtasks.isEmpty else { return }
+        heldItemOrder = shownSubtasks.map(\.id)
+        itemOrderHolds += 1
+        let hold = itemOrderHolds
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.itemSettleDelay) {
+            guard hold == itemOrderHolds else { return }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { heldItemOrder = nil }
+        }
+    }
 
     /// The goal text fields, for moving the keyboard between them.
     nonisolated private enum GoalField: Hashable { case target, step, unitName }
@@ -271,6 +314,8 @@ struct TaskRowCard: View {
                         } else {
                             Button {
                                 guard !isPastWeek else { return }
+                                // Its items' checks change with it: they move after a moment.
+                                holdItemOrder()
                                 withAnimation(.snappy(duration: 0.2)) {
                                     store.toggleTask(categoryID: categoryID, taskID: task.id)
                                 }
@@ -359,6 +404,10 @@ struct TaskRowCard: View {
                                 .accessibilityLabel(task.title)
                                 .accessibilityValue(titleValue)
                                 .modifier(RenamableName(isRenamable: !isPastWeek, hint: "Renames the task", rename: startEditingTitle))
+                                .modifier(DuplicateOptions(isShown: $showsDuplicateOptions, isMarked: showsDuplicate, theme: theme,
+                                                           title: "Another task in this card is named “\(task.title)”",
+                                                           keepBoth: { store.keepDuplicates(categoryID: categoryID, taskID: task.id) },
+                                                           delete: { store.deleteTask(categoryID: categoryID, taskID: task.id) }))
                             if let markText { markButton(markText) }
                         }
                         // Fades only the day's letters on its day (`DayPulseRenderer`).
@@ -380,7 +429,8 @@ struct TaskRowCard: View {
             } else if !isFolded {
                 // Checkbox: sub-tasks. List: its items, unless folded away.
                 let duplicates = task.duplicateSubtaskIDs
-                ForEach(task.subtasks) { subtask in
+                // Checked ones last (Settings ▸ Sort Checked Items), after a moment.
+                ForEach(shownSubtasks) { subtask in
                     SubTaskRowCard(
                         subtask: subtask,
                         categoryID: categoryID,
@@ -389,7 +439,8 @@ struct TaskRowCard: View {
                         isEditing: isEditing,
                         isPastWeek: isPastWeek,
                         isListItem: task.taskType == .list,
-                        isDuplicate: duplicates.contains(subtask.id)
+                        isDuplicate: duplicates.contains(subtask.id),
+                        willToggle: holdItemOrder
                     )
                 }
                 if let note = duplicateNote, !isPastWeek, !isEditing {
@@ -552,6 +603,27 @@ struct TaskRowCard: View {
     private var pastWeekIcons: some View {
         taskOptionsButton
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { iconsWidth = $0 }
+            // The ask's dialog, only while it's asking: on every past week's row, dialogs'
+            // preferences (merged up the whole screen on every update) slowed week swipes.
+            .background {
+                if namesakeAsk != nil {
+                    Color.clear
+                        .confirmationDialog(namesakeAsk.map { "“\($0.title)” is already in \($0.cardName) this week" } ?? "",
+                                            isPresented: Binding(get: { namesakeAsk != nil }, set: { if !$0 { namesakeAsk = nil } }),
+                                            titleVisibility: .visible, presenting: namesakeAsk) { ask in
+                            Button("Keep Both") {
+                                store.bringIntoCurrentWeek(categoryID: categoryID, taskID: task.id, fromWeekStarting: ask.week,
+                                                           mode: ask.mode, keepingBoth: true)
+                            }
+                            Button("Make That One \(ask.mode.label)") {
+                                store.giveNamesakeMode(categoryID: categoryID, taskID: task.id, fromWeekStarting: ask.week, mode: ask.mode)
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        } message: { ask in
+                            Text("There it's \(ask.theirMode.label). Bring this one too, or make that one \(ask.mode.label)?")
+                        }
+                }
+            }
     }
 
     /// The task's type and mode icons; tap to change either.
@@ -583,7 +655,12 @@ struct TaskRowCard: View {
                     onDone()
                     let categoryID = categoryID, taskID = task.id
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                        store.bringIntoCurrentWeek(categoryID: categoryID, taskID: taskID, fromWeekStarting: week, mode: mode)
+                        // A task of its name in this week's card, in another mode: ask first.
+                        if let other = store.namesakeInCurrentWeek(categoryID: categoryID, taskID: taskID, fromWeekStarting: week, mode: mode) {
+                            namesakeAsk = NamesakeAsk(mode: mode, week: week, title: other.title, theirMode: other.mode, cardName: other.cardName)
+                        } else {
+                            store.bringIntoCurrentWeek(categoryID: categoryID, taskID: taskID, fromWeekStarting: week, mode: mode)
+                        }
                     }
                 },
                 onDone: onDone,
@@ -1090,7 +1167,7 @@ struct TaskRowCard: View {
     /// pinned, the other tasks' pins are dimmed.
     private var pinButton: some View {
         let canPin = task.isPinned
-            || (store.selectedWeek?.categories.first { $0.id == categoryID }?.pinnedTaskCount ?? 0) < Category.maxPins
+            || (store.selectedWeek?.categories.first { $0.id == categoryID }?.pinnedTaskCount ?? 0) < Category.maxPinnedTasks
         return Button {
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
                 store.setTaskPinned(categoryID: categoryID, taskID: task.id, pinned: !task.isPinned)
@@ -2146,6 +2223,8 @@ struct SubTaskRowCard: View {
     var isListItem = false
     /// Another of its task's items or sub-tasks has the same name: marked Duplicate.
     var isDuplicate = false
+    /// Called just before its checkbox changes it: the task holds its items' order a moment.
+    var willToggle: () -> Void = {}
 
     private var theme: AppearanceMode { store.appearanceMode }
     private var rc: RetroColor { store.retroColor }
@@ -2154,6 +2233,8 @@ struct SubTaskRowCard: View {
     @State private var editedTitle = ""
     @FocusState private var isTitleFocused: Bool
     @Environment(\.cardGridScroll) private var gridScroll
+    /// The Duplicate mark was tapped: Keep Both or Delete This One.
+    @State private var showsDuplicateOptions = false
 
     /// Full width, but no taller than a sub-task row, so a tap can't reach the next row's checkbox.
     private static let touchHeight: CGFloat = 32
@@ -2255,6 +2336,10 @@ struct SubTaskRowCard: View {
                         editedTitle = subtask.title
                         isEditingTitle = true
                     })
+                    .modifier(DuplicateOptions(isShown: $showsDuplicateOptions, isMarked: isDuplicate && !isPastWeek, theme: theme,
+                                               title: "Another \(isListItem ? "item in this list" : "sub-task here") is named “\(subtask.title)”",
+                                               keepBoth: { store.keepDuplicateItems(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id) },
+                                               delete: { store.deleteSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id) }))
             }
         }
         .padding(.leading, 24 * expandedCardScale)
@@ -2282,6 +2367,7 @@ struct SubTaskRowCard: View {
     private var checkbox: some View {
         Button {
             guard !isPastWeek else { return }
+            willToggle()
             withAnimation(.snappy(duration: 0.2)) {
                 store.toggleSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id)
             }
@@ -2343,6 +2429,7 @@ struct AddTaskRowCard: View {
     @FocusState private var isFocused: Bool
     /// Working out a task from the typed words (Smart Add).
     @State private var isParsing = false
+    @Environment(\.holdsOpenContent) private var holdsOpenContent
     /// The type or mode was chosen in the picker for the task being typed; Smart Add keeps
     /// them. Reset after each add, so a pick for one task doesn't force the next ones.
     @State private var pickedType = false
@@ -2565,6 +2652,9 @@ struct AddTaskRowCard: View {
         // While typing, and while a new task's note shows, new tasks stay just above the
         // field, under which the note is; then they move into place.
         .onChange(of: holdsCardOrder) { _, hold in freezesTaskOrder(hold) }
+        // Its card keeps it while Smart Add works, even closed: the task is added once done.
+        .onChange(of: isParsing) { _, parsing in holdsOpenContent(parsing) }
+        .onDisappear { if isParsing { holdsOpenContent(false) } }
         .onChange(of: noteTaskIsGone) { _, gone in
             if gone { withAnimation(.snappy(duration: 0.25)) { addNote = nil } }
         }
@@ -3186,6 +3276,47 @@ struct AddTaskRowCard: View {
         DispatchQueue.main.async {
             guard isFocused else { return }
             withAnimation(.snappy(duration: 0.25)) { gridScroll.scrollTo(rowID) }
+        }
+    }
+}
+
+/// The Duplicate mark's choices (the user's ask, 2026-11-18), for a task's or an item's name:
+/// a tap on the mark's link (`Text.duplicateMark`) asks Keep Both (the mark goes away for them,
+/// `keepsDuplicate`) or Delete This One (with the usual Undo). VoiceOver has it as an action.
+struct DuplicateOptions: ViewModifier {
+    @Binding var isShown: Bool
+    let isMarked: Bool
+    let theme: AppearanceMode
+    let title: String
+    let keepBoth: () -> Void
+    let delete: () -> Void
+
+    /// Only a marked name gets them: on every row, unmarked too, the dialogs' preferences
+    /// (merged up the whole screen on every update) made week swipes ~20% more work.
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isMarked {
+            content
+                .tint(Theme.duplicate(theme))
+                .environment(\.openURL, OpenURLAction { url in
+                    guard url == Text.duplicateLink else { return .systemAction }
+                    isShown = true
+                    return .handled
+                })
+                .accessibilityActions {
+                    Button("Keep or Delete Duplicate") { isShown = true }
+                }
+                .confirmationDialog(title, isPresented: $isShown, titleVisibility: .visible) {
+                    Button("Keep Both", action: keepBoth)
+                    Button("Delete This One", role: .destructive) {
+                        withAnimation(.snappy(duration: 0.2)) { delete() }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Keep Both takes the Duplicate mark away.")
+                }
+        } else {
+            content
         }
     }
 }

@@ -81,7 +81,9 @@ final class BottomBarUITests: XCTestCase {
 
     /// The week selector's arrows are a full 44pt wide: each side of the bar is only as
     /// wide as Edit (sized for two buttons, they left the arrows ~30pt on an SE, 39pt on
-    /// this phone). The selector stays centered, also while editing.
+    /// this phone). The selector is centered. While editing, Add Category's + comes out of
+    /// Done to its left and the selector moves over to make room (2026-11-18), its arrows
+    /// narrowing a little only where the row is short (an SE, or the largest text).
     @MainActor
     func testWeekArrowsAreFullSize() throws {
         try checkWeekArrows(launchArguments: ["-isolatedData"])
@@ -114,8 +116,19 @@ final class BottomBarUITests: XCTestCase {
         XCTAssertLessThanOrEqual(app.buttons["Edit"].frame.maxX, window.maxX, "on the screen")
         XCTAssertLessThanOrEqual(app.otherElements["Week days"].frame.width, window.width - 32, "the day strip fits")
         app.buttons["Edit"].tap()
-        XCTAssertTrue(app.buttons["Done Editing"].waitForExistence(timeout: 2))
-        XCTAssertEqual(app.buttons["Go to week"].frame.midX, middle, accuracy: 0.5, "doesn't move for Done")
-        XCTAssertGreaterThanOrEqual(previous.frame.width, 44)
+        let done = app.buttons["Done Editing"], plus = app.buttons["Add Category"]
+        XCTAssertTrue(done.waitForExistence(timeout: 2) && plus.waitForExistence(timeout: 2))
+        sleep(1)  // the + and the selector settle
+        XCTAssertLessThan(app.buttons["Go to week"].frame.midX, middle, "moved over for the +")
+        XCTAssertLessThanOrEqual(app.buttons["Settings"].frame.maxX, previous.frame.minX + 1, "clear of Settings")
+        XCTAssertLessThanOrEqual(next.frame.maxX, plus.frame.minX + 1, "clear of the +")
+        XCTAssertLessThanOrEqual(plus.frame.maxX, done.frame.minX + 1, "the + beside Done")
+        XCTAssertLessThanOrEqual(done.frame.maxX, window.maxX, "on the screen")
+        for arrow in [previous, next] {
+            XCTAssertGreaterThanOrEqual(arrow.frame.width, 36, "\(arrow.label) while editing")
+        }
+        app.buttons["Done Editing"].tap()
+        sleep(1)
+        XCTAssertEqual(app.buttons["Go to week"].frame.midX, middle, accuracy: 0.5, "back in the middle")
     }
 }
