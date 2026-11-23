@@ -114,7 +114,7 @@ final class BottomBarUITests: XCTestCase {
         XCTAssertEqual(middle, window.midX, accuracy: 1, "centered")
         XCTAssertGreaterThanOrEqual(app.buttons["Settings"].frame.minX, window.minX, "on the screen")
         XCTAssertLessThanOrEqual(app.buttons["Edit"].frame.maxX, window.maxX, "on the screen")
-        XCTAssertLessThanOrEqual(app.otherElements["Week days"].frame.width, window.width - 32, "the day strip fits")
+        XCTAssertLessThanOrEqual(app.descendants(matching: .any)["Week days"].frame.width, window.width - 32, "the day strip fits")
         app.buttons["Edit"].tap()
         let done = app.buttons["Done Editing"], plus = app.buttons["Add Category"]
         XCTAssertTrue(done.waitForExistence(timeout: 2) && plus.waitForExistence(timeout: 2))

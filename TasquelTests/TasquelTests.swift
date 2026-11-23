@@ -1677,22 +1677,21 @@ struct ExpiryTests {
     /// A day in the week of Monday, March 2, 2099 (the 4th is a Wednesday).
     private func day(_ number: Int) -> DayKey { DayKey(year: 2099, month: 3, day: number) }
 
-    @Test("The checkbox ring fills as the days go by, the day it's set counting as day 1")
-    func progress() {
+    @Test("A date says roughly how far off it is (the checkbox's ring read as a goal's progress, 2026-11-23)")
+    func timeLeft() {
         var task = ChecklistTask(title: "Gifts")
         task.expiresOn = day(15)
-        task.expirySetOn = day(11)
-        #expect(task.expiryProgress(on: day(11)) == 0.2, "5 days: the first is a fifth")
-        #expect(task.expiryProgress(on: day(13)) == 0.6)
-        #expect(task.expiryProgress(on: day(15)) == 1, "full on its last day")
-        task.expiresOn = day(4)
-        task.expirySetOn = day(4)
-        #expect(task.expiryProgress(on: day(4)) == 1, "set on its last day")
-        #expect(ChecklistTask(title: "Call").expiryProgress(on: day(4)) == nil)
+        #expect(task.timeLeft(from: day(4)) == "in 11 days")
+        #expect(task.timeLeft(from: day(14)) == "tomorrow")
+        #expect(task.timeLeft(from: day(15)) == nil, "its last day: its mark says Today")
+        #expect(task.timeLeft(from: day(16)) == nil, "gone by: ran out")
+        #expect(ChecklistTask(title: "Call").timeLeft(from: day(4)) == nil)
+        #expect([13, 14, 17, 18, 59, 60, 75, 365].map { ChecklistTask.timeLeft(days: $0) }
+                == ["in 13 days", "in 2 weeks", "in 2 weeks", "in 3 weeks", "in 8 weeks", "in 2 months", "in 3 months", "in 12 months"])
         #expect(day(4).days(to: day(7)) == 3 && day(7).days(to: day(4)) == -3)
     }
 
-    @Test("A task is there through its last day and gone the day after")
+    @Test("A task is there through its last day, then ran out until the week ends, then gone from the weeks after")
     func goneTheDayAfter() {
         let clock = TestClock(2099, 3, 4)
         let store = makeIsolatedStore(clock: clock)
@@ -1707,7 +1706,15 @@ struct ExpiryTests {
         #expect(store.selectedWeek!.categories[0].tasks.map(\.title) == ["Gifts"])
         clock.now = clock.calendar.date(byAdding: .day, value: 1, to: clock.now)!  // the day after
         store.navigateToDate(clock.now)
-        #expect(store.selectedWeek!.categories[0].tasks.isEmpty, "gone the day after its last day")
+        store.removeExpiredTasks()
+        let ranOut = store.selectedWeek!.categories[0].tasks
+        #expect(ranOut.map(\.title) == ["Gifts"], "still here, ran out, until the week ends (the dates study, 2026-11-23)")
+        #expect(ranOut.first?.hasRunOut(inWeekStarting: store.selectedWeek!.startDay, today: store.currentDay) == true)
+        #expect(ranOut.first?.isLate(inWeekStarting: store.selectedWeek!.startDay, firstWeekday: store.firstWeekday,
+                                     today: store.currentDay) == true)
+        clock.now = clock.weeks(1, from: clock.now)
+        store.navigateToDate(clock.now)
+        #expect(store.selectedWeek!.categories[0].tasks.isEmpty, "not in the week after its date")
     }
 
     @Test("It never carries over or repeats into a week after its last day; copies keep the date; past weeks keep it")
@@ -1831,23 +1838,29 @@ struct TaskDayTests {
         return (store, category)
     }
 
-    @Test("Tasks with a day come in the week's order of days, after the pinned and before those with none")
+    @Test("A day doesn't move a task: pinned first, then each in its place")
     func order() {
         let (_, category) = makeErrands()
-        #expect(category.orderedTasks(firstWeekday: 2).map(\.title) == ["Call", "Gym", "Party", "Brunch", "Return"])
-        #expect(category.orderedTasks(firstWeekday: 1).map(\.title) == ["Call", "Brunch", "Gym", "Party", "Return"], "weeks from Sunday")
+        #expect(category.orderedTasks(firstWeekday: 2).map(\.title) == ["Call", "Return", "Party", "Gym", "Brunch"])
+        #expect(category.orderedTasks(firstWeekday: 1).map(\.title) == ["Call", "Return", "Party", "Gym", "Brunch"], "weeks from Sunday too")
         #expect(category.tasks.map(\.title) == ["Return", "Party", "Gym", "Brunch", "Call"], "the saved order doesn't change")
-        #expect(category.shownTasks(firstWeekday: 2, day: 6).map(\.title) == ["Party", "Return"], "Friday's and those with no day")
+        #expect(category.shownTasks(firstWeekday: 2, day: 6).map(\.title) == ["Return", "Party"], "Friday's and those with no day")
         #expect(category.shownTasks(firstWeekday: 2, day: nil).count == 5)
     }
 
-    @Test("A task moves only among those with its day; giving it a day is an edit that copies keep")
+    @Test("A task moves among those pinned like it, whatever their days; giving it a day is an edit that copies keep, and moves nothing")
     func movesAndCopies() throws {
         let (store, category) = makeErrands()
         let ids = Dictionary(uniqueKeysWithValues: category.tasks.map { ($0.title, $0.id) })
         store.moveTask(categoryID: category.id, taskID: ids["Gym"]!, to: ids["Party"]!)
-        #expect(store.selectedWeek!.categories[0].tasks.map(\.title) == ["Return", "Party", "Gym", "Brunch", "Call"], "Monday's can't go to Friday")
-        #expect(store.selectedWeek!.categories[0].reorderGroup(for: ids["Return"]!).map(\.title) == ["Return"])
+        #expect(store.selectedWeek!.categories[0].tasks.map(\.title) == ["Return", "Gym", "Party", "Brunch", "Call"], "Monday's can go before Friday's")
+        store.moveTask(categoryID: category.id, taskID: ids["Gym"]!, to: ids["Call"]!)
+        #expect(store.selectedWeek!.categories[0].tasks.map(\.title) == ["Return", "Gym", "Party", "Brunch", "Call"], "not among the pinned")
+        #expect(store.selectedWeek!.categories[0].reorderGroup(for: ids["Return"]!).map(\.title) == ["Return", "Gym", "Party", "Brunch"])
+
+        store.setTaskDay(categoryID: category.id, taskID: ids["Brunch"]!, day: 2)
+        #expect(store.selectedWeek!.categories[0].orderedTasks(firstWeekday: 2).map(\.title) == ["Call", "Return", "Gym", "Party", "Brunch"],
+                "given a day, it stays where it is")
 
         store.setTaskDay(categoryID: category.id, taskID: ids["Return"]!, day: 3)
         let task = try #require(store.selectedWeek?.categories[0].tasks.first)
@@ -2293,7 +2306,7 @@ struct LogicTestFixesTests {
         #expect(try added("Run", .repeating, d(25)).mode == .repeating, "Smart Add's mode stays")
     }
 
-    @Test("10: Undo after midnight doesn't bring back a task past its last day")
+    @Test("10: Undo after midnight keeps a task past its last day as the week does: ran out, until the week ends")
     func undoAfterMidnight() {
         let home = Home(), store = home.store
         store.addCategory(name: "Family", symbol: "person.2")
@@ -2307,7 +2320,7 @@ struct LogicTestFixesTests {
         store.navigateToDate(home.clock.now)
         store.undoLastDelete()
         #expect(home.card("Errands").tasks.contains { $0.id == dry })
-        #expect(!home.card("Family").tasks.contains { $0.id == bakery }, "gone the day after its last day")
+        #expect(home.card("Family").tasks.contains { $0.id == bakery }, "still here, ran out, until the week ends")
     }
 
     @Test("11: in a This week only card, a date after this week is said to bring the card back")
@@ -2433,6 +2446,34 @@ func todayDateContrast() {
     let text = luminance(Theme.pastDayDateLight)
     for background in [UIColor.white, UIColor(red: 0xF2 / 255.0, green: 0xF2 / 255.0, blue: 0xF7 / 255.0, alpha: 1)] {
         #expect((luminance(background) + 0.05) / (text + 0.05) >= 4.5)
+    }
+}
+
+@Test("The link purple's ring and icon keep 3:1 on every card, light and dark")
+func linkContrast() {
+    func luminance(_ color: UIColor) -> Double {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let linear = { (c: CGFloat) -> Double in
+            let c = Double(c)
+            return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+    func ratio(_ a: UIColor, _ b: UIColor) -> Double {
+        let (x, y) = (luminance(a), luminance(b))
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+    let light = UIColor(Theme.linkPurple(dark: false)), dark = UIColor(Theme.linkPurple(dark: true))
+    // System and Light's card, white; Dark's and Retro's.
+    #expect(ratio(light, .white) >= 3)
+    #expect(ratio(dark, UIColor(Theme.cardFill(.dark))) >= 3)
+    #expect(ratio(dark, UIColor(Theme.cardFill(.retro))) >= 3)
+    // System's own dark card (secondarySystemGroupedBackground, #1C1C1E).
+    #expect(ratio(dark, UIColor(red: 0x1C / 255.0, green: 0x1C / 255.0, blue: 0x1E / 255.0, alpha: 1)) >= 3)
+    for season in Season.allCases {
+        #expect(ratio(light, UIColor(season.palette.card.color(dark: false))) >= 3, "\(season) light")
+        #expect(ratio(dark, UIColor(season.palette.card.color(dark: true))) >= 3, "\(season) dark")
     }
 }
 
@@ -5498,5 +5539,34 @@ struct CheckedItemsTests {
         store.setSortsCheckedItems(false)
         let reopened = makeIsolatedStore(directory: directory, defaults: defaults)
         #expect(!reopened.sortsCheckedItems)
+    }
+}
+
+// MARK: - Week changes
+
+/// Step 2 (2026-11-19): going to a week ran its sync on `weeks[wi]` in place, a write to the
+/// observed weeks however little it changed, so every week change built the neighbor weeks'
+/// previews again, worked out the reminders again, and redrew every view that reads the weeks.
+struct WeekChangeTests {
+    private let thisMonday = Week.startOfWeek(containing: Date())
+    private var nextMonday: Date { Calendar.current.date(byAdding: .weekOfYear, value: 1, to: thisMonday)! }
+
+    @Test("Going to a saved week that's already in sync doesn't write the weeks")
+    func weekChangeLeavesWeeksAlone() {
+        let store = makeIsolatedStore()
+        let tasks = [ChecklistTask(title: "Gym", mode: .repeating), ChecklistTask(title: "Report", mode: .carryOver)]
+        store.weeks = [thisMonday, nextMonday].map { Week(startDate: $0, categories: [Tasquel.Category(name: "Work", symbol: "star", tasks: tasks)]) }
+        store.navigateToDate(nextMonday)
+        store.navigateToDate(thisMonday)
+        var written = false
+        withObservationTracking { _ = store.weeks } onChange: { written = true }
+        store.navigateToDate(nextMonday)
+        store.navigateToDate(thisMonday)
+        #expect(!written, "nothing to sync, nothing written")
+
+        // A change to sync is still made and saved.
+        _ = store.addTask(categoryID: store.selectedWeek!.categories[0].id, title: "Call Sam", mode: .repeating)
+        store.navigateToDate(nextMonday)
+        #expect(store.selectedWeek!.categories[0].tasks.contains { $0.title == "Call Sam" }, "next week follows")
     }
 }

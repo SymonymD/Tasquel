@@ -595,10 +595,32 @@ private struct CollapsedCategoryContent: View {
                         Text(task.title)
                             .font(Theme.isRetro(theme) ? .system(.caption2, design: .monospaced) : .caption2)
                             .foregroundStyle(Theme.textSecondary(theme, rc: rc)).lineLimit(1)
+                        if task.taskType == .goal, task.goalTarget != nil {
+                            // A goal's amount so far ("40/70", "40m / 1h 10m"; 1.2 step 5, from
+                            // the 2026-11-22 goals study: testers opened cards just to see it).
+                            // The name gives way first; green once met.
+                            Text(task.goalFraction)
+                                .font(Theme.isRetro(theme) ? .system(.caption2, design: .monospaced) : .caption2.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+                                .lineLimit(1)
+                                .fixedSize()
+                                .layoutPriority(1)
+                        }
                         if task.dayOfWeek != nil || task.expiresOn != nil {
                             // A task with a day or a date: a small mark after its name (a
                             // long name gives way first), colored like the open card's.
                             TaskTimeMark(task: task, color: dayColor(task))
+                        }
+                        if let link = task.link {
+                            // What the link is (a song, a video…), as on its row's button, in
+                            // its purple; no ring, as it isn't a button here.
+                            Image(systemName: TaskLink.kind(link).symbol)
+                                .font(.caption2.weight(.semibold))
+                                .imageScale(.small)
+                                .foregroundStyle(Theme.link(theme))
+                                .fixedSize()
+                                .accessibilityHidden(true)
                         }
                     }
                 }
@@ -672,8 +694,12 @@ extension CollapsedCategoryContent {
     /// unfinished, gray otherwise (as the open card's "Today" / "Tue · late" / "Fri").
     fileprivate func dayColor(_ task: ChecklistTask) -> Color {
         guard let weekStart, !isPastWeek else { return Theme.textSecondary(theme, rc: rc) }
-        // A date without a day: green until it's done, like the open card's clock.
-        if task.dayOfWeek == nil { return task.isCompleted ? Theme.textSecondary(theme, rc: rc) : Theme.expirySet(theme, rc: rc) }
+        // A date without a day: green until it's done, like the open card's clock; orange once
+        // it has run out.
+        if task.dayOfWeek == nil {
+            if task.hasRunOut(inWeekStarting: weekStart, today: store.currentDay) { return Theme.late(theme) }
+            return task.isCompleted ? Theme.textSecondary(theme, rc: rc) : Theme.expirySet(theme, rc: rc)
+        }
         if task.isLate(inWeekStarting: weekStart, firstWeekday: store.firstWeekday, today: store.currentDay) {
             return Theme.late(theme)
         }
@@ -712,8 +738,9 @@ private struct ExpandedCategoryContent: View {
     private var taskSpacing: CGFloat { 14 * expandedCardScale }
 
     /// The order the tasks had when one's options or date calendar opened, kept until it
-    /// closes: a new day or date moved the task to the top or the end while it was being
-    /// chosen (the user, 2026-11-14). Then they move into place.
+    /// closes: a new day moved the task to the top while it was being chosen (the user,
+    /// 2026-11-14). Since 2026-11-22 a day moves nothing (`Category.orderedTasks`); the hold
+    /// stays for whatever else might move a row while it's being chosen.
     @State private var frozenOrder: [UUID]?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -725,7 +752,7 @@ private struct ExpandedCategoryContent: View {
         }
     }
 
-    /// Pinned first, then by day (`shownTasks`), unless a task's options are open.
+    /// Pinned first, each group in its saved order (`shownTasks`), unless a task's options are open.
     private var listedTasks: [ChecklistTask] {
         let live = category.shownTasks(firstWeekday: store.firstWeekday, day: dayFilter, weekStart: weekStart, today: store.currentDay)
         guard let frozenOrder else { return live }
@@ -738,7 +765,7 @@ private struct ExpandedCategoryContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: taskSpacing) {
-            // Pinned first, then by day (`orderedTasks`); with a day picked in the day strip,
+            // Pinned first, then the rest (`orderedTasks`); with a day picked in the day strip,
             // that day's and those with no day.
             let duplicates = category.duplicateTaskIDs
             ForEach(listedTasks) { task in

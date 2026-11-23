@@ -1,0 +1,102 @@
+Optional(Attributes: Application, 0x105f51a50, pid: 81719, label: 'Tasquel'
+Element subtree:
+ →Application, 0x105f51a50, pid: 81719, label: 'Tasquel'
+    Window (Main), 0x10a217d40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a216a60, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a218930, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a209870, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x10a209520, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a21b8e0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a20f130, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10a213af0, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10a211de0, {{-402.0, 136.3}, {402.0, 300.0}}
+              ScrollView, 0x10a21be60, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a21c1f0, {{0.0, 136.3}, {402.0, 464.0}}
+                  Button, 0x10a21c560, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10a216370, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x10a2247f0, {{16.0, 272.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x10a227900, {{205.0, 272.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x10a226070, {{16.0, 400.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x10a228c60, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a20e7f0, {{396.0, 379.0}, {3.0, 430.0}}
+                Other, 0x10a229910, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a2195d0, {{396.0, 379.0}, {3.0, 430.0}}
+              ScrollView, 0x10a2216e0, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10a212590, {{402.0, 136.3}, {402.0, 464.0}}
+              Other, 0x10a212b20, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10a221c30, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x10a2226b0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x10a224f40, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10a2291e0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x10a21dae0, {{43.0, 95.0}, {316.0, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7'
+                StaticText, 0x10a21ea90, {{76.3, 110.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x10a220650, {{116.8, 110.3}, {7.3, 13.0}}, label: '1'
+                StaticText, 0x10a22c9c0, {{151.3, 108.8}, {25.3, 16.0}}, label: '2nd'
+                StaticText, 0x10a22cd50, {{203.9, 110.3}, {7.3, 13.0}}, label: '3'
+                StaticText, 0x10a22d0b0, {{240.9, 110.3}, {7.3, 13.0}}, label: '4'
+                StaticText, 0x10a22d400, {{277.9, 110.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x10a22d780, {{314.9, 110.3}, {7.3, 13.0}}, label: '6'
+                Image, 0x10a22db20, {{339.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x10a22de90, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10a22e1f0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10a22e550, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10a22e8c0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10a22ec10, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+      Other, 0x10a22ef70, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a22f2d0, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x10a22f650, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x10a22f9e0, {{0.0, 62.0}, {402.0, 812.0}}
+            Other, 0x10a22fd50, {{0.0, 62.0}, {402.0, 812.0}}
+              Other, 0x10a2300e0, {{0.0, 62.0}, {402.0, 812.0}}
+                Other, 0x10a230470, {{0.0, 62.0}, {402.0, 812.0}}
+                  Other, 0x10a230f70, {{0.0, 62.0}, {402.0, 812.0}}
+                    NavigationBar, 0x10a231300, {{0.0, 78.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                      Button, 0x10a231660, {{20.0, 82.0}, {36.0, 36.0}}, label: 'Back'
+                      Other, 0x10a2319e0, {{325.0, 82.0}, {57.0, 36.0}}, label: 'Skip'
+                        Other, 0x10a231d60, {{325.0, 82.0}, {57.0, 36.0}}
+                          Button, 0x10a2320f0, {{325.0, 82.0}, {57.0, 36.0}}, label: 'Skip'
+                    Other, 0x10a232460, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x10a2327e0, {{0.0, 62.0}, {402.0, 812.0}}
+                        Other, 0x10a232b50, {{0.0, 62.0}, {402.0, 812.0}}
+                          Other, 0x10a232eb0, {{0.0, 62.0}, {402.0, 812.0}}
+                            CollectionView, 0x10a233210, {{0.0, 132.0}, {402.0, 609.7}}
+                              Cell, 0x10a233590, {{0.0, 132.0}, {402.0, 609.7}}
+                                Other, 0x10a233910, {{0.0, 132.0}, {402.0, 609.7}}
+                                  Other, 0x10a233c70, {{0.0, 132.0}, {402.0, 609.7}}
+                                    Other, 0x10a233fe0, {{0.0, 132.0}, {402.0, 609.7}}
+                                      Other, 0x10a234360, {{33.2, 281.7}, {335.7, 336.0}}
+                                        StaticText, 0x10a2346c0, {{138.0, 293.5}, {55.3, 10.3}}, label: 'THIS WEEK'
+                                        Image, 0x10a234a30, {{143.7, 318.9}, {3.7, 3.5}}, identifier: 'checkmark', label: 'Selected', Selected
+                                        Image, 0x10a234da0, {{255.0, 316.3}, {8.3, 8.3}}, identifier: '1.circle', label: '1.circle'
+                                        Image, 0x10a235100, {{255.0, 316.3}, {8.3, 8.3}}, identifier: '1.circle', label: '1.circle'
+                                        Image, 0x10a235470, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'checkmark', label: 'Selected', Selected
+                                        Image, 0x10a235810, {{255.3, 341.7}, {7.7, 8.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                                        Image, 0x10a235b70, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                                        Image, 0x10a235ef0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'checkmark', label: 'Selected', Selected
+                                        Image, 0x10a236290, {{253.7, 366.7}, {9.3, 8.0}}, identifier: 'repeat', label: 'Repeat 1'
+                                        Image, 0x10a236630, {{253.7, 366.7}, {9.3, 8.0}}, identifier: 'repeat', label: 'Repeat 1'
+                                        StaticText, 0x10a2369b0, {{208.0, 293.3}, {58.3, 10.3}}, label: 'NEXT WEEK'
+                                        Image, 0x10a236d50, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'checkmark', label: 'Selected', Selected
+                                        Image, 0x10a2370c0, {{325.3, 308.7}, {7.7, 8.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                                        Image, 0x10a237440, {{325.3, 308.7}, {7.7, 8.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                                        Image, 0x10a2377c0, {{211.7, 334.0}, {7.7, 7.3}}, identifier: 'checkmark', label: 'Selected', Selected
+                                        Image, 0x10a237b30, {{323.7, 333.7}, {9.3, 8.0}}, identifier: 'repeat', label: 'Repeat 1'
+                                        Image, 0x10a237ed0, {{323.7, 333.7}, {9.3, 8.0}}, identifier: 'repeat', label: 'Repeat 1'
+                                        StaticText, 0x10a238260, {{86.7, 440.0}, {228.7, 67.7}}, label: 'You Decide What Happens Next'
+                                        StaticText, 0x10a2385c0, {{33.2, 519.7}, {335.7, 98.0}}, label: 'When the week ends, one-time tasks stay behind, carry-over tasks move on if they're unfinished, and repeating tasks come back unchecked. New tasks start as one-time; tap the icons at the end of a task to choose.'
+                              Other, 0x10a238910, {{369.0, 132.0}, {30.0, 609.7}}, label: 'Vertical scroll bar, 5 pages', value: 0%
+                                Other, 0x10a239420, {{396.0, 135.0}, {3.0, 603.7}}
+                              Other, 0x10a239770, {{369.0, 132.0}, {30.0, 609.7}}, label: 'Vertical scroll bar, 5 pages', value: 0%
+                                Other, 0x10a239ae0, {{396.0, 135.0}, {3.0, 603.7}}
+                            Other, 0x10a239e30, {{165.0, 752.9}, {72.0, 9.6}}, label: 'Page 3 of 5'
+                            Button, 0x10a23a180, {{32.0, 773.7}, {338.0, 42.3}}, label: 'Next'
+                    Other, 0x10a23a4f0, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x10a23a860, {{0.0, 62.0}, {402.0, 812.0}}
+Path to element:
+ →Application, 0x105f51a50, pid: 81719, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x105f4cae0, pid: 81719, label: 'Tasquel'
+  }
+)

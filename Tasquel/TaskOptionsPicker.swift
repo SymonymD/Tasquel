@@ -52,12 +52,14 @@ struct TaskOptionsPicker: View {
     /// of its own) starts at `earliestDate`. Nil from `onSelectDate`: no date.
     var date: DayKey? = nil
     var dateIsWeek = false
+    /// The date's Every Month / Every Year (1.2 step 4).
+    var dateRepeat: DateRepeat? = nil
     var earliestDate: DayKey? = nil
     var today: DayKey? = nil
     var taskTitle = ""
     /// The first day of the task's week, for what a date after it means.
     var weekStart: DayKey? = nil
-    var onSelectDate: ((DayKey?, Bool) -> Void)? = nil
+    var onSelectDate: ((DayKey?, Bool, DateRepeat?) -> Void)? = nil
 
     /// Opened from the date's mark next to the task's name: the calendar first, and Set,
     /// Cancel or Remove close it all (`onDateDone`) rather than going back to the options.
@@ -68,6 +70,8 @@ struct TaskOptionsPicker: View {
     var pastWeekNote: String? = nil
 
     @State private var pendingType: TaskType?
+    /// The mode before Repeat Weekly was turned on here, for turning it off again.
+    @State private var modeBeforeWeekly: TaskMode?
     @State private var isPickingDate = false
     @State private var leftStartingDate = false
 
@@ -87,13 +91,14 @@ struct TaskOptionsPicker: View {
                 // The date's calendar, in place of the options until Set or Cancel.
                 ExpiryPicker(
                     taskTitle: taskTitle.isEmpty ? "New task" : taskTitle, current: date, currentIsWeek: dateIsWeek,
+                    currentRepeat: dateRepeat, offersRepeat: !isThisWeekOnlyCategory,
                     earliest: earliestDate, today: today, firstWeekday: firstWeekday, theme: theme, rc: rc,
-                    onSet: { day, week in
-                        onSelectDate(day, week)
+                    onSet: { day, week, repeats in
+                        onSelectDate(day, week, repeats)
                         finishDate()
                     },
                     onRemove: {
-                        onSelectDate(nil, false)
+                        onSelectDate(nil, false, nil)
                         finishDate()
                     },
                     onCancel: finishDate,
@@ -198,14 +203,16 @@ struct TaskOptionsPicker: View {
         // One line, like the others: with the keyboard up, a second pushed Add Task out.
         if let date, onSelectDate != nil {
             let until = Self.dateText(date)
+            // Every Month / Every Year: One-Time, in the week of each date.
+            if let dateRepeat, !dateIsWeek { return "\(until), then \(dateRepeat.words)" }
             let afterThisWeek = weekStart.map { date > $0.adding(days: 6) } ?? false
             let cardComesBack = isThisWeekOnlyCategory && mode != .oneTime ? ", and this card comes back" : ""
             return switch mode {
             case .carryOver: "Carries over until \(until)\(cardComesBack)"
-            case .repeating: "Comes back every week until \(until)\(cardComesBack)"
+            case .repeating: "Comes back \(every) until \(until)\(cardComesBack)"
             // After this week: it goes into its date's week (`ChecklistStore.setTaskDate`), but
             // a This week only card isn't there, so it carries over until then instead.
-            case .oneTime: !afterThisWeek ? "Until \(until), then it's gone"
+            case .oneTime: !afterThisWeek ? "Until \(until), then it's left behind"
                 : isThisWeekOnlyCategory ? "Carries over until \(until), and this card comes back"
                 : "Moves to the week of \(until)"
             }
@@ -213,7 +220,7 @@ struct TaskOptionsPicker: View {
         guard isThisWeekOnlyCategory else { return modeHint }
         return switch mode {
         case .carryOver: "Carries over, and this card comes back next week"
-        case .repeating: "Comes back every week, and so does this card"
+        case .repeating: "Comes back \(every), and so does this card"
         case .oneTime: mode.hint
         }
     }
@@ -224,11 +231,14 @@ struct TaskOptionsPicker: View {
     private var modeHint: String {
         guard mode == .repeating else { return mode.hint }
         return switch type {
-        case .checkbox: mode.hint
-        case .goal: "Comes back every week, from zero"
-        case .list: "Comes back every week, checks kept"
+        case .checkbox: "Comes back \(every), unchecked"
+        case .goal: "Comes back \(every), from zero"
+        case .list: "Comes back \(every), checks kept"
         }
     }
+
+    /// How often a repeating task comes back: "every Tuesday" with a day, else "every week".
+    private var every: String { day.map { "every \(Weekday.name($0, short: false))" } ?? "every week" }
 
     /// In a This week only card, a date after this week makes the task carry over until
     /// then, which brings the card back every week: the calendar says so before Set.
@@ -260,7 +270,14 @@ struct TaskOptionsPicker: View {
     /// hint then says. VoiceOver hears each day's full name. The calendar is in this row,
     /// not a row of its own: with the keyboard up, a taller popover pushed Add Task out.
     private func dayRow(_ select: @escaping (Int?) -> Void) -> some View {
-        column("Day") {
+        VStack(alignment: .leading, spacing: 6) {
+            // Repeat Weekly on the title's line, so the row grows no taller (with the keyboard
+            // up, a taller popover pushed Add Task out).
+            HStack(spacing: 8) {
+                columnTitle(dayTitle)
+                Spacer(minLength: 0)
+                if offersWeekly { weeklyToggle }
+            }
             let count = (dynamicTypeSize.isAccessibilitySize ? 4 : 8) + (onSelectDate != nil && !dynamicTypeSize.isAccessibilitySize ? 1 : 0)
             let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: count)
             LazyVGrid(columns: columns, spacing: 4) {
@@ -273,19 +290,132 @@ struct TaskOptionsPicker: View {
                 }
                 if onSelectDate != nil {
                     dayButton("", icon: date == nil ? "calendar" : "calendar.badge.checkmark",
-                              label: date.map { "Date: \((dateIsWeek ? "week until " : "") + Self.dateText($0))" } ?? "Add a date",
+                              label: date.map { "Date: \((dateIsWeek ? "week until " : "") + Self.dateText($0))\(dateRepeat.map { ", \($0.words)" } ?? "")" } ?? "Add a date",
                               isSelected: date != nil) { isPickingDate = true }
                         .accessibilityHint("Opens a calendar for the task's last day")
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A day picked (not a one-time or carry-over task's date, which is its day): Repeat
+    /// Weekly shows (the user, 2026-11-22: tapping a day "would then reveal a 'repeat weekly'
+    /// toggle"). It's the Repeating mode by its day's name, so the two always agree: on picks
+    /// Repeating above, off puts back the mode it had (else the card's default). A month or a
+    /// year needs a date, so Every Month and Every Year are the date's (`ExpiryPicker`).
+    /// Every 2 Weeks too (the dates study, 2026-11-23: all four testers asked): that's the date's
+    /// repeat, its next day's date repeating every 2 weeks, so it shows for such a date as well.
+    private var offersWeekly: Bool { (day != nil && !dateIsTheDay || isEveryTwoWeeks) && pastWeekNote == nil }
+
+    /// The date repeats every 2 weeks.
+    private var isEveryTwoWeeks: Bool { dateRepeat == .everyTwoWeeks && date != nil && !dateIsWeek }
+
+    /// The weekday it repeats on: the day picked, else the date's.
+    private var repeatWeekday: Int? {
+        let calendar = Calendar.weekDates()
+        return day ?? date.map { calendar.component(.weekday, from: $0.date(in: calendar)) }
+    }
+
+    /// The mode it goes back to off Repeating: the one it had, else the card's default.
+    private var modeOffWeekly: TaskMode { modeBeforeWeekly ?? (isThisWeekOnlyCategory ? .oneTime : .carryOver) }
+
+    /// The day's next date: in the task's week, or the week after once it has gone by.
+    private func nextDate(on weekday: Int) -> DayKey? {
+        guard let start = weekStart ?? today else { return nil }
+        let date = start.adding(days: Weekday.offset(weekday, firstWeekday: firstWeekday))
+        return today.map { date < $0 ? date.adding(days: 7) : date } ?? date
+    }
+
+    private func repeatEveryWeek() {
+        if isEveryTwoWeeks {
+            let weekday = repeatWeekday
+            onSelectDate?(nil, false, nil)
+            if let weekday { onSelectDay?(weekday) }
+        }
+        if mode != .repeating {
+            modeBeforeWeekly = mode
+            onSelectMode(.repeating)
+        }
+    }
+
+    private func repeatEveryTwoWeeks() {
+        guard let weekday = repeatWeekday, let next = nextDate(on: weekday) else { return }
+        if mode == .repeating {
+            onSelectMode(modeOffWeekly)
+            modeBeforeWeekly = nil
+        }
+        onSelectDate?(next, false, .everyTwoWeeks)
+    }
+
+    private func stopRepeating() {
+        if isEveryTwoWeeks {
+            // Back to a day task: the date goes, the day stays.
+            let weekday = repeatWeekday
+            onSelectDate?(nil, false, nil)
+            if let weekday { onSelectDay?(weekday) }
+        } else if mode == .repeating {
+            onSelectMode(modeOffWeekly)
+            modeBeforeWeekly = nil
+        }
+    }
+
+    /// A small toggle in the options' look: tinted and outlined in Repeating's color when on.
+    /// One of the repeat menu's choices, checked when it's the one.
+    @ViewBuilder
+    private func repeatChoice(_ title: String, isChosen: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if isChosen { Label(title, systemImage: "checkmark") } else { Text(title) }
+        }
+    }
+
+    /// The repeat arrows and "Weekly" (the user, 2026-11-22: "Repeat" beside the icon said it
+    /// twice, and it was too narrow), a menu since 2026-11-23: Every Week (the Repeating mode),
+    /// Every 2 Weeks (the date's repeat) or Off; "2 Weeks" when that's on. VoiceOver hears
+    /// "Repeat" and which.
+    private var weeklyToggle: some View {
+        let isOn = mode == .repeating || isEveryTwoWeeks
+        let retro = Theme.isRetro(theme)
+        let color = Theme.taskMode(.repeating, theme, rc: rc)
+        let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
+        let dayName = repeatWeekday.map { Weekday.name($0, short: false) } ?? ""
+        let shown = isEveryTwoWeeks ? (retro ? "2_WEEKS" : "2 Weeks") : (retro ? "WEEKLY" : "Weekly")
+        return Menu {
+            repeatChoice("Every Week", isChosen: mode == .repeating, action: repeatEveryWeek)
+            if onSelectDate != nil, !isThisWeekOnlyCategory {
+                repeatChoice("Every 2 Weeks", isChosen: isEveryTwoWeeks, action: repeatEveryTwoWeeks)
+            }
+            repeatChoice("Off", isChosen: !isOn, action: stopRepeating)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: TaskMode.repeating.symbol)
+                    .foregroundStyle(isOn ? color : Theme.textSecondary(theme, rc: rc))
+                Text(shown)
+                    .foregroundStyle(isOn ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+            }
+            .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 5)
+            .background {
+                shape.fill(isOn ? color.opacity(0.18) : Color.clear)
+                shape.stroke(isOn ? color : Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: isOn ? 1.5 : 1)
+            }
+            .contentShape(Rectangle())
+            .touchTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Repeat")
+        .accessibilityValue(isEveryTwoWeeks ? "Every 2 weeks" : mode == .repeating ? "Every week" : "Off")
+        .accessibilityHint("Brings it back every \(dayName), or every other \(dayName)")
     }
 
     /// A day picked; for a one-time or carry-over task with a date, the date goes.
     private func pickDay(_ day: Int?, _ select: (Int?) -> Void) {
         let clearsDate = dateIsTheDay
         select(day)
-        if clearsDate { onSelectDate?(nil, false) }
+        if clearsDate { onSelectDate?(nil, false, nil) }
     }
 
     private func dayButton(_ text: String, icon: String? = nil, label: String, isSelected: Bool,
@@ -327,13 +457,28 @@ struct TaskOptionsPicker: View {
 
     private func column<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(Theme.isRetro(theme) ? "[\(title.uppercased())]" : title.uppercased())
-                .font(Theme.isRetro(theme) ? .system(.caption, design: .monospaced).bold() : .caption.bold())
-                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-                .accessibilityAddTraits(.isHeader)
+            columnTitle(title)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// "Day", and in a later week which one ("Day · Next Week", "Day · Week of Dec 14"): after
+    /// "Added to next week" the screen stays there, and a W picked next went into next week
+    /// (the days study, 2026-11-22).
+    private var dayTitle: String {
+        guard let weekStart, let today, weekStart > today else { return "Day" }
+        if weekStart <= today.adding(days: 7) { return "Day · Next Week" }
+        let shown = weekStart.date(in: Calendar(identifier: .gregorian))
+            .formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+        return "Day · Week of \(shown)"
+    }
+
+    private func columnTitle(_ title: String) -> some View {
+        Text(Theme.isRetro(theme) ? "[\(title.uppercased())]" : title.uppercased())
+            .font(Theme.isRetro(theme) ? .system(.caption, design: .monospaced).bold() : .caption.bold())
+            .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func optionButton(_ label: String, symbol: String, color: Color, isSelected: Bool,

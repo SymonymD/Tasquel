@@ -103,7 +103,7 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testEmptyListTakesKeyboardForFirstItem() throws {
         typeInFitness("Groceries")
-        app.buttons["New task options: Checkbox, One-Time"].tap()
+        app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["List"].tap()
         let dismiss = app.otherElements["PopoverDismissRegion"]
         if dismiss.exists { dismiss.tap() }  // the picker stays open: tap outside it
@@ -125,7 +125,7 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testPickedListSplitsWordsIntoItems() throws {
         typeInFitness("Go to the zoo and harass penguins")
-        app.buttons["New task options: Checkbox, One-Time"].tap()
+        app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["List"].tap()
         let dismiss = app.otherElements["PopoverDismissRegion"]
         if dismiss.exists { dismiss.tap() }
@@ -142,7 +142,7 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testClosingCardWhileWorkingOnEmptyList() throws {
         typeInFitness("Groceries")
-        app.buttons["New task options: Checkbox, One-Time"].tap()
+        app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["List"].tap()
         let dismiss = app.otherElements["PopoverDismissRegion"]
         if dismiss.exists { dismiss.tap() }
@@ -202,9 +202,10 @@ final class SmartAddUITests: XCTestCase {
     func testNoRealWordsAddedAsTyped() throws {
         typeInFitness("asldkjlkd")
         app.buttons["Smart Add"].tap()
-        let note = app.staticTexts["Added asldkjlkd · one-time · set up from your words"]
+        // Words that say no mode: the default, Carry Over (1.2).
+        let note = app.staticTexts["Added asldkjlkd · carry over · set up from your words"]
         XCTAssertTrue(note.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].exists)
+        XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists)
         XCTAssertEqual(taskCount, 1)
     }
 
@@ -265,8 +266,8 @@ final class SmartAddUITests: XCTestCase {
         let setDate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Set date to")).firstMatch
         XCTAssertTrue(setDate.waitForExistence(timeout: 10), "the date is offered")
         XCTAssertTrue(app.staticTexts[typed].exists, "added as typed until it's set")
-        XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].exists, "not a goal")
-        setDate.tap()
+        XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "not a goal; carrying over, the default, until a date is set")
+        tapSetDate(setDate)
         let moved = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "“Exam” moved here, to the week of its date")).firstMatch
         XCTAssertTrue(moved.waitForExistence(timeout: 5), "its date's week, with a note")
         let popUp = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Moved to ")).firstMatch
@@ -275,7 +276,66 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Exam"].exists, "the date leaves the name")
         let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Exam", "expires in 20 days")).firstMatch
         XCTAssertTrue(checkbox.exists, "and is its last day")
-        XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].exists, "still one-time")
+        XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].exists, "a date alone weeks off is when to do it: one-time")
+    }
+
+    /// "Next Thursday" is the task's date at once: it carries over until then, staying in this
+    /// week with the date beside its name (the user, 2026-11-23: it went into next week and was
+    /// gone from this one).
+    @MainActor
+    func testNextThursdayStaysThisWeek() throws {
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let thisWeek = title.label
+        typeInFitness("test 2 next thursday")
+        app.buttons["Smart Add"].tap()
+        XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Moved OK"].exists, "no move to another week")
+        XCTAssertEqual(title.label, thisWeek, "still this week")
+        XCTAssertTrue(app.staticTexts["test 2"].exists, "the date out of the name")
+        XCTAssertTrue(app.buttons["Change date of test 2"].exists, "its date beside it")
+        XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over until then")
+        let note = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "until Thu,")).firstMatch
+        XCTAssertTrue(note.exists, "the note says until when")
+    }
+
+    /// Return reads a day or a date, as the sparkles do (the dates study, 2026-11-23: three of
+    /// four testers pressed Return expecting it); "due Friday" is a date it carries over until.
+    @MainActor
+    func testReturnReadsADeadline() throws {
+        typeInFitness("Call board chair due Friday")
+        app.addTaskField.typeText("\n")
+        XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10), "Smart Add read it")
+        XCTAssertTrue(app.staticTexts["Call board chair"].exists, "the date out of the name")
+        XCTAssertTrue(app.buttons["Change date of Call board chair"].exists, "its date beside it")
+        XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over until then")
+    }
+
+    /// Words with no day or date are still added as typed by Return, at once.
+    @MainActor
+    func testReturnAddsPlainWordsAsTyped() throws {
+        typeInFitness("Stretch 3x per week")
+        app.addTaskField.typeText("\n")
+        XCTAssertTrue(app.staticTexts["Stretch 3x per week"].waitForExistence(timeout: 3), "as typed")
+        XCTAssertFalse(app.buttons["Undo Smart Add"].exists)
+    }
+
+    /// On another week the add row says so ("Add Task · Next Week"): three of four testers typed
+    /// into next week without noticing the screen had gone there (2026-11-23).
+    @MainActor
+    func testAddRowSaysNextWeek() throws {
+        XCTAssertTrue(fitnessCard.waitForExistence(timeout: 5))
+        fitnessCard.tap()
+        XCTAssertEqual(app.addTaskField.placeholderValue, "Add Task", "this week: plain")
+        app.buttons["Done"].firstMatch.tap()  // the keyboard down, so the week arrows show
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
+        let thisWeek = title.label
+        app.buttons["Next week"].tap()
+        let deadline = Date().addingTimeInterval(5)
+        while title.label == thisWeek && Date() < deadline { usleep(200_000) }
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertEqual(field.placeholderValue, "Add Task · Next Week")
     }
 
     /// "Due 12/15" is a deadline: Set Date keeps the task in front of you, carrying over until
@@ -288,7 +348,7 @@ final class SmartAddUITests: XCTestCase {
         app.buttons["Smart Add"].tap()
         let setDate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Set date to")).firstMatch
         XCTAssertTrue(setDate.waitForExistence(timeout: 10), "the date is offered")
-        setDate.tap()
+        tapSetDate(setDate)
         XCTAssertTrue(app.staticTexts["Essay"].waitForExistence(timeout: 3), "here, the date out of the name")
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over until its date")
     }
@@ -306,7 +366,7 @@ final class SmartAddUITests: XCTestCase {
         // The card scrolls the field back into view as the task comes in: tapped at once, the
         // tap landed on the field where Set Date had been.
         sleep(1)
-        setDate.tap()
+        tapSetDate(setDate)
         XCTAssertTrue(setDate.waitForNonExistence(timeout: 3), "Set Date was taken")
         XCTAssertTrue(app.staticTexts["Thanksgiving groceries"].exists, "the name keeps the holiday")
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Task options:", "Carry Over"))
@@ -409,5 +469,15 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertEqual(taskCount, 1)
         XCTAssertTrue(app.addTaskRow.waitForExistence(timeout: 3))
         XCTAssertFalse(app.textFields["Add task"].exists, "and isn't still in the field: it's back to the +")
+    }
+
+    /// Taps Set Date. Right after Smart Add the simulator can show iOS's own "AutoFill" bubble
+    /// by the refocused Add task field, and a tap elsewhere then only closes the bubble (seen
+    /// on a recording, 2026-11-19): if the button is still there a moment later, tap again.
+    @MainActor
+    private func tapSetDate(_ setDate: XCUIElement) {
+        setDate.tap()
+        sleep(1)
+        if setDate.exists && setDate.isHittable { setDate.tap() }
     }
 }

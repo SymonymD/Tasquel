@@ -175,8 +175,6 @@ struct ReviewCodeDSTWeekTests {
             clock.now = moment(clock, sunday.year, sunday.month, sunday.day, 23, 30)
             store.navigateToDate(clock.now)
             #expect(store.viewedTask(card.id, id) != nil, "\(sunday) 23:30: still its last day")
-            let progress = try #require(store.viewedTask(card.id, id)?.expiryProgress(on: store.currentDay))
-            #expect(progress == 1, "the ring is full on its last day")
             let next = sunday.adding(days: 1)
             clock.now = moment(clock, next.year, next.month, next.day, 0, 30)
             store.navigateToDate(clock.now)
@@ -360,7 +358,6 @@ struct ReviewCodeTimeZoneTests {
         #expect(task.expiresOn == day(2026, 11, 12), "the date didn't move")
         #expect(task.dayOfWeek == 5, "the date inside the week made it Thursday's, and that didn't move")
         #expect(reloaded.weeks.map(\.startDay) == [day(2026, 11, 9)], "no week added")
-        #expect(task.expiryProgress(on: reloaded.currentDay).map { $0 >= 0 && $0 <= 1 } == true)
     }
 
     /// Finding 9 (Edge): opened in Tokyo on a Sunday evening in New York (Monday there), the

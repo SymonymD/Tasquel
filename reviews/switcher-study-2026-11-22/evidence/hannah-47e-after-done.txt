@@ -1,0 +1,75 @@
+Optional(Attributes: Application, 0x106e29da0, pid: 21747, label: 'Tasquel'
+Element subtree:
+ →Application, 0x106e29da0, pid: 21747, label: 'Tasquel'
+    Window (Main), 0x106e2a1c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106e2bba0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x106e2bcc0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x106e2b900, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x106e2ba20, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x106e2bde0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x106e2bf00, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x106e2c020, {{-402.0, 132.7}, {402.0, 930.7}}
+              ScrollView, 0x106e2c140, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106e2c260, {{0.0, 132.7}, {402.0, 702.7}}
+                  Button, 0x106e2c380, {{16.0, 140.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x106e2c4a0, {{205.0, 140.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  StaticText, 0x106e2c5c0, {{32.0, 284.7}, {111.3, 27.7}}, label: 'Clients'
+                  Button, 0x106e2c6e0, {{306.0, 276.7}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Clients'
+                  StaticText, 0x106e2c800, {{32.1, 320.4}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x106e2c920, {{20.3, 348.0}, {44.0, 44.0}}, label: 'Complete Acme rebrand'
+                  StaticText, 0x106e2ca40, {{62.7, 359.0}, {197.7, 22.0}}, label: 'Acme rebrand'
+                  Button, 0x106e2cb60, {{269.0, 348.0}, {44.0, 44.0}}, identifier: 'Fold Acme rebrand', label: 'Collapse list', value: Acme rebrand
+                  Button, 0x106e2cc80, {{311.7, 348.0}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x106e2cda0, {{320.7, 363.7}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x106e2cec0, {{344.7, 362.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x106e2cfe0, {{45.7, 394.3}, {44.0, 32.0}}, label: 'Complete Brand voice guide'
+                  StaticText, 0x106e2d100, {{83.7, 400.7}, {286.0, 19.3}}, label: 'Brand voice guide'
+                  Button, 0x106e2d220, {{45.7, 427.7}, {44.0, 32.0}}, label: 'Complete Press release'
+                  StaticText, 0x106e2d340, {{83.7, 434.0}, {286.0, 19.3}}, label: 'Press release'
+                  Button, 0x106e2d460, {{46.0, 451.7}, {44.0, 44.0}}, label: 'Add item to Acme rebrand'
+                  Image, 0x106e2d580, {{61.3, 519.7}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x106e2d6a0, {{84.7, 509.4}, {262.3, 33.0}}, label: '“Acme rebrand” is here from the week of Nov 30, carrying over'
+                  Button, 0x106e2d7c0, {{20.3, 536.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x106e2d8e0, {{334.0, 576.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Clients'
+                  Button, 0x106e2da00, {{16.0, 635.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x106e2db20, {{205.0, 635.3}, {181.0, 120.0}}, label: 'Open Novel, 0 of 1 tasks complete'
+                Other, 0x106e2dc40, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106e2dd60, {{396.0, 179.3}, {3.0, 629.7}}
+                Other, 0x106e2de80, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106e2dfa0, {{396.0, 179.3}, {3.0, 629.7}}
+              ScrollView, 0x106e2e0c0, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x106e2e1e0, {{402.0, 132.7}, {402.0, 663.7}}
+              Other, 0x106e2e300, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x106e2e420, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x106e2e540, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x106e2e660, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x106e2e780, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x106e2e8a0, {{88.2, 106.6}, {225.2, 16.8}}, identifier: 'Week days', label: 'Today, Monday, December 7, 2026, day 1 of 7'
+                StaticText, 0x106e2e9c0, {{96.0, 108.3}, {18.0, 13.3}}, label: '7th'
+                StaticText, 0x106e2eae0, {{137.8, 109.5}, {6.3, 11.0}}, label: '8'
+                StaticText, 0x106e2ec00, {{169.8, 109.5}, {6.3, 11.0}}, label: '9'
+                StaticText, 0x106e2ed20, {{198.8, 109.5}, {12.3, 11.0}}, label: '10'
+                StaticText, 0x106e2ee40, {{230.8, 109.5}, {12.3, 11.0}}, label: '11'
+                StaticText, 0x106e2ef60, {{262.8, 109.5}, {12.3, 11.0}}, label: '12'
+                StaticText, 0x106e2f080, {{294.8, 109.5}, {12.3, 11.0}}, label: '13'
+              Button, 0x106e2f1a0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x106e2f2c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x106e2f3e0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x106e2f500, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x106e2f620, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x106e2f740, {{76.2, 278.7}, {249.7, 151.7}}
+                StaticText, 0x106e2f860, {{119.0, 313.6}, {164.0, 20.3}}, label: 'Brought to this week'
+                StaticText, 0x106e2f980, {{76.2, 343.9}, {249.7, 38.0}}, label: 'A Carry Over task comes along until it's done.'
+                Button, 0x106e2faa0, {{89.0, 396.0}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x106e2fbc0, {{148.7, 396.0}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+    Window, 0x106e2fce0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106e2fe00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x106e2ff20, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x106e29da0, pid: 21747, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x106c04910, pid: 21747, label: 'Tasquel'
+  }
+)

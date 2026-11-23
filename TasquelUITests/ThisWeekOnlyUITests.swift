@@ -58,7 +58,7 @@ final class ThisWeekOnlyUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Report")
-        app.buttons["New task options: Checkbox, One-Time"].tap()
+        app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["Carry Over"].tap()
         app.buttons["Add Task"].tap()
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].waitForExistence(timeout: 3))
@@ -87,7 +87,7 @@ final class ThisWeekOnlyUITests: XCTestCase {
         field.tap()
         field.typeText("Report\n")
         app.buttons["keyboard.chevron.compact.down"].tap()
-        let options = app.buttons["Task options: Checkbox, One-Time"]
+        let options = app.buttons["Task options: Checkbox, Carry Over"]
         XCTAssertTrue(options.waitForExistence(timeout: 3))
         sleep(1)  // the new row slides in; a tap meanwhile can land on the row below
         options.tap()

@@ -1,0 +1,76 @@
+Optional(Attributes: Application, 0x107531af0, pid: 26628, label: 'Tasquel'
+Element subtree:
+ →Application, 0x107531af0, pid: 26628, label: 'Tasquel'
+    Window (Main), 0x10e177e30, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10e1798e0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10e179a00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10e179790, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10e177a10, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10e179b20, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10e179c40, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10e179d60, {{-402.0, 136.3}, {402.0, 531.7}}
+              ScrollView, 0x10e179e80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10e179fa0, {{0.0, 136.3}, {402.0, 556.0}}
+                  StaticText, 0x10e17a0c0, {{32.0, 160.3}, {132.3, 27.7}}, label: 'Teaching'
+                  Button, 0x10e17a1e0, {{306.0, 152.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Teaching'
+                  StaticText, 0x10e17a300, {{32.1, 196.1}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Other, 0x10e17a420, {{30.8, 234.1}, {23.2, 23.2}}, label: 'Office hours progress', value: 0 of 2
+                  StaticText, 0x10e17a540, {{62.7, 234.7}, {100.7, 22.0}}, label: 'Office hours', value: Tuesday
+                  Button, 0x10e17a660, {{171.3, 225.3}, {44.3, 44.0}}, label: 'Change day of Office hours'
+                  Button, 0x10e17a780, {{310.0, 223.7}, {59.7, 44.0}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x10e17a8a0, {{318.7, 237.0}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x10e17a9c0, {{342.7, 238.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10e17aae0, {{48.3, 261.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  ProgressIndicator, 0x10e17ac00, {{91.3, 279.7}, {245.3, 8.0}}, value: 0%
+                  StaticText, 0x10e17ad20, {{346.8, 275.2}, {23.0, 16.7}}, label: '0/2'
+                  Button, 0x10e17ae40, {{136.0, 285.7}, {78.0, 46.7}}, label: 'Remove 1', Disabled
+                  Button, 0x10e17af60, {{214.0, 285.7}, {78.0, 46.7}}, label: 'Add 1'
+                  Image, 0x10e17b080, {{61.3, 357.7}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x10e17b1a0, {{84.7, 347.6}, {229.7, 33.0}}, label: 'Added Office hours · repeating goal of 2 · here, as Tuesday had gone by'
+                  Button, 0x10e17b2c0, {{330.3, 342.0}, {44.0, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x10e17b3e0, {{20.3, 375.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10e17b500, {{334.0, 414.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Teaching'
+                  Button, 0x10e17b620, {{16.0, 473.3}, {181.0, 139.0}}, label: 'Open Lab, 0 of 3 tasks complete'
+                  Button, 0x10e41b560, {{205.0, 473.3}, {181.0, 139.0}}, label: 'Open Personal, no tasks yet'
+                Other, 0x10e41d8a0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10e41d9c0, {{396.0, 326.0}, {3.0, 483.0}}
+                Other, 0x10e41dae0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10e41dc00, {{396.0, 326.0}, {3.0, 483.0}}
+              ScrollView, 0x10e41dd80, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10e41dea0, {{402.0, 136.3}, {402.0, 500.7}}
+              Other, 0x10e41dfc0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10e41e0e0, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x10e41e200, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x10e41e320, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10e41e440, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x10e41e560, {{49.7, 94.7}, {303.0, 44.0}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x10e41e680, {{86.3, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x10e41e7a0, {{123.3, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x10e41e8c0, {{160.3, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x10e41e9e0, {{193.8, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x10e41eb00, {{230.8, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x10e41ec20, {{267.8, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x10e41ed40, {{304.8, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x10e41ee60, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x10e41ef80, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10e41f0a0, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x10e41f1c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10e41f2e0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x10e41f400, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10e41f520, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x10e41f640, {{64.5, 285.3}, {273.0, 131.7}}
+                StaticText, 0x10e41f760, {{122.5, 320.2}, {157.0, 20.3}}, label: 'Added to next week'
+                StaticText, 0x10e41f880, {{64.5, 350.6}, {273.0, 18.0}}, label: 'Tuesday had already gone by this week.'
+                Button, 0x10e41f9a0, {{89.0, 382.7}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x10e41fac0, {{148.7, 382.7}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+    Window, 0x10e41fbe0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10e41fd00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10e41fe20, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x107531af0, pid: 26628, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10e252190, pid: 26628, label: 'Tasquel'
+  }
+)

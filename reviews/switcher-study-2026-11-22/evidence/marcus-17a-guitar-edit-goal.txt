@@ -1,0 +1,122 @@
+Optional(Attributes: Application, 0x103639040, pid: 86062, label: 'Tasquel'
+Element subtree:
+ →Application, 0x103639040, pid: 86062, label: 'Tasquel'
+    Window (Main), 0x1050443b0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1050451b0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1036385d0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x103639e80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10363a540, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10363a8b0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x103638940, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10363ac20, {{-402.0, 132.7}, {402.0, 300.0}}
+              ScrollView, 0x10363af90, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10363dee0, {{0.0, 132.7}, {402.0, 1268.3}}
+                  Button, 0x10363db80, {{16.0, 140.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10363e5f0, {{205.0, 140.7}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x10363e260, {{16.0, 268.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x10363e970, {{205.0, 268.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x10363ed10, {{32.0, 412.7}, {114.0, 27.7}}, label: 'Hobbies'
+                  Button, 0x10363f060, {{306.0, 404.7}, {44.0, 44.0}}, label: 'Edit Hobbies'
+                    Image, 0x10363f3c0, {{318.0, 414.7}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10363f730, {{32.1, 448.4}, {120.3, 21.0}}, label: '0 of 5 complete'
+                  Button, 0x10363fac0, {{20.3, 476.0}, {44.0, 44.0}}, label: 'Complete Book a guitar lesson'
+                  Button, 0x10363fe60, {{59.0, 488.0}, {44.0, 44.0}}, label: 'Change day of Book a guitar lesson'
+                  StaticText, 0x1036401c0, {{62.7, 477.7}, {165.0, 22.0}}, label: 'Book a guitar lesson', value: Friday
+                  Button, 0x103640550, {{268.7, 476.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Book a guitar lesson'
+                  Button, 0x1036408d0, {{311.3, 476.0}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x103640c30, {{320.0, 489.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x103640fa0, {{343.7, 489.3}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Other, 0x10522dde0, {{30.8, 544.1}, {23.2, 23.2}}, label: 'Practice guitar this week progress', value: 0m of 1h 30m
+                  StaticText, 0x1051127c0, {{62.7, 544.7}, {238.7, 22.0}}, label: 'Practice guitar this week'
+                  Button, 0x12b1043e0, {{311.3, 533.7}, {58.3, 44.0}}, label: 'Task options: Goal, One-Time'
+                    Image, 0x12b104080, {{320.0, 547.0}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x12b104960, {{343.7, 547.0}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x12b104a80, {{48.3, 571.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal', Selected
+                  ProgressIndicator, 0x12b104ba0, {{91.3, 589.7}, {182.7, 8.0}}, value: 0%
+                  StaticText, 0x12b104cc0, {{284.1, 585.2}, {85.7, 16.7}}, label: '0m / 1h 30m'
+                  StaticText, 0x12b104de0, {{59.6, 618.7}, {40.7, 16.7}}, label: 'Target'
+                  Button, 0x103641300, {{141.3, 610.7}, {74.0, 32.7}}, label: 'Goal unit: Time'
+                    Button, 0x105541700, {{141.3, 610.7}, {74.0, 32.7}}
+                      StaticText, 0x12b104f00, {{151.2, 616.7}, {38.3, 20.7}}, label: 'Time'
+                      Image, 0x12b105020, {{195.3, 621.0}, {8.3, 12.0}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                  TextField, 0x12b105140, {{223.3, 605.0}, {50.3, 44.3}}, label: 'Target hours', placeholderValue: '0', value: 1
+                  StaticText, 0x12b105260, {{277.8, 616.7}, {10.0, 20.7}}, label: 'h'
+                  TextField, 0x12b105380, {{291.7, 605.0}, {50.7, 44.3}}, label: 'Target minutes', placeholderValue: '0', value: 30
+                  StaticText, 0x12b1054a0, {{346.4, 616.7}, {14.7, 20.7}}, label: 'm'
+                  StaticText, 0x12b1055c0, {{59.6, 659.0}, {29.7, 16.7}}, label: 'Step'
+                  TextField, 0x12b1056e0, {{141.3, 645.3}, {50.3, 44.0}}, label: 'Auto hours', placeholderValue: '0'
+                  StaticText, 0x12b105800, {{195.8, 657.0}, {10.0, 20.7}}, label: 'h'
+                  TextField, 0x12b105a70, {{209.7, 645.3}, {50.7, 44.0}}, label: 'Auto minutes', placeholderValue: '0'
+                  StaticText, 0x12b105b90, {{264.4, 657.0}, {14.7, 20.7}}, label: 'm'
+                  StaticText, 0x12b105cb0, {{59.6, 704.5}, {31.7, 16.7}}, label: 'Days'
+                  SegmentedControl, 0x12b105dd0, {{141.3, 697.3}, {64.0, 31.0}}
+                    Button, 0x10530f330, {{141.3, 697.3}, {32.0, 32.0}}, label: '5 days'
+                    Button, 0x10530f450, {{173.3, 697.3}, {32.0, 32.0}}, label: '7 days', Selected
+                  StaticText, 0x12b105ef0, {{59.6, 736.3}, {183.7, 16.7}}, label: 'Target ÷ 7 days = 13m a step'
+                  Other, 0x12b106010, {{59.6, 761.0}, {310.1, 44.0}}
+                    Button, 0x12b106130, {{59.6, 761.0}, {74.3, 44.0}}, label: 'Delete task'
+                    Button, 0x12b106250, {{158.0, 774.7}, {44.0, 16.7}}, label: 'Cancel editing goal'
+                    Button, 0x12b106370, {{214.0, 761.0}, {155.7, 44.0}}, label: 'Save Goal'
+                      Image, 0x10522f2c0, {{247.3, 776.7}, {12.7, 12.7}}, identifier: 'checkmark', label: 'Selected', Selected
+                      StaticText, 0x10530f570, {{272.7, 774.0}, {68.3, 18.0}}, label: 'Save Goal'
+                  Other, 0x10530f690, {{30.8, 830.1}, {23.2, 23.2}}, label: 'Spanish on Duolingo progress', value: 0m of 1h 45m
+                  StaticText, 0x105044710, {{62.7, 830.7}, {237.3, 22.0}}, label: 'Spanish on Duolingo'
+                  Button, 0x105044e20, {{310.0, 819.7}, {59.7, 44.0}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x105044aa0, {{318.7, 833.0}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x105045890, {{342.7, 834.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x1055368c0, {{48.3, 857.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  ProgressIndicator, 0x12b106490, {{91.3, 875.7}, {182.7, 8.0}}, value: 0%
+                  StaticText, 0x12b1065b0, {{284.1, 871.2}, {85.7, 16.7}}, label: '0m / 1h 45m'
+                  Button, 0x12b1066d0, {{104.7, 881.7}, {78.0, 46.7}}, label: 'Remove 15 minutes', Disabled
+                  Button, 0x12b1067f0, {{182.7, 881.7}, {78.0, 46.7}}, label: 'Add 15 minutes'
+                  Button, 0x12b106910, {{20.3, 933.0}, {44.0, 44.0}}, label: 'Complete Learn 2 new songs'
+                  StaticText, 0x12b106a30, {{62.7, 944.0}, {197.3, 22.0}}, label: 'Learn 2 new songs'
+                  Button, 0x12b105920, {{268.7, 933.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Learn 2 new songs'
+                  Button, 0x12b106d70, {{311.3, 933.0}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x12b106e90, {{320.0, 946.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x12b106fb0, {{343.7, 946.3}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Other, 0x12b1070d0, {{30.8, 1000.8}, {23.2, 23.2}}, label: 'Scales progress', value: 0m of 50m
+                  StaticText, 0x12b1071f0, {{62.7, 1001.3}, {237.3, 22.0}}, label: 'Scales'
+                  Button, 0x12b107310, {{310.0, 990.3}, {59.7, 44.0}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x12b107430, {{318.7, 1003.7}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x103538070, {{342.7, 1005.0}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10351e9e0, {{48.3, 1028.3}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  ProgressIndicator, 0x10351ed60, {{91.3, 1046.3}, {204.0, 8.0}}, value: 0%
+                  StaticText, 0x10351e640, {{305.5, 1041.8}, {64.3, 16.7}}, label: '0m / 50m'
+                  Button, 0x10351f0e0, {{115.3, 1052.3}, {78.0, 46.7}}, label: 'Remove 10 minutes', Disabled
+                  Button, 0x10351f440, {{193.3, 1052.3}, {78.0, 46.7}}, label: 'Add 10 minutes'
+                  Button, 0x10351f7b0, {{20.3, 1102.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10351fb10, {{334.0, 1142.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Hobbies'
+                  Button, 0x10351fe70, {{16.0, 1201.0}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x103520200, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x103520560, {{396.0, 135.7}, {3.0, 466.3}}
+                Other, 0x103520900, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x103520c70, {{396.0, 135.7}, {3.0, 466.3}}
+              ScrollView, 0x103520fd0, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x103521360, {{402.0, 132.7}, {402.0, 867.3}}
+              Other, 0x1035216f0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x103521a80, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x103521df0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x103522160, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x1035224e0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x103522850, {{87.2, 106.6}, {228.0, 16.8}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7'
+                StaticText, 0x103522ba0, {{93.3, 109.5}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x103522f30, {{128.3, 109.5}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x1035232a0, {{158.5, 108.3}, {21.0, 13.3}}, label: '2nd'
+                StaticText, 0x1035235f0, {{203.3, 109.5}, {6.3, 11.0}}, label: '3'
+                StaticText, 0x103523980, {{235.3, 109.5}, {6.3, 11.0}}, label: '4'
+                StaticText, 0x103523d10, {{267.3, 109.5}, {6.3, 11.0}}, label: '5'
+                StaticText, 0x10512f460, {{299.3, 109.5}, {6.3, 11.0}}, label: '6'
+              Button, 0x1051097e0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10511b5c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x103524090, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x1035243f0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x103524740, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x103639040, pid: 86062, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10522e680, pid: 86062, label: 'Tasquel'
+  }
+)

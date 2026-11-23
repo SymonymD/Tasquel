@@ -1,0 +1,84 @@
+Optional(Attributes: Application, 0x105f42dd0, pid: 88912, label: 'Tasquel'
+Element subtree:
+ →Application, 0x105f42dd0, pid: 88912, label: 'Tasquel'
+    Window (Main), 0x105f42690, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105f466b0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105f467d0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x105f46410, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x105f46530, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x105e2e140, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x105e36560, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x105e2ddd0, {{-402.0, 132.7}, {402.0, 300.0}}
+              ScrollView, 0x105e2d310, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105e2da30, {{0.0, 132.7}, {402.0, 799.0}}
+                  Button, 0x105e2d6b0, {{16.0, 140.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x105e35420, {{205.0, 140.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x105e350d0, {{16.0, 268.7}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x105e34d80, {{205.0, 268.7}, {181.0, 120.0}}, label: 'Open Clients, no tasks yet'
+                  StaticText, 0x105e33ca0, {{32.0, 412.7}, {132.3, 27.7}}, label: 'Novel'
+                  Button, 0x105e34a30, {{306.0, 404.7}, {44.0, 44.0}}, label: 'Edit Novel'
+                    Image, 0x105e346c0, {{318.0, 414.7}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x105e34380, {{32.1, 448.4}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Other, 0x105e33910, {{30.8, 486.4}, {23.2, 23.2}}, label: 'Novel first draft progress', value: 0 of 20,000 words
+                  StaticText, 0x105e34010, {{62.7, 487.0}, {239.3, 22.0}}, label: 'Novel first draft'
+                  Button, 0x105e335a0, {{312.0, 476.0}, {57.7, 44.0}}, label: 'Task options: Goal, Carry Over'
+                    Image, 0x105e33250, {{320.7, 489.3}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x105e32ed0, {{344.7, 490.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105e32b50, {{48.3, 514.0}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal', Selected
+                  ProgressIndicator, 0x105e32490, {{91.3, 532.0}, {155.3, 8.0}}, value: 0%
+                  StaticText, 0x105e327e0, {{256.8, 527.5}, {64.0, 16.7}}, label: '0/20,000'
+                  StaticText, 0x105e2ef00, {{330.8, 527.5}, {39.0, 16.7}}, label: 'words'
+                  StaticText, 0x105e315b0, {{59.6, 561.0}, {40.7, 16.7}}, label: 'Target'
+                  Button, 0x105e31930, {{141.3, 553.0}, {96.0, 32.7}}, label: 'Goal unit: Custom'
+                    Button, 0x105e30ed0, {{141.3, 553.0}, {96.0, 32.7}}
+                      StaticText, 0x105e31240, {{151.2, 559.0}, {60.3, 20.7}}, label: 'Custom'
+                      Image, 0x105e2f270, {{217.3, 563.3}, {8.3, 12.0}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                  TextField, 0x105e30b40, {{245.3, 547.3}, {103.3, 44.3}}, placeholderValue: 'Target', value: 20000
+                  TextField, 0x105e30020, {{356.7, 553.3}, {73.7, 32.3}}, label: 'Unit name, for example pages', placeholderValue: 'Unit', value: words
+                  StaticText, 0x105e2fcc0, {{59.6, 601.3}, {29.7, 16.7}}, label: 'Step'
+                  TextField, 0x105e2f950, {{141.3, 587.7}, {103.3, 44.0}}, placeholderValue: 'Auto'
+                  StaticText, 0x105e2f5e0, {{59.6, 646.8}, {31.7, 16.7}}, label: 'Days'
+                  SegmentedControl, 0x105e2e840, {{141.3, 639.7}, {64.0, 31.0}}
+                    Button, 0x105e2ebb0, {{141.3, 639.7}, {32.0, 32.0}}, label: '5 days'
+                    Button, 0x105e2e4c0, {{173.3, 639.7}, {32.0, 32.0}}, label: '7 days', Selected
+                  StaticText, 0x105e35af0, {{59.6, 678.7}, {194.3, 16.7}}, label: 'Target ÷ 7 days = 2,858 a step'
+                  Other, 0x105e35e70, {{59.6, 703.3}, {370.7, 44.0}}
+                    Button, 0x105e35790, {{59.6, 703.3}, {74.3, 44.0}}, label: 'Delete task'
+                    Button, 0x105e36200, {{158.0, 717.0}, {44.0, 16.7}}, label: 'Cancel editing goal'
+                    Button, 0x105e36900, {{214.0, 703.3}, {216.3, 44.0}}, label: 'Save Goal'
+                      Image, 0x105e36c50, {{277.7, 719.0}, {12.7, 12.7}}, identifier: 'checkmark', label: 'Selected', Selected
+                      StaticText, 0x105e36fe0, {{302.9, 716.3}, {68.3, 18.0}}, label: 'Save Goal'
+                  Button, 0x105e37360, {{20.3, 761.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x105e376b0, {{334.0, 800.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Novel'
+                Other, 0x105e37a50, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105e37dd0, {{396.0, 217.0}, {3.0, 592.0}}
+                Other, 0x105f468f0, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105f46a10, {{396.0, 217.0}, {3.0, 592.0}}
+              ScrollView, 0x105f46b30, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x105f46c50, {{402.0, 132.7}, {402.0, 626.0}}
+              Other, 0x105f46d70, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x105f46e90, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x105f46fb0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x105f470d0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x105f471f0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x105f47310, {{87.2, 106.6}, {228.0, 16.8}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7'
+                StaticText, 0x105f47430, {{93.3, 109.5}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x105f47550, {{128.3, 109.5}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x105f47670, {{158.5, 108.3}, {21.0, 13.3}}, label: '2nd'
+                StaticText, 0x105f47790, {{203.3, 109.5}, {6.3, 11.0}}, label: '3'
+                StaticText, 0x105f478b0, {{235.3, 109.5}, {6.3, 11.0}}, label: '4'
+                StaticText, 0x105f479d0, {{267.3, 109.5}, {6.3, 11.0}}, label: '5'
+                StaticText, 0x105f44e70, {{299.3, 109.5}, {6.3, 11.0}}, label: '6'
+              Button, 0x105f44f90, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x105f450b0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105f47d30, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x105f47e50, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105f47f70, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x105f42dd0, pid: 88912, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x105d2a770, pid: 88912, label: 'Tasquel'
+  }
+)

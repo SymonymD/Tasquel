@@ -1,0 +1,50 @@
+Remind me to call the pharmacy on Wednesday => title="Call the pharmacy" type=checkbox mode=oneTime day=4 relDay=- goal=- relative=- typed=- saysMode=true
+Doctor appointment on the 14th at 10:30 => title="Doctor appointment on the 14th at 10:30" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Bridge club every other Thursday => title="Bridge club every other Thursday" type=checkbox mode=oneTime day=5 relDay=- goal=- relative=- typed=- saysMode=true
+Take out the recycling every Monday night => title="Take out the recycling night" type=checkbox mode=repeating day=2 relDay=- goal=- relative=- typed=- saysMode=true
+Grandson's birthday December 19th => title="Grandson's birthday" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=2026-12-19 December 19th yearly saysMode=false
+Water the poinsettia every three days => title="Water the poinsettia every three days" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=true
+Pay the electric bill by the 20th => title="Pay the electric bill by the 20th" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Church bake sale next Saturday => title="Church bake sale" type=checkbox mode=oneTime day=- relDay=- goal=- relative=2026-12-12 typed=- saysMode=false
+Get the car serviced in a month => title="Get the car serviced" type=checkbox mode=oneTime day=- relDay=- goal=- relative=2027-01-02 typed=- saysMode=false
+Call my sister the day after tomorrow => title="Call my sister the day after" type=checkbox mode=oneTime day=- relDay=5 goal=- relative=- typed=- saysMode=true
+Hair cut appointment Friday at 2 => title="Hair cut appointment Friday at 2" type=checkbox mode=oneTime day=6 relDay=- goal=- relative=- typed=- saysMode=true
+Remind me to send the Christmas cards on December 10th => title="Send the Christmas cards" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=2026-12-10 December 10th saysMode=false
+Call the plumber on wensday => title="Call the plumber on Wednesday" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Buy stamps tomorow => title="Buy stamps tomorrow" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Library books due thurs day => title="Library books due thurs day" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Remind me to pick up my prescription tomorrow at 3pm => title="Pick up my prescription tomorrow at 3pm" type=checkbox mode=oneTime day=- relDay=5 goal=- relative=- typed=- saysMode=true
+Board deck due next Fri => title="Board deck" type=checkbox mode=oneTime day=- relDay=- goal=- relative=2026-12-11 typed=- saysMode=false
+Call donor tmrw 3pm => title="Call donor tmrw 3pm" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Budget review every other Tuesday => title="Budget review every other Tuesday" type=checkbox mode=oneTime day=3 relDay=- goal=- relative=- typed=- saysMode=true
+Submit grant Dec 15 => title="Submit grant" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=2026-12-15 Dec 15 saysMode=false
+Renew insurance in 3 weeks => title="Renew insurance" type=checkbox mode=oneTime day=- relDay=- goal=- relative=2026-12-23 typed=- saysMode=false
+Payroll every 2nd Friday => title="Payroll every 2nd" type=checkbox mode=oneTime day=6 relDay=- goal=- relative=- typed=- saysMode=true
+Quarterly report end of month => title="Quarterly report end of month" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Follow up with Sam in a few days => title="Follow up with Sam in a few days" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Inbox zero every weekday => title="Inbox zero" type=goal mode=repeating day=- relDay=- goal=5.0 relative=- typed=- saysMode=true
+Dentist 12/9 at 2 => title="Dentist" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=2026-12-09 12/9 at 2 saysMode=false
+Expense report eow => title="Expense report eow" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Prep agenda for mon mtg => title="Prep agenda for mon mtg" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Book flights nxt wk => title="Book flights nxt wk" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Pick up dry cleaning sat => title="Pick up dry cleaning sat" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Pay Amex on the 20th => title="Pay Amex on the 20th" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+Grant report due Friday => title="Grant report" type=checkbox mode=oneTime day=6 relDay=- goal=- relative=- typed=- saysMode=true
+Call board chair Thu => title="Call board chair Thu" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+mow smith yd thurs => title="mow smith yd thurs" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+invoice 12/5 => title="invoice" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=2026-12-05 12/5 saysMode=false
+order 40 bags mulch wed => title="order 40 bags mulch wed" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+est 22 oak st fri => title="est 22 oak st fri" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+call supplier mon am => title="call supplier mon am" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+fix trailer light this wknd => title="fix trailer light this wknd" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+aeration jobs 2wks => title="aeration jobs 2wks" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+renew truck reg by 12/31 => title="renew truck reg" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=2026-12-31 12/31 saysMode=false
+henderson job 3 days => title="Henderson job 3 days" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+leaf cleanup sat 8am => title="leaf cleanup sat 8am" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+bid on park contract by the 15th => title="bid on park contract by the 15th" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false
+pick up 3 yds topsoil => title="Pick up topsoil" type=goal mode=oneTime day=- relDay=- goal=3.0 yds relative=- typed=- saysMode=false
+seed 5000 sqft lot 7 tues => title="Seed 5000 soft lot" type=goal mode=oneTime day=- relDay=- goal=7.0 tues relative=- typed=- saysMode=false
+start johnson patio next week => title="start Johnson patio" type=checkbox mode=oneTime day=- relDay=- goal=- relative=2026-12-13 week typed=- saysMode=false
+start johnson patio next monday => title="start Johnson patio" type=checkbox mode=oneTime day=- relDay=- goal=- relative=2026-12-07 typed=- saysMode=false
+mow patel every thurs => title="Mow Patel" type=checkbox mode=repeating day=5 relDay=- goal=- relative=- typed=- saysMode=true
+check irrigation every other mon => title="check irrigation every other mon" type=checkbox mode=oneTime day=- relDay=- goal=- relative=- typed=- saysMode=false

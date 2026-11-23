@@ -1,0 +1,71 @@
+Optional(Attributes: Application, 0x103b3a020, pid: 27442, label: 'Tasquel'
+Element subtree:
+ →Application, 0x103b3a020, pid: 27442, label: 'Tasquel'
+    Window (Main), 0x10152e4e0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10152ef50, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10152f070, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10152ee00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10152ca30, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10152f190, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10152f2b0, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10152f500, {{-402.0, 136.3}, {402.0, 385.0}}
+              ScrollView, 0x10152f620, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10152f740, {{0.0, 136.3}, {402.0, 481.3}}
+                  StaticText, 0x10152f860, {{32.0, 160.3}, {76.7, 27.7}}, label: 'Lab'
+                  Button, 0x10152f980, {{306.0, 152.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Lab'
+                  StaticText, 0x10152faa0, {{32.1, 196.1}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x10152fbc0, {{20.3, 223.7}, {44.0, 44.0}}, label: 'Complete Conference deadline', value: expires in 37 days...
+                  Button, 0x10152fce0, {{60.0, 235.7}, {44.0, 44.0}}, label: 'Change date of Conference deadline'
+                  StaticText, 0x10152fe00, {{62.7, 225.3}, {169.3, 22.0}}, label: 'Conference deadline', value: Friday
+                  Button, 0x10152ff20, {{268.7, 223.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Conference deadline'
+                  Button, 0x101530040, {{311.3, 223.7}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x101530160, {{320.0, 237.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x101530280, {{343.7, 237.0}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Image, 0x10381d030, {{61.3, 302.0}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x10393d3b0, {{84.7, 291.7}, {271.3, 33.0}}, label: '“Conference deadline” moved here, to the week of its date, Fri, Jan 8'
+                  Button, 0x10393d9f0, {{20.3, 319.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10393db10, {{334.0, 358.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Lab'
+                  Button, 0x10393dc30, {{16.0, 417.7}, {181.0, 120.0}}, label: 'Open Teaching, 0 of 1 tasks complete'
+                  Button, 0x10393dd50, {{205.0, 417.7}, {181.0, 120.0}}, label: 'Open Personal, 0 of 1 tasks complete'
+                Other, 0x10393de70, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10393df90, {{396.0, 400.7}, {3.0, 408.3}}
+                Other, 0x10393e0b0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10393e1d0, {{396.0, 400.7}, {3.0, 408.3}}
+              ScrollView, 0x10393e2f0, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10393e410, {{402.0, 136.3}, {402.0, 385.0}}
+              Other, 0x10393e530, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10393e650, {{0.0, 70.0}, {199.7, 25.3}}
+              StaticText, 0x10393e770, {{101.2, 70.0}, {199.7, 25.3}}, label: 'Week of Jan 4, 2027'
+              Button, 0x10393e890, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10393e9b0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x10393ead0, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x10393ebf0, {{86.3, 110.3}, {7.3, 13.0}}, label: '4'
+                StaticText, 0x10393ed10, {{123.3, 110.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x10393ee30, {{160.3, 110.3}, {7.3, 13.0}}, label: '6'
+                StaticText, 0x10393ef50, {{197.3, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x10393f070, {{234.3, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x10393f190, {{271.3, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x10393f2b0, {{304.8, 110.3}, {14.3, 13.0}}, label: '10'
+                Image, 0x10393f3d0, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x10393f4f0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10393f610, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x10393f730, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10393f850, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x10393f970, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10393fa90, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x10393fbb0, {{67.3, 278.7}, {267.3, 151.7}}
+                StaticText, 0x10393fcd0, {{67.3, 313.6}, {267.3, 20.3}}, label: 'Moved to the week of Jan 4, 2027'
+                StaticText, 0x10393fdf0, {{69.3, 343.9}, {263.3, 38.0}}, label: 'A one-time task goes into the week of its date.'
+                Button, 0x10393ff10, {{89.0, 396.0}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x103940030, {{148.7, 396.0}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+    Window, 0x103940150, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103940270, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103940390, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x103b3a020, pid: 27442, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x103a4fa90, pid: 27442, label: 'Tasquel'
+  }
+)

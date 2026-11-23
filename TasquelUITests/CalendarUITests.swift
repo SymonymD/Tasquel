@@ -11,7 +11,9 @@ final class CalendarUITests: XCTestCase {
     func testWeekPicker() throws {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-demoData", "-fakeCalendar"]
+        // Mid-month: in a month's last week the next week's row starts under the half-height
+        // sheet's Cancel / Go bar, and the tap landed on the bar (2026-11-23).
+        app.launchArguments = ["-demoData", "-fakeCalendar", "-demoToday", "2026-11-11"]
         app.launch()
         let calendar = app.buttons["Calendar and events"]
         XCTAssertTrue(calendar.waitForExistence(timeout: 10))

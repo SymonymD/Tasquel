@@ -44,9 +44,9 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(addTask.waitForExistence(timeout: 3))
         addTask.tap()
         addTask.typeText("Practice\n")
-        // Return adds a one-time checkbox; the options picker turns it into a goal.
-        let optionsButton = app.buttons["Task options: Checkbox, One-Time"].firstMatch
-        XCTAssertTrue(optionsButton.waitForExistence(timeout: 3), "Return adds a one-time checkbox")
+        // Return adds a carry-over checkbox (the default, 1.2); the options picker turns it into a goal.
+        let optionsButton = app.buttons["Task options: Checkbox, Carry Over"].firstMatch
+        XCTAssertTrue(optionsButton.waitForExistence(timeout: 3), "Return adds a carry-over checkbox")
         optionsButton.tap()
         app.buttons["Goal"].firstMatch.tap()
         dismissPopover(app)
@@ -347,8 +347,9 @@ final class GoalUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Change date of Birthday party"].exists)
     }
 
-    /// A task given a day stays where it is while its options are open, and moves into place
-    /// (tasks with a day first) once they close (it jumped while being chosen; 2026-11-14).
+    /// A task given a day stays where it is, while its options are open and after (it jumped
+    /// while being chosen, 2026-11-14; and to the top once they closed, out of sight in a long
+    /// card, until the user's "leave it where it is", 2026-11-22).
     @MainActor
     func testOrderHoldsWhileOptionsAreOpen() throws {
         let app = launchFresh(["-isolatedDataID", "orderhold-\(UUID().uuidString)"])
@@ -373,7 +374,7 @@ final class GoalUITests: XCTestCase {
         XCTAssertLessThan(app.staticTexts["Bank"].frame.minY, app.staticTexts["Gym"].frame.minY, "still below while choosing")
         app.buttons["Done"].firstMatch.tap()
         sleep(1)
-        XCTAssertLessThan(app.staticTexts["Gym"].frame.minY, app.staticTexts["Bank"].frame.minY, "first once closed: a task with a day")
+        XCTAssertLessThan(app.staticTexts["Bank"].frame.minY, app.staticTexts["Gym"].frame.minY, "still below once closed: a day moves nothing")
     }
 
     /// A task's date mark tapped while another task's name is being edited: the name saves,
@@ -421,7 +422,36 @@ final class GoalUITests: XCTestCase {
         app.buttons["Cancel"].firstMatch.tap()
     }
 
-    /// In a card's edit mode the clock takes the type and mode's place: it sets a task's
+    /// A date mark under the name: a tap anywhere on the name renames, a tap on the mark
+    /// opens the calendar. Taps on the name's lower part opened the calendar (2026-11-20).
+    @MainActor
+    func testTapLowOnANameOverItsMarkRenames() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demoData", "-demoToday", "2026-11-19", "-demoFirstCard", "Errands"]
+        app.launch()
+        let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        let name = app.staticTexts["Plan Mom's birthday"].firstMatch
+        let mark = app.buttons["Change date of Plan Mom's birthday"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 3))
+        sleep(1)
+        XCTAssertGreaterThan(mark.frame.midY, name.frame.maxY, "the mark is under the name")
+        // Its very bottom, a point above the mark (a touch is an area: the mark's took the
+        // name's lower half).
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.95)).tap()
+        let field = app.textFields["Task name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "the tap renames")
+        XCTAssertFalse(app.staticTexts["Until"].exists, "no calendar")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 3))
+        sleep(1)
+        mark.tap()
+        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3), "the mark opens the calendar")
+        app.buttons["Cancel"].firstMatch.tap()
+    }
+
+    /// In a card's edit mode the calendar (a clock until 2026-11-23) takes the type and mode's place: it sets a task's
     /// last day (a date or a week), shows it, and takes it away again.
     @MainActor
     func testExpirationFromTheClock() throws {
@@ -440,7 +470,7 @@ final class GoalUITests: XCTestCase {
         app.editCard("Errands")
         let clock = app.buttons["Expiration Gifts"]
         XCTAssertTrue(clock.waitForExistence(timeout: 3))
-        XCTAssertFalse(options.exists, "the clock takes the type and mode's place")
+        XCTAssertFalse(options.exists, "the calendar takes the type and mode's place")
         XCTAssertEqual(clock.label, "Set expiration for Gifts")
 
         // A date: today, its last day.
@@ -470,14 +500,15 @@ final class GoalUITests: XCTestCase {
         app.buttons["Week of \(weekStart.formatted(.dateTime.month(.wide).day()))"].tap()
         app.buttons["Set"].tap()
         XCTAssertTrue(app.staticTexts["Expires"].waitForNonExistence(timeout: 3))
-        XCTAssertTrue((clock.value as? String)?.hasPrefix("expires") == true)
+        XCTAssertEqual(clock.value as? String, "until this week ends", "a whole week's date says its week")
 
         app.buttons["Done editing Errands"].tap()
         XCTAssertTrue(options.waitForExistence(timeout: 3), "type and mode are back outside edit mode")
     }
 
-    /// A task's day, picked in its type and mode picker, shows after its name and sorts it.
-    /// The day pills at the top take no taps in 1.1 (the day filter waits for 1.2).
+    /// A task's day, picked in its type and mode picker, shows after its name, and the task
+    /// stays where it is (a day doesn't move a task, the user, 2026-11-22). The day pills at
+    /// the top take no taps one by one.
     @MainActor
     func testTaskDayAndDayFilter() throws {
         let app = launchFresh(["-isolatedDataID", "days-\(UUID().uuidString)"])
@@ -511,8 +542,8 @@ final class GoalUITests: XCTestCase {
         // "Friday", "today" on a Friday, "Friday, late" after it.
         let partyDay = app.staticTexts["Party"].value as? String ?? ""
         XCTAssertTrue(partyDay.hasPrefix("Friday") || partyDay == "today", "Party's day is said (\(partyDay))")
-        XCTAssertLessThan(app.staticTexts["Party"].frame.minY, app.staticTexts["Gym"].frame.minY, "Friday before Saturday")
-        XCTAssertLessThan(app.staticTexts["Gym"].frame.minY, app.staticTexts["Bank"].frame.minY, "days before no day")
+        XCTAssertLessThan(app.staticTexts["Gym"].frame.minY, app.staticTexts["Party"].frame.minY, "a day doesn't move a task")
+        XCTAssertLessThan(app.staticTexts["Party"].frame.minY, app.staticTexts["Bank"].frame.minY, "in the order they were added")
 
         XCTAssertFalse(app.buttons["Day Friday"].exists, "the day pills take no taps")
     }
@@ -689,7 +720,7 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(app.addTaskRow.waitForExistence(timeout: 3), "the Add task row is back")
         XCTAssertTrue(app.buttons["Edit Errands"].exists, "the card left edit mode")
         app.addTaskField.tap()
-        XCTAssertTrue(app.buttons["New task options: Checkbox, One-Time"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["New task options: Checkbox, Carry Over"].waitForExistence(timeout: 2))
     }
 
     /// A new task given a day that has gone by this week goes into next week on that day, with
@@ -706,7 +737,7 @@ final class GoalUITests: XCTestCase {
         let addTask = app.addTaskField
         XCTAssertTrue(addTask.waitForExistence(timeout: 3))
         addTask.tap()
-        app.buttons["New task options: Checkbox, One-Time"].firstMatch.tap()
+        app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3))
         app.buttons["Monday"].tap()
         app.buttons["Done"].firstMatch.tap()
@@ -759,9 +790,9 @@ final class GoalUITests: XCTestCase {
         XCTAssertEqual(again.placeholderValue, "Add Task", "no day left picked")
     }
 
-    /// While Add Task is in use, a new task stays just above the field (by its note), even
-    /// one whose day puts it first; once the keyboard goes it moves into place ("Call mom
-    /// Sunday" jumped to the top, its note left by the field, 2026-11-15).
+    /// A new task stays just above the field (by its note), one with a day too, while Add Task
+    /// is in use ("Call mom Sunday" jumped to the top, its note left by the field, 2026-11-15)
+    /// and after: a day doesn't move a task (the user, 2026-11-22).
     @MainActor
     func testNewTaskStaysByTheFieldWhileTyping() throws {
         let app = launchFresh()
@@ -776,7 +807,7 @@ final class GoalUITests: XCTestCase {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US")
         formatter.dateFormat = "EEEE"
-        app.buttons["New task options: Checkbox, One-Time"].firstMatch.tap()
+        app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3))
         app.buttons[formatter.string(from: Date())].tap()  // today: a day task comes first
         app.buttons["Done"].firstMatch.tap()
@@ -788,8 +819,9 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(gamma.waitForExistence(timeout: 3))
         XCTAssertGreaterThan(gamma.frame.minY, beta.frame.minY, "while typing, it's last, by the field")
         app.buttons["Done"].firstMatch.tap()  // the keyboard goes
-        let movedFirst = expectation(for: NSPredicate { _, _ in gamma.frame.minY < alpha.frame.minY }, evaluatedWith: nil, handler: nil)
-        wait(for: [movedFirst], timeout: 8)
+        sleep(1)
+        XCTAssertGreaterThan(gamma.frame.minY, beta.frame.minY, "and after, still last: its day doesn't move it")
+        XCTAssertGreaterThan(beta.frame.minY, alpha.frame.minY)
     }
 
     /// A pinned task shows a pin after its name outside the card's edit mode too, and
@@ -830,7 +862,7 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("Push-ups\n")
         sleep(1)
-        app.buttons["Task options: Checkbox, One-Time"].firstMatch.tap()
+        app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         app.buttons["Goal"].firstMatch.tap()
         dismissPopover(app)
         let targetField = app.textFields["Target"]
@@ -875,7 +907,7 @@ final class GoalUITests: XCTestCase {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US")
         formatter.dateFormat = "EEEE"
-        app.buttons["Task options: Checkbox, One-Time"].firstMatch.tap()
+        app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3))
         app.buttons[formatter.string(from: Date())].tap()
         app.buttons["Done"].firstMatch.tap()
@@ -982,7 +1014,7 @@ final class GoalUITests: XCTestCase {
 
         addTask.typeText("read a book every week\n")
         XCTAssertTrue(app.staticTexts["read a book every week"].waitForExistence(timeout: 3), "Return adds it as typed")
-        XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].exists)
+        XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists)
 
         addTask.typeText("run 3x per week")
         let smartAdd = app.buttons["Smart Add"]
@@ -1088,7 +1120,7 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("Read\n")
         sleep(1)  // the new row and the scroll after it have settled
-        app.buttons["Task options: Checkbox, One-Time"].firstMatch.tap()
+        app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         app.buttons["Goal"].firstMatch.tap()
         dismissPopover(app)
         let targetField = app.textFields["Target"]
@@ -1134,7 +1166,7 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("Read\n")
         sleep(1)  // the new row and the scroll after it have settled
-        app.buttons["Task options: Checkbox, One-Time"].firstMatch.tap()
+        app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         app.buttons["Goal"].firstMatch.tap()
         dismissPopover(app)
         let targetField = app.textFields["Target"]
@@ -1223,7 +1255,7 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("Drink water\n")
         sleep(1)
-        app.buttons["Task options: Checkbox, One-Time"].firstMatch.tap()
+        app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         app.buttons["Goal"].firstMatch.tap()
         dismissPopover(app)
         let targetField = app.textFields["Target"]
@@ -1254,6 +1286,138 @@ final class GoalUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         let unitShown = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "glasses")).firstMatch
         XCTAssertTrue(unitShown.waitForExistence(timeout: 3), "the unit was saved")
+
+        // Opened again on a goal that already has its unit, as every Smart Add goal with one
+        // does: the name went beside the Target before the editor was measured, and stayed
+        // there, off the card (four testers, 2026-11-22).
+        app.buttons["Edit goal"].firstMatch.tap()
+        let reopenedName = app.textFields["Unit name, for example pages"]
+        XCTAssertTrue(reopenedName.waitForExistence(timeout: 3))
+        sleep(1)
+        XCTAssertLessThanOrEqual(reopenedName.frame.maxX, screen.maxX - 16, "reopened, the unit's name is on the screen")
+        XCTAssertLessThanOrEqual(app.buttons["Save Goal"].frame.maxX, screen.maxX - 16, "and so is Save Goal")
+    }
+
+    /// The editor opened for the first time on a goal that Smart Add gave a unit fits the card:
+    /// the name went beside the Target before the editor was measured, and the measuring
+    /// then took the overflowing row's width, so it stayed (four testers, 2026-11-22).
+    @MainActor
+    func testEditGoalOpenedOnSmartAddUnitFits() throws {
+        let app = launchFresh(["-smartAddRules"])
+        let work = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Work,")).firstMatch
+        XCTAssertTrue(work.waitForExistence(timeout: 5))
+        work.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.tap()
+        addTask.typeText("Drink 8 glasses of water a day")
+        app.buttons["Smart Add"].tap()
+        let edit = app.buttons["Edit goal"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        if app.buttons["Done"].exists { app.buttons["Done"].firstMatch.tap() }
+        edit.tap()
+        let unitName = app.textFields["Unit name, for example pages"]
+        XCTAssertTrue(unitName.waitForExistence(timeout: 3))
+        sleep(1)
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(unitName.frame.maxX, screen.maxX - 16, "the unit's name is on the screen")
+        XCTAssertLessThanOrEqual(app.buttons["Save Goal"].frame.maxX, screen.maxX - 16, "so is Save Goal")
+    }
+
+    /// The goal editor opened low on the screen comes up clear of the bottom bar (Save Goal was
+    /// half under it), and with a Step being typed its hint stays above the keyboard (it was
+    /// under it). Two testers, 2026-11-22.
+    @MainActor
+    func testGoalEditorClearOfBarAndKeyboard() throws {
+        let app = launchFresh(["-smartAddRules"])
+        // The grid's last card, so the end of the grid is the end of its tasks.
+        let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Appointments,")).firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        last.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.tap()
+        addTask.typeText("One\nTwo\nThree\nFour\nFive\nSix\nSeven\n")
+        addTask.typeText("Practice 90 min")
+        app.buttons["Smart Add"].tap()
+        let edit = app.buttons["Edit goal"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        sleep(1)
+        // To the grid's end, so the goal is just above the bar when its editor opens.
+        app.swipeUp()
+        sleep(2)
+        XCTAssertGreaterThan(edit.frame.minY, 520, "the goal starts low on the screen")
+        edit.tap()
+        let save = app.buttons["Save Goal"]
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        sleep(1)
+        let bar = app.buttons["Settings"]
+        XCTAssertTrue(bar.exists)
+        XCTAssertLessThanOrEqual(save.frame.maxY, bar.frame.minY, "Save Goal is clear of the bottom bar")
+
+        let step = app.textFields["Auto minutes"]
+        XCTAssertTrue(step.exists)
+        step.tap()
+        step.typeText("15")
+        sleep(2)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.exists)
+        let hint = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "steps")).firstMatch
+        XCTAssertTrue(hint.exists)
+        XCTAssertLessThanOrEqual(hint.frame.maxY, keyboard.frame.minY, "the Step's hint is above the keyboard")
+    }
+
+    /// A long count with a unit ("3,500/20,000 words") stays whole beside the bar: it wrapped
+    /// mid-number, "3,500/20,0" over "00" (a tester, 2026-11-22).
+    @MainActor
+    func testLongGoalCountStaysWhole() throws {
+        let app = launchFresh()
+        let work = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Work,")).firstMatch
+        XCTAssertTrue(work.waitForExistence(timeout: 5))
+        work.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.tap()
+        addTask.typeText("Novel\n")
+        sleep(1)
+        app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
+        app.buttons["Goal"].firstMatch.tap()
+        dismissPopover(app)
+        let targetField = app.textFields["Target"]
+        XCTAssertTrue(targetField.waitForExistence(timeout: 3))
+        targetField.tap()
+        targetField.typeText("20000")
+        app.buttons["Set"].tap()
+        if app.buttons["Done"].exists { app.buttons["Done"].firstMatch.tap() }
+
+        app.buttons["Edit goal"].tap()
+        let unitMenu = app.buttons["Goal unit: Quantity"]
+        XCTAssertTrue(unitMenu.waitForExistence(timeout: 3))
+        unitMenu.tap()
+        app.buttons["Custom"].firstMatch.tap()
+        let unitName = app.textFields["Unit name, for example pages"]
+        XCTAssertTrue(unitName.waitForExistence(timeout: 3))
+        unitName.tap()
+        unitName.typeText("words")
+        let step = app.textFields["Auto"]
+        XCTAssertTrue(step.waitForExistence(timeout: 3))
+        step.tap()
+        step.typeText("3500")
+        // The keyboard's Done saves the goal.
+        app.buttons["Done"].firstMatch.tap()
+
+        let plus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Add 3")).firstMatch
+        XCTAssertTrue(plus.waitForExistence(timeout: 3))
+        plus.tap()
+        let count = app.staticTexts["3,500/20,000"]
+        XCTAssertTrue(count.waitForExistence(timeout: 3))
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThan(count.frame.height, 26, "the count is on one line")
+        XCTAssertLessThanOrEqual(count.frame.maxX, screen.maxX - 16, "and on the screen")
+        let unit = app.staticTexts["words"]
+        XCTAssertTrue(unit.exists)
+        XCTAssertLessThanOrEqual(unit.frame.maxX, screen.maxX - 16, "so is its unit")
     }
 
     /// One tap on any field in the goal editor opens the keyboard on it.
@@ -1268,7 +1432,7 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("Read\n")
         sleep(1)  // the new row and the scroll after it have settled
-        app.buttons["Task options: Checkbox, One-Time"].firstMatch.tap()
+        app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         app.buttons["Goal"].firstMatch.tap()
         dismissPopover(app)
         let targetField = app.textFields["Target"]
@@ -1336,32 +1500,65 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add 30 minutes"].waitForExistence(timeout: 3), "+ steps by a day's share of 5 days")
     }
 
-    /// With a Step typed, the target is Step × Days and follows the toggle; typing the target
-    /// then puts the Step back to Auto. Saved, + steps by the Step.
+    /// What's typed is kept (the user, 2026-11-20: a 1h target in 15m steps couldn't be had,
+    /// typing one changed the other). A Step typed beside the user's own Target leaves it, and
+    /// Days shows none picked; picking Days makes the Target Step × Days, which then follows
+    /// the Step and the toggle; typing the Target keeps the Step. Saved, + steps by the Step
+    /// and that many taps reach the target.
     @MainActor
-    func testGoalDaysFollowStep() throws {
+    func testGoalTargetAndStepAreKeptAsTyped() throws {
         let app = launchDemoFitness()
         try openYogaEditor(app)
 
-        app.textFields["Auto minutes"].clearAndType("20")
-        XCTAssertEqual(app.textFields["Target hours"].value as? String, "2")
-        XCTAssertEqual(app.textFields["Target minutes"].value as? String, "20", "20 min × 7 days")
-        XCTAssertTrue(app.staticTexts["Step × 7 days = Target"].exists)
+        // Yoga's 1h 30m is the user's: a Step leaves it.
+        app.textFields["Auto minutes"].clearAndType("15")
+        XCTAssertEqual(app.textFields["Target hours"].value as? String, "1")
+        XCTAssertEqual(app.textFields["Target minutes"].value as? String, "30", "the target stays")
+        XCTAssertTrue(app.staticTexts["Target ÷ Step = 6 steps"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["7 days"].isSelected, "Days takes no part")
+        XCTAssertFalse(app.buttons["5 days"].isSelected)
+
+        // The user's case: 1h in 15m steps.
+        app.textFields["Target minutes"].clearAndType("0")
+        XCTAssertEqual(app.textFields["Auto minutes"].value as? String, "15", "typing the target keeps the step")
+        XCTAssertTrue(app.staticTexts["Target ÷ Step = 4 steps"].waitForExistence(timeout: 2))
+
+        // Picking Days links them: Step × Days, following the toggle and the Step.
+        app.buttons["7 days"].tap()
+        XCTAssertTrue(app.staticTexts["Step × 7 days = Target"].waitForExistence(timeout: 2))
+        XCTAssertEqual(app.textFields["Target hours"].value as? String, "1")
+        XCTAssertEqual(app.textFields["Target minutes"].value as? String, "45", "15 min × 7 days")
         app.buttons["5 days"].tap()
-        XCTAssertTrue(app.staticTexts["Step × 5 days = Target"].waitForExistence(timeout: 2))
+        XCTAssertEqual(app.textFields["Target minutes"].value as? String, "15", "15 min × 5 days")
+        app.textFields["Auto minutes"].clearAndType("20")
         XCTAssertEqual(app.textFields["Target hours"].value as? String, "1")
         XCTAssertEqual(app.textFields["Target minutes"].value as? String, "40", "20 min × 5 days")
 
-        // A target typed by hand leads: the Step goes back to Auto, a day's share of it.
-        app.textFields["Target hours"].clearAndType("3")
-        XCTAssertTrue(app.staticTexts["Target ÷ 5 days = 44m a step"].waitForExistence(timeout: 2), "3h 40m ÷ 5")
-        XCTAssertFalse(app.staticTexts["Step × 5 days = Target"].exists)
+        // Typing the target makes it the user's again; a step that doesn't divide it.
+        app.textFields["Target minutes"].clearAndType("0")
+        app.textFields["Auto minutes"].clearAndType("25")
+        XCTAssertTrue(app.staticTexts["3 steps reach the Target"].waitForExistence(timeout: 2))
+        XCTAssertEqual(app.textFields["Target hours"].value as? String, "1")
+        XCTAssertEqual(app.textFields["Target minutes"].value as? String, "0")
 
-        app.textFields["Auto minutes"].clearAndType("30")
-        XCTAssertEqual(app.textFields["Target hours"].value as? String, "2")
-        XCTAssertEqual(app.textFields["Target minutes"].value as? String, "30", "30 min × 5 days")
+        // Saved: 1h in 15m steps, four taps (Yoga's 1h done so far meets it already: back
+        // to zero first).
+        app.textFields["Auto minutes"].clearAndType("15")
         app.buttons["Save Goal"].tap()
-        XCTAssertTrue(app.buttons["Add 30 minutes"].waitForExistence(timeout: 3), "+ steps by the Step")
+        let add = app.buttons["Add 15 minutes"]
+        XCTAssertTrue(add.waitForExistence(timeout: 3), "+ steps by the Step")
+        XCTAssertTrue(app.staticTexts["1h / 1h"].waitForExistence(timeout: 3))
+        for _ in 0..<4 { app.buttons["Remove 15 minutes"].tap() }
+        XCTAssertTrue(app.staticTexts["0m / 1h"].waitForExistence(timeout: 3), "four steps back to zero")
+        for _ in 0..<4 { add.tap() }
+        XCTAssertTrue(app.staticTexts["1h / 1h"].waitForExistence(timeout: 3), "four taps reach the target")
+
+        // Opened again, both are as typed and Days still takes no part.
+        try openYogaEditor(app)
+        XCTAssertEqual(app.textFields["Target hours"].value as? String, "1")
+        XCTAssertEqual(app.textFields["Auto minutes"].value as? String, "15")
+        XCTAssertTrue(app.staticTexts["Target ÷ Step = 4 steps"].exists)
+        XCTAssertFalse(app.buttons["7 days"].isSelected)
     }
 
     /// The demo's week with Fitness open first (Yoga: 1h 30m, no step).

@@ -91,28 +91,6 @@ struct DayPulseRenderer: TextRenderer, Animatable {
     }
 }
 
-/// An expiring task's checkbox: a gray ring, thicker than a plain outline, with the share
-/// of its days gone by drawn over it in green, like a card's ring.
-struct ExpiryCheckRing: View {
-    let progress: Double
-    let color: Color
-    let track: Color
-
-    var body: some View {
-        GeometryReader { proxy in
-            let lineWidth = max(2, proxy.size.width * 0.16)
-            ZStack {
-                Circle().stroke(track.opacity(0.45), lineWidth: lineWidth)
-                Circle()
-                    .trim(from: 0, to: min(max(progress, 0), 1))
-                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .padding(lineWidth / 2)
-        }
-    }
-}
-
 extension Text {
     /// "⧉ Duplicate" after a task's or item's name whose name another one in its card (or
     /// list) has; Retro "[DUP]". Caption-sized, in orange that keeps 4:1, never struck through.
@@ -152,6 +130,8 @@ extension View {
 
     /// Makes a small control tappable across at least 44×44 points (or the given size)
     /// around its center, without changing its layout. Apply it inside a button's label.
+    /// A touch is an area, so a tap target next to one should be in front of it (`zIndex`):
+    /// the nearest one in front takes a tap between them, even inside the other.
     func touchTarget(width: CGFloat = 44, height: CGFloat = 44) -> some View {
         background {
             Color.clear
@@ -187,17 +167,23 @@ struct TaskRowCard: View {
     @State private var isEditingTitle = false
     @State private var editedTitle = ""
     @FocusState private var isTitleFocused: Bool
+    /// The link's line under the rename field: its address as edited, nil when there's none
+    /// (the task has no link, or the line's ✕ took it away). `TaskLink.edited` reads both.
+    @State private var editedLink: String?
+    @FocusState private var isLinkFocused: Bool
+    /// The link button's Edit Link: the rename opens with the keyboard on the link's line.
+    @State private var focusesLinkFirst = false
     @State private var newSubtaskTitle = ""
     @FocusState private var isSubtaskFieldFocused: Bool
     /// An item or sub-task just added with the same name as another of this task's: a note
     /// above the field says so for a few seconds, with Undo.
     @State private var duplicateNote: DuplicateItemNote?
-    /// The clock's calendar (the card's edit mode), for the task's expiration.
+    /// The edit mode's calendar's popover (the card's edit mode), for the task's expiration.
     @State private var showExpiry = false
     /// The options (or the date's calendar), opened from the marks after the name.
     @State private var showMarkOptions = false
     @Environment(\.freezesTaskOrder) private var freezesTaskOrder
-    /// The clock, pin, trash and handle are in the row: from the card's edit mode starting
+    /// The calendar, pin, trash and handle are in the row: from the card's edit mode starting
     /// until they've gathered back onto the handle after it ends (`rowIcons`).
     @State private var showsEditIcons = false
     /// The day label's pulse (0…1, animated back and forth) while it's the task's day.
@@ -212,8 +198,13 @@ struct TaskRowCard: View {
     @State private var goalStepInput = GoalAmountInput()
     /// The goal editor's Days, a 5 | 7 toggle (`goalDays`, nil saved as 7): the days a week
     /// the goal is spread over. With Step on Auto, + adds the target ÷ the days; a typed Step
-    /// makes the target Step × Days.
+    /// makes the target Step × Days, unless the target is the user's own (`goalTargetFollowsStep`).
     @State private var goalDaysSelection = 7
+    /// Whether the editor's Target is worked out from its Step (Step × Days) rather than typed:
+    /// what's typed is kept (the user, 2026-11-20: a 1h target with 15m steps couldn't be had,
+    /// as typing one changed the other). True once a Step is typed into an empty or worked-out
+    /// Target, or a Days is picked with a Step; false once the Target is typed.
+    @State private var goalTargetFollowsStep = false
     @State private var isEditingGoal = false
     @FocusState private var focusedGoalField: GoalFocus?
     @State private var showOptions = false
@@ -261,6 +252,8 @@ struct TaskRowCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.cardGridScroll) private var gridScroll
+    /// The bottom bar's height over the grid (0 with the keyboard up), for `goalEditorEnd`.
+    @Environment(\.cardGridBottomBar) private var gridBottomBar
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.cardWeekStart) private var weekStart
@@ -326,18 +319,13 @@ struct TaskRowCard: View {
                                             .font(.expandedCard(.subheadline, weight: .bold, design: .monospaced))
                                             .foregroundStyle(task.isCompleted ? Theme.dotComplete(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
                                     } else {
-                                        if !task.isCompleted, let progress = task.expiryProgress(on: store.currentDay) {
-                                            // An expiring task's outline is a ring, like a card's: gray, filling
-                                            // green as its days go by (the day it was set is day 1).
-                                            ExpiryCheckRing(progress: progress, color: Theme.expirySet(theme, rc: rc),
-                                                            track: Theme.textSecondary(theme, rc: rc))
-                                                .frame(width: expandedCardControl(18), height: expandedCardControl(18))
-                                        } else {
-                                            Circle()
-                                                .fill(task.isCompleted ? Theme.dotComplete(theme, rc: rc) : Color.clear)
-                                                .overlay(Circle().stroke(task.isCompleted ? Theme.dotComplete(theme, rc: rc) : Theme.textSecondary(theme, rc: rc), lineWidth: 1.5))
-                                                .frame(width: expandedCardControl(18), height: expandedCardControl(18))
-                                        }
+                                        // A plain circle, a date or not: a ring filling as its days went by
+                                        // read as a goal's progress (the user, 2026-11-23); the date's
+                                        // mark says how far off it is.
+                                        Circle()
+                                            .fill(task.isCompleted ? Theme.dotComplete(theme, rc: rc) : Color.clear)
+                                            .overlay(Circle().stroke(task.isCompleted ? Theme.dotComplete(theme, rc: rc) : Theme.textSecondary(theme, rc: rc), lineWidth: 1.5))
+                                            .frame(width: expandedCardControl(18), height: expandedCardControl(18))
                                     }
                                 }
                                 .modifier(PastWeekDimming(isPastWeek: isPastWeek, theme: theme))
@@ -364,16 +352,19 @@ struct TaskRowCard: View {
                             .accessibilityIdentifier("Task name")
                             .accessibilityLabel("Task name")
                             // Growing a line can take it under the keyboard: it scrolls back.
-                            .id(renameFieldID)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in keepRenameFieldInView() }
                             .font(Theme.isRetro(theme) ? .expandedCard(size: 16, design: .monospaced) : .expandedCard(size: 16))
                             .cardField(theme, rc: rc, outset: true)
                             .focused($isTitleFocused)
-                            // The keyboard opens with the field, so one tap is enough.
-                            .onAppear { isTitleFocused = true }
-                            // Escape (a hardware keyboard) puts the old name back.
+                            // The keyboard opens with the field, so one tap is enough (the link's
+                            // line has it instead from the link button's Edit Link).
+                            .onAppear {
+                                if focusesLinkFirst { isLinkFocused = true } else { isTitleFocused = true }
+                                focusesLinkFirst = false
+                            }
+                            // Escape (a hardware keyboard) puts the old name and link back.
                             .onReceive(NotificationCenter.default.publisher(for: EscapeKey.pressed)) { _ in
-                                if isTitleFocused { isEditingTitle = false }
+                                if isTitleFocused || isLinkFocused { isEditingTitle = false }
                             }
                             // Rotating, or another keyboard, can leave it under the keyboard.
                             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { _ in
@@ -384,34 +375,50 @@ struct TaskRowCard: View {
                                 if let name = RenameField.submitted(text, was: old) { editedTitle = name; commitTitle(returnPressed: true) }
                             }
                             // Closing the keyboard (Done, or scrolling) also saves the name.
-                            .onChange(of: isTitleFocused) { _, focused in
-                                if !focused && isEditingTitle { commitTitle() }
-                            }
+                            .onChange(of: isTitleFocused) { _, _ in renameFocusChanged() }
+                            .id(renameFieldID)
                     } else {
                         // One tap renames. The whole width up to the icons is the target, not just
-                        // the letters; the day and date marks after the name are their own button.
+                        // the letters; the day and date marks and the link after the name are their
+                        // own buttons.
                         // The day or date mark beside the name, or under it (`stacksMark`).
                         let nameAndMark = stacksMark ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
                             : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 8))
-                        nameAndMark {
-                            titleText
-                                .font(Theme.isRetro(theme) ? .expandedCard(size: 16, design: .monospaced) : .expandedCard(size: 16))
-                                // All the lines it needs: beside the icons, a row could otherwise get
-                                // one line's height and cut the title off ("Plan Mom's birt…").
-                                .fixedSize(horizontal: false, vertical: true)
-                                // The name stays the label (Voice Control's "tap Groceries"); a folded
-                                // list's count is the value, so VoiceOver hears both.
-                                .accessibilityLabel(task.title)
-                                .accessibilityValue(titleValue)
-                                .modifier(RenamableName(isRenamable: !isPastWeek, hint: "Renames the task", rename: startEditingTitle))
-                                .modifier(DuplicateOptions(isShown: $showsDuplicateOptions, isMarked: showsDuplicate, theme: theme,
-                                                           title: "Another task in this card is named “\(task.title)”",
-                                                           keepBoth: { store.keepDuplicates(categoryID: categoryID, taskID: task.id) },
-                                                           delete: { store.deleteTask(categoryID: categoryID, taskID: task.id) }))
-                            if let markText { markButton(markText) }
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            nameAndMark {
+                                // Its own tap, on a stack of its own in front of the mark under it: a
+                                // touch is an area, and the mark's 44pt area took taps on the name's
+                                // lower half (2026-11-20, `touchTarget`). On the stack, not the text,
+                                // so the Duplicate word's link inside comes first. zIndex last, or the
+                                // layout ignores it.
+                                VStack(alignment: .leading, spacing: 0) {
+                                    titleText
+                                        .font(Theme.isRetro(theme) ? .expandedCard(size: 16, design: .monospaced) : .expandedCard(size: 16))
+                                        // All the lines it needs: beside the icons, a row could otherwise get
+                                        // one line's height and cut the title off ("Plan Mom's birt…").
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        // The name stays the label (Voice Control's "tap Groceries"); a folded
+                                        // list's count is the value, so VoiceOver hears both.
+                                        .accessibilityLabel(task.title)
+                                        .accessibilityValue(titleValue)
+                                        .modifier(RenamableName(isRenamable: !isPastWeek, hint: "Renames the task", rename: startEditingTitle))
+                                        .modifier(DuplicateOptions(isShown: $showsDuplicateOptions, isMarked: showsDuplicate, theme: theme,
+                                                                   title: "Another task in this card is named “\(task.title)”",
+                                                                   keepBoth: { store.keepDuplicates(categoryID: categoryID, taskID: task.id) },
+                                                                   delete: { store.deleteTask(categoryID: categoryID, taskID: task.id) }))
+                                }
+                                .contentShape(Rectangle())
+                                .onTapGesture { startEditingTitle() }
+                                .zIndex(1)
+                                if let markText { markButton(markText) }
+                            }
+                            // Fades only the day's letters on its day (`DayPulseRenderer`).
+                            .onChange(of: isDueToday, initial: true) { _, due in pulseDay(due) }
+                            // In front of the link beside it, as of the mark under it.
+                            .zIndex(1)
+                            // The link right after the name, on its first line (`linkButton`).
+                            if task.link != nil && !showsEditIcons { linkButton.transition(outsideEditIconTransition) }
                         }
-                        // Fades only the day's letters on its day (`DayPulseRenderer`).
-                        .onChange(of: isDueToday, initial: true) { _, due in pulseDay(due) }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                         .onTapGesture { startEditingTitle() }
@@ -423,6 +430,14 @@ struct TaskRowCard: View {
                 if !isPastWeek { rowIcons } else { pastWeekIcons }
             }
             .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: stacksIcons)
+
+            // The link's line, under the whole row and lined up with the name: beside the
+            // icons it had a third of the card, a few letters of an address.
+            if isEditingTitle && editedLink != nil {
+                linkLine
+                    .padding(.leading, leadingWidth + 10)
+                    .id(linkLineID)
+            }
 
             if task.taskType == .goal {
                 goalProgressSection
@@ -519,6 +534,15 @@ struct TaskRowCard: View {
             }
         }
         .onChange(of: store.keyboardDoneRequests) { saveTypedOnDone() }
+        // A goal field with the keyboard up: the editor's end (the Step's hint and Save Goal)
+        // above the keyboard too, not only the field (a tester typed a Step blind, 2026-11-22).
+        .onChange(of: focusedGoalField) { _, focused in
+            if focused != nil { keepGoalEditorInView(after: 0.4) }
+        }
+        // Goal picked in the options: its Set row comes out from under the bottom bar.
+        .onChange(of: showOptions) { _, open in
+            if !open, task.taskType == .goal, task.goalTarget == nil { keepGoalEditorInView(after: 0.1) }
+        }
         // Edit mode removes the add-sub-task (or add-item) field before it loses focus, so
         // its save-on-close never runs: what was typed is added now.
         .onChange(of: isEditing) { _, editing in
@@ -555,6 +579,10 @@ struct TaskRowCard: View {
                 RoundedRectangle(cornerRadius: 8).fill(Theme.accent(theme, rc: rc).opacity(0.12)).padding(-4)
             }
         }
+        // Tapped in the week's drop-down (`WeekPanel`): once its card has opened, the row
+        // scrolls into view and is lit, so it's clear which task it was.
+        .modifier(RevealedFromWeekPanel(store: store, taskID: task.id, isRevealed: store.revealTaskID == task.id,
+                                        gridScroll: gridScroll, reduceMotion: reduceMotion))
         // Smart Add's highlight fades after a moment. If the row goes meanwhile (Undo), it's
         // cleared at once.
         .task(id: isHighlighted) {
@@ -601,7 +629,9 @@ struct TaskRowCard: View {
     /// In a past week only the type and mode, where another mode brings the task into this
     /// week (`ChecklistStore.bringIntoCurrentWeek`; the user, 2026-11-16).
     private var pastWeekIcons: some View {
-        taskOptionsButton
+        HStack(spacing: 0) {
+            taskOptionsButton
+        }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { iconsWidth = $0 }
             // The ask's dialog, only while it's asking: on every past week's row, dialogs'
             // preferences (merged up the whole screen on every update) slowed week swipes.
@@ -635,7 +665,9 @@ struct TaskRowCard: View {
                 .touchTarget()
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Task options: \(task.taskType.label), \(task.mode.label)")
+        // With a date that repeats, that too: "One-Time, every month" (Marcus heard only
+        // "One-Time" for his rent; the days study, 2026-11-22).
+        .accessibilityLabel("Task options: \(task.taskType.label), \(task.mode.label)\(task.dateRepeat.map { ", \($0.words)" } ?? "")")
         .accessibilityRemoveTraits(.isSelected)  // the checkbox type's checkmark icon isn't a state
         .popover(isPresented: $showOptions) {
             taskOptionsPicker(onDone: { showOptions = false })
@@ -686,14 +718,14 @@ struct TaskRowCard: View {
                     }
                 },
                 firstWeekday: store.firstWeekday,
-                date: task.expiresOn, dateIsWeek: task.expiresWithWeek,
+                date: task.expiresOn, dateIsWeek: task.expiresWithWeek, dateRepeat: task.dateRepeat,
                 earliestDate: store.earliestExpiry, today: store.currentDay, taskTitle: task.title,
                 weekStart: store.selectedWeek?.startDay,
-                onSelectDate: { day, week in
+                onSelectDate: { day, week, repeats in
                     // The first date asks whether Tasquel may remind (never at launch).
                     if day != nil && store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                        store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: week)
+                        store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: week, repeats: repeats)
                     }
                 },
                 startsOnDate: startsOnDate,
@@ -728,6 +760,7 @@ struct TaskRowCard: View {
             shown.accessibilityHidden(true)
         } else {
             let dated = task.expiresOn != nil
+            // (Under the name, the name has its own tap in front of this one's area.)
             Button { Self.afterEndingTyping { showMarkOptions = true } } label: {
                 shown.contentShape(Rectangle()).touchTarget()
             }
@@ -741,11 +774,12 @@ struct TaskRowCard: View {
 
     /// The day and date marks, if any (see `dayMark`, `dateMark`).
     private var markText: Text? {
-        // Not in the card's edit mode: the name has the row (the clock shows a date there),
+        // Not in the card's edit mode: the name has the row (its calendar shows a date there),
         // where the marks pushed the edit icons onto a line of their own (2026-11-15).
         guard !showsEditIcons else { return nil }
         return switch (dayMark, dateMark) {
-        case let (day?, date?): Text("\(day)  \(date)")
+        // A date in this week on its own day says the day once ("📅 Fri", `dateMark`).
+        case let (day?, date?): dateIsItsDay ? date : Text("\(day)  \(date)")
         case let (day?, nil): day
         case let (nil, date?): date
         case (nil, nil): nil
@@ -753,13 +787,13 @@ struct TaskRowCard: View {
     }
 
     /// The row's icons: add sub-task (checkbox tasks) or fold (lists), type and mode, and in
-    /// the card's edit mode the clock (instead of type and mode), pin, delete and the
+    /// the card's edit mode the calendar (instead of type and mode), pin, delete and the
     /// reorder handle.
     private var rowIcons: some View {
         HStack(spacing: 0) {
             if task.taskType == .checkbox && !showsEditIcons { addSubtaskButton.transition(outsideEditIconTransition) }
             if task.taskType == .list { foldButton }
-            // In the card's edit mode the clock (the task's expiration) takes the type and
+            // In the card's edit mode the calendar (the task's expiration) takes the type and
             // mode's place; those change outside it.
             if !showsEditIcons { taskOptionsButton.transition(outsideEditIconTransition) }
             if showsEditIcons {
@@ -789,7 +823,7 @@ struct TaskRowCard: View {
     }
 
     /// As the card's edit mode starts, type and mode (and a checkbox's +) shrink away first;
-    /// meanwhile the clock, pin, trash and handle are added stacked on the handle and hidden,
+    /// meanwhile the calendar, pin, trash and handle are added stacked on the handle and hidden,
     /// and once type and mode are gone they run out to their places (`iconRunOut`). Leaving
     /// edit mode they gather back onto the handle and fade (`iconsGather`), and only then go,
     /// with type and mode growing back. Reduce Motion: they fade. (Moved by state, not by a
@@ -798,7 +832,7 @@ struct TaskRowCard: View {
 
     /// Once type and mode are gone, each on a quick spring with two bounces (0.5: 0.25 was
     /// too little, 0.4 bounced once, 0.55 on shorter periods was jittery), so it runs past its place and settles back, as if they ran in and skidded to a stop (the
-    /// user's words): the clock first, the one with the farthest to go, then the pin and the
+    /// user's words): the calendar first, the one with the farthest to go, then the pin and the
     /// trash 0.04s apart, each a little quicker, and the handle last. (All together on one
     /// curve looked mechanical; a 0.25s ease-out was too even; a curve with nearly all its
     /// movement in the first 50ms looked like no animation.)
@@ -860,7 +894,7 @@ struct TaskRowCard: View {
         guard rowWidth > 0, iconsWidth > 0 else { return false }
         let widest = max(TaskRowCard.widestWord(of: titleWords, retro: Theme.isRetro(theme)),
                          showsDuplicate ? Text.duplicateMarkWidth(retro: Theme.isRetro(theme)) : 0)
-        return nameRoom(iconsBeside: true) < widest
+        return nameRoom(iconsBeside: true) - linkRoom < widest
     }
 
     /// The width the name has: beside the icons, or the whole row when they're under it.
@@ -883,7 +917,7 @@ struct TaskRowCard: View {
         let line = TaskRowCard.lineWidth(of: titleWords.joined(separator: " "), retro: retro)
             + (showsDuplicate ? 6 + Text.duplicateMarkWidth(retro: retro) : 0)
             + (showsPinMark ? 6 + (retro ? TaskRowCard.lineWidth(of: "[PIN]", retro: true) : 14) : 0)
-        return line + 8 + markWidth > nameRoom(iconsBeside: !stacksIcons && iconsWidth > 0)
+        return line + 8 + markWidth > nameRoom(iconsBeside: !stacksIcons && iconsWidth > 0) - linkRoom
     }
 
     /// The name's pieces that can't break: its words, and a folded list's count ("2 of 5").
@@ -936,10 +970,11 @@ struct TaskRowCard: View {
     /// Edit mode's own pin button shows it there.
     private var showsPinMark: Bool { task.isPinned && !showsEditIcons }
 
-    /// Today is its day (only in the current week): its label says Today.
+    /// Today is its day (only in the current week): its label says Today. Its day, or its
+    /// date in this week (`dueDay`).
     private var isTaskDay: Bool {
         guard let weekStart, !isPastWeek else { return false }
-        return task.day(inWeekStarting: weekStart, firstWeekday: store.firstWeekday) == store.currentDay
+        return task.dueDay(inWeekStarting: weekStart, firstWeekday: store.firstWeekday) == store.currentDay
     }
 
     /// Today is its day and it isn't done: the label is green and pulses.
@@ -983,17 +1018,65 @@ struct TaskRowCard: View {
             .customAttribute(DayPulseRenderer.Pulses(isOn: isDueToday))
     }
 
+    /// Its date is in the week this page shows (not a whole week's date).
+    private var dateIsThisWeek: Bool {
+        guard let lastDay = task.expiresOn, !task.expiresWithWeek, let weekStart else { return false }
+        return lastDay >= weekStart && lastDay <= weekStart.adding(days: 6)
+    }
+
+    /// Its day of the week is its date's (a date picked in the week gives it that day): the
+    /// marks say it once.
+    private var dateIsItsDay: Bool {
+        guard dateIsThisWeek, let weekStart else { return false }
+        return task.day(inWeekStarting: weekStart, firstWeekday: store.firstWeekday) == task.expiresOn
+    }
+
+    /// A whole week's date (its last day), from this page's week: "This week", "Next week",
+    /// "Week of Dec 14".
+    private func weekName(of last: DayKey) -> String? {
+        guard let weekStart else { return nil }
+        let start = last.adding(days: -6)
+        if start == weekStart { return "This week" }
+        if start == weekStart.adding(days: 7) { return "Next week" }
+        return "Week of " + start.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+    }
+
+    /// Its date has gone by this week, unfinished (`ChecklistTask.hasRunOut`).
+    private var hasRunOut: Bool {
+        guard let weekStart, !isPastWeek else { return false }
+        return task.hasRunOut(inWeekStarting: weekStart, today: store.currentDay)
+    }
+
     /// A task with a date (its last day): a small calendar after its name, green until it's
-    /// done (the user asked, 2026-11-14). The checkbox's ring and VoiceOver say how long.
+    /// done (the user asked, 2026-11-14), "ran out Thu" in the late orange once it has gone by
+    /// unfinished (it stays until the week ends, 2026-11-23); a later week's says how far off it
+    /// is. VoiceOver says how long.
     private var dateMark: Text? {
         guard let lastDay = task.expiresOn else { return nil }
         // The date itself too ("Nov 28"): an icon alone left new users unsure what the date
-        // was, or that there was one (four of six testers, 2026-11-14).
-        let shown = lastDay.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+        // was, or that there was one (four of six testers, 2026-11-14). In its own week, the
+        // day's name instead ("Fri", "Today"): a day and a date are one there, and the week
+        // says which (the user, 2026-11-22: no date needed in the current week).
+        // A whole week's date says its week, "Next week": "Dec 13" read as a Sunday date nobody
+        // typed (two testers, 2026-11-23).
+        let date = task.expiresWithWeek ? (weekName(of: lastDay) ?? "")
+            : dateIsThisWeek
+            ? (lastDay == store.currentDay ? "Today" : Weekday.name(store.calendar.component(.weekday, from: lastDay.date(in: store.calendar))))
+            : lastDay.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+        // A date that repeats says how often ("Dec 1 · monthly", 1.2 step 4).
+        // A later week's date says roughly how far off it is ("Dec 16 · in 9 days"), as the
+        // checkbox's ring did (the user, 2026-11-23); in its own week its day says it.
+        let away = !task.expiresWithWeek && !dateIsThisWeek && !task.isCompleted ? task.timeLeft(from: store.currentDay) : nil
+        let dated = away.map { "\(date)\u{00A0}·\u{00A0}\($0.replacingOccurrences(of: " ", with: "\u{00A0}"))" } ?? date
+        let repeated = task.dateRepeat.map { "\(dated)\u{00A0}·\u{00A0}\($0.markWord.replacingOccurrences(of: " ", with: "\u{00A0}"))" } ?? dated
+        let shown = hasRunOut ? "ran\u{00A0}out\u{00A0}\(repeated)" : repeated
         let retro = Theme.isRetro(theme)
         return Text("\(Image(systemName: "calendar"))\u{00A0}\(retro ? shown.uppercased() : shown)")
             .font(.expandedCard(.caption1, weight: .semibold, design: retro ? .monospaced : .default))
-            .foregroundStyle(task.isCompleted ? Theme.textSecondary(theme, rc: rc) : Theme.expirySetText(theme, rc: rc))
+            .foregroundStyle(hasRunOut ? Theme.late(theme)
+                             : task.isCompleted ? Theme.textSecondary(theme, rc: rc) : Theme.expirySetText(theme, rc: rc))
+            // Today, it pulses like a day's "Today".
+            .customAttribute(DayPulseRenderer.Pulses(isOn: dateIsThisWeek && lastDay == store.currentDay && !task.isCompleted))
     }
 
     /// Past weeks are view only: nothing there can be fixed, so nothing is marked.
@@ -1002,7 +1085,8 @@ struct TaskRowCard: View {
     /// What VoiceOver hears after the name: a folded list's count, and "duplicate".
     private var titleValue: String {
         let day = task.dayOfWeek.map { isTaskDay ? "today" : Weekday.name($0, short: false) + (isLate ? ", late" : "") } ?? ""
-        return [day, foldedCountDescription, showsDuplicate ? "duplicate" : "", showsPinMark ? "pinned" : ""]
+        return [day, task.dateRepeat.map { "date repeats \($0.words)" } ?? "", foldedCountDescription,
+                showsDuplicate ? "duplicate" : "", showsPinMark ? "pinned" : ""]
             .filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
@@ -1036,6 +1120,43 @@ struct TaskRowCard: View {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
             store.setListFolded(categoryID: categoryID, taskID: task.id, folded: folding)
         }
+    }
+
+    /// The task's link button (`LinkOpenButton`: a tap opens it, a hold has its menu), right
+    /// after the name, on its first line (the user, 2026-11-20: among the row's icons, and an
+    /// item's at the card's edge under them, it didn't read as the name's). Past weeks too: a
+    /// link still opens there (view only isn't closed). Not in the card's edit mode, where the
+    /// name gives its room to the edit icons, as the marks do.
+    @ViewBuilder
+    private var linkButton: some View {
+        if let link = task.link {
+            LinkOpenButton(link: link, name: task.title, canEdit: !isPastWeek,
+                           onEdit: { startEditingTitle(focusingLink: true) }, onRemove: { setLink(nil) }) {
+                LinkBadge(link: link, theme: theme, diameter: Self.linkDiameter)
+                    .contentShape(Rectangle())
+                    .touchTarget()
+            }
+        }
+    }
+
+    /// The link's ring beside the name (`LinkBadge`), at the default text size.
+    static let linkDiameter: CGFloat = 24
+
+    /// What the link's ring and its gap take from the name's line (`stacksIcons`, `stacksMark`).
+    private var linkRoom: CGFloat {
+        task.link != nil && !showsEditIcons ? 8 + expandedCardControl(Self.linkDiameter) : 0
+    }
+
+    private func setLink(_ link: URL?) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+            store.setTaskLink(categoryID: categoryID, taskID: task.id, link: link)
+        }
+    }
+
+    /// The task's link under its rename field (`LinkLineField`).
+    private var linkLine: some View {
+        LinkLineField(address: $editedLink, isFocused: $isLinkFocused, nameFocused: $isTitleFocused, theme: theme, rc: rc,
+                      onSubmit: { commitTitle() }, onFocusChange: renameFocusChanged)
     }
 
     private var addSubtaskButton: some View {
@@ -1108,12 +1229,14 @@ struct TaskRowCard: View {
             .hiddenFromVoiceOver()  // VoiceOver uses Move Up / Move Down on the task
     }
 
-    /// In the card's edit mode: the task's expiration. Gray without one, green with one; it
-    /// opens a small calendar to pick a date or a week, or to remove it.
+    /// In the card's edit mode: the task's date (its expiration). A calendar (a clock until
+    /// 2026-11-23, the user: "a generic calendar icon"), gray without one, green with a check
+    /// with one, as the options' Day row has it; it opens a small calendar to pick a date or a
+    /// week, or to remove it.
     private var expiryButton: some View {
         let hasExpiry = task.expiresOn != nil
         return Button { Self.afterEndingTyping { showExpiry = true } } label: {
-            rowIcon(hasExpiry ? "clock.fill" : "clock",
+            rowIcon(hasExpiry ? "calendar.badge.checkmark" : "calendar",
                     color: hasExpiry ? Theme.expirySet(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
         }
         .buttonStyle(.plain)
@@ -1123,14 +1246,16 @@ struct TaskRowCard: View {
         .popover(isPresented: $showExpiry) {
             ExpiryPicker(
                 taskTitle: task.title, current: task.expiresOn, currentIsWeek: task.expiresWithWeek,
+                currentRepeat: task.dateRepeat,
+                offersRepeat: store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly != true,
                 earliest: store.earliestExpiry, today: store.currentDay,
                 firstWeekday: store.weekStartsOnSunday ? 1 : 2, theme: theme, rc: rc,
-                onSet: { day, week in
+                onSet: { day, week, repeats in
                     showExpiry = false
                     // The first expiration asks whether Tasquel may remind (never at launch).
                     if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
                     withAnimation(.snappy(duration: 0.2)) {
-                        store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: week)
+                        store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: week, repeats: repeats)
                     }
                 },
                 onRemove: {
@@ -1150,14 +1275,17 @@ struct TaskRowCard: View {
         }
     }
 
-    /// "expires today", "expires tomorrow", "expires in 3 days, on Thursday, December 25";
-    /// empty without an expiration.
+    /// "expires today", "expires tomorrow", "expires in 3 days, on Thursday, December 25",
+    /// "ran out on Thursday, December 3" once it's gone by; empty without an expiration.
     private var expiryDescription: String {
         guard let end = task.expiresOn else { return "" }
+        if task.expiresWithWeek, let week = weekName(of: end) { return "until \(week.prefix(1).lowercased() + week.dropFirst()) ends" }
         let days = store.currentDay.days(to: end)
         let date = end.date(in: Calendar.weekDates()).formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.gregorian))
         switch days {
-        case ..<1: return "expires today"
+        // (A past week's date gone by said "expires today", the dates study, 2026-11-23.)
+        case ..<0: return "ran out on \(date)"
+        case 0: return "expires today"
         case 1: return "expires tomorrow"
         default: return "expires in \(days) days, on \(date)"
         }
@@ -1278,15 +1406,36 @@ struct TaskRowCard: View {
         .padding(.top, 2)
     }
 
-    /// "2/3 bags", "45m / 2h".
+    /// "2/3 bags", "45m / 2h". The number is never broken: where it and its unit don't fit
+    /// beside the bar and its steps, the unit goes under it ("3,500/20,0" over "00" was a
+    /// tester's novel, 2026-11-22).
     private var goalAmount: some View {
-        HStack(spacing: 10) {
-            Text(task.goalFraction)
-                .font(Theme.isRetro(theme) ? .expandedCard(.caption1, weight: .bold, design: .monospaced) : .expandedCard(.caption1, weight: .bold).monospacedDigit())
-                .foregroundStyle(task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
-            if let unit = task.goalUnitLabel {
-                Text(unit).font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default)).foregroundStyle(Theme.textSecondary(theme, rc: rc))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                goalAmountNumber
+                goalAmountUnit
             }
+            VStack(alignment: .trailing, spacing: 2) {
+                goalAmountNumber
+                goalAmountUnit
+            }
+        }
+    }
+
+    private var goalAmountNumber: some View {
+        Text(task.goalFraction)
+            .font(Theme.isRetro(theme) ? .expandedCard(.caption1, weight: .bold, design: .monospaced) : .expandedCard(.caption1, weight: .bold).monospacedDigit())
+            .foregroundStyle(task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
+            .fixedSize()
+    }
+
+    @ViewBuilder
+    private var goalAmountUnit: some View {
+        if let unit = task.goalUnitLabel {
+            Text(unit)
+                .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
+                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                .fixedSize()
         }
     }
 
@@ -1336,6 +1485,7 @@ struct TaskRowCard: View {
         goalHint(goalTargetInput.problem(for: goalKindSelection))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .top) { goalEditorEnd }
         .padding(.leading, 24 * expandedCardScale)
         // Starts on the goal's own unit (Smart Add may know it's time or pages without an
         // amount), unless something's typed already.
@@ -1367,11 +1517,13 @@ struct TaskRowCard: View {
             labeledGoalRow("Target") {
                 goalUnitMenu
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { unitMenuWidth = $0 }
-                // Typed by hand, the target leads: a typed Step goes back to Auto, a day's
-                // share of it. (Only typing: a Unit switch converting it keeps the Step.)
+                // Typed by hand, the target is the user's: a Step no longer changes it, and a
+                // typed Step stays (it went back to Auto, so 15m steps on 1h couldn't be had).
+                // (Only a change: a field hands its text back as it loses the keyboard.)
                 goalAmountFields(Binding(get: { goalTargetInput }, set: {
+                                     guard $0 != goalTargetInput else { return }
                                      goalTargetInput = $0
-                                     if !goalStepInput.isEmpty { goalStepInput = GoalAmountInput() }
+                                     goalTargetFollowsStep = false
                                  }),
                                  kind: goalKindSelection, field: .target, placeholder: "Target")
                 if goalKindSelection == .custom && unitNameFitsBesideTarget { unitNameField }
@@ -1389,22 +1541,40 @@ struct TaskRowCard: View {
             }
             goalHint(goalStepInput.problem(for: goalKindSelection))
             labeledGoalRow("Days") {
-                Picker("Days", selection: $goalDaysSelection) {
+                // None picked while a typed Target and Step leave the days out; picking one
+                // makes the Target Step × Days again.
+                Picker("Days", selection: Binding<Int?>(
+                    get: { goalDaysApply ? goalDaysSelection : nil },
+                    set: { days in
+                        guard let days else { return }
+                        goalDaysSelection = days
+                        if goalStepInput.positiveValue(for: goalKindSelection) != nil {
+                            goalTargetFollowsStep = true
+                            followStepTimesDays()
+                        }
+                    })) {
                     ForEach(goalDayOptions, id: \.self) { days in
-                        Text(verbatim: "\(days)").accessibilityLabel("\(days) days").tag(days)
+                        Text(verbatim: "\(days)").accessibilityLabel("\(days) days").tag(Optional(days))
                     }
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
                 .labelsHidden()
-                .accessibilityHint("With a step, the target is the step times the days; without one, each step is the target divided by the days.")
+                .accessibilityHint("With a step, picking days makes the target the step times the days; without one, each step is the target divided by the days.")
             }
             // Kept clear of Step's box: the toggle took a tap just below it (meant for the
             // field, whose tap area reaches 6pt past the box).
             .padding(.top, 6)
             let days = goalDaysSelection, dayWord = goalDaysSelection == 1 ? "day" : "days"
-            if goalStepInput.positiveValue(for: goalKindSelection) != nil {
-                goalLinkHint("Step × \(days) \(dayWord) = Target")
+            if let step = goalStepInput.positiveValue(for: goalKindSelection) {
+                if goalTargetFollowsStep {
+                    goalLinkHint("Step × \(days) \(dayWord) = Target")
+                } else if let target = goalTargetInput.positiveValue(for: goalKindSelection) {
+                    // The user's own Target and Step: how many taps of + reach it.
+                    let exact = target / step, taps = max(1, Int((exact - 1e-9).rounded(.up)))
+                    let stepWord = taps == 1 ? "step" : "steps"
+                    goalLinkHint(abs(exact - exact.rounded()) < 1e-9 ? "Target ÷ Step = \(taps) \(stepWord)" : "\(taps) \(stepWord) reach the Target")
+                }
             } else if goalStepInput.isEmpty, let target = goalTargetInput.positiveValue(for: goalKindSelection) {
                 // What Auto means: a day's share of the target.
                 let step = ChecklistTask.automaticStep(forTarget: target, days: days)
@@ -1421,13 +1591,28 @@ struct TaskRowCard: View {
                 editGoalButtons(stacked: false)
                 editGoalButtons(stacked: true)
             }
+            .background(alignment: .top) { goalEditorEnd }
         }
         .font(.expandedCard(.body, design: Theme.isRetro(theme) ? .monospaced : .default))
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // The room it's given, not its rows': with only a maximum, an overflowing Target row
+        // (the name beside it before the first measure) was measured at its own width, so the
+        // name "fit" and stayed off the card. Opening a goal that already had a custom unit
+        // did it every time (four testers, 2026-11-22).
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { goalFormWidth = $0 }
         .padding(.leading, 24 * expandedCardScale)
-        .onChange(of: goalStepInput) { followStepTimesDays() }
-        .onChange(of: goalDaysSelection) { followStepTimesDays() }
+        .onAppear { keepGoalEditorInView(after: 0.05) }
+        .onChange(of: goalStepInput) {
+            // A Step typed into an empty Target (a new goal's) makes it follow.
+            if goalTargetInput.isEmpty, goalStepInput.positiveValue(for: goalKindSelection) != nil { goalTargetFollowsStep = true }
+            if goalTargetFollowsStep { followStepTimesDays() }
+        }
+    }
+
+    /// Whether Days takes part: with Step on Auto (Target ÷ Days), or while the Target is
+    /// Step × Days. Not with a typed Target and Step.
+    private var goalDaysApply: Bool {
+        goalStepInput.positiveValue(for: goalKindSelection) == nil || goalTargetFollowsStep
     }
 
     /// "Already 8 of 7: saving marks it done", when the target as edited is one the progress
@@ -1453,7 +1638,7 @@ struct TaskRowCard: View {
         Set([5, 7] + [task.goalDays].compactMap { $0 }).sorted()
     }
 
-    /// With a Step, the target is Step × Days.
+    /// The target as Step × Days (while it follows the Step, `goalTargetFollowsStep`).
     private func followStepTimesDays() {
         guard let target = GoalAmountInput.perDayTarget(step: goalStepInput, days: goalDaysSelection,
                                                         kind: goalKindSelection) else { return }
@@ -1650,11 +1835,15 @@ struct TaskRowCard: View {
     /// another iPad window, say), the words stay in the field.
     @discardableResult
     private func addSubtask(_ typed: String? = nil, keepTyping: Bool = true) -> Bool {
-        let title = (typed ?? newSubtaskTitle).trimmingCharacters(in: .whitespaces)
-        guard !title.isEmpty else { return false }
+        let words = (typed ?? newSubtaskTitle).trimmingCharacters(in: .whitespaces)
+        guard !words.isEmpty else { return false }
+        // A pasted link goes on the item, as on a task: the words name it, or with none its
+        // site does until the page's name is found (a Spotify Tracks list, 2026-11-19).
+        let linked = TaskLink.split(words)
+        let title = linked.map { $0.words.isEmpty ? TaskLink.name(for: $0.link) : $0.words } ?? words
         var added = false
         withAnimation(.snappy(duration: 0.2)) {
-            added = store.addSubtask(categoryID: categoryID, taskID: task.id, title: title)
+            added = store.addSubtask(categoryID: categoryID, taskID: task.id, title: title, link: linked?.link)
             // Its name is already one of this task's: a note says so, with Undo.
             let saved = store.viewedTask(categoryID, task.id)
             if added, let new = saved?.subtasks.last, saved?.duplicateSubtaskIDs.contains(new.id) == true {
@@ -1713,33 +1902,89 @@ struct TaskRowCard: View {
     }
 
     private var renameFieldID: String { "rename-\(task.id)" }
+    private var linkLineID: String { "rename-link-\(task.id)" }
+
+    private var goalEditorEndID: String { "goal-editor-\(task.id)" }
+
+    /// The goal editor's buttons (or the Set row), and the bottom bar's height under them:
+    /// scrolled to, they come clear of the bar, or of the keyboard, and only as far as that
+    /// takes. An editor opened low on the screen had Save Goal half under the bar, and a new
+    /// goal's Target field wholly under it (a tester's tap hit the bar, 2026-11-22).
+    private var goalEditorEnd: some View {
+        GeometryReader { geometry in
+            Color.clear
+                .frame(height: geometry.size.height + gridBottomBar + 8)
+                .id(goalEditorEndID)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func keepGoalEditorInView(after delay: Double) {
+        guard let gridScroll else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard isEditingGoal || (task.taskType == .goal && task.goalTarget == nil) else { return }
+            withAnimation(.snappy(duration: 0.25)) { gridScroll.scrollTo(goalEditorEndID) }
+        }
+    }
 
     /// A rename field that wraps onto another line while it has the keyboard is scrolled
     /// back into view, clear of the keyboard and its Done button, as Add task is after an
     /// add: iOS keeps only the caret in view, and the field grew down under the keyboard.
     private func keepRenameFieldInView() {
-        guard isTitleFocused, let gridScroll else { return }
+        guard isTitleFocused || isLinkFocused, let gridScroll else { return }
         DispatchQueue.main.async {
-            withAnimation(.snappy(duration: 0.2)) { gridScroll.scrollTo(renameFieldID) }
+            // With the link's line under it, the line too: its ✕ was under the keyboard's Done.
+            withAnimation(.snappy(duration: 0.2)) { gridScroll.scrollTo(editedLink != nil ? linkLineID : renameFieldID) }
         }
     }
 
-    private func startEditingTitle() {
+    private func startEditingTitle() { startEditingTitle(focusingLink: false) }
+
+    /// The rename: the name, and its link's line under it when it has one.
+    private func startEditingTitle(focusingLink: Bool) {
         guard !isPastWeek else { return }
         editedTitle = task.title
+        editedLink = task.link.map(TaskLink.shown)
+        focusesLinkFirst = focusingLink && task.link != nil
+        if isEditingTitle, focusesLinkFirst {
+            isLinkFocused = true
+            focusesLinkFirst = false
+        }
         isEditingTitle = true
     }
 
-    /// Saves the typed name. Return (or Tab) in a field that was emptied deletes the task,
-    /// with the usual Undo message; ending any other way (the keyboard's Done, a tap
-    /// elsewhere) keeps the name it had.
+    /// The name and its link's line are one rename: it ends once neither has the keyboard.
+    /// Going from one to the other doesn't end it; with the line there, that's checked a
+    /// moment later, as the keyboard can be between them for an update.
+    private func renameFocusChanged() {
+        guard isEditingTitle, !isTitleFocused, !isLinkFocused else { return }
+        guard editedLink != nil else { return commitTitle() }
+        DispatchQueue.main.async {
+            if isEditingTitle && !isTitleFocused && !isLinkFocused { commitTitle() }
+        }
+    }
+
+    /// Saves the typed name and its link (`TaskLink.edited`: a link pasted into the name is
+    /// the link now). Return (or Tab) in a name that was emptied deletes the task, with the
+    /// usual Undo message; ending any other way (the keyboard's Done, a tap elsewhere) keeps
+    /// the name it had.
     private func commitTitle(returnPressed: Bool = false) {
-        let title = editedTitle.trimmingCharacters(in: .whitespaces)
+        guard isEditingTitle else { return }
+        let edited = TaskLink.edited(name: editedTitle, linkLine: editedLink, had: task.link)
         isEditingTitle = false
-        if !title.isEmpty {
-            store.renameTask(categoryID: categoryID, taskID: task.id, newTitle: title)
-        } else if returnPressed {
+        if edited.title.isEmpty && returnPressed {
             withAnimation(.snappy(duration: 0.2)) { store.deleteTask(categoryID: categoryID, taskID: task.id) }
+            return
+        }
+        if !edited.title.isEmpty {
+            store.renameTask(categoryID: categoryID, taskID: task.id, newTitle: edited.title)
+        }
+        if edited.link != task.link {
+            setLink(edited.link)  // a new link: the store looks up its page's name
+        } else if TaskLink.split(editedTitle) != nil, let link = edited.link {
+            // The same link pasted in again, alone: a way to ask for the page's name, for a
+            // task named for its site before the lookup was there.
+            store.lookUpPageName(taskID: task.id, link: link, title: edited.title)
         }
     }
 
@@ -1760,6 +2005,9 @@ struct TaskRowCard: View {
         goalUnitText = task.goalUnit ?? ""
         goalStepInput = task.goalStep.map { GoalAmountInput($0, kind: kind) } ?? GoalAmountInput()
         goalDaysSelection = task.goalDays ?? 7
+        // A target that's its Step × Days (Smart Add's "meditate 10 min daily", or set up from
+        // the Step) still follows it; any other is the user's own.
+        goalTargetFollowsStep = GoalAmountInput.perDayTarget(step: goalStepInput, days: goalDaysSelection, kind: kind) == goalTargetInput
         isEditingGoal = true
     }
 
@@ -1768,6 +2016,7 @@ struct TaskRowCard: View {
         goalTargetInput = GoalAmountInput()
         goalStepInput = GoalAmountInput()
         goalDaysSelection = 7
+        goalTargetFollowsStep = false
         goalUnitText = ""
         focusedGoalField = nil
     }
@@ -1786,7 +2035,7 @@ struct TaskRowCard: View {
         // (2 → 2h), so 2 of 3 doesn't become 2 minutes. A goal that was met stays met: the
         // carried amounts are rounded (70 min is 1.17 hours, its step 0.17 × 7 days 1.19).
         if let progress = task.goalProgress, (oldKind == .time) != (goalKindSelection == .time),
-           var carried = GoalAmountInput(progress, kind: oldKind).converted(from: oldKind, to: goalKindSelection).value(for: goalKindSelection) {
+           case var carried = GoalUnitKind.converted(progress, from: oldKind, to: goalKindSelection) {
             if wasMet, let oldTarget = task.goalTarget, progress >= oldTarget - 1e-9 { carried = max(carried, target) }
             store.updateGoalProgress(categoryID: categoryID, taskID: task.id, progress: carried)
         }
@@ -1993,6 +2242,34 @@ private struct RevealFromLeading: ViewModifier, Animatable {
                     .offset(x: -margin, y: -margin)
             }
         }
+    }
+}
+
+/// A task row tapped in the week's drop-down (`store.revealTaskID`): a moment after its card
+/// opens, it scrolls into view (the middle of the screen) and is lit like a new task.
+private struct RevealedFromWeekPanel: ViewModifier {
+    let store: ChecklistStore
+    let taskID: UUID
+    let isRevealed: Bool
+    let gridScroll: ScrollViewProxy?
+    let reduceMotion: Bool
+
+    private var anchorID: String { "task-row-\(taskID)" }
+
+    func body(content: Content) -> some View {
+        content
+            .background { Color.clear.id(anchorID) }
+            .task(id: isRevealed) {
+                guard isRevealed else { return }
+                try? await Task.sleep(for: .seconds(0.35))
+                guard !Task.isCancelled, store.revealTaskID == taskID else { return }
+                store.revealTaskID = nil
+                if let gridScroll {
+                    withAnimation(.snappy(duration: 0.3)) { gridScroll.scrollTo(anchorID, anchor: .center) }
+                }
+                try? await Task.sleep(for: .seconds(0.3))
+                if !reduceMotion { store.highlightedTaskID = taskID }
+            }
     }
 }
 
@@ -2232,6 +2509,12 @@ struct SubTaskRowCard: View {
     @State private var isEditingTitle = false
     @State private var editedTitle = ""
     @FocusState private var isTitleFocused: Bool
+    /// The link's line under the rename field, as a task's (`TaskRowCard.editedLink`).
+    @State private var editedLink: String?
+    @FocusState private var isLinkFocused: Bool
+    @State private var focusesLinkFirst = false
+    /// The checkbox's width, so the link's line lines up with the name.
+    @State private var checkboxWidth: CGFloat = 0
     @Environment(\.cardGridScroll) private var gridScroll
     /// The Duplicate mark was tapped: Keep Both or Delete This One.
     @State private var showsDuplicateOptions = false
@@ -2239,107 +2522,178 @@ struct SubTaskRowCard: View {
     /// Full width, but no taller than a sub-task row, so a tap can't reach the next row's checkbox.
     private static let touchHeight: CGFloat = 32
 
-    /// Saves the typed name; Return (or Tab) in a field that was emptied deletes the item,
-    /// with the usual Undo message. Ending any other way keeps the name it had.
+    /// The rename: the name, and its link's line under it when it has one (as a task's).
+    private func startEditing(focusingLink: Bool = false) {
+        guard !isPastWeek else { return }
+        editedTitle = subtask.title
+        editedLink = subtask.link.map(TaskLink.shown)
+        focusesLinkFirst = focusingLink && subtask.link != nil
+        if isEditingTitle, focusesLinkFirst {
+            isLinkFocused = true
+            focusesLinkFirst = false
+        }
+        isEditingTitle = true
+    }
+
+    /// The name and its link's line are one rename, ended once neither has the keyboard
+    /// (`TaskRowCard.renameFocusChanged`).
+    private func renameFocusChanged() {
+        guard isEditingTitle, !isTitleFocused, !isLinkFocused else { return }
+        guard editedLink != nil else { return commitTitle() }
+        DispatchQueue.main.async {
+            if isEditingTitle && !isTitleFocused && !isLinkFocused { commitTitle() }
+        }
+    }
+
+    /// Saves the typed name and its link (`TaskLink.edited`: a link pasted into the name is
+    /// the link now); Return (or Tab) in a name that was emptied deletes the item, with the
+    /// usual Undo message. Ending any other way keeps the name it had.
     private func commitTitle(returnPressed: Bool = false) {
-        let title = editedTitle.trimmingCharacters(in: .whitespaces)
+        guard isEditingTitle else { return }
+        let edited = TaskLink.edited(name: editedTitle, linkLine: editedLink, had: subtask.link)
         isEditingTitle = false
-        if !title.isEmpty {
-            store.renameSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id, newTitle: title)
-        } else if returnPressed {
+        if edited.title.isEmpty && returnPressed {
             withAnimation(.snappy(duration: 0.2)) {
                 store.deleteSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id)
             }
+            return
+        }
+        if !edited.title.isEmpty {
+            store.renameSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id, newTitle: edited.title)
+        }
+        if edited.link != subtask.link {
+            setLink(edited.link)
+        } else if TaskLink.split(editedTitle) != nil, let link = edited.link {
+            // The same link pasted in again, alone: asks for the page's name (as a task's).
+            store.lookUpPageName(taskID: taskID, itemID: subtask.id, link: link, title: edited.title)
+        }
+    }
+
+    private func setLink(_ link: URL?) {
+        withAnimation(.snappy(duration: 0.2)) {
+            store.setSubtaskLink(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id, link: link)
+        }
+    }
+
+    private var renameID: String { "rename-\(subtask.id)" }
+    private var linkLineID: String { "rename-link-\(subtask.id)" }
+
+    /// Keeps the rename in view, its link's line too (a field that grows a line, rotating,
+    /// another keyboard).
+    private func keepRenameInView() {
+        guard isTitleFocused || isLinkFocused, let gridScroll else { return }
+        DispatchQueue.main.async {
+            withAnimation(.snappy(duration: 0.2)) { gridScroll.scrollTo(editedLink != nil ? linkLineID : renameID) }
         }
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            // In edit mode the checkbox becomes a delete button on the left, well away
-            // from the task's own trash can on the right.
-            if isEditing && !isPastWeek {
-                Button {
-                    // No confirmation: it can be undone from the message that follows.
-                    withAnimation(.snappy(duration: 0.2)) {
-                        store.deleteSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                // In edit mode the checkbox becomes a delete button on the left, well away
+                // from the task's own trash can on the right.
+                if isEditing && !isPastWeek {
+                    Button {
+                        // No confirmation: it can be undone from the message that follows.
+                        withAnimation(.snappy(duration: 0.2)) {
+                            store.deleteSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id)
+                        }
+                    } label: {
+                        Image(systemName: "minus.circle.fill")
+                            .font(.expandedCard(.subheadline))
+                            .foregroundStyle(.white, Theme.destructive(theme))
+                            .frame(width: expandedCardControl(14), height: expandedCardControl(14))
+                            .touchTarget(height: Self.touchHeight)
                     }
-                } label: {
-                    Image(systemName: "minus.circle.fill")
-                        .font(.expandedCard(.subheadline))
-                        .foregroundStyle(.white, Theme.destructive(theme))
-                        .frame(width: expandedCardControl(14), height: expandedCardControl(14))
-                        .touchTarget(height: Self.touchHeight)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isListItem ? "Delete item \(subtask.title)" : "Delete sub-task \(subtask.title)")
+                } else {
+                    checkbox
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { checkboxWidth = $0 }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isListItem ? "Delete item \(subtask.title)" : "Delete sub-task \(subtask.title)")
-            } else {
-                checkbox
-            }
 
-            if !isPastWeek && isEditingTitle {
-                // Wraps, like a task's rename field, so all of a long name can be reached.
-                TextField(isListItem ? "Item" : "Sub-task", text: $editedTitle, axis: .vertical)
-                    .lineLimit(1...8)
-                    // All its lines, like the name it replaces (one line tall, it showed only
-                    // the end of a long name).
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier(isListItem ? "Item" : "Sub-task")
-                    .accessibilityLabel(isListItem ? "Item" : "Sub-task")
-                    // Growing a line can take it under the keyboard: it scrolls back.
-                    .id("rename-\(subtask.id)")
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
-                        guard isTitleFocused, let gridScroll else { return }
-                        DispatchQueue.main.async {
-                            withAnimation(.snappy(duration: 0.2)) { gridScroll.scrollTo("rename-\(subtask.id)") }
+                if !isPastWeek && isEditingTitle {
+                    // Wraps, like a task's rename field, so all of a long name can be reached.
+                    TextField(isListItem ? "Item" : "Sub-task", text: $editedTitle, axis: .vertical)
+                        .lineLimit(1...8)
+                        // All its lines, like the name it replaces (one line tall, it showed only
+                        // the end of a long name).
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier(isListItem ? "Item" : "Sub-task")
+                        .accessibilityLabel(isListItem ? "Item" : "Sub-task")
+                        // Growing a line can take it under the keyboard: it scrolls back.
+                        .id(renameID)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in keepRenameInView() }
+                        .font(Theme.isRetro(theme) ? .expandedCard(size: 14, design: .monospaced) : .expandedCard(size: 14))
+                        .cardField(theme, rc: rc, outset: true)
+                        .focused($isTitleFocused)
+                        .onAppear {
+                            if focusesLinkFirst { isLinkFocused = true } else { isTitleFocused = true }
+                            focusesLinkFirst = false
+                        }
+                        // Escape (a hardware keyboard) puts the old name and link back.
+                        .onReceive(NotificationCenter.default.publisher(for: EscapeKey.pressed)) { _ in
+                            if isTitleFocused || isLinkFocused { isEditingTitle = false }
+                        }
+                        // Rotating, or another keyboard, can leave it under the keyboard.
+                        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { _ in
+                            keepRenameInView()
+                        }
+                        .onSubmit { commitTitle(returnPressed: true) }
+                        .onChange(of: editedTitle) { old, text in
+                            if let name = RenameField.submitted(text, was: old) { editedTitle = name; commitTitle(returnPressed: true) }
+                        }
+                        // Closing the keyboard (Done, or scrolling) also saves the name.
+                        .onChange(of: isTitleFocused) { _, _ in renameFocusChanged() }
+                } else {
+                    // One tap renames, like a task's name: the whole width, not just the letters;
+                    // the link after the name is its own button.
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        // Its own tap, on a stack of its own in front of the link beside it: a
+                        // touch is an area, and the link's took taps on the name's last letters
+                        // (as a task's mark). The Duplicate word's link inside still comes first.
+                        VStack(alignment: .leading, spacing: 0) {
+                            nameText
+                                .font(Theme.isRetro(theme) ? .expandedCard(size: 14, design: .monospaced) : .expandedCard(size: 14))
+                                // All the lines it needs, like a task's name: under a folded list a long
+                                // item was laid out one line tall and cut off ("…passwor…").
+                                .fixedSize(horizontal: false, vertical: true)
+                                // The name stays the label (Voice Control's "tap Milk"); the mark is the value.
+                                .accessibilityLabel(subtask.title)
+                                .accessibilityValue(isDuplicate && !isPastWeek ? "duplicate" : "")
+                                .modifier(RenamableName(isRenamable: !isPastWeek, hint: isListItem ? "Renames the item" : "Renames the sub-task") {
+                                    startEditing()
+                                })
+                                .modifier(DuplicateOptions(isShown: $showsDuplicateOptions, isMarked: isDuplicate && !isPastWeek, theme: theme,
+                                                           title: "Another \(isListItem ? "item in this list" : "sub-task here") is named “\(subtask.title)”",
+                                                           keepBoth: { store.keepDuplicateItems(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id) },
+                                                           delete: { store.deleteSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id) }))
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { startEditing() }
+                        .zIndex(1)
+                        // Its link (a Spotify Tracks list), right after its name, on its first line,
+                        // as a task's: a tap opens it, a hold has its menu. Not in the card's edit mode.
+                        if let link = subtask.link, !isEditing {
+                            LinkOpenButton(link: link, name: subtask.title, canEdit: !isPastWeek,
+                                           onEdit: { startEditing(focusingLink: true) }, onRemove: { setLink(nil) }) {
+                                LinkBadge(link: link, theme: theme, diameter: 22)
+                                    .contentShape(Rectangle())
+                                    .touchTarget(height: Self.touchHeight)
+                            }
                         }
                     }
-                    .font(Theme.isRetro(theme) ? .expandedCard(size: 14, design: .monospaced) : .expandedCard(size: 14))
-                    .cardField(theme, rc: rc, outset: true)
-                    .focused($isTitleFocused)
-                    .onAppear { isTitleFocused = true }
-                    // Escape (a hardware keyboard) puts the old name back.
-                    .onReceive(NotificationCenter.default.publisher(for: EscapeKey.pressed)) { _ in
-                        if isTitleFocused { isEditingTitle = false }
-                    }
-                    // Rotating, or another keyboard, can leave it under the keyboard.
-                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { _ in
-                        guard isTitleFocused, let gridScroll else { return }
-                        withAnimation(.snappy(duration: 0.2)) { gridScroll.scrollTo("rename-\(subtask.id)") }
-                    }
-                    .onSubmit { commitTitle(returnPressed: true) }
-                    .onChange(of: editedTitle) { old, text in
-                        if let name = RenameField.submitted(text, was: old) { editedTitle = name; commitTitle(returnPressed: true) }
-                    }
-                    // Closing the keyboard (Done, or scrolling) also saves the name.
-                    .onChange(of: isTitleFocused) { _, focused in
-                        if !focused && isEditingTitle { commitTitle() }
-                    }
-            } else {
-                nameText
-                    .font(Theme.isRetro(theme) ? .expandedCard(size: 14, design: .monospaced) : .expandedCard(size: 14))
-                    // All the lines it needs, like a task's name: under a folded list a long
-                    // item was laid out one line tall and cut off ("…passwor…").
-                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
-                    // One tap renames, like a task's name.
-                    .onTapGesture {
-                        if !isPastWeek {
-                            editedTitle = subtask.title
-                            isEditingTitle = true
-                        }
-                    }
-                    // The name stays the label (Voice Control's "tap Milk"); the mark is the value.
-                    .accessibilityLabel(subtask.title)
-                    .accessibilityValue(isDuplicate && !isPastWeek ? "duplicate" : "")
-                    .modifier(RenamableName(isRenamable: !isPastWeek, hint: isListItem ? "Renames the item" : "Renames the sub-task") {
-                        editedTitle = subtask.title
-                        isEditingTitle = true
-                    })
-                    .modifier(DuplicateOptions(isShown: $showsDuplicateOptions, isMarked: isDuplicate && !isPastWeek, theme: theme,
-                                               title: "Another \(isListItem ? "item in this list" : "sub-task here") is named “\(subtask.title)”",
-                                               keepBoth: { store.keepDuplicateItems(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id) },
-                                               delete: { store.deleteSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id) }))
+                    .onTapGesture { startEditing() }
+                }
+            }
+            // The link's line under the rename, lined up with the name.
+            if !isPastWeek && isEditingTitle && editedLink != nil {
+                LinkLineField(address: $editedLink, isFocused: $isLinkFocused, nameFocused: $isTitleFocused, theme: theme, rc: rc, size: 13,
+                              onSubmit: { commitTitle() }, onFocusChange: renameFocusChanged)
+                    .padding(.leading, checkboxWidth + 8)
+                    .id(linkLineID)
             }
         }
         .padding(.leading, 24 * expandedCardScale)
@@ -2409,8 +2763,27 @@ struct AddTaskRowCard: View {
     private var rc: RetroColor { store.retroColor }
 
     @State private var newTitle = ""
-    @State private var newType: TaskType = .checkbox
-    @State private var newMode: TaskMode = .oneTime
+    /// The card's name, which keys what's picked for its new tasks (`ChecklistStore.newTaskModes`).
+    private var cardKey: String {
+        (store.selectedWeek?.categories.first { $0.id == categoryID }?.name ?? categoryID.uuidString).lowercased()
+    }
+    /// The type picked in the picker, kept for the tasks after it, in this card's copies in
+    /// other weeks too, while the app is open.
+    private var newType: TaskType {
+        get { store.newTaskTypes[cardKey] ?? .checkbox }
+        nonmutating set { store.newTaskTypes[cardKey] = newValue }
+    }
+    /// The mode picked in the picker, kept as `newType` is; nil: the default (`defaultMode`).
+    private var chosenMode: TaskMode? {
+        get { store.newTaskModes[cardKey] }
+        nonmutating set { store.newTaskModes[cardKey] = newValue }
+    }
+    /// The mode the next task gets: the one picked, else Carry Over (`defaultMode`).
+    private var newMode: TaskMode { chosenMode ?? defaultMode }
+    /// A new task carries over until it's done (1.2 step 5, paired with the roll-up, which
+    /// shows what carried over with Drop), except in a Just this week card, where a carry-over
+    /// task would turn that off: there it's One-Time.
+    private var defaultMode: TaskMode { isThisWeekOnlyCard ? .oneTime : .carryOver }
     /// A day picked in the picker for the task being typed, like its date: for that task only
     /// (kept for the next one, the field said "Add Task for Next Sat" after the task had gone
     /// to next week, the user, 2026-11-15); `didPickDay` once one (or Any) was. Until then
@@ -2420,6 +2793,8 @@ struct AddTaskRowCard: View {
     /// A date picked for the task being typed (its last day): for that task only.
     @State private var newDate: DayKey?
     @State private var newDateIsWeek = false
+    /// The picked date's Every Month / Every Year, for the task being typed.
+    @State private var newDateRepeat: DateRepeat?
     @Environment(\.taskDayFilter) private var dayFilter
     @State private var showOptions = false
     /// The options are about to open on iPad, after the keyboard closes: the field losing
@@ -2492,6 +2867,13 @@ struct AddTaskRowCard: View {
         let weekStart: DayKey?
         /// A written-out date in the words, kept out of what was worked out.
         var typedDate: TypedDate? = nil
+        /// A date said from this week ("next Thursday", `RelativeDate`), kept out of what was
+        /// worked out and given to the task at once.
+        var relativeDate: RelativeDate? = nil
+        /// A link in the words (`TaskLink`), kept out of what was worked out and given to the
+        /// task; `typed` is then the field's text as typed, with it.
+        var link: URL? = nil
+        var typed: String? = nil
         let token = UUID()
     }
     /// Optional: Smart Add only shows when the parser can run on this device.
@@ -2511,19 +2893,29 @@ struct AddTaskRowCard: View {
         case .goal: "goal"
         case .list: "list"
         }
-        let mode: String? = switch newMode {
-        case .oneTime: nil
-        case .carryOver: "carry-over"
-        case .repeating: "repeating"
-        }
+        let mode = modeWord
         if Theme.isRetro(theme) {
             return "new_" + (mode.map { $0.replacingOccurrences(of: "-", with: "_") + "_" } ?? "") + kind
-                + (addDay.map { (store.dayHasGoneBy($0) ? "_next_" : "_") + Weekday.name($0).lowercased() } ?? "") + ">"
+                + (addDay.map { (store.dayHasGoneBy($0) ? "_next_" : "_") + Weekday.name($0).lowercased() } ?? "")
+                + (addWeekWords.map { "_" + $0.lowercased().replacingOccurrences(of: " ", with: "_") } ?? "") + ">"
         }
         // "Add Task", "Add Repeating Goal", "Add Task for Thu"; "Add Task for Next Thu" once
-        // Thursday has gone by this week, since that's where it will go (`placeParsedTask`).
+        // Thursday has gone by this week, since that's where it will go (`placeParsedTask`);
+        // "Add Task · Next Week" on another week.
         return ("Add " + (mode.map { $0 + " " } ?? "") + kind).capitalized
             + (addDay.map { " for " + (store.dayHasGoneBy($0) ? "Next " : "") + Weekday.name($0) } ?? "")
+            + (addWeekWords.map { " · " + $0 } ?? "")
+    }
+
+    /// The week on screen when it isn't this week, "Next Week" or "Week of Dec 14": three of
+    /// four testers typed tasks into next week without noticing the screen had gone there, by
+    /// a swipe or after "Added to next week" (the dates study, 2026-11-23).
+    private var addWeekWords: String? {
+        guard let start = store.selectedWeek?.startDay else { return nil }
+        let current = store.weekOfDate(store.currentDay)
+        guard start > current else { return nil }
+        if start == current.adding(days: 7) { return "Next Week" }
+        return "Week of " + start.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
     }
 
     /// The card is Just this week's: a carry-over or repeating task added there would turn that
@@ -2534,15 +2926,26 @@ struct AddTaskRowCard: View {
         store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true
     }
 
+    /// The placeholder's word for the mode, when it isn't the default ("Add Repeating Task").
+    private var modeWord: String? {
+        guard newMode != defaultMode else { return nil }
+        return switch newMode {
+        case .oneTime: "one-time"
+        case .carryOver: "carry-over"
+        case .repeating: "repeating"
+        }
+    }
+
     /// The day the next task added gets: one picked in the picker, else the day strip's.
     private var addDay: Int? { didPickDay ? newDay : dayFilter }
 
     /// A date picked for the task being typed, and what it changes, shown in the picker as
     /// they'll be (`ChecklistTask.dateMode`, `dateWeekday`): a one-time task dated after this
     /// week carries over; a date in this week is its day.
-    private func pickDate(_ day: DayKey?, wholeWeek: Bool) {
+    private func pickDate(_ day: DayKey?, wholeWeek: Bool, repeats: DateRepeat? = nil) {
         newDate = day
         newDateIsWeek = day != nil && wholeWeek
+        newDateRepeat = day != nil && !wholeWeek ? repeats : nil
         guard let day, let weekStart = store.selectedWeek?.startDay else { return }
         if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
         // Shown in the picker; adding applies the rule itself (`addParsedTask`), so it isn't
@@ -2566,13 +2969,10 @@ struct AddTaskRowCard: View {
         case .goal: "goal"
         case .list: "list"
         }
-        let mode: String? = switch newMode {
-        case .oneTime: nil
-        case .carryOver: "carry-over"
-        case .repeating: "repeating"
-        }
+        let mode = modeWord
         return "Add " + (mode.map { $0 + " " } ?? "") + kind
             + (addDay.map { " for " + (store.dayHasGoneBy($0) ? "next " : "") + Weekday.name($0, short: false) } ?? "")
+            + (addWeekWords.map { ", " + $0.lowercased() } ?? "")
     }
 
     var body: some View {
@@ -2783,7 +3183,7 @@ struct AddTaskRowCard: View {
                                 .touchTarget()
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("New task options: \(newType.label), \(newMode.label)")
+                        .accessibilityLabel("New task options: \(newType.label), \(newMode.label)\(newDateRepeat.map { ", \($0.words)" } ?? "")")
                         .accessibilityRemoveTraits(.isSelected)
                         .popover(isPresented: $showOptions) {
                             TaskOptionsPicker(
@@ -2791,10 +3191,10 @@ struct AddTaskRowCard: View {
                                 onSelectType: { type in
                                     newType = type
                                     pickedType = true
-                                    // A new list carries over until it's done (see `isThisWeekOnlyCard`).
-                                    if type == .list, !pickedMode, newMode == .oneTime, !isThisWeekOnlyCard { newMode = .carryOver }
+                                    // (A new list carries over until it's done, as every new task
+                                    // now does: `defaultMode`.)
                                 },
-                                onSelectMode: { newMode = $0; pickedMode = true },
+                                onSelectMode: { chosenMode = $0; pickedMode = true },
                                 onAdd: newTitle.trimmingCharacters(in: .whitespaces).isEmpty ? nil : {
                                     showOptions = false
                                     // Once the popup has closed: it hands the keyboard back to
@@ -2808,10 +3208,10 @@ struct AddTaskRowCard: View {
                                 day: addDay,
                                 onSelectDay: { newDay = $0; didPickDay = true },
                                 firstWeekday: store.firstWeekday,
-                                date: newDate, dateIsWeek: newDateIsWeek,
+                                date: newDate, dateIsWeek: newDateIsWeek, dateRepeat: newDateRepeat,
                                 earliestDate: store.earliestExpiry, today: store.currentDay, taskTitle: newTitle,
                                 weekStart: store.selectedWeek?.startDay,
-                                onSelectDate: pickDate
+                                onSelectDate: { pickDate($0, wholeWeek: $1, repeats: $2) }
                             )
                         }
                     }
@@ -2854,7 +3254,9 @@ struct AddTaskRowCard: View {
         HStack(spacing: 8) {
             Image(systemName: "calendar")
                 .foregroundStyle(Theme.expirySet(theme, rc: rc))
-            Text("Until \(typedDate.day.date(in: Calendar.weekDates()).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian)))?")
+            let shown = typedDate.day.date(in: Calendar.weekDates()).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+            // A repeat the words said goes with it: "Sat, Mar 14, every year?"
+            Text(typedDate.repeats.map { "\(shown), \($0.words)?" } ?? "Until \(shown)?")
                 .foregroundStyle(Theme.textSecondary(theme, rc: rc))
             Button { setTypedDate(typedDate, for: result) } label: {
                 Text(Theme.isRetro(theme) ? "[SET_DATE]" : "Set Date")
@@ -2868,7 +3270,7 @@ struct AddTaskRowCard: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Set date to \(Self.spokenDate(typedDate.day))")
+            .accessibilityLabel("Set date to \(Self.spokenDate(typedDate.day))\(typedDate.repeats.map { ", \($0.words)" } ?? "")")
             Spacer(minLength: 0)
         }
     }
@@ -2880,10 +3282,16 @@ struct AddTaskRowCard: View {
             store.renameTask(categoryID: categoryID, taskID: result.taskID, newTitle: typedDate.titleWithoutDate)
             // A deadline ("by Dec 12", "Thanksgiving groceries") stays in front of you,
             // carrying over until then; "on Dec 14", or a date alone, is when to do it.
-            if typedDate.isDeadline(in: result.text), store.viewedTask(categoryID, result.taskID)?.mode == .oneTime {
+            let mode = store.viewedTask(categoryID, result.taskID)?.mode
+            if typedDate.isDeadline(in: result.text), mode == .oneTime {
                 store.updateTaskMode(categoryID: categoryID, taskID: result.taskID, mode: .carryOver)
+            } else if !typedDate.isDeadline(in: result.text), mode == .carryOver, !TaskTextHints.saysMode(result.text),
+                      let start = store.selectedWeek?.startDay, typedDate.day > start.adding(days: 6) {
+                // A date alone, weeks off, is when to do it: One-Time, into its date's week, not
+                // carrying over until then (Carry Over is only the default, 1.2 step 5).
+                store.updateTaskMode(categoryID: categoryID, taskID: result.taskID, mode: .oneTime)
             }
-            store.setTaskDate(categoryID: categoryID, taskID: result.taskID, lastDay: typedDate.day)
+            store.setTaskDate(categoryID: categoryID, taskID: result.taskID, lastDay: typedDate.day, repeats: typedDate.repeats)
             addNote = nil
         }
     }
@@ -2953,15 +3361,33 @@ struct AddTaskRowCard: View {
     /// picker are kept. The task goes into the week it was typed in; if the user moved to
     /// another week meanwhile, nothing is added and the text stays.
     private func smartAdd() {
-        let text = newTitle.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty, !isParsing else { return }
+        let typed = newTitle.trimmingCharacters(in: .whitespaces)
+        guard !typed.isEmpty, !isParsing else { return }
+        // A link is the task's, not words to read: its numbers aren't a date or a count.
+        let linked = TaskLink.split(typed)
+        // Just a link, or several (a list of them): nothing to read; added as Return adds it.
+        if let linked, linked.words.isEmpty || TaskLink.split(linked.words) != nil {
+            addTask(keepTyping: true)
+            return
+        }
+        // Typos corrected first, so a misspelled day is still read ("on wensday").
+        let text = AppleIntelligenceTaskParser.correctingTypos(linked?.words ?? typed)
         let weekStart = store.selectedWeek?.startDay
         // A written-out date ("Exam 12/15") is kept out of what's worked out, so its numbers
         // aren't a goal's; it's offered as the task's date once added (unless one was picked).
-        let typedDate = newDate == nil
-            ? TypedDate.find(in: text, earliest: store.earliestExpiry, today: store.currentDay, calendar: store.calendar)
+        // With the repeat the words say ("Mom's birthday March 14" is every year; "rent on the
+        // 1st of every month", 1.2 step 4), the repeat words out of what's worked out.
+        // "Next Thursday", "week after next", "last Thursday of December": the task's date at
+        // once (`RelativeDate`), not offered, as a day is; not before the viewed week.
+        let relativeDate = newDate == nil
+            ? RelativeDate.find(in: text, today: store.currentDay, firstWeekday: store.firstWeekday, calendar: store.calendar)
+                .flatMap { $0.day >= store.earliestExpiry ? $0 : nil }
             : nil
-        let words = typedDate?.titleWithoutDate ?? text
+        let typedDate = newDate == nil && relativeDate == nil
+            ? TypedDate.withRepeat(TypedDate.find(in: text, earliest: store.earliestExpiry, today: store.currentDay, calendar: store.calendar),
+                                   in: text, earliest: store.earliestExpiry, today: store.currentDay)
+            : nil
+        let words = relativeDate?.titleWithoutDate ?? typedDate?.titleWithoutDate ?? text
         isParsing = true
         Task {
             var parsed: ParsedTask
@@ -2986,7 +3412,7 @@ struct AddTaskRowCard: View {
             // pending views from the week as it was before the change, and a screen redrawn
             // that way missed the change, so the card showed no task under "Added …".
             smartAddOutcome = SmartAddOutcome(parsed: parsed, text: text, note: rulesOnlyNote, weekStart: weekStart,
-                                              typedDate: typedDate)
+                                              typedDate: typedDate, relativeDate: relativeDate, link: linked?.link, typed: typed)
         }
     }
 
@@ -2994,20 +3420,42 @@ struct AddTaskRowCard: View {
     /// words can't also be added as typed meanwhile.
     private func finishSmartAdd(_ outcome: SmartAddOutcome) {
         var parsed = outcome.parsed
+        parsed.link = outcome.link
         if pickedMode {
             parsed.mode = newMode
             parsed.keepsMode = true
+        } else if chosenMode == nil, parsed.mode == .oneTime, !TaskTextHints.saysMode(outcome.text) {
+            // Words that don't say a mode: the default, Carry Over, as for a task added with
+            // Return (1.2 step 5). Words like "today" or "this week" still make it One-Time.
+            parsed.mode = defaultMode
         }
         // A day picked in the picker wins; then the words' ("on Friday", "tomorrow"); then
         // the strip's. ("Tomorrow" needs today, so it's read here; not for a repeating task:
         // "run daily starting tomorrow" is every day.)
-        if parsed.day == nil, parsed.mode != .repeating {
-            parsed.day = TaskTextHints.relativeDay(outcome.text, today: store.currentDay, calendar: store.calendar)
+        // In that day's own week ("tomorrow" typed while next week shows is this week's).
+        if parsed.day == nil, parsed.mode != .repeating,
+           let date = TaskTextHints.relativeDate(outcome.text, today: store.currentDay, calendar: store.calendar) {
+            parsed.day = store.calendar.component(.weekday, from: date.date(in: store.calendar))
+            parsed.dayWeek = store.weekOfDate(date)
         }
-        if didPickDay { parsed.day = newDay } else if parsed.day == nil { parsed.day = dayFilter }
+        if didPickDay {
+            parsed.day = newDay
+            parsed.dayWeek = nil
+        } else if parsed.day == nil {
+            parsed.day = dayFilter
+        }
         if let newDate {
             parsed.lastDay = newDate
             parsed.lastDayIsWeek = newDateIsWeek
+            parsed.dateRepeat = newDateRepeat
+        } else if let relative = outcome.relativeDate {
+            // Its date, and it carries over until then (the add row's mode), staying in this
+            // week with the date beside it, unless a mode was picked or the rest of the words
+            // say one (the user, 2026-11-23: "test 2 next thursday" was gone from this week).
+            parsed.lastDay = relative.day
+            parsed.lastDayIsWeek = relative.isWholeWeek
+            parsed.dateRepeat = relative.repeats
+            if !pickedMode, parsed.mode == .oneTime, !TaskTextHints.saysMode(relative.titleWithoutDate) { parsed.mode = newMode }
         }
         if pickedType && parsed.type != newType {
             parsed.type = newType
@@ -3036,6 +3484,8 @@ struct AddTaskRowCard: View {
         // A new list carries over until it's done, unless a mode was picked or the words gave
         // one besides One-Time (see `isThisWeekOnlyCard`).
         if parsed.type == .list, parsed.mode == .oneTime, !pickedMode, !isThisWeekOnlyCard { parsed.mode = .carryOver }
+        // So does a link (`ParsedTask.carryLinksOver`), here so the note says so.
+        parsed.carryLinksOver(inThisWeekOnlyCard: isThisWeekOnlyCard)
         // A goal without an amount takes the keyboard for its target; a list without
         // items, for its first item.
         let awaitsTarget = (parsed.type == .goal && parsed.goalTarget == nil) || (parsed.type == .list && parsed.items.isEmpty)
@@ -3048,12 +3498,12 @@ struct AddTaskRowCard: View {
         }
         let typedDate = outcome.typedDate.map {
             TypedDate(day: $0.day, phrase: $0.phrase, titleWithoutDate: parsed.title.isEmpty ? $0.titleWithoutDate : parsed.title,
-                      isHoliday: $0.isHoliday)
+                      isHoliday: $0.isHoliday, repeats: $0.repeats)
         }
         if let found = outcome.typedDate, !found.isHoliday {
             parsed.title = parsed.title == found.titleWithoutDate ? outcome.text : "\(parsed.title) \(found.phrase)"
         }
-        let summary = Self.describe(parsed, separator: " · ") + outcome.note
+        let summary = Self.describe(parsed, separator: " · ") + (outcome.relativeDate.map { " · " + Self.untilText($0) } ?? "") + outcome.note
         // One animation for the spinner going, the new row, the message under it and the
         // row's highlight, so the Add task field moves down once. (The spinner going on its
         // own shrank the row for a frame first.)
@@ -3074,11 +3524,15 @@ struct AddTaskRowCard: View {
             if let nextWeek {
                 // The screen goes there, and the note with it (`handOver`).
                 addNote = nil
+                // Back to this week: a day said from today ("tomorrow") while a later week showed.
+                let isEarlier = outcome.weekStart.map { nextWeek < $0 } ?? false
                 let why = parsed.lastDay != nil ? "the week of its date"
+                    : isEarlier ? parsed.day.map { "as \(Weekday.name($0, short: false)) is in this week" } ?? "in this week"
                     : parsed.day.map { $0 == tomorrowWeekday ? "as tomorrow is in next week" : "as \(Weekday.name($0, short: false)) had gone by" }
                     ?? "another week"
                 handOver(added, to: nextWeek, text: outcome.text, message: "Added \(summary) · here, \(why)", isSmartAdd: true,
-                         detail: Self.handOverDetail(lastDay: parsed.lastDay, day: parsed.day, tomorrow: parsed.day == tomorrowWeekday))
+                         detail: isEarlier ? parsed.day.map { "\(Weekday.name($0, short: false)) is in this week." } ?? ""
+                            : Self.handOverDetail(lastDay: parsed.lastDay, day: parsed.day, tomorrow: parsed.day == tomorrowWeekday))
             } else {
                 addNote = AddNote(taskID: added, text: outcome.text,
                                   message: "Added \(summary)" + (isDuplicate ? " · already in this card" : ""),
@@ -3086,7 +3540,7 @@ struct AddTaskRowCard: View {
                 if isCardOpen && !reduceMotion { store.highlightedTaskID = added }
             }
             // Anything typed meanwhile stays.
-            if newTitle.trimmingCharacters(in: .whitespaces) == outcome.text { newTitle = "" }
+            if newTitle.trimmingCharacters(in: .whitespaces) == outcome.typed ?? outcome.text { newTitle = "" }
         }
         // Smart Add may have finished after the keyboard went (Done while it worked).
         closeFieldIfIdle()
@@ -3097,10 +3551,13 @@ struct AddTaskRowCard: View {
         pickedMode = false
         newDate = nil
         newDateIsWeek = false
+        newDateRepeat = nil
         newDay = nil
         didPickDay = false
-        let dateQuestion = typedDate.map { " Set its date to \(Self.spokenDate($0.day))? Set Date is above." } ?? ""
-        let nextWeekSaid = nextWeek != nil ? ", in next week: its day has gone by this week" : ""
+        let dateQuestion = typedDate.map { " Set its date to \(Self.spokenDate($0.day))\($0.repeats.map { ", \($0.words)" } ?? "")? Set Date is above." } ?? ""
+        let nextWeekSaid = nextWeek.map { week in
+            outcome.weekStart.map { week < $0 } == true ? ", in this week" : ", in next week: its day has gone by this week"
+        } ?? ""
         AccessibilityNotification.Announcement("Added \(Self.describe(parsed))\(nextWeekSaid)\(isDuplicate ? ", already in this card" : ""). Undo is above.\(nextWeek == nil ? dateQuestion : "")").post()
     }
 
@@ -3176,39 +3633,88 @@ struct AddTaskRowCard: View {
 
     private static let log = Logger(subsystem: "com.symonym.Tasquel", category: "SmartAdd")
 
+    /// "until Thu, Dec 3", or for a whole week "until the week of Nov 30 ends".
+    private static func untilText(_ date: RelativeDate) -> String {
+        let calendar = Calendar.weekDates()
+        if date.isWholeWeek {
+            let start = date.day.adding(days: -6).date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+            return "until the week of \(start) ends"
+        }
+        let shown = date.day.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+        // "Tue, Dec 8, every 2 weeks".
+        if let repeats = date.repeats { return "\(shown), \(repeats.words)" }
+        return "until " + shown
+    }
+
     /// Return in the field (a line break): what's before it is added and the keyboard stays
-    /// for the next task; Return in an empty field closes the keyboard. Pasted lines each
-    /// become a task. While Smart Add is still working, nothing is added and the words stay.
+    /// for the next task, by Smart Add when it holds a day or a date; Return in an empty field
+    /// closes the keyboard. Pasted lines each become a task, as typed. While Smart Add is still
+    /// working, nothing is added and the words stay.
     private func submitTyped(_ text: String) {
         guard let typed = TypedLines(text) else { return }
+        // One line with a day or a date in it: Smart Add reads it, as the sparkles would (the
+        // user, 2026-11-23, after three of four testers pressed Return expecting it). Pasted
+        // lines are still added as typed.
+        if typed.lines.count == 1, typed.rest.isEmpty, !isParsing, let line = typed.lines.first,
+           TaskTextHints.holdsDayOrDate(AppleIntelligenceTaskParser.correctingTypos(line), today: store.currentDay,
+                                        earliest: store.earliestExpiry, firstWeekday: store.firstWeekday, calendar: store.calendar) {
+            newTitle = line
+            smartAdd()
+            return
+        }
         // Every finished line at once (pasted lines too). One change to the field's text, so
         // keys typed right after Return aren't lost.
         // A day or date picked is for the next task, and pasted lines are tasks added at once:
         // each gets it.
-        let day = newDay, pickedDay = didPickDay, date = newDate, dateIsWeek = newDateIsWeek
+        let day = newDay, pickedDay = didPickDay, date = newDate, dateIsWeek = newDateIsWeek, dateRepeat = newDateRepeat
         let kept = typed.lines.filter { line in
-            newDay = day; didPickDay = pickedDay; newDate = date; newDateIsWeek = dateIsWeek
+            newDay = day; didPickDay = pickedDay; newDate = date; newDateIsWeek = dateIsWeek; newDateRepeat = dateRepeat
             return !addTask(line, keepTyping: true)
         }
         newTitle = typed.leftover(keeping: kept)
         if typed.lines.isEmpty && typed.rest.isEmpty { isFocused = false }
     }
 
-    /// Adds exactly what was typed, with the type and mode last picked (Smart Add is the
-    /// only thing that reads the words). Return keeps the keyboard up for the next task;
+    /// Adds exactly what was typed, with the type and mode last picked (Smart Add reads the
+    /// words: the sparkles, or Return for words with a day or a date, `submitTyped`). Return keeps the keyboard up for the next task;
     /// a new list or goal takes the keyboard for its first item or target instead.
     /// `typed`: a line already taken out of the field (Return), instead of the field's text.
     /// Returns whether a task was added.
     @discardableResult
     private func addTask(_ typed: String? = nil, keepTyping: Bool) -> Bool {
-        let title = (typed ?? newTitle).trimmingCharacters(in: .whitespaces)
-        guard !title.isEmpty, !isParsing else { return false }
-        var task = ParsedTask(title: title, type: newType, mode: newMode)
+        let words = (typed ?? newTitle).trimmingCharacters(in: .whitespaces)
+        guard !words.isEmpty, !isParsing else { return false }
+        // A pasted link is the task's (`TaskLink`): the words around it name it, or with none
+        // its address does, else its site ("Spotify") until its page's name is found. Several
+        // links at once make a list, an item a link, named by the words (or their site).
+        let all = TaskLink.splitAll(words)
+        var task: ParsedTask
+        let title: String
+        if all.links.count >= 2 {
+            title = all.words.isEmpty ? TaskLink.listName(all.links) : all.words
+            task = ParsedTask(title: title, type: .list, mode: newMode)
+            task.items = all.links.map(TaskLink.name(for:))
+            task.itemLinks = all.links
+        } else {
+            let link = all.links.first
+            title = link.map { all.words.isEmpty ? TaskLink.name(for: $0) : all.words } ?? words
+            task = ParsedTask(title: title, type: newType, mode: newMode)
+            task.link = link
+        }
         task.day = addDay
         task.lastDay = newDate
         task.lastDayIsWeek = newDateIsWeek
+        task.dateRepeat = newDateRepeat
         task.keepsMode = pickedMode
-        let awaitsInput = task.type != .checkbox
+        // A date after this week with no mode picked is when to do it: One-Time, into its
+        // date's week (as before Carry Over was the default), not carrying over every week until
+        // then (a birthday months off; the far-off dates rule, 2026-11-15).
+        if chosenMode == nil, !pickedMode, let date = newDate, let start = store.selectedWeek?.startDay,
+           date > start.adding(days: 6), task.mode == .carryOver {
+            task.mode = .oneTime
+        }
+        // A new goal takes the keyboard for its target, an empty list for its first item.
+        let awaitsInput = task.type == .goal || (task.type == .list && task.items.isEmpty)
         let wasThisWeekOnly = store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true
         var added: UUID?
         var nextWeek: DayKey?
@@ -3247,6 +3753,7 @@ struct AddTaskRowCard: View {
         pickedMode = false
         newDate = nil
         newDateIsWeek = false
+        newDateRepeat = nil
         newDay = nil
         didPickDay = false
         // Not when it went into another week: the screen goes there, so the keyboard goes

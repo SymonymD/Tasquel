@@ -1,0 +1,51 @@
+Optional(Attributes: Application, 0x107c483f0, pid: 97307, label: 'Tasquel'
+Element subtree:
+ →Application, 0x107c483f0, pid: 97307, label: 'Tasquel'
+    Window (Main), 0x107c4a3f0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107c4b550, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107c4b670, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107c4b2b0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107c4b3d0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107c4b790, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x107c4b8b0, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x107c4b9d0, {{-402.0, 132.7}, {402.0, 300.0}}
+              ScrollView, 0x107c4baf0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107c4bc10, {{0.0, 132.7}, {402.0, 464.0}}
+                  Button, 0x107c4bd30, {{16.0, 140.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x107c4be50, {{205.0, 140.7}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x107c4bf70, {{16.0, 268.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x107c4c090, {{205.0, 268.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x107c4c1b0, {{16.0, 396.7}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x107c4c2d0, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107c4c3f0, {{396.0, 379.0}, {3.0, 430.0}}
+                Other, 0x107c4c510, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107c4c630, {{396.0, 379.0}, {3.0, 430.0}}
+              ScrollView, 0x107c4c750, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x107c4c870, {{402.0, 132.7}, {402.0, 464.0}}
+              Other, 0x107c4c990, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x107c4cab0, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x107c4cbd0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x107c4ccf0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x107c4ce10, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x107c4cf30, {{87.7, 93.0}, {227.0, 44.0}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7'
+                StaticText, 0x107c4d050, {{93.3, 109.5}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x107c4d170, {{128.3, 109.5}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x107c4d290, {{158.5, 108.3}, {21.0, 13.3}}, label: '2nd'
+                StaticText, 0x107c4d3b0, {{203.3, 109.5}, {6.3, 11.0}}, label: '3'
+                StaticText, 0x107c4d4d0, {{235.3, 109.5}, {6.3, 11.0}}, label: '4'
+                StaticText, 0x107c4d5f0, {{267.3, 109.5}, {6.3, 11.0}}, label: '5'
+                StaticText, 0x107c4d710, {{299.3, 109.5}, {6.3, 11.0}}, label: '6'
+                Image, 0x107c4d830, {{322.7, 112.7}, {8.3, 5.0}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x107c4d950, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x107c4da70, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x107c4db90, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x107c4dcb0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x107c4ddd0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x107c483f0, pid: 97307, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x107c3cac0, pid: 97307, label: 'Tasquel'
+  }
+)

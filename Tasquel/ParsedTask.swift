@@ -6,6 +6,18 @@ import Foundation
 /// Plain Swift with no AI framework in it: a parser fills it in, and the store adds it.
 /// Only `AppleIntelligenceTaskParser` knows about Apple Intelligence, so another platform
 /// (or no parser at all) can replace it without touching anything else.
+extension ParsedTask {
+    /// A link is something to get to sometime, not this week's chore (the user, 2026-11-19:
+    /// "they're things they might want to save for... whenever"): a task with one, or a list
+    /// of them, carries over until it's checked, as a new list does, unless a mode was picked
+    /// or the words gave one besides One-Time. Not in a This week only card, which has no
+    /// next week. (`placeParsedTask` applies it; Smart Add first too, so its note says so.)
+    mutating func carryLinksOver(inThisWeekOnlyCard: Bool) {
+        guard link != nil || itemLinks.contains(where: { $0 != nil }), mode == .oneTime, !keepsMode, !inThisWeekOnlyCard else { return }
+        mode = .carryOver
+    }
+}
+
 struct ParsedTask: Equatable {
     var title: String
     var type: TaskType = .checkbox
@@ -23,13 +35,25 @@ struct ParsedTask: Equatable {
     var items: [String] = []
     /// The one weekday the words name ("on Friday", "every Monday"), 1 Sunday … 7 Saturday.
     var day: Int?
+    /// The week `day` is in when the words said it from today ("tomorrow", "this weekend"),
+    /// not from the week on screen: typed while next week was showing, "tomorrow" went to
+    /// next week's Thursday (the dates study, 2026-11-23). Nil: the week it's added in.
+    var dayWeek: DayKey?
     /// A date picked in the type and mode popup: the task's last day (`expiresOn`), a whole
     /// week's with `lastDayIsWeek`.
     var lastDay: DayKey?
     var lastDayIsWeek = false
+    /// Every Month or Every Year for `lastDay` (the calendar's Repeat, or Smart Add's
+    /// "monthly", "every year", a birthday): the task is One-Time in the week of each date.
+    var dateRepeat: DateRepeat?
     /// The mode was picked in the type and mode popup: the date's rule doesn't change it (a
     /// One-Time picked after the date stays One-Time, with its warning).
     var keepsMode = false
+    /// A link taken out of the typed words (`TaskLink.split`), before anything reads them.
+    var link: URL?
+    /// A list's items' links, by place in `items` (several links pasted at once make a list,
+    /// an item a link; the user, 2026-11-19). Empty, or as long as `items`.
+    var itemLinks: [URL?] = []
 }
 
 /// Turns typed words into a task. Nil when the words can't be worked out, in which case
@@ -62,9 +86,29 @@ extension ChecklistStore {
     /// user's rule, 2026-11-14, after four of six new users saw tasks "late" the moment they
     /// added them. A card that doesn't come back next week (This week only) keeps it here.
     func placeParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey? = nil) -> (id: UUID, weekStart: DayKey)? {
+        var parsed = parsed
+        parsed.carryLinksOver(inThisWeekOnlyCard: selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true)
+        let placed = placingParsedTask(parsed, categoryID: categoryID, weekStart: weekStart)
+        guard let placed else { return nil }
+        // A link alone names the task for its site until the page's own name is found; so do
+        // a list's items.
+        if let link = parsed.link {
+            lookUpPageName(taskID: placed.id, link: link, title: parsed.title.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        if parsed.itemLinks.contains(where: { $0 != nil }),
+           let task = weeks.first(where: { $0.startDay == placed.weekStart })?.categories.flatMap(\.tasks).first(where: { $0.id == placed.id }) {
+            for item in task.subtasks {
+                if let link = item.link { lookUpPageName(taskID: placed.id, itemID: item.id, link: link, title: item.title) }
+            }
+        }
+        return placed
+    }
+
+    private func placingParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey?) -> (id: UUID, weekStart: DayKey)? {
         let title = parsed.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, weekStart == nil || selectedWeek?.startDay == weekStart else { return nil }
         var task = ChecklistTask(title: title, mode: parsed.mode, taskType: parsed.type)
+        task.link = parsed.link
         task.dayOfWeek = parsed.day.flatMap { (1...7).contains($0) ? $0 : nil }
         // A one-time task dated after this week goes into the week of its date (as
         // `setTaskDate`), unless that week has no card of this one's name.
@@ -73,6 +117,12 @@ extension ChecklistStore {
             task.expiresOn = lastDay
             task.expirySetOn = currentDay
             task.expiresWithWeek = parsed.lastDayIsWeek
+            // A date that repeats: the same rules, and the next one once it's gone by
+            // (`setTaskDate`, `placeNextDates`).
+            if let repeats = parsed.dateRepeat, !parsed.lastDayIsWeek {
+                task.dateRepeat = repeats
+                task.dateRepeatDay = lastDay.day
+            }
             if task.mode == .oneTime, let start = selectedWeek?.startDay, lastDay > start.adding(days: 6) {
                 let week = weekOfDate(lastDay)
                 datesWeek = week
@@ -95,29 +145,38 @@ extension ChecklistStore {
             // The unit is kept even without an amount, ready for the target to be typed.
             task.goalUnitKind = parsed.goalKind
             task.goalUnit = parsed.goalKind == .custom && !parsed.goalUnit.isEmpty ? parsed.goalUnit : nil
-            if let target = parsed.goalTarget, target.isFinite, target > 0 {
+            // Time in whole minutes, as every time goal (a model's 10.5 min too).
+            let whole = { (value: Double) in parsed.goalKind == .time ? max(1, value.rounded()) : value }
+            if let target = parsed.goalTarget.map(whole), target.isFinite, target > 0 {
                 task.goalTarget = min(target, GoalUnitKind.maxValue)
                 // A day's amount steps the goal a day at a time ("8 glasses a day" is
                 // 56 by 8, which the automatic ÷ 7 would also get; "on weekdays", by 5 days,
                 // wouldn't).
-                if let step = parsed.goalStep, step.isFinite, step > 0 {
+                if let step = parsed.goalStep.map(whole), step.isFinite, step > 0 {
                     task.goalStep = min(step, GoalUnitKind.maxValue)
                     task.goalDays = parsed.goalDays.flatMap { (1...7).contains($0) ? $0 : nil }
                 }
             }
         case .list:
-            task.subtasks = parsed.items
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-                .map { SubTask(title: $0) }
+            task.subtasks = parsed.items.enumerated()
+                .map { SubTask(title: $1.trimmingCharacters(in: .whitespacesAndNewlines),
+                               link: parsed.itemLinks.indices.contains($0) ? parsed.itemLinks[$0] : nil) }
+                .filter { !$0.title.isEmpty }
         case .checkbox:
             break
         }
         if let datesWeek, let name = selectedWeek?.categories.first(where: { $0.id == categoryID })?.name {
             if let id = addTask(task, toWeekStarting: datesWeek, categoryNamed: name) { return (id, datesWeek) }
-            // No such card there (This week only): it carries over until its date instead.
+            // No such card there (This week only): it carries over until its date instead,
+            // and so doesn't repeat by it.
             task.mode = .carryOver
             task.dayOfWeek = nil
+            task.dateRepeat = nil
+            task.dateRepeatDay = nil
+        } else if let dayWeek = parsed.dayWeek, task.dayOfWeek != nil, let week = selectedWeek, dayWeek != week.startDay,
+                  let name = week.categories.first(where: { $0.id == categoryID })?.name,
+                  let id = addTask(task, toWeekStarting: dayWeek, categoryNamed: name) {
+            return (id, dayWeek)
         } else if let weekday = task.dayOfWeek, dayHasGoneBy(weekday), let week = selectedWeek,
                   let name = week.categories.first(where: { $0.id == categoryID })?.name,
                   let id = addTask(task, toWeekStarting: week.startDay.adding(days: 7), categoryNamed: name) {
@@ -197,7 +256,15 @@ enum TaskTextHints {
             task.goalTarget = amount.value
             task.goalKind = amount.kind
             task.goalUnit = amount.unit
-            let phrase = (amount.kind == .time ? #"(\bfor\s+)?"# : "") + NSRegularExpression.escapedPattern(for: amount.phrase)
+            // "Run 20 km a week": the week's total, every week; "6 hours this week" is this
+            // week's. Either way the words go with the amount ("Run a week" was its name,
+            // 2026-11-22).
+            let week = #"(\s+((a|per|each|every|this)\s+(week|wk)\b|weekly\b))?"#
+            if !matched, let at = amounts.range(of: amount.phrase),
+               amounts[at.upperBound...].range(of: #"^\s+((a|per|each|every)\s+(week|wk)\b|weekly\b)"#, options: .regularExpression) != nil {
+                task.mode = .repeating
+            }
+            let phrase = (amount.kind == .time ? #"(\bfor\s+)?"# : "") + NSRegularExpression.escapedPattern(for: amount.phrase) + week
             task.title = title(task.title, without: phrase, unit: amount.unit)
         }
         // "Groceries: milk, eggs, bread": a list, unless the parser already found its items.
@@ -216,20 +283,38 @@ enum TaskTextHints {
         return task
     }
 
-    /// "Today" or "tonight" is today's weekday, "tomorrow" tomorrow's: Smart Add gives the
-    /// task that day (it said nothing before, 2026-11-14). Sunday's "tomorrow", a day gone
-    /// by in a week that started Monday, then goes into next week (`placeParsedTask`).
-    static func relativeDay(_ text: String, today: DayKey, calendar: Calendar) -> Int? {
+    /// "Today" or "tonight" is today's weekday, "tomorrow" (or "tmrw") tomorrow's, "the day
+    /// after tomorrow" the day after's, "this weekend" Saturday's (Sunday's on a Sunday):
+    /// Smart Add gives the task that day (it said nothing before, 2026-11-14; the dates study
+    /// added the rest, 2026-11-23), in that date's week (`ParsedTask.dayWeek`): Sunday's
+    /// "tomorrow" goes into next week, and "tomorrow" typed while next week shows, into this.
+    static func relativeDate(_ text: String, today: DayKey, calendar: Calendar) -> DayKey? {
         let lower = text.lowercased()
-        let offset: Int
-        if lower.contains(#/\btomorrow\b/#) {
-            offset = 1
-        } else if lower.contains(#/\b(today|tonight)\b/#) {
-            offset = 0
-        } else {
-            return nil
+        if lower.contains(#/\bday\s+after\s+(?:tomorrow|tmrw)\b/#) { return today.adding(days: 2) }
+        if lower.contains(#/\b(?:tomorrow|tmrw|tmrow|tmr)\b/#) { return today.adding(days: 1) }
+        if lower.contains(#/\b(?:today|tonight|tonite)\b/#) { return today }
+        if lower.contains(#/\b(?:this|the)\s+(?:weekend|wknd)\b/#) {
+            let weekday = calendar.component(.weekday, from: today.date(in: calendar))
+            return weekday == 1 ? today : today.adding(days: 7 - weekday)
         }
-        return calendar.component(.weekday, from: today.adding(days: offset).date(in: calendar))
+        return nil
+    }
+
+    /// Whether the words hold a day or a date Smart Add reads: a weekday ("pay crew fri"), a
+    /// day from today ("tomorrow", "this weekend"), a date from this week ("next Friday", "due
+    /// Thursday", "in two weeks") or a written one ("Dentist 12/9", "by the 20th", a holiday).
+    /// Return then runs Smart Add: three of four testers pressed it expecting the date to be
+    /// read (the dates study, 2026-11-23).
+    static func holdsDayOrDate(_ text: String, today: DayKey, earliest: DayKey, firstWeekday: Int, calendar: Calendar) -> Bool {
+        weekdayNamed(text.lowercased()) != nil
+            || relativeDate(text, today: today, calendar: calendar) != nil
+            || RelativeDate.find(in: text, today: today, firstWeekday: firstWeekday, calendar: calendar) != nil
+            || TypedDate.find(in: text, earliest: earliest, today: today, calendar: calendar) != nil
+    }
+
+    /// The weekday of `relativeDate` (1 Sunday … 7 Saturday).
+    static func relativeDay(_ text: String, today: DayKey, calendar: Calendar) -> Int? {
+        relativeDate(text, today: today, calendar: calendar).map { calendar.component(.weekday, from: $0.date(in: calendar)) }
     }
 
     /// The words without their amount, so a schedule just before it still reads as ending
@@ -300,37 +385,95 @@ enum TaskTextHints {
         return (value, amount.kind, amount.unit, amountPhrase, counted, amount.value, count)
     }
 
-    /// An amount with its unit: "90 pages" (a goal of 90 pages), "2 hours", "45 min" or
-    /// "45-minute" (a time goal, in minutes). Not dates or times ("at 3 today", "in 2 days").
+    /// An amount with its unit: "90 pages" (a goal of 90 pages), "10,000 steps", "2.5 km",
+    /// "2 hours", "1 hour 30 minutes", "1h 30m", "45 min" or "45-minute" (a time goal, in whole
+    /// minutes, as every time goal: "1.5 min" is 2). Not dates or times ("at 3 today", "in 2 days").
     static func unitAmount(_ text: String) -> (value: Double, kind: GoalUnitKind, unit: String, phrase: String)? {
         for match in text.matches(of: #/\b(\d+(?:[.,]\d+)?)\s*-?\s*(hours|hour|hrs|hr|h|minutes|minute|mins|min)\b/#) {
             // When, not how long: "call back in 2 hours", "leave in 10 min".
             let before = text[..<match.range.lowerBound]
             guard before.range(of: #"\b(in|at|by|before|after|until|till|from|within)\s*$"#, options: .regularExpression) == nil,
                   let number = Double(match.1.replacingOccurrences(of: ",", with: ".")), number > 0 else { continue }
-            let minutes = match.2.hasPrefix("h") ? number * 60 : number
-            return (min(minutes, GoalUnitKind.maxValue), .time, "", String(match.0))
+            var minutes = match.2.hasPrefix("h") ? number * 60 : number
+            var end = match.range.upperBound
+            // The minutes after the hours are the same amount: "1 hour 30 minutes", "1h 30m"
+            // (the app's own way of writing it), "1 hr and 15 min". Only the hours were read.
+            if match.2.hasPrefix("h"),
+               let more = text[end...].firstMatch(of: #/^\s*(?:and\s+)?(\d{1,2})\s*(?:minutes|minute|mins|min|m)\b/#),
+               let extra = Double(more.1) {
+                minutes += extra
+                end = more.range.upperBound
+            }
+            minutes = minutes.rounded()
+            guard minutes >= 1 else { continue }
+            return (min(minutes, GoalUnitKind.maxValue), .time, "", String(text[match.range.lowerBound..<end]))
         }
-        let skip: Set<String> = ["am", "pm", "times", "time", "today", "tomorrow", "tonight", "day", "days",
-                                 "week", "weeks", "month", "months", "year", "years", "oclock", "and", "or", "to"]
+        // Money: "$150", "$3,000", "$12.50" (the rules read no amount in them, 2026-11-22).
+        if let match = text.firstMatch(of: #/\$\s?(\d{1,3}(?:,\d{3})+|\d{1,7}(?:\.\d{1,2})?)\b/#),
+           let number = Double(match.1.replacingOccurrences(of: ",", with: "")), number > 0 {
+            return (min(number, GoalUnitKind.maxValue), .custom, "dollars", String(match.0))
+        }
+        let skip = Set(["am", "pm", "times", "time", "today", "tomorrow", "tonight", "day", "days",
+                        "week", "weeks", "month", "months", "year", "years", "oclock", "and", "or", "to"])
+            // A day's name is never what's counted ("lot 7 tues" was a goal of 7 "tues", 2026-11-23).
+            .union(["mon", "tue", "tues", "wed", "weds", "thu", "thur", "thurs", "fri", "sat", "sun",
+                    "mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "sundays"])
         let units: Set<String> = ["km", "kg", "lb", "lbs", "mi", "k", "ml", "oz"]
-        for match in text.matches(of: #/(?:^|\s)(?:(at|on|in|by|before|after|until|from)\s+)?(\d{1,6})\s+([a-z][a-z'’-]{1,})/#) {
-            guard match.1 == nil, let number = Double(match.2), number > 0 else { continue }
+        // A number with thousands commas ("10,000") or a decimal ("2.5", "2,5"): both were
+        // missed, as only plain digits were read.
+        for match in text.matches(of: #/(?:^|\s)(?:(at|on|in|by|before|after|until|from)\s+)?(\d{1,3}(?:,\d{3})+|\d{1,6}(?:[.,]\d{1,2})?)\s+([a-z][a-z'’-]{1,})/#) {
+            let digits = match.2.contains(#/,\d{3}/#) ? match.2.replacingOccurrences(of: ",", with: "")
+                : match.2.replacingOccurrences(of: ",", with: ".")
+            guard match.1 == nil, let number = Double(digits), number > 0 else { continue }
             // Not a size ("4 x 6 photos").
             let before = text[..<match.range.lowerBound].trimmingCharacters(in: .whitespaces)
             guard !before.hasSuffix("x"), !before.hasSuffix("×") else { continue }
-            let unit = String(match.3)
-            guard !skip.contains(unit.replacingOccurrences(of: "'", with: "")) else { continue }
+            var unit = String(match.3)
+            var end = match.range.upperBound
+            guard !skip.contains(unit.replacingOccurrences(of: "'", with: "")), !notCounted.contains(unit) else { continue }
+            // "2 new songs", "3 long runs": what's counted is the word after (Marcus's songs
+            // were a checkbox, 2026-11-22).
+            if describing.contains(unit), let next = text[end...].firstMatch(of: #/^\s+([a-z][a-z'’-]{2,})/#),
+               !notCounted.contains(String(next.1)) {
+                unit += " \(next.1)"
+                end = next.range.upperBound
+            }
             // Something counted: a plural ("90 pages"), one of something ("1 chapter"), or a
             // unit ("5 km"); not a label ("Room 101 cleanup").
             guard unit.count > 2 && unit.hasSuffix("s") || number == 1 || units.contains(unit) else { continue }
             // "8 glasses of water": the title keeps "water" ("Drink water").
-            let after = text[match.range.upperBound...]
+            let after = text[end...]
             let phrase = after.hasPrefix(" of ") ? "\(match.2) \(unit) of" : "\(match.2) \(unit)"
             return (min(number, GoalUnitKind.maxValue), .custom, unit, phrase)
         }
+        // What's counted first, then the number and how often: "Push-ups 50 a day", "Billable
+        // hours 25 this week", "No-spend days: 3 this week" (testers, 2026-11-22). Not without
+        // how often: "pushups 100" is left to the model.
+        if let match = text.firstMatch(of: #/\b([a-z][a-z'’-]*[a-z]s)\s*[:,]?\s+(\d{1,3}(?:,\d{3})+|\d{1,6}(?:[.,]\d{1,2})?)(?=\s+(?:(?:a|an|per|each|every|this)\s+(?:day|night|week|wk)\b|daily\b|nightly\b|weekly\b))/#) {
+            let unit = String(match.1)
+            let digits = match.2.contains(#/,\d{3}/#) ? match.2.replacingOccurrences(of: ",", with: "")
+                : match.2.replacingOccurrences(of: ",", with: ".")
+            if !notCounted.contains(unit), unit != "times", let number = Double(digits), number > 0 {
+                if ["hours", "hrs"].contains(unit) {
+                    return (min((number * 60).rounded(), GoalUnitKind.maxValue), .time, "", String(match.2))
+                }
+                if ["minutes", "mins"].contains(unit) {
+                    return (min(number.rounded(), GoalUnitKind.maxValue), .time, "", String(match.2))
+                }
+                return (min(number, GoalUnitKind.maxValue), .custom, unit, String(match.2))
+            }
+        }
         return nil
     }
+
+    /// Words ending in s that are never what's counted ("3 this week" isn't 3 "this").
+    private static let notCounted: Set<String> = ["this", "his", "hers", "its", "was", "has", "is", "as", "us", "yes",
+                                                  "plus", "less", "minus", "unless", "thus", "always", "across",
+                                                  "perhaps", "besides", "towards", "afterwards", "sometimes", "does"]
+
+    /// Words that describe what's counted, between the number and it ("2 new songs").
+    private static let describing: Set<String> = ["new", "more", "extra", "long", "short", "big", "small", "easy",
+                                                  "hard", "full", "fresh", "different", "old", "good", "quick", "slow"]
 
     /// Takes out what a model made up: a goal amount when the words hold no number at all,
     /// in digits or words, and no frequency ("Rhythm" isn't a 10-minute goal; it's a plain
@@ -468,11 +611,22 @@ enum TaskTextHints {
         text.replacingOccurrences(of: labelNumber, with: " ", options: [.regularExpression, .caseInsensitive])
     }
 
+    /// Whether the words say which mode ("weekly", "until done", "today", "on Friday", "again"):
+    /// with none, a new task takes the add row's default, Carry Over (1.2 step 5).
+    static func saysMode(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        // ("This week" is this week's: One-Time, as the words leave it.)
+        return hasScheduleCue(lower) || scheduleMode(withoutAmount(lower)) != nil || weekdayNamed(lower) != nil
+            || lower.contains(#/\bthis\s+(week|weekend)\b/#)
+    }
+
     /// Something in the words that gives a mode: a phrase the rules read ("weekly", "Mon,
     /// Wed, Fri", "tomorrow", "sometime"), or a word like "again" or "habit" that the
     /// model can go by.
     private static func hasScheduleCue(_ text: String) -> Bool {
         scheduleMode(text) != nil || dailyAmount(text) != nil
+            // ("Monthly" with no date keeps a model's weekly Repeating: shown every week beats
+            // gone after this one. With a date, Set Date gives it Every Month, 1.2 step 4.)
             || text.contains(#/\b(again|regularly|routines?|habits?|ongoing|keep|keeps|keeping|monthly)\b/#)
             || text.contains(#/\bevery\s+([2-6]|two|three|four|five|six|other)\s+days\b/#)
     }
@@ -520,10 +674,14 @@ enum TaskTextHints {
     private static let daysAWeek = #"\b([1-7]|one|two|three|four|five|six|seven)\s+days?(?:\s+(?:a|per|each|every)\s+|\s*/\s*)(?:week|wk)\b"#
     /// "On weekends", "every weekend", or "weekends" ending the words.
     private static let weekends = #"\b(?:on\s+weekends\b|(?:every|each)\s+weekend\b|weekends\s*$)"#
+    /// "Morning and night", "every morning and evening": twice a day (Walt's pills were a
+    /// one-time checkbox, 2026-11-22).
+    private static let twiceDaily = #"\b(?:(?:every|each)\s+)?morning\s+and\s+(?:night|evening|bedtime)\b"#
     /// "Every day", "each morning": a day of the week, every week.
     private static let daily = #"\b(daily|nightly|each day|every day|(every|each) (night|morning|evening))\b"#
 
     private static let repeatingPatterns = [
+        twiceDaily,
         #"\b(every|each|per)\s+(week|wk)\b"#,
         #"\bweekly\b"#,
         #"\b"# + counts + frequency,
@@ -549,20 +707,35 @@ enum TaskTextHints {
 
     /// The one weekday the words name, as the calendar numbers them (1 Sunday … 7 Saturday):
     /// a day in full anywhere ("Friday team lunch", "on Mondays"), a short one after on,
-    /// every, each or this ("every Sat"; alone, "sun" and "sat" are often other words).
-    /// Nil for none, or for several ("Mon, Wed, Fri" is a goal of 3 instead).
+    /// every, each, this, by, due or for ("every Sat") or ending the words ("pay crew fri").
+    /// Nil for none, or for several ("Mon, Wed, Fri", "Tue and Thu" are a goal instead).
     static func weekdayNamed(_ text: String) -> Int? {
         let full = ["sunday": 1, "monday": 2, "tuesday": 3, "wednesday": 4, "thursday": 5, "friday": 6, "saturday": 7]
         let short = ["sun": 1, "mon": 2, "tue": 3, "tues": 3, "wed": 4, "thu": 5, "thur": 5, "thurs": 5, "fri": 6, "sat": 7]
+        // Two or more days name none, short ones too ("every Tue and Thu" was a goal of 2 on
+        // Tuesday, 2026-11-23).
+        if matchesAny(text, [weekdayList]) { return nil }
         var found: Set<Int> = []
         if let pattern = try? NSRegularExpression(pattern: #"\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?\b"#) {
             for match in pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 if let range = Range(match.range(at: 1), in: text), let day = full[String(text[range])] { found.insert(day) }
             }
         }
-        if let pattern = try? NSRegularExpression(pattern: #"\b(?:on|every|each|this)\s+(sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)\b"#) {
+        // A short one after on, every, each, this, by, due, until, till or before; after "for"
+        // (not "sun" or "sat", often other words then: "Study for SAT"); or ending the words,
+        // a part of the day or a time after it ("pay crew fri", "leaf cleanup sat 8am", "call
+        // supplier mon am"; three testers' days were missed, 2026-11-23).
+        let shortPatterns = [
+            #"\b(?:on|every|each|this|by|due|until|till|before)\s+(sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)\b"#,
+            #"\bfor\s+(mon|tues|tue|wed|thurs|thur|thu|fri)\b"#,
+            #"(?<!\bother\s)(?<!\b2nd\s)(?<!\bsecond\s)(?:(?<!\bfor\s)(?<!\bthe\s)\b(sun|sat)|\b(mon|tues|tue|wed|thurs|thur|thu|fri))\.?"# + dayTail + #"\s*$"#,
+        ]
+        for source in shortPatterns {
+            guard let pattern = try? NSRegularExpression(pattern: source) else { continue }
             for match in pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-                if let range = Range(match.range(at: 1), in: text), let day = short[String(text[range])] { found.insert(day) }
+                // (The ending pattern has two groups: sun or sat, and the rest.)
+                let group = (1..<match.numberOfRanges).first { match.range(at: $0).location != NSNotFound }
+                if let group, let range = Range(match.range(at: group), in: text), let day = short[String(text[range])] { found.insert(day) }
             }
         }
         return found.count == 1 ? found.first : nil
@@ -571,12 +744,27 @@ enum TaskTextHints {
     /// A day of this week: "today", "tonight", "tomorrow", "this weekend", "this Friday",
     /// "on Friday" (but "on Fridays" repeats). Weaker than the other rules: "run daily
     /// starting tomorrow" repeats.
-    /// A day alone at the end of the words, not after "other" or "to".
-    private static let bareEndingDay = #"(?<!\bother\s)(?<!\bto\s)\b"# + oneWeekday + #"\s*$"#
+    /// A day's name, short ("Thu", "thurs", "sat").
+    private static let shortWeekday = #"(?:sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)"#
+    /// A part of the day after a day's name, which goes with it ("Sunday night", "every Monday
+    /// night": the name kept "night", 2026-11-23).
+    private static let partOfDay = #"(?:\s+(?:night|morning|evening|afternoon))?"#
+    /// After a day's name ending the words: a part of the day, or a time ("sat 8am", "mon
+    /// am", "Friday at 2"), for finding the day; a time keeps the words in the name.
+    private static let dayTail = #"(?:\s+(?:night|morning|evening|afternoon|am|pm)|\s+at\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?|\s+\d{1,2}(?::\d{2})?\s*(?:am|pm))?"#
+    /// A short day's name ending the words: "sat" and "sun" not after "for" or "the" ("Study
+    /// for SAT", "in the sun").
+    private static let shortEndingDay = #"(?:(?<!\bfor\s)(?<!\bthe\s)\b(?:sun|sat)|\b(?:mon|tues|tue|wed|thurs|thur|thu|fri))\.?"#
+    /// A day alone at the end of the words (or a short one: "pay crew fri"), maybe with a part
+    /// of the day; not after "other", "to", "2nd" or "second" (every second week).
+    private static let bareEndingDay = #"(?<!\bother\s)(?<!\bto\s)(?<!\b2nd\s)(?<!\bsecond\s)(?:\b"# + oneWeekday + "|" + shortEndingDay + ")" + partOfDay + #"\s*$"#
+    /// Today, tomorrow and their short forms, and the day after tomorrow.
+    private static let nearDay = #"(?:(?:the\s+)?day\s+after\s+(?:tomorrow|tmrw)|today|tonight|tonite|tomorrow|tmrw|tmrow|tmr)"#
 
     private static let oneTimeDayPatterns = [
-        #"\b(today|tonight|tomorrow)\b"#,
-        #"\bthis\s+(?:weekend\b|"# + oneWeekday + ")",
+        #"\b"# + nearDay + #"\b"#,
+        #"\b(?:this|the)\s+(?:weekend|wknd)\b"#,
+        #"\bthis\s+"# + oneWeekday,
         #"\bon\s+"# + oneWeekday,
         // A day ending the words: "Call mom Sunday", "Grade essays by Thursday". Not "every
         // other Tuesday" (every second week) or "move the meeting to Friday".
@@ -646,6 +834,7 @@ enum TaskTextHints {
     /// "Twice a day", "3x a day", "3 times per day", "twice daily", "2x nightly".
     private static func dailyCount(_ text: String) -> Int? {
         let words = ["once": 1, "twice": 2, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5]
+        if matchesAny(text, [twiceDaily]) { return 2 }
         guard let match = text.firstMatch(of: #/\b(\d{1,2}|once|twice|one|two|three|four|five)\s*(x|times)?\s*((a|per|each|every|/)\s*day|daily|nightly)\b/#)
         else { return nil }
         let word = String(match.1)
@@ -687,13 +876,14 @@ enum TaskTextHints {
         // removed at the end. So are days of this week and "sometime" ("Friday team lunch"
         // keeps its name).
         let removals = [
+            twiceDaily,
             #"\b"# + counts + #"(\s*(a|an|per|each|every|this|/)\s*(week|wk|day)|\s+(daily|nightly|weekly))"#,
             daysAWeek,
             #"\b\d{1,3}\s*(x|times)\s*$"#,
             #"\b(every|each|per)\s+(week|wk)\b"#,
             #"\d\s*x?\s*/\s*(week|wk)\b"#,
         ] + weekdayListPatterns + [
-            "\\b(every|each)\\s+(\(days))s?\\b",
+            "\\b(every|each)\\s+(\(days))s?(?:\\s+(?:night|morning|evening|afternoon)s?)?\\b",
             "\\bon\\s+(\(namedDays))s\\b",
             #"\b(weekly|daily|nightly|each day|every day)\s*$"#,
             #"\b(on\s+)?weekdays\s*$"#,
@@ -701,7 +891,7 @@ enum TaskTextHints {
             #"\b(no\s+rush|sometime|someday|eventually|when(ever)?\s+i\s+(can|get\s+a\s+chance)|whenever)\s*$"#,
             // A day ending the words, bare too ("Call mom Sunday", "Grade essays by Thursday"):
             // only at the end, so "Friday team lunch" keeps its name (testers, 2026-11-14).
-            #"\b((by|before|until|till|til|for)\s+)?(today|tonight|tomorrow|this\s+weekend|(this|on)\s+"# + oneWeekday + "|" + bareEndingDay + #")\s*$"#,
+            #"\b((by|before|until|till|til|for|due)\s+)?("# + nearDay + partOfDay + #"|(?:this|the)\s+(?:weekend|wknd)|(this|on)\s+(?:"# + oneWeekday + "|" + shortWeekday + ")" + partOfDay + "|" + bareEndingDay + #")\s*$"#,
             untilDone,
         ] + oneTimePatterns
         for pattern in removals {

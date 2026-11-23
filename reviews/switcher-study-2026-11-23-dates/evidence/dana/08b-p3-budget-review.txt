@@ -1,0 +1,88 @@
+Optional(Attributes: Application, 0x10523ebf0, pid: 86409, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10523ebf0, pid: 86409, label: 'Tasquel'
+    Window (Main), 0x10712ee30, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10712f2b0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10712f3d0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10712ef50, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10712f070, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10712f4f0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10712f610, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10712f730, {{-402.0, 136.3}, {402.0, 755.7}}
+              ScrollView, 0x10712f850, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10712f970, {{0.0, 136.3}, {402.0, 873.3}}
+                  StaticText, 0x10712fa90, {{32.0, 160.3}, {93.0, 27.7}}, label: 'Work'
+                  Button, 0x10712fbb0, {{306.0, 152.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Work'
+                  StaticText, 0x10712ff30, {{32.1, 196.1}, {120.3, 21.0}}, label: '0 of 3 complete'
+                  Button, 0x107130050, {{20.3, 223.7}, {44.0, 44.0}}, label: 'Complete Board deck', value: expires in 9 days,...
+                  StaticText, 0x107130170, {{62.7, 234.7}, {93.3, 22.0}}, label: 'Board deck'
+                  Button, 0x107130290, {{161.0, 225.3}, {44.3, 44.0}}, label: 'Change date of Board deck'
+                  Button, 0x1071303b0, {{269.3, 223.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Board deck'
+                  Button, 0x1071304d0, {{312.0, 223.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x1071305f0, {{320.7, 237.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10723f6d0, {{344.7, 237.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10723ee70, {{20.3, 281.3}, {44.0, 44.0}}, label: 'Complete Call donor tmrw 3pm'
+                  StaticText, 0x10723ff50, {{62.7, 292.3}, {198.0, 22.0}}, label: 'Call donor tmrw 3pm'
+                  Button, 0x107240070, {{269.3, 281.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Call donor tmrw 3pm'
+                  Button, 0x107240190, {{312.0, 281.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x1072402b0, {{320.7, 294.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1072403d0, {{344.7, 295.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105234f90, {{20.3, 349.3}, {44.0, 44.0}}, label: 'Complete Budget review every other Tuesday'
+                  StaticText, 0x10523bfc0, {{62.7, 340.0}, {171.3, 44.0}}, label: 'Budget review every other Tuesday', value: Tuesday
+                  Button, 0x105240820, {{268.7, 349.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Budget review every other Tuesday'
+                  Button, 0x105214990, {{311.3, 349.3}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x105232ed0, {{320.0, 362.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10523f270, {{343.7, 362.7}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x10526aec0, {{62.7, 372.3}, {44.0, 44.0}}, label: 'Change day of Budget review every other Tuesday'
+                  Image, 0x105241f20, {{61.3, 438.0}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x105266640, {{84.7, 427.9}, {222.7, 33.0}}, label: 'Added Budget review every other Tuesday · one-time · here, as Tuesday had gone by'
+                  Button, 0x107130710, {{330.0, 422.3}, {44.0, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x107130830, {{20.3, 455.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x107130950, {{334.0, 494.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Work'
+                  Button, 0x107130a70, {{16.0, 553.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x107130b90, {{205.0, 553.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x10526c1c0, {{16.0, 681.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x10526c2e0, {{205.0, 681.7}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x10526c400, {{16.0, 809.7}, {181.0, 120.0}}, label: 'Open Home, no tasks yet'
+                Other, 0x10526c870, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10526c990, {{396.0, 139.3}, {3.0, 582.7}}
+                Other, 0x10526cab0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10526cbd0, {{396.0, 139.3}, {3.0, 582.7}}
+              ScrollView, 0x10526ccf0, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10526ce10, {{402.0, 136.3}, {402.0, 698.3}}
+              Other, 0x10526cf30, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10526d050, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x10526d170, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x10526d290, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10526d3b0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x10526d4d0, {{49.7, 94.7}, {303.0, 44.0}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x10526d5f0, {{86.3, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x10526d710, {{123.3, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x10526d830, {{160.3, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x10526d950, {{193.8, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x10526da70, {{230.8, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x10526db90, {{267.8, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x10526dcb0, {{304.8, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x10526ddd0, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x10526def0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10526e010, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x10526e130, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10526e250, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10526e370, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10526e490, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x10526e5b0, {{64.5, 285.3}, {273.0, 131.7}}
+                StaticText, 0x10526e6d0, {{122.5, 320.2}, {157.0, 20.3}}, label: 'Added to next week'
+                StaticText, 0x10526e7f0, {{64.5, 350.6}, {273.0, 18.0}}, label: 'Tuesday had already gone by this week.'
+                Button, 0x10526e910, {{89.0, 382.7}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x10526ea30, {{148.7, 382.7}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+    Window, 0x10526eb50, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10526ec70, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10526ed90, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10523ebf0, pid: 86409, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10705d7a0, pid: 86409, label: 'Tasquel'
+  }
+)

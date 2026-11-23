@@ -1,0 +1,70 @@
+Optional(Attributes: Application, 0x104427370, pid: 6965, label: 'Tasquel'
+Element subtree:
+ →Application, 0x104427370, pid: 6965, label: 'Tasquel'
+    Window (Main), 0x10466a720, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10466ade0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10466af00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10466ab40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10466ac60, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10466b020, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10466b140, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10466b260, {{-402.0, 136.3}, {402.0, 758.3}}
+              ScrollView, 0x10466b380, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10466b4a0, {{0.0, 136.3}, {402.0, 758.3}}
+                  Button, 0x10466b5c0, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10466b6e0, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x10466b800, {{16.0, 272.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x10466b920, {{205.0, 272.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x10466ba40, {{32.0, 416.3}, {88.7, 27.7}}, label: 'Jobs'
+                  Button, 0x10466bb60, {{306.0, 408.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Jobs'
+                  StaticText, 0x10466bc80, {{32.1, 452.1}, {120.0, 21.0}}, label: '0 of 2 complete'
+                  Button, 0x10466bda0, {{20.3, 479.7}, {44.0, 44.0}}, label: 'Complete mow smith yd thurs'
+                  StaticText, 0x10466bec0, {{62.7, 490.7}, {198.0, 22.0}}, label: 'mow smith yd thurs'
+                  Button, 0x10466bfe0, {{269.3, 479.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to mow smith yd thurs'
+                  Button, 0x10466c100, {{312.0, 479.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10466c220, {{320.7, 493.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10466c340, {{344.7, 493.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10466c460, {{20.3, 538.7}, {44.0, 44.0}}, label: 'Complete est 22 oak st fripay crew fri'
+                  StaticText, 0x10466c580, {{62.7, 538.7}, {198.0, 44.0}}, label: 'est 22 oak st fripay crew fri'
+                  Button, 0x10466c6a0, {{269.3, 538.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to est 22 oak st fripay crew fri'
+                  Button, 0x10466c7c0, {{312.0, 538.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10466c940, {{320.7, 552.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10466ca60, {{344.7, 552.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10466cb80, {{20.3, 596.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10466cca0, {{334.0, 635.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Jobs'
+                  Button, 0x10466cdc0, {{16.0, 694.7}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x10466cee0, {{205.0, 694.7}, {181.0, 120.0}}, label: 'Open Shop, 0 of 1 tasks complete'
+                Other, 0x10466d000, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10466d120, {{396.0, 139.3}, {3.0, 630.3}}
+                Other, 0x10466d240, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10466d360, {{396.0, 139.3}, {3.0, 630.3}}
+              ScrollView, 0x10466d480, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10466d5a0, {{402.0, 136.3}, {402.0, 758.3}}
+              Other, 0x10466d6c0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10466d7e0, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x10466d900, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x10466da20, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10466db40, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x10466dc60, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x10466dd80, {{86.3, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x10466dea0, {{123.3, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x10466dfc0, {{160.3, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x10466e0e0, {{193.8, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x10466e200, {{230.8, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x10466e320, {{267.8, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x10466e440, {{304.8, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x10466e560, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x10466e680, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10466e7a0, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x10466e8c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10466e9e0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10466eb00, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10466ec20, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x104427370, pid: 6965, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x1043212f0, pid: 6965, label: 'Tasquel'
+  }
+)

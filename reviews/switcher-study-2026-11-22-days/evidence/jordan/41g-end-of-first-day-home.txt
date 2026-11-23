@@ -1,0 +1,58 @@
+Optional(Attributes: Application, 0x117068ae0, pid: 24884, label: 'Tasquel'
+Element subtree:
+ →Application, 0x117068ae0, pid: 24884, label: 'Tasquel'
+    Window (Main), 0x117068460, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11705f790, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1170613d0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1170580f0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x117058510, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1170614f0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x117061610, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x117061730, {{-402.0, 132.7}, {402.0, 982.0}}
+              ScrollView, 0x117061850, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x117061970, {{0.0, 132.7}, {402.0, 515.7}}
+                  Button, 0x117061a90, {{16.0, 140.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x117061bb0, {{205.0, 140.7}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x117061cd0, {{16.0, 268.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x117058b50, {{205.0, 268.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x117058c70, {{16.0, 396.7}, {181.0, 171.7}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x117058d90, {{205.0, 396.7}, {181.0, 171.7}}, label: 'Open Family, 0 of 5 tasks complete'
+                Other, 0x117058eb0, {{369.0, 132.7}, {30.0, 679.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x117058fd0, {{396.0, 135.7}, {3.0, 538.0}}
+                Other, 0x1170590f0, {{369.0, 132.7}, {30.0, 679.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x117059210, {{396.0, 135.7}, {3.0, 538.0}}
+              ScrollView, 0x117059330, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x117059450, {{402.0, 132.7}, {402.0, 985.3}}
+              Other, 0x117059570, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x117059690, {{0.0, 70.0}, {154.0, 25.3}}
+              StaticText, 0x1170597b0, {{124.0, 70.0}, {154.0, 25.3}}, label: 'Week of Dec 28'
+              Button, 0x1170598d0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x1170599f0, {{8.7, 56.3}, {50.7, 52.7}}, label: 'NewYearMarkBehind'
+                Image, 0x117059b10, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x117059c30, {{8.7, 56.3}, {50.7, 52.7}}, label: 'NewYearMarkFront'
+              Button, 0x117059d50, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x117059e70, {{85.0, 93.0}, {232.0, 44.0}}, identifier: 'Week days', label: 'Today, Monday, December 28, 2026, day 1 of 7'
+                StaticText, 0x117059f90, {{92.0, 108.3}, {26.0, 13.3}}, label: '28th'
+                StaticText, 0x11705a0b0, {{138.8, 109.5}, {12.3, 11.0}}, label: '29'
+                StaticText, 0x11705a1d0, {{170.8, 109.5}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x1170694b0, {{202.8, 109.5}, {12.3, 11.0}}, label: '31'
+                StaticText, 0x1170695d0, {{237.8, 109.5}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x1170696f0, {{269.8, 109.5}, {6.3, 11.0}}, label: '2'
+                StaticText, 0x117069810, {{301.8, 109.5}, {6.3, 11.0}}, label: '3'
+                Image, 0x117069930, {{325.0, 112.7}, {8.3, 5.0}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x117069a50, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x117069b70, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x117069c90, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x117069db0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x117069ed0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x117069ff0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11706a110, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11706a230, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x117068ae0, pid: 24884, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x117068240, pid: 24884, label: 'Tasquel'
+  }
+)

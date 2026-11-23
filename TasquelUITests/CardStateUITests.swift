@@ -207,13 +207,13 @@ final class CardStateUITests: XCTestCase {
         XCTAssertEqual(field.placeholderValue, "Add Task")
         field.tap()
         field.typeText("Run")
-        app.buttons["New task options: Checkbox, One-Time"].tap()
+        app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["Goal"].tap()
         let dismiss = app.otherElements["PopoverDismissRegion"]
         if dismiss.exists { dismiss.tap() }
         field.tap()
         field.typeText("\n")
-        XCTAssertTrue(app.buttons["Task options: Goal, One-Time"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Task options: Goal, Carry Over"].waitForExistence(timeout: 3))
         // The new goal took the keyboard for its target, so the empty field folded to its +.
         XCTAssertEqual(app.addTaskField.placeholderValue, "Add Goal", "the next task will be a goal, and the field says so")
     }

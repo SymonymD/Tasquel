@@ -158,6 +158,23 @@ enum Theme {
     static func accent(_ m: AppearanceMode, rc: RetroColor = .green) -> Color {
         isSeasonal(m) ? season.accent.color : isRetro(m) ? retroPalette(rc).bright : .blue
     }
+    /// A link's button (its icon and ring, `LinkBadge`) and the link's other marks: Retro's
+    /// purple in every theme and Retro color, so a link reads as one (the user, 2026-11-20).
+    /// Its bright shade on dark cards; on light ones its dim shade, 3.4:1 on white (the
+    /// bright one is 2.7:1, under the 3:1 a control's outline needs).
+    static func link(_ m: AppearanceMode) -> Color {
+        switch m {
+        case .retro, .dark: linkPurple(dark: true)
+        case .seasonal: linkPurple(dark: SeasonalScheme.shared.isDark)
+        case .system, .light: linkFollowingScheme
+        }
+    }
+    static func linkPurple(dark: Bool) -> Color { dark ? retroPalette(.purple).bright : retroPalette(.purple).dim }
+    /// Made once, so it compares equal from one redraw to the next.
+    private static let linkFollowingScheme: Color = {
+        let light = UIColor(linkPurple(dark: false)), dark = UIColor(linkPurple(dark: true))
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }()
     /// A past day's date on its day pill (blue since 2026-11-15; today's is green): the
     /// accent, but a deeper blue in light mode (System, Light), where the system blue is about
     /// 4:1 on the frosted header and small bold text needs 4.5:1 (review finding 22). The

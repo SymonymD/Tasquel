@@ -71,6 +71,17 @@ final class AppleIntelligenceTaskParser: TaskTextParser {
 
     // MARK: Spelling
 
+    /// The words with close typos corrected ("on wensday" → "on Wednesday", "tomorow" →
+    /// "tomorrow"), as `fixingTypos` corrects a title: Smart Add reads the days and dates in
+    /// them after this, so a misspelled day is still a day (it was corrected in the name with
+    /// no day set, the dates study, 2026-11-23). Words typed with a capital are left as typed.
+    static func correctingTypos(_ text: String) -> String {
+        text.split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
+            let word = String(word)
+            return word.first?.isUppercase == true ? word : corrected(word)
+        }.joined(separator: " ")
+    }
+
     /// A backstop for the model: the system spell checker corrects a word in the title or
     /// unit when its first suggestion is a close match ("pishups" → "pushups"). Words the
     /// user capitalised (names) and short words are left alone.
@@ -91,9 +102,15 @@ final class AppleIntelligenceTaskParser: TaskTextParser {
         return task
     }
 
+    /// Shorthand that's never a typo: days, "tmrw", and the like.
+    private static let shorthand: Set<String> = ["tues", "thur", "thurs", "weds", "tmrw", "tmrow", "wknd", "sept"]
+
     private static func corrected(_ word: String) -> String {
         let letters = word.trimmingCharacters(in: .punctuationCharacters)
         guard letters.count >= 4, letters.allSatisfy(\.isLetter) else { return word }
+        // Shorthand: no vowel ("sqft" became "sift", "wknd"), or a short form of a day.
+        let lower = letters.lowercased()
+        guard lower.contains(where: { "aeiouy".contains($0) }), !shorthand.contains(lower) else { return word }
         let checker = UITextChecker()
         let language = spellingLanguage
         let range = NSRange(location: 0, length: (letters as NSString).length)

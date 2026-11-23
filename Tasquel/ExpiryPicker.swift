@@ -1,22 +1,27 @@
 import SwiftUI
 
-/// The clock's popover in a card's edit mode, and the type and mode popup's Date page: a
+/// The calendar's popover in a card's edit mode, and the type and mode popup's Date page: a
 /// small month calendar for a task's last day, picked as a date or as a whole week (that
 /// week's last day), from `earliest` on. Set saves it; Cancel, or a tap outside, leaves
 /// things as they were; Remove (once one is set) takes it away. `title` heads it: "Expires"
-/// at the clock, "Until" in the popup.
+/// at the edit mode's calendar, "Until" in the popup. A date (not a week) can repeat Every Month or Every
+/// Year (1.2 step 4, `DateRepeat`), picked under the summary.
 struct ExpiryPicker: View {
     let taskTitle: String
     /// The expiration the task has now, if any.
     let current: DayKey?
     let currentIsWeek: Bool
+    /// The date's repeat now, if any.
+    let currentRepeat: DateRepeat?
+    /// Whether Repeat is offered (not in a This week only card, which has no later weeks).
+    let offersRepeat: Bool
     /// The first day that can be picked: today, or a later week's first day.
     let earliest: DayKey
     let today: DayKey
     let firstWeekday: Int
     let theme: AppearanceMode
     let rc: RetroColor
-    let onSet: (_ lastDay: DayKey, _ wholeWeek: Bool) -> Void
+    let onSet: (_ lastDay: DayKey, _ wholeWeek: Bool, _ repeats: DateRepeat?) -> Void
     let onRemove: () -> Void
     let onCancel: () -> Void
     let title: String
@@ -26,12 +31,14 @@ struct ExpiryPicker: View {
 
     @State private var picked: DayKey?
     @State private var wholeWeek: Bool
+    @State private var repeats: DateRepeat?
     /// The first day of the month shown.
     @State private var month: Date
 
-    init(taskTitle: String, current: DayKey?, currentIsWeek: Bool, earliest: DayKey, today: DayKey,
+    init(taskTitle: String, current: DayKey?, currentIsWeek: Bool, currentRepeat: DateRepeat? = nil,
+         offersRepeat: Bool = true, earliest: DayKey, today: DayKey,
          firstWeekday: Int, theme: AppearanceMode, rc: RetroColor,
-         onSet: @escaping (_ lastDay: DayKey, _ wholeWeek: Bool) -> Void,
+         onSet: @escaping (_ lastDay: DayKey, _ wholeWeek: Bool, _ repeats: DateRepeat?) -> Void,
          onRemove: @escaping () -> Void, onCancel: @escaping () -> Void, title: String = "Expires",
          noteFor: ((DayKey) -> String?)? = nil) {
         self.title = title
@@ -39,6 +46,8 @@ struct ExpiryPicker: View {
         self.taskTitle = taskTitle
         self.current = current
         self.currentIsWeek = currentIsWeek
+        self.currentRepeat = currentRepeat
+        self.offersRepeat = offersRepeat
         self.earliest = earliest
         self.today = today
         self.firstWeekday = firstWeekday
@@ -49,6 +58,7 @@ struct ExpiryPicker: View {
         self.onCancel = onCancel
         _picked = State(initialValue: current)
         _wholeWeek = State(initialValue: current != nil && currentIsWeek)
+        _repeats = State(initialValue: current != nil && !currentIsWeek ? currentRepeat : nil)
         let calendar = Self.calendar(firstWeekday)
         let shown = (current ?? earliest).date(in: calendar)
         _month = State(initialValue: calendar.dateInterval(of: .month, for: shown)?.start ?? shown)
@@ -120,7 +130,10 @@ struct ExpiryPicker: View {
                 .font(.system(.subheadline, design: design).weight(.semibold))
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 .fixedSize(horizontal: false, vertical: true)
-            if let picked, let note = noteFor?(picked) {
+            if offersRepeat && !wholeWeek { repeatRow }
+            // (No note for a repeat: the summary says it, and one more line pushed the month
+            // into scrolling, its last week cut off.)
+            if let picked, repeats == nil, let note = noteFor?(picked) {
                 Text(note)
                     .font(.system(.footnote, design: design))
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
@@ -139,7 +152,7 @@ struct ExpiryPicker: View {
                 Spacer(minLength: 0)
                 Button("Cancel", action: onCancel)
                 Button("Set") {
-                    if let picked { onSet(picked, wholeWeek) }
+                    if let picked { onSet(picked, wholeWeek, wholeWeek ? nil : repeats) }
                 }
                 .fontWeight(.semibold)
                 .foregroundStyle(canSet ? accent : Theme.textTertiary(theme, rc: rc))
@@ -152,7 +165,27 @@ struct ExpiryPicker: View {
 
     /// Something is picked, and it isn't what's already set.
     private var canSet: Bool {
-        picked != nil && !(picked == current && wholeWeek == currentIsWeek)
+        picked != nil && !(picked == current && wholeWeek == currentIsWeek && (wholeWeek ? nil : repeats) == currentRepeat)
+    }
+
+    /// Repeat: Never, Every Month or Every Year, as a menu (one line: above a task in the
+    /// middle of the screen the popover has about 400pt).
+    private var repeatRow: some View {
+        HStack(spacing: 8) {
+            Label("Repeat", systemImage: "arrow.trianglehead.2.clockwise")
+                .font(.system(.subheadline, design: design))
+                .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+            Spacer(minLength: 0)
+            Picker("Repeat", selection: $repeats) {
+                Text("Never").tag(DateRepeat?.none)
+                ForEach(DateRepeat.allCases, id: \.self) { Text($0.label).tag(DateRepeat?.some($0)) }
+            }
+            .pickerStyle(.menu)
+            .tint(accent)
+            // One line: "Every Month" wrapped in two.
+            .fixedSize()
+            .accessibilityIdentifier("Repeat")
+        }
     }
 
     // MARK: Month
@@ -277,12 +310,16 @@ struct ExpiryPicker: View {
             .contentShape(Rectangle())
     }
 
-    /// "Until Thu, Dec 25, then it's gone", for a week "Until Sun, Dec 28 (week of Dec 22)".
+    /// "Until Thu, Dec 25, then it's left behind" (it stays, ran out, until the week ends, then
+    /// Last Week lists it), for a week "Until Sun, Dec 28 (week of Dec 22)";
+    /// repeating, "Thu, Dec 25, then every year" (in the week of each date, as One-Time; the
+    /// options' mode shows it).
     private var summary: String {
         guard let picked else { return wholeWeek ? "Pick the task's last week" : "Pick the task's last day" }
         let last = picked.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
-        guard wholeWeek else { return "Until \(last), then it's gone" }
+        if !wholeWeek, let repeats { return "\(last), then \(repeats.words)" }
+        guard wholeWeek else { return "Until \(last), then it's left behind" }
         let start = picked.adding(days: -6).date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
-        return "Until \(last) (week of \(start)), then it's gone"
+        return "Until \(last) (week of \(start)), then it's left behind"
     }
 }

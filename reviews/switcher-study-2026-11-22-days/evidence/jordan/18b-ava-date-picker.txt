@@ -1,0 +1,177 @@
+Optional(Attributes: Application, 0x1070710b0, pid: 8591, label: 'Tasquel'
+Element subtree:
+ →Application, 0x1070710b0, pid: 8591, label: 'Tasquel'
+    Window (Main), 0x1070717f0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107071ee0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107072000, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107071c40, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107071d60, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107072120, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107072240, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x107072360, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x107072480, {{-402.0, 131.0}, {402.0, 997.3}}
+              ScrollView, 0x1070725a0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1070726c0, {{0.0, 131.0}, {402.0, 1054.7}}
+                  Button, 0x1070727e0, {{16.0, 139.0}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x107072900, {{205.0, 139.0}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x107072a20, {{16.0, 267.0}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x107072b40, {{205.0, 267.0}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x107072c60, {{32.0, 411.0}, {106.7, 27.7}}, label: 'Family'
+                  Button, 0x107072d80, {{306.0, 403.0}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Family'
+                  StaticText, 0x107072ea0, {{32.1, 446.8}, {120.3, 21.0}}, label: '0 of 5 complete'
+                  Button, 0x107072fc0, {{20.3, 474.3}, {44.0, 44.0}}, label: 'Complete Trash night'
+                  StaticText, 0x1070730e0, {{62.7, 485.3}, {91.3, 22.0}}, label: 'Trash night', value: Monday
+                  Button, 0x107073200, {{162.0, 476.0}, {48.7, 44.0}}, label: 'Change day of Trash night'
+                  Button, 0x107073320, {{267.3, 474.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Trash night'
+                  Button, 0x107073440, {{310.0, 474.3}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x107073560, {{318.7, 487.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107073680, {{342.7, 489.0}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x1070737a0, {{20.3, 532.0}, {44.0, 44.0}}, label: 'Complete Pick up Ava early'
+                  StaticText, 0x1070738c0, {{62.7, 543.0}, {138.3, 22.0}}, label: 'Pick up Ava early', value: Wednesday
+                  Button, 0x1070739e0, {{209.0, 533.7}, {49.3, 44.0}}, label: 'Change day of Pick up Ava early'
+                  Button, 0x107073b00, {{268.7, 532.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pick up Ava early'
+                  Button, 0x107073c20, {{311.3, 532.0}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x107073d40, {{320.0, 545.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107073e60, {{343.7, 545.3}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x107073f80, {{20.3, 589.3}, {44.0, 44.0}}, label: 'Complete Pay the water bill', value: expires in 13 days...
+                  StaticText, 0x1070740a0, {{62.7, 591.0}, {138.7, 22.0}}, label: 'Pay the water bill', value: date repeats every...
+                  Button, 0x1070741c0, {{62.7, 601.3}, {131.7, 44.0}}, label: 'Change date of Pay the water bill'
+                  Button, 0x1070742e0, {{267.3, 589.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pay the water bill'
+                  Button, 0x107074400, {{310.0, 589.3}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x107074520, {{318.7, 602.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107074640, {{342.7, 604.0}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x107074760, {{20.3, 646.7}, {44.0, 44.0}}, label: 'Complete Ava's birthday', value: expires in 63 days...
+                  StaticText, 0x107074880, {{62.7, 648.3}, {115.7, 22.0}}, label: 'Ava's birthday', value: date repeats every...
+                  Button, 0x1070749a0, {{62.7, 658.7}, {110.3, 44.0}}, label: 'Change date of Ava's birthday'
+                  Button, 0x107074af0, {{267.3, 646.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Ava's birthday'
+                  Button, 0x107074c10, {{310.0, 646.7}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x107074d30, {{318.7, 660.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107074e50, {{342.7, 661.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x1070750c0, {{20.3, 704.3}, {44.0, 44.0}}, label: 'Complete Holiday gifts', value: expires in 23 days...
+                  StaticText, 0x1070751e0, {{62.7, 715.3}, {102.0, 22.0}}, label: 'Holiday gifts'
+                  Button, 0x107075300, {{172.7, 706.0}, {68.0, 44.0}}, label: 'Change date of Holiday gifts'
+                  Button, 0x107075420, {{269.0, 704.3}, {44.0, 44.0}}, identifier: 'Fold Holiday gifts', label: 'Collapse list', value: Holiday gifts
+                  Button, 0x107075540, {{311.7, 704.3}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x107075660, {{320.7, 720.0}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x107075780, {{344.7, 718.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1070758a0, {{45.7, 750.7}, {44.0, 32.0}}, label: 'Complete Ava: art set'
+                  StaticText, 0x1070759c0, {{83.7, 757.0}, {286.0, 19.3}}, label: 'Ava: art set'
+                  Button, 0x107075ae0, {{45.7, 784.0}, {44.0, 32.0}}, label: 'Complete Leo: Lego'
+                  StaticText, 0x107075c00, {{83.7, 790.3}, {286.0, 19.3}}, label: 'Leo: Lego'
+                  Button, 0x107075d20, {{45.7, 817.3}, {44.0, 32.0}}, label: 'Complete Grandma: scarf'
+                  StaticText, 0x107075e40, {{83.7, 823.7}, {286.0, 19.3}}, label: 'Grandma: scarf'
+                  Button, 0x107075f60, {{46.0, 841.3}, {44.0, 44.0}}, label: 'Add item to Holiday gifts'
+                  Button, 0x107076080, {{20.3, 887.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x1070761a0, {{334.0, 926.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Family'
+                  Button, 0x1070762c0, {{16.0, 985.7}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x1070765e0, {{369.0, 131.0}, {30.0, 681.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107076700, {{396.0, 134.0}, {3.0, 483.7}}
+                Other, 0x107076820, {{369.0, 131.0}, {30.0, 681.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107076940, {{396.0, 134.0}, {3.0, 483.7}}
+              ScrollView, 0x107076a60, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x107076b80, {{402.0, 131.0}, {402.0, 997.3}}
+              Other, 0x107076ca0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x107076dc0, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x107076ee0, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x107077000, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x107077120, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x107077240, {{93.0, 92.3}, {216.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x107077360, {{101.8, 108.7}, {6.3, 11.0}}, label: '7'
+                StaticText, 0x107077480, {{133.8, 108.7}, {6.3, 11.0}}, label: '8'
+                StaticText, 0x1070775a0, {{165.8, 108.7}, {6.3, 11.0}}, label: '9'
+                StaticText, 0x1070776c0, {{194.8, 108.7}, {12.3, 11.0}}, label: '10'
+                StaticText, 0x1070777e0, {{226.8, 108.7}, {12.3, 11.0}}, label: '11'
+                StaticText, 0x107077900, {{258.8, 108.7}, {12.3, 11.0}}, label: '12'
+                StaticText, 0x107077a20, {{290.8, 108.7}, {12.3, 11.0}}, label: '13'
+                Image, 0x107077b40, {{317.0, 111.7}, {8.3, 5.0}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x107077c60, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x107077d80, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x107077ea0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x107077fc0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x1070780e0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x107078200, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+      Other, 0x107078320, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107078440, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+        Popover, 0x107078560, {{10.0, 366.0}, {313.0, 375.0}}
+          Image, 0x107078680, {{-140.0, 216.0}, {600.0, 675.0}}
+          Other, 0x1070787a0, {{10.0, 366.0}, {313.0, 375.0}}
+            Other, 0x1070788c0, {{10.0, 366.0}, {313.0, 375.0}}
+              Other, 0x1070789e0, {{10.0, 366.0}, {313.0, 375.0}}
+                Other, 0x107078b00, {{10.0, 366.0}, {313.0, 375.0}}
+                  Other, 0x107078c20, {{10.0, 366.0}, {313.0, 375.0}}
+                    Other, 0x107078d40, {{10.0, 366.0}, {313.0, 375.0}}
+                      Other, 0x107078e60, {{10.0, 366.0}, {0.0, 0.0}}
+                        Other, 0x107078f80, {{10.0, 366.0}, {313.0, 375.0}}
+                          Other, 0x1070790a0, {{10.0, 366.0}, {313.0, 375.0}}
+                            Other, 0x1070791c0, {{10.0, 366.0}, {313.0, 375.0}}
+                              Other, 0x1070792e0, {{10.0, 366.0}, {313.0, 375.0}}
+            Other, 0x107079400, {{10.0, 366.0}, {313.0, 375.0}}
+              Other, 0x107079520, {{10.0, 366.0}, {313.0, 375.0}}
+                Other, 0x107079640, {{10.0, 366.0}, {313.0, 375.0}}
+                  StaticText, 0x107079760, {{24.0, 385.3}, {37.3, 20.3}}, identifier: 'Until', label: 'Pick up Ava early, until'
+                  SegmentedControl, 0x107079880, {{190.0, 380.0}, {106.0, 31.0}}
+                    Button, 0x1070799a0, {{190.0, 380.0}, {53.0, 32.0}}, label: 'Date', Selected
+                    Button, 0x107079ac0, {{243.0, 380.0}, {53.0, 32.0}}, label: 'Week'
+                  Button, 0x107079be0, {{8.3, 408.0}, {44.0, 44.0}}, identifier: 'chevron.left', label: 'Previous month', Disabled
+                  StaticText, 0x107079d00, {{102.2, 421.0}, {115.7, 18.0}}, label: 'December 2026'
+                  Button, 0x107079e20, {{267.7, 408.0}, {44.0, 44.0}}, identifier: 'chevron.right', label: 'Next month'
+                  StaticText, 0x107079f40, {{38.4, 441.0}, {10.0, 13.3}}, label: 'M'
+                  StaticText, 0x10707a060, {{78.6, 441.0}, {7.3, 13.3}}, label: 'T'
+                  StaticText, 0x10707a180, {{115.6, 441.0}, {11.0, 13.3}}, label: 'W'
+                  StaticText, 0x10707a2a0, {{156.3, 441.0}, {7.3, 13.3}}, label: 'T'
+                  StaticText, 0x10707a3c0, {{195.5, 441.0}, {6.7, 13.3}}, label: 'F'
+                  StaticText, 0x10707a4e0, {{233.9, 441.0}, {7.7, 13.3}}, label: 'S'
+                  StaticText, 0x10707a600, {{272.7, 441.0}, {7.7, 13.3}}, label: 'S'
+                  Button, 0x10707a720, {{24.0, 456.3}, {39.0, 32.0}}, label: 'Monday, November 30', Disabled
+                  Button, 0x10707a840, {{63.0, 456.3}, {38.7, 32.0}}, label: 'Tuesday, December 1', Disabled
+                  Button, 0x10707a960, {{101.7, 456.3}, {39.0, 32.0}}, label: 'Wednesday, December 2', Disabled
+                  Button, 0x10707aa80, {{140.7, 456.3}, {38.7, 32.0}}, label: 'Thursday, December 3', Disabled
+                  Button, 0x10707aba0, {{179.3, 456.3}, {39.0, 32.0}}, label: 'Friday, December 4', Disabled
+                  Button, 0x10707acc0, {{218.3, 456.3}, {38.7, 32.0}}, label: 'Saturday, December 5', Disabled
+                  Button, 0x10707ade0, {{257.0, 456.3}, {39.0, 32.0}}, label: 'Sunday, December 6', Disabled
+                  Button, 0x10707af00, {{24.0, 490.3}, {39.0, 32.0}}, label: 'Monday, December 7'
+                  Button, 0x10707b020, {{63.0, 490.3}, {38.7, 32.0}}, label: 'Tuesday, December 8'
+                  Button, 0x10707b140, {{101.7, 490.3}, {39.0, 32.0}}, label: 'Wednesday, December 9'
+                  Button, 0x10707b260, {{140.7, 490.3}, {38.7, 32.0}}, label: 'Thursday, December 10'
+                  Button, 0x10707b380, {{179.3, 490.3}, {39.0, 32.0}}, label: 'Friday, December 11'
+                  Button, 0x10707b4a0, {{218.3, 490.3}, {38.7, 32.0}}, label: 'Saturday, December 12'
+                  Button, 0x10707b5c0, {{257.0, 490.3}, {39.0, 32.0}}, label: 'Sunday, December 13'
+                  Button, 0x10707b6e0, {{24.0, 524.3}, {39.0, 32.0}}, label: 'Monday, December 14'
+                  Button, 0x10707b950, {{63.0, 524.3}, {38.7, 32.0}}, label: 'Tuesday, December 15'
+                  Button, 0x10707ba70, {{101.7, 524.3}, {39.0, 32.0}}, label: 'Wednesday, December 16'
+                  Button, 0x10707bb90, {{140.7, 524.3}, {38.7, 32.0}}, label: 'Thursday, December 17'
+                  Button, 0x10707bcb0, {{179.3, 524.3}, {39.0, 32.0}}, label: 'Friday, December 18'
+                  Button, 0x10707bdd0, {{218.3, 524.3}, {38.7, 32.0}}, label: 'Saturday, December 19'
+                  Button, 0x10707bef0, {{257.0, 524.3}, {39.0, 32.0}}, label: 'Sunday, December 20'
+                  Button, 0x10707c010, {{24.0, 558.3}, {39.0, 32.0}}, label: 'Monday, December 21'
+                  Button, 0x10707c130, {{63.0, 558.3}, {38.7, 32.0}}, label: 'Tuesday, December 22'
+                  Button, 0x10707c250, {{101.7, 558.3}, {39.0, 32.0}}, label: 'Wednesday, December 23'
+                  Button, 0x10707c370, {{140.7, 558.3}, {38.7, 32.0}}, label: 'Thursday, December 24'
+                  Button, 0x10707c490, {{179.3, 558.3}, {39.0, 32.0}}, label: 'Friday, December 25'
+                  Button, 0x10707c5b0, {{218.3, 558.3}, {38.7, 32.0}}, label: 'Saturday, December 26'
+                  Button, 0x10707c6d0, {{257.0, 558.3}, {39.0, 32.0}}, label: 'Sunday, December 27'
+                  Button, 0x10707c7f0, {{24.0, 592.3}, {39.0, 32.0}}, label: 'Monday, December 28'
+                  Button, 0x10707c910, {{63.0, 592.3}, {38.7, 32.0}}, label: 'Tuesday, December 29'
+                  Button, 0x10707ca30, {{101.7, 592.3}, {39.0, 32.0}}, label: 'Wednesday, December 30'
+                  Button, 0x10707b800, {{140.7, 592.3}, {38.7, 32.0}}, label: 'Thursday, December 31'
+                  Button, 0x10707cd70, {{179.3, 592.3}, {39.0, 32.0}}, label: 'Friday, January 1'
+                  Button, 0x10707ce90, {{218.3, 592.3}, {38.7, 32.0}}, label: 'Saturday, January 2'
+                  Button, 0x10707cfb0, {{257.0, 592.3}, {39.0, 32.0}}, label: 'Sunday, January 3'
+                  StaticText, 0x10707d0d0, {{24.0, 634.3}, {164.0, 18.0}}, label: 'Pick the task's last day'
+                  Image, 0x10707d1f0, {{25.3, 670.3}, {15.0, 18.3}}, identifier: 'arrow.trianglehead.2.clockwise', label: 'arrow.trianglehead.2.clockwise'
+                  StaticText, 0x10707d310, {{25.3, 670.3}, {72.7, 18.3}}, label: 'Repeat'
+                  Button, 0x10707d430, {{210.3, 662.3}, {85.7, 34.3}}, identifier: 'Repeat', label: 'Repeat, Never'
+                    StaticText, 0x10707d550, {{222.0, 669.3}, {45.3, 20.3}}, label: 'Never'
+                  Button, 0x10707d670, {{200.3, 706.7}, {52.7, 20.3}}, label: 'Cancel'
+                  Button, 0x10707d790, {{269.0, 706.7}, {27.0, 20.3}}, label: 'Set', Disabled
+    Window, 0x10707d8b0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10707dab0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10707dbd0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x1070710b0, pid: 8591, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x103d3ae40, pid: 8591, label: 'Tasquel'
+  }
+)

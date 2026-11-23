@@ -1,0 +1,94 @@
+Optional(Attributes: Application, 0x10793ced0, pid: 22653, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10793ced0, pid: 22653, label: 'Tasquel'
+    Window (Main), 0x107d048c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107d28c40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107d2bba0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107d2b000, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107d2bfc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107d27940, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x107d21d30, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x107d2ff60, {{-402.0, 136.3}, {402.0, 711.7}}
+              ScrollView, 0x107d30080, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107d301a0, {{0.0, 136.3}, {402.0, 711.7}}
+                  Button, 0x107d302c0, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x107d303e0, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x105647410, {{16.0, 272.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x105647750, {{205.0, 272.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x105647e30, {{16.0, 400.3}, {181.0, 188.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x105648500, {{205.0, 400.3}, {181.0, 188.0}}, label: 'Open Jobs, 0 of 12 tasks complete'
+                  Button, 0x105646170, {{16.0, 596.3}, {181.0, 171.7}}, label: 'Open Shop, 0 of 5 tasks complete'
+                Other, 0x105646870, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1056464e0, {{396.0, 139.3}, {3.0, 663.7}}
+                Other, 0x105645e10, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1056458b0, {{396.0, 139.3}, {3.0, 663.7}}
+              ScrollView, 0x105645370, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x105644ff0, {{402.0, 136.3}, {402.0, 711.7}}
+              Other, 0x105644c70, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x105644910, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x1056445b0, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x105644240, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x105643ec0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x105643440, {{42.0, 95.0}, {318.0, 43.7}}, identifier: 'Week days', label: 'Today, Friday, December 11, 2026, day 5 of 7', value: Open
+                StaticText, 0x105643b50, {{78.8, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x1056437c0, {{115.8, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x1056430c0, {{152.8, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x105642d60, {{186.3, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x105641b40, {{224.3, 108.8}, {27.3, 16.0}}, label: '11th'
+                StaticText, 0x1056429d0, {{275.4, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x105641ed0, {{312.4, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x1056417b0, {{340.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x105641440, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1056410b0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105640d30, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10563b7f0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x1056409d0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x105640670, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x105640320, {{0.0, 136.3}, {402.0, 737.7}}
+              Other, 0x10563ffb0, {{16.0, 142.3}, {370.0, 480.0}}, identifier: 'Week panel'
+                SegmentedControl, 0x10563fc50, {{28.0, 154.3}, {346.0, 48.0}}, identifier: 'Week group'
+                  Button, 0x10563f1e0, {{28.0, 154.3}, {86.0, 49.0}}, label: 'Dates', Selected
+                  Button, 0x10563f8f0, {{114.0, 154.3}, {87.0, 49.0}}, label: 'Goals'
+                  Button, 0x10563f580, {{201.0, 154.3}, {86.0, 49.0}}, label: 'One-Time'
+                  Button, 0x10563ee60, {{287.0, 154.3}, {87.0, 49.0}}, label: 'Carry Over'
+                StaticText, 0x10563eb10, {{32.0, 212.3}, {186.0, 15.7}}, identifier: 'Week group caption', label: '6 due this week, soonest first'
+                Button, 0x10563e7b0, {{18.0, 234.0}, {44.0, 44.0}}, identifier: 'Check check irrigation every other mon', label: 'check irrigation every other mon', value: Not done
+                Button, 0x10563e420, {{64.0, 234.0}, {308.0, 44.0}}, identifier: 'Show check irrigation every other mon', label: 'check irrigation every other mon', value: Jobs, Monday, late
+                  StaticText, 0x10563da10, {{64.0, 237.7}, {246.0, 20.3}}, label: 'check irrigation every other mon'
+                  Image, 0x10563e0d0, {{65.3, 263.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10563dd80, {{81.3, 260.0}, {113.7, 14.3}}, label: 'Jobs · Monday · late'
+                Button, 0x10563d6c0, {{18.0, 282.0}, {44.0, 44.0}}, identifier: 'Check Mow Patel', label: 'Mow Patel', value: Not done
+                Button, 0x10563d340, {{64.0, 282.0}, {308.0, 44.0}}, identifier: 'Show Mow Patel', label: 'Mow Patel', value: Jobs, Thursday, late
+                  StaticText, 0x10563cfe0, {{64.0, 285.7}, {78.7, 20.3}}, label: 'Mow Patel'
+                  Image, 0x10563c590, {{65.3, 311.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10563cc70, {{81.3, 308.0}, {121.3, 14.3}}, label: 'Jobs · Thursday · late'
+                Button, 0x10563c8e0, {{18.0, 330.0}, {44.0, 44.0}}, identifier: 'Check est 22 oak st fri', label: 'est 22 oak st fri', value: Not done
+                Button, 0x10563c230, {{64.0, 330.0}, {308.0, 44.0}}, identifier: 'Show est 22 oak st fri', label: 'est 22 oak st fri', value: Jobs, today
+                  StaticText, 0x10563bed0, {{64.0, 333.7}, {117.7, 20.3}}, label: 'est 22 oak st fri'
+                  Image, 0x10563bb70, {{65.3, 359.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10563adb0, {{81.3, 356.0}, {69.3, 14.3}}, label: 'Jobs · today'
+                Button, 0x10563b490, {{18.0, 378.0}, {44.0, 44.0}}, identifier: 'Check pay crew fri', label: 'pay crew fri', value: Not done
+                Button, 0x10563b140, {{64.0, 378.0}, {308.0, 44.0}}, identifier: 'Show pay crew fri', label: 'pay crew fri', value: Jobs, today
+                  StaticText, 0x10563aa60, {{64.0, 381.7}, {88.7, 20.3}}, label: 'pay crew fri'
+                  Image, 0x10563a6e0, {{65.3, 407.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10563a360, {{81.3, 404.0}, {69.3, 14.3}}, label: 'Jobs · today'
+                Button, 0x10563a010, {{18.0, 426.0}, {44.0, 44.0}}, identifier: 'Check mow smith yd thurs', label: 'mow smith yd thurs', value: Not done
+                Button, 0x105639050, {{64.0, 426.0}, {308.0, 44.0}}, identifier: 'Show mow smith yd thurs', label: 'mow smith yd thurs', value: Jobs, tomorrow
+                  StaticText, 0x105639910, {{64.0, 429.7}, {149.0, 20.3}}, label: 'mow smith yd thurs'
+                  Image, 0x105639c90, {{65.3, 455.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x1056395a0, {{81.3, 452.0}, {91.7, 14.3}}, label: 'Jobs · tomorrow'
+                Button, 0x105638ce0, {{18.0, 474.0}, {44.0, 44.0}}, identifier: 'Check leaf cleanup sat 8am', label: 'leaf cleanup sat 8am', value: Not done
+                Button, 0x1056382b0, {{64.0, 474.0}, {308.0, 44.0}}, identifier: 'Show leaf cleanup sat 8am', label: 'leaf cleanup sat 8am', value: Jobs, tomorrow
+                  StaticText, 0x107d30500, {{64.0, 477.7}, {158.0, 20.3}}, label: 'leaf cleanup sat 8am'
+                  Image, 0x107d30620, {{65.3, 503.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x107d30740, {{81.3, 500.0}, {91.7, 14.3}}, label: 'Jobs · tomorrow'
+                StaticText, 0x107d30860, {{32.0, 526.0}, {338.0, 30.3}}, label: 'Checking one off here checks it off in its card. Tap a task to see it there.'
+                Button, 0x107d30980, {{144.0, 566.3}, {114.0, 44.0}}, label: 'Last Week'
+Path to element:
+ →Application, 0x10793ced0, pid: 22653, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x1078324e0, pid: 22653, label: 'Tasquel'
+  }
+)

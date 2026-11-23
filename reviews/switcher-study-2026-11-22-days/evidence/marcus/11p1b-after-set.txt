@@ -1,0 +1,77 @@
+Optional(Attributes: Application, 0x102945980, pid: 6397, label: 'Tasquel'
+Element subtree:
+ →Application, 0x102945980, pid: 6397, label: 'Tasquel'
+    Window (Main), 0x1029497e0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10294a000, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x102949be0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10294a420, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10294a840, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1029491a0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x102948d80, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x102948960, {{-402.0, 131.0}, {402.0, 643.7}}
+              ScrollView, 0x102948540, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x102946360, {{0.0, 131.0}, {402.0, 740.0}}
+                  Button, 0x1029450e0, {{16.0, 139.0}, {181.0, 122.7}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10294ae80, {{205.0, 139.0}, {181.0, 122.7}}, label: 'Open Work, 0 of 2 tasks complete'
+                  Button, 0x10294afa0, {{16.0, 269.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x102a39130, {{205.0, 269.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x102a3a3f0, {{32.0, 413.7}, {128.3, 27.7}}, label: 'Personal'
+                  Button, 0x10288d8f0, {{306.0, 405.7}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Personal'
+                  StaticText, 0x102a32700, {{32.1, 449.4}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x10288d2f0, {{20.3, 477.0}, {44.0, 44.0}}, label: 'Complete Pay rent', value: expires in 30 days...
+                  StaticText, 0x10288d410, {{62.7, 488.0}, {66.7, 22.0}}, label: 'Pay rent', value: Friday, date repea...
+                  Button, 0x102b474c0, {{137.3, 478.7}, {104.0, 44.0}}, label: 'Change date of Pay rent'
+                  Button, 0x102b475e0, {{268.7, 477.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pay rent'
+                  Button, 0x102b47700, {{311.3, 477.0}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x102b47820, {{320.0, 490.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x102b47940, {{343.7, 490.3}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Image, 0x102a32820, {{61.3, 555.3}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x102a32940, {{84.7, 545.1}, {265.0, 33.0}}, label: '“Pay rent” moved here, to the week of its date, Fri, Jan 1'
+                  Button, 0x102a32a60, {{20.3, 572.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x102a32b80, {{334.0, 612.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Personal'
+                  Button, 0x102a32ca0, {{16.0, 671.0}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x10288d530, {{369.0, 131.0}, {30.0, 681.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10288dd10, {{396.0, 142.0}, {3.0, 667.0}}
+                Other, 0x102b47a60, {{369.0, 131.0}, {30.0, 681.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10288de30, {{396.0, 142.0}, {3.0, 667.0}}
+              ScrollView, 0x10288df50, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x102a32dc0, {{402.0, 131.0}, {402.0, 643.7}}
+              Other, 0x106f08980, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10288e070, {{0.0, 70.0}, {154.0, 25.3}}
+              StaticText, 0x102b47b80, {{124.0, 70.0}, {154.0, 25.3}}, label: 'Week of Dec 28'
+              Button, 0x10288e190, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x10288e2b0, {{8.7, 56.3}, {50.7, 52.7}}, label: 'NewYearMarkBehind'
+                Image, 0x106f08aa0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x106f08bc0, {{8.7, 56.3}, {50.7, 52.7}}, label: 'NewYearMarkFront'
+              Button, 0x106a07a40, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x106f08ce0, {{93.0, 92.3}, {216.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x106f08e00, {{98.8, 108.7}, {12.3, 11.0}}, label: '28'
+                StaticText, 0x102a32ee0, {{130.8, 108.7}, {12.3, 11.0}}, label: '29'
+                StaticText, 0x102a33000, {{162.8, 108.7}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x102a33120, {{194.8, 108.7}, {12.3, 11.0}}, label: '31'
+                StaticText, 0x102a33240, {{229.8, 108.7}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x102a33360, {{261.8, 108.7}, {6.3, 11.0}}, label: '2'
+                StaticText, 0x102a33480, {{293.8, 108.7}, {6.3, 11.0}}, label: '3'
+                Image, 0x102a335a0, {{317.0, 111.7}, {8.3, 5.0}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x102a336c0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x102a337e0, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x102a33900, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x102a33a20, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x102a33b40, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x102a33c60, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x102a3ae70, {{69.3, 278.7}, {263.3, 151.7}}
+                StaticText, 0x10288e3d0, {{85.8, 313.6}, {230.3, 20.3}}, label: 'Moved to the week of Dec 28'
+                StaticText, 0x10288e4f0, {{69.3, 343.9}, {263.3, 38.0}}, label: 'A one-time task goes into the week of its date.'
+                Button, 0x10288e610, {{89.0, 396.0}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x10288e730, {{148.7, 396.0}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+    Window, 0x10288e850, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10288e970, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10288ea90, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x102945980, pid: 6397, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x102b1ae90, pid: 6397, label: 'Tasquel'
+  }
+)

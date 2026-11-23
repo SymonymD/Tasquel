@@ -1,0 +1,77 @@
+Optional(Attributes: Application, 0x1028399e0, pid: 9245, label: 'Tasquel'
+Element subtree:
+ →Application, 0x1028399e0, pid: 9245, label: 'Tasquel'
+    Window (Main), 0x102838510, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x102838180, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1028392e0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x102838c30, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1028369b0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x102838f80, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x102837e00, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x102835190, {{-402.0, 132.7}, {402.0, 300.0}}
+              ScrollView, 0x1028354f0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x102834e40, {{0.0, 132.7}, {402.0, 469.3}}
+                  Button, 0x102834ad0, {{16.0, 140.7}, {181.0, 122.7}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x102834760, {{205.0, 140.7}, {181.0, 122.7}}, label: 'Open Work, 0 of 2 tasks complete'
+                  Button, 0x1028343f0, {{16.0, 271.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x102834080, {{205.0, 271.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x102833d30, {{16.0, 399.3}, {181.0, 122.7}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x1028339c0, {{205.0, 399.3}, {181.0, 122.7}}, label: 'Open Personal, 1 of 2 tasks complete'
+                Other, 0x102833650, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1028332c0, {{396.0, 373.7}, {3.0, 435.3}}
+                Other, 0x102832f70, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x102832be0, {{396.0, 373.7}, {3.0, 435.3}}
+              ScrollView, 0x102832860, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x1028324d0, {{402.0, 132.7}, {402.0, 483.0}}
+              Other, 0x102832170, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x102831e00, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x102831aa0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x102831730, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x1028313c0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x102831040, {{87.7, 93.0}, {227.0, 44.0}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7', value: Open
+                StaticText, 0x102830cb0, {{93.3, 109.5}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x102830950, {{128.3, 109.5}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x102830230, {{158.5, 108.3}, {21.0, 13.3}}, label: '2nd'
+                StaticText, 0x10282feb0, {{203.3, 109.5}, {6.3, 11.0}}, label: '3'
+                StaticText, 0x10282fb50, {{235.3, 109.5}, {6.3, 11.0}}, label: '4'
+                StaticText, 0x10282f7f0, {{267.3, 109.5}, {6.3, 11.0}}, label: '5'
+                StaticText, 0x10282f470, {{299.3, 109.5}, {6.3, 11.0}}, label: '6'
+                Image, 0x102829350, {{322.7, 112.7}, {8.3, 5.0}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x10282f0d0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10282ed80, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10282ea00, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10282e670, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10282e320, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x10282df80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10282dc20, {{0.0, 132.7}, {402.0, 741.3}}
+              Other, 0x10282d890, {{16.0, 138.7}, {370.0, 265.0}}, identifier: 'Week panel'
+                SegmentedControl, 0x10282d510, {{28.0, 150.7}, {346.0, 31.0}}, identifier: 'Week group'
+                  Button, 0x10282d1b0, {{28.0, 150.7}, {86.0, 32.0}}, label: 'Dates', Selected
+                  Button, 0x10282ce40, {{114.0, 150.7}, {87.0, 32.0}}, label: 'Goals'
+                  Button, 0x10282caf0, {{201.0, 150.7}, {86.0, 32.0}}, label: 'One-Time'
+                  Button, 0x10282c7a0, {{287.0, 150.7}, {87.0, 32.0}}, label: 'Carry Over'
+                StaticText, 0x10282c450, {{32.0, 191.7}, {185.7, 15.7}}, identifier: 'Week group caption', label: '2 due this week, soonest first'
+                Button, 0x10282c0e0, {{18.0, 213.3}, {44.0, 44.0}}, identifier: 'Check Dentist', label: 'Dentist', value: Not done
+                Button, 0x10282bda0, {{64.0, 213.3}, {308.0, 44.0}}, identifier: 'Show Dentist', label: 'Dentist', value: Personal, tomorrow
+                  StaticText, 0x10282ba30, {{64.0, 217.0}, {54.3, 20.3}}, label: 'Dentist'
+                  Image, 0x10282b6c0, {{65.3, 242.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10282b330, {{81.3, 239.3}, {113.3, 14.3}}, label: 'Personal · tomorrow'
+                Button, 0x10282afc0, {{18.0, 261.3}, {44.0, 44.0}}, identifier: 'Check Call the bank', label: 'Call the bank', value: Done, Selected
+                Button, 0x10282ac70, {{64.0, 261.3}, {308.0, 44.0}}, identifier: 'Show Call the bank', label: 'Call the bank', value: Personal, checked ...
+                  StaticText, 0x10282a8f0, {{64.0, 265.0}, {99.0, 20.3}}, label: 'Call the bank'
+                  Image, 0x10282a570, {{65.3, 290.3}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10282a200, {{81.3, 287.3}, {126.3, 14.3}}, label: 'Personal · checked off'
+                Button, 0x102829eb0, {{18.0, 309.3}, {44.0, 44.0}}, identifier: 'Check Send invoice', label: 'Send invoice', value: Not done
+                Button, 0x102828fd0, {{64.0, 309.3}, {308.0, 44.0}}, identifier: 'Show Send invoice', label: 'Send invoice', value: Work, Friday
+                  StaticText, 0x10283cb00, {{64.0, 313.0}, {96.7, 20.3}}, label: 'Send invoice'
+                  Image, 0x10283ce60, {{65.3, 338.0}, {11.0, 9.0}}, identifier: 'briefcase', label: 'Briefcase'
+                  StaticText, 0x10283d1e0, {{81.7, 335.3}, {74.3, 14.3}}, label: 'Work · Friday'
+                StaticText, 0x10283d530, {{32.0, 361.3}, {338.0, 30.3}}, label: 'Checking one off here checks it off in its card. Tap a task to see it there.'
+Path to element:
+ →Application, 0x1028399e0, pid: 9245, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x102b49b40, pid: 9245, label: 'Tasquel'
+  }
+)

@@ -1,0 +1,300 @@
+Optional(Attributes: Application, 0x103932130, pid: 21013, label: 'Tasquel'
+Element subtree:
+ →Application, 0x103932130, pid: 21013, label: 'Tasquel'
+    Window (Main), 0x103938600, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1039389c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103938ae0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x103938720, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x103938840, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x103938c00, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x103938d20, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x103938e40, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x103938f60, {{-402.0, 132.7}, {402.0, 300.0}}
+              ScrollView, 0x103939080, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1039391a0, {{0.0, 132.7}, {402.0, 532.0}}
+                  Button, 0x1039392c0, {{16.0, 140.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x1039393e0, {{205.0, 140.7}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x103939500, {{16.0, 268.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x103939620, {{205.0, 268.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x103939740, {{16.0, 396.7}, {181.0, 188.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x103939860, {{205.0, 396.7}, {181.0, 188.0}}, label: 'Open Family, 1 of 6 tasks complete'
+                Other, 0x103939980, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103939aa0, {{396.0, 311.0}, {3.0, 498.0}}
+                Other, 0x103939bc0, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103939ce0, {{396.0, 311.0}, {3.0, 498.0}}
+              ScrollView, 0x103939e00, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x103939f20, {{402.0, 132.7}, {402.0, 515.7}}
+              Other, 0x10393a040, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10393a1b0, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x10393a2d0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x10393a3f0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10393a510, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x10393a630, {{87.7, 93.0}, {227.0, 44.0}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7'
+                StaticText, 0x10393a750, {{93.3, 109.5}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x10393a870, {{128.3, 109.5}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x10393a990, {{158.5, 108.3}, {21.0, 13.3}}, label: '2nd'
+                StaticText, 0x10393aab0, {{203.3, 109.5}, {6.3, 11.0}}, label: '3'
+                StaticText, 0x10393abd0, {{235.3, 109.5}, {6.3, 11.0}}, label: '4'
+                StaticText, 0x10393acf0, {{267.3, 109.5}, {6.3, 11.0}}, label: '5'
+                StaticText, 0x10393ae10, {{299.3, 109.5}, {6.3, 11.0}}, label: '6'
+                Image, 0x10393af30, {{322.7, 112.7}, {8.3, 5.0}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x10393b050, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10393b170, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10393b290, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x10393b3b0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x101d2a3e0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+      Other, 0x101d30740, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x101d30860, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x101d2b7d0, {{16.0, 62.0}, {370.0, 747.4}}
+          Other, 0x101d2b8f0, {{16.0, 62.0}, {370.0, 747.4}}
+            Other, 0x101d2ba10, {{16.0, 62.0}, {370.0, 747.4}}
+              Other, 0x101d2bb30, {{-354.0, -685.4}, {1110.0, 2242.1}}
+              Other, 0x101d2bf00, {{16.0, 62.0}, {370.0, 747.4}}
+                Other, 0x101d2c020, {{16.0, 62.0}, {370.0, 747.4}}
+                  Other, 0x101d2c140, {{16.0, 62.0}, {370.0, 747.4}}
+                    NavigationBar, 0x101d2c260, {{16.0, 76.7}, {370.0, 49.7}}, identifier: 'Settings'
+                      StaticText, 0x101d2c380, {{170.3, 87.5}, {61.4, 19.0}}, label: 'Settings'
+                      Button, 0x101d2c4a0, {{334.5, 80.4}, {33.1, 33.1}}, identifier: 'checkmark', label: 'Done'
+                    Other, 0x101d2c5c0, {{16.0, 62.0}, {370.0, 747.4}}
+                      Other, 0x101d2c6e0, {{16.0, 62.0}, {370.0, 747.4}}
+                        Other, 0x101d2c800, {{16.0, 62.0}, {370.0, 747.4}}
+                          Other, 0x101d2c920, {{16.0, 62.0}, {370.0, 747.4}}
+                            CollectionView, 0x101d2ca40, {{16.0, 62.0}, {370.0, 747.4}}
+                              Other, 0x101d2cb60, {{1.3, 37.8}, {399.5, 141.7}}
+                              Cell, 0x101d2cc80, {{30.7, 37.8}, {340.5, 37.1}}
+                                Other, 0x101d2cda0, {{30.7, 37.8}, {340.5, 37.1}}
+                                Other, 0x101d2cec0, {{30.7, 37.8}, {340.5, 37.1}}
+                                  Other, 0x101d2cfe0, {{30.7, 37.8}, {340.5, 37.1}}
+                                    Other, 0x101d2d100, {{30.7, 37.8}, {340.5, 37.1}}
+                                      StaticText, 0x101d2d220, {{30.7, 37.8}, {340.5, 37.1}}, label: 'Reminders'
+                              Other, 0x101d2d340, {{16.0, 62.0}, {370.0, 747.4}}
+                              Other, 0x101d2d460, {{16.0, 62.0}, {370.0, 747.4}}
+                                Other, 0x101d2d580, {{16.0, 62.0}, {370.0, 114.9}}
+                                  Image, 0x101d2d6a0, {{-94.4, -48.4}, {590.9, 220.9}}, identifier: 'AdditionalDimmingOverlay'
+                                  Other, 0x101d2d7c0, {{16.0, 62.0}, {370.0, 55.2}}
+                                  Other, 0x101d2d8e0, {{16.0, 62.0}, {370.0, 114.9}}
+                                    Other, 0x101d2da00, {{16.0, 62.0}, {370.0, 114.9}}
+                                  Other, 0x101d2db20, {{16.0, 62.0}, {370.0, 114.9}}
+                                    Other, 0x101d2dc40, {{16.0, 62.0}, {370.0, 114.9}}
+                                  Other, 0x101d2dd60, {{16.0, 62.0}, {370.0, 114.9}}
+                                    Other, 0x101d2de80, {{16.0, 62.0}, {370.0, 114.9}}
+                                    Other, 0x101d2dfa0, {{16.0, 62.0}, {370.0, 114.9}}
+                              Cell, 0x101d2e0c0, {{30.7, 74.9}, {340.5, 47.9}}
+                                Other, 0x101d2e1e0, {{30.7, 74.9}, {340.5, 47.9}}
+                                  Other, 0x101d2e300, {{30.7, 74.9}, {340.5, 47.9}}
+                                Other, 0x101d2e420, {{30.7, 74.9}, {340.5, 47.9}}
+                                  Other, 0x101d2e540, {{30.7, 74.9}, {340.5, 47.9}}
+                                    Other, 0x101d2e660, {{30.7, 74.9}, {340.5, 47.9}}
+                                      Switch, 0x101d2e780, {{30.7, 74.9}, {340.5, 47.9}}, label: 'Expiration Reminders', value: 1
+                                        StaticText, 0x101d2e8a0, {{82.3, 89.5}, {148.2, 18.7}}, label: 'Expiration Reminders'
+                                        Switch, 0x101d2e9c0, {{300.4, 85.9}, {58.0, 25.8}}, value: 1
+                                        Image, 0x101d2eae0, {{47.3, 88.1}, {19.0, 21.5}}, identifier: 'bell.badge', label: 'bell.badge'
+                              Cell, 0x101d2ec00, {{30.7, 122.7}, {340.5, 56.8}}
+                                Other, 0x101d2ed20, {{30.7, 122.7}, {340.5, 56.8}}
+                                Other, 0x101d2ee40, {{30.7, 122.7}, {340.5, 56.8}}
+                                  Other, 0x101d2ef60, {{30.7, 122.7}, {340.5, 56.8}}
+                                    Other, 0x101d2f080, {{30.7, 122.7}, {340.5, 56.8}}
+                                      StaticText, 0x101d2f1a0, {{30.7, 122.7}, {340.5, 56.8}}, label: 'A notification at 9 AM the day before a task's date, its last day (set with the calendar in its type and mode options, or the clock in a card's edit mode).'
+                              Other, 0x101d2f2c0, {{1.3, 179.5}, {399.5, 266.9}}
+                              Cell, 0x101d2f3e0, {{30.7, 179.5}, {340.5, 37.1}}
+                                Other, 0x101d2f500, {{30.7, 179.5}, {340.5, 37.1}}
+                                Other, 0x101d2f620, {{30.7, 179.5}, {340.5, 37.1}}
+                                  Other, 0x101d2f740, {{30.7, 179.5}, {340.5, 37.1}}
+                                    Other, 0x101d2f860, {{30.7, 179.5}, {340.5, 37.1}}
+                                      StaticText, 0x101d2f980, {{30.7, 179.5}, {340.5, 37.1}}, label: 'Categories'
+                              Cell, 0x101d2faa0, {{30.7, 216.6}, {340.5, 47.9}}
+                                Other, 0x101d2fbc0, {{30.7, 216.6}, {340.5, 47.9}}
+                                  Other, 0x101d2fce0, {{30.7, 216.6}, {340.5, 47.9}}
+                                Other, 0x101d2fe00, {{30.7, 216.6}, {340.5, 47.9}}
+                                  Other, 0x101d2ff20, {{30.7, 216.6}, {340.5, 47.9}}
+                                    Other, 0x101d30040, {{30.7, 216.6}, {340.5, 47.9}}
+                                      Button, 0x101d30160, {{30.7, 216.6}, {340.5, 47.9}}, label: 'Saved Categories'
+                                        Image, 0x101d30280, {{46.4, 228.6}, {20.6, 24.2}}, identifier: 'square.stack', label: 'square.stack'
+                                        StaticText, 0x101d303a0, {{46.4, 228.6}, {159.2, 24.2}}, label: 'Saved Categories'
+                                        Image, 0x101d309c0, {{348.0, 235.0}, {6.4, 11.0}}, identifier: 'chevron.forward'
+                              Cell, 0x101d30ae0, {{30.7, 264.5}, {340.5, 47.9}}
+                                Other, 0x101d30c00, {{30.7, 264.5}, {340.5, 47.9}}
+                                  Other, 0x101d30d20, {{30.7, 264.5}, {340.5, 47.9}}
+                                Other, 0x101d30e40, {{30.7, 264.5}, {340.5, 47.9}}
+                                  Other, 0x101d30f60, {{30.7, 264.5}, {340.5, 47.9}}
+                                    Other, 0x101d31080, {{30.7, 264.5}, {340.5, 47.9}}
+                                      StaticText, 0x101d311a0, {{82.3, 279.1}, {74.9, 18.7}}, label: 'Sort Cards'
+                                      Button, 0x101d312c0, {{45.1, 272.8}, {311.4, 31.6}}, label: 'Sort Cards, Manual'
+                                        StaticText, 0x101d313e0, {{290.3, 279.2}, {50.9, 18.7}}, label: 'Manual'
+                                      Image, 0x101d31500, {{45.1, 278.9}, {23.0, 19.0}}, identifier: 'arrow.up.arrow.down', label: 'Sort'
+                              Other, 0x101d31620, {{82.3, 263.6}, {274.3, 0.9}}
+                              Cell, 0x101d31740, {{30.7, 312.3}, {340.5, 47.9}}
+                                Other, 0x101d31860, {{30.7, 312.3}, {340.5, 47.9}}
+                                  Other, 0x101d31980, {{30.7, 312.3}, {340.5, 47.9}}
+                                Other, 0x101d31aa0, {{30.7, 312.3}, {340.5, 47.9}}
+                                  Other, 0x101d31bc0, {{30.7, 312.3}, {340.5, 47.9}}
+                                    Other, 0x101d31ce0, {{30.7, 312.3}, {340.5, 47.9}}
+                                      Switch, 0x101d31e00, {{30.7, 312.3}, {340.5, 47.9}}, label: 'Sort Checked Items', value: 1
+                                        StaticText, 0x101d31f20, {{82.3, 326.9}, {138.1, 18.7}}, label: 'Sort Checked Items'
+                                        Switch, 0x101d32040, {{300.4, 323.4}, {58.0, 25.8}}, value: 1
+                                        Image, 0x101d32160, {{45.5, 326.5}, {22.1, 19.9}}, identifier: 'checklist.checked', label: 'checklist.checked'
+                              Other, 0x101d32280, {{82.3, 311.4}, {274.3, 0.9}}
+                              Cell, 0x101d323a0, {{30.7, 360.2}, {340.5, 86.2}}
+                                Other, 0x101d324c0, {{30.7, 360.2}, {340.5, 86.2}}
+                                Other, 0x101d325e0, {{30.7, 360.2}, {340.5, 86.2}}
+                                  Other, 0x101d32700, {{30.7, 360.2}, {340.5, 86.2}}
+                                    Other, 0x101d32820, {{30.7, 360.2}, {340.5, 86.2}}
+                                      StaticText, 0x101d32940, {{30.7, 360.2}, {340.5, 86.2}}, label: 'Manual: hold and drag cards to move them. Sorted cards rearrange only when you open the app, change week, or close every card, never while you're using them. Sort Checked Items: checked items in lists and sub-tasks move below the rest.'
+                              Other, 0x101d32a60, {{1.3, 446.4}, {399.5, 189.6}}
+                              Cell, 0x101d32b80, {{30.7, 446.4}, {340.5, 37.1}}
+                                Other, 0x101d32ca0, {{30.7, 446.4}, {340.5, 37.1}}
+                                Other, 0x101d32dc0, {{30.7, 446.4}, {340.5, 37.1}}
+                                  Other, 0x101d32ee0, {{30.7, 446.4}, {340.5, 37.1}}
+                                    Other, 0x101d33000, {{30.7, 446.4}, {340.5, 37.1}}
+                                      StaticText, 0x101d33120, {{30.7, 446.4}, {340.5, 37.1}}, label: 'Calendar'
+                              Cell, 0x101d33240, {{30.7, 483.5}, {340.5, 47.9}}
+                                Other, 0x101d33360, {{30.7, 483.5}, {340.5, 47.9}}
+                                  Other, 0x101d33480, {{30.7, 483.5}, {340.5, 47.9}}
+                                Other, 0x101d335a0, {{30.7, 483.5}, {340.5, 47.9}}
+                                  Other, 0x101d336c0, {{30.7, 483.5}, {340.5, 47.9}}
+                                    Other, 0x101d337e0, {{30.7, 483.5}, {340.5, 47.9}}
+                                      Switch, 0x101d33900, {{30.7, 483.5}, {340.5, 47.9}}, label: 'Show Calendar Events', value: 1
+                                        StaticText, 0x101d33a20, {{82.3, 498.1}, {156.5, 18.7}}, label: 'Show Calendar Events'
+                                        Switch, 0x101d33b40, {{300.4, 494.6}, {58.0, 25.8}}, value: 1
+                                        Image, 0x101d33c60, {{46.7, 498.6}, {19.6, 18.1}}, identifier: 'calendar', label: 'Calendar'
+                              Cell, 0x101d33d80, {{30.7, 531.4}, {340.5, 47.9}}
+                                Other, 0x101d33ea0, {{30.7, 531.4}, {340.5, 47.9}}
+                                  Other, 0x101d33fc0, {{30.7, 531.4}, {340.5, 47.9}}
+                                Other, 0x101d340e0, {{30.7, 531.4}, {340.5, 47.9}}
+                                  Other, 0x101d34200, {{30.7, 531.4}, {340.5, 47.9}}
+                                    Other, 0x101d34320, {{30.7, 531.4}, {340.5, 47.9}}
+                                      Button, 0x101d34440, {{30.7, 531.4}, {340.5, 47.9}}, label: 'Calendars, 2 selected'
+                                        Image, 0x101d34560, {{45.5, 545.5}, {22.1, 19.9}}, identifier: 'checklist', label: 'checklist'
+                                        StaticText, 0x101d34680, {{45.5, 545.5}, {107.4, 19.9}}, label: 'Calendars'
+                                        StaticText, 0x101d347a0, {{263.3, 546.0}, {73.0, 18.7}}, label: '2 selected'
+                                        Image, 0x101d348c0, {{348.0, 549.8}, {6.4, 11.0}}, identifier: 'chevron.forward'
+                              Other, 0x101d349e0, {{82.3, 530.5}, {274.3, 0.9}}
+                              Cell, 0x101d34b00, {{30.7, 579.3}, {340.5, 56.8}}
+                                Other, 0x101d34c20, {{30.7, 579.3}, {340.5, 56.8}}
+                                Other, 0x101d34d40, {{30.7, 579.3}, {340.5, 56.8}}
+                                  Other, 0x101d34e60, {{30.7, 579.3}, {340.5, 56.8}}
+                                    Other, 0x101d34f80, {{30.7, 579.3}, {340.5, 56.8}}
+                                      StaticText, 0x101d350a0, {{30.7, 579.3}, {340.5, 56.8}}, label: 'Shows the week's events from the calendar button in the bottom bar. Events stay on your device and are never changed.'
+                              Other, 0x101d351c0, {{1.3, 636.0}, {399.5, 197.0}}
+                              Cell, 0x101d352e0, {{30.7, 636.0}, {340.5, 37.1}}
+                                Other, 0x101d35400, {{30.7, 636.0}, {340.5, 37.1}}
+                                Other, 0x101d35520, {{30.7, 636.0}, {340.5, 37.1}}
+                                  Other, 0x101d35640, {{30.7, 636.0}, {340.5, 37.1}}
+                                    Other, 0x101d35760, {{30.7, 636.0}, {340.5, 37.1}}
+                                      StaticText, 0x101d35880, {{30.7, 636.0}, {340.5, 37.1}}, label: 'Help'
+                              Cell, 0x101d359a0, {{30.7, 673.1}, {340.5, 47.9}}
+                                Other, 0x101d35ac0, {{30.7, 673.1}, {340.5, 47.9}}
+                                  Other, 0x101d35be0, {{30.7, 673.1}, {340.5, 47.9}}
+                                Other, 0x101d35d00, {{30.7, 673.1}, {340.5, 47.9}}
+                                  Other, 0x101d35e20, {{30.7, 673.1}, {340.5, 47.9}}
+                                    Other, 0x101d35f40, {{30.7, 673.1}, {340.5, 47.9}}
+                                      Button, 0x101d36060, {{30.7, 673.1}, {340.5, 47.9}}, label: 'How to Use Tasquel'
+                                        Image, 0x101d36180, {{46.7, 687.3}, {19.9, 19.9}}, identifier: 'questionmark.circle', label: 'questionmark.circle'
+                                        StaticText, 0x101d362a0, {{46.7, 687.3}, {174.6, 19.9}}, label: 'How to Use Tasquel'
+                              Cell, 0x101d363c0, {{30.7, 721.0}, {340.5, 47.9}}
+                                Other, 0x101d364e0, {{30.7, 721.0}, {340.5, 47.9}}
+                                  Other, 0x101d36600, {{30.7, 721.0}, {340.5, 47.9}}
+                                Other, 0x101d36720, {{30.7, 721.0}, {340.5, 47.9}}
+                                  Other, 0x101d36840, {{30.7, 721.0}, {340.5, 47.9}}
+                                    Other, 0x101d36960, {{30.7, 721.0}, {340.5, 47.9}}
+                                      Button, 0x101d36a80, {{30.7, 721.0}, {340.5, 47.9}}, label: 'What's New in 1.1'
+                                        Image, 0x101d36ba0, {{47.0, 734.8}, {19.0, 20.6}}, identifier: 'gift', label: 'Gift'
+                                        StaticText, 0x101d36cc0, {{47.0, 734.8}, {157.4, 20.6}}, label: 'What's New in 1.1'
+                              Other, 0x101d36de0, {{82.3, 720.1}, {274.3, 0.9}}
+                              Cell, 0x101d36f00, {{30.7, 768.9}, {340.5, 47.9}}
+                                Other, 0x101d37020, {{30.7, 768.9}, {340.5, 47.9}}
+                                  Other, 0x101d37140, {{30.7, 768.9}, {340.5, 47.9}}
+                                Other, 0x101d37260, {{30.7, 768.9}, {340.5, 47.9}}
+                                  Other, 0x101d37380, {{30.7, 768.9}, {340.5, 47.9}}
+                                    Other, 0x101d374a0, {{30.7, 768.9}, {340.5, 47.9}}
+                                      Button, 0x101d375c0, {{30.7, 768.9}, {340.5, 47.9}}, label: 'Show Welcome Tour'
+                                        Image, 0x101d376e0, {{47.3, 781.4}, {18.4, 22.7}}, identifier: 'sparkles', label: 'Sparkle'
+                                        StaticText, 0x101d37800, {{47.3, 781.4}, {177.9, 22.7}}, label: 'Show Welcome Tour'
+                              Other, 0x101d37920, {{82.3, 767.9}, {274.3, 0.9}}
+                              Other, 0x101d37b90, {{355.6, 126.4}, {27.6, 625.9}}, label: 'Vertical scroll bar, 4 pages', value: 47%
+                                Other, 0x101d37cb0, {{380.5, 315.7}, {2.8, 227.6}}
+                              Other, 0x101d37dd0, {{355.6, 126.4}, {27.6, 625.9}}, label: 'Vertical scroll bar, 4 pages', value: 47%
+                                Other, 0x101d37ef0, {{380.5, 315.7}, {2.8, 227.6}}
+                    Other, 0x101d38210, {{16.0, 62.0}, {370.0, 747.4}}
+                      Other, 0x101d38330, {{16.0, 62.0}, {370.0, 747.4}}
+      Other, 0x101d38450, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x101d38570, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x101d38690, {{0.0, 72.0}, {402.0, 802.0}}
+          Other, 0x101d387b0, {{0.0, 72.0}, {402.0, 802.0}}
+            Other, 0x101d388d0, {{0.0, 72.0}, {402.0, 802.0}}
+              Other, 0x101d389f0, {{0.0, 72.0}, {402.0, 802.0}}
+                Other, 0x101d38b10, {{0.0, 72.0}, {402.0, 802.0}}
+                  Other, 0x101d38c30, {{0.0, 72.0}, {402.0, 802.0}}
+                    NavigationBar, 0x101d38d50, {{0.0, 88.0}, {402.0, 54.0}}, identifier: 'How to Use Tasquel'
+                      StaticText, 0x101d38e70, {{122.7, 99.7}, {156.7, 20.7}}, label: 'How to Use Tasquel'
+                      Button, 0x101d38f90, {{346.0, 92.0}, {36.0, 36.0}}, identifier: 'checkmark', label: 'Done'
+                    Other, 0x101d390b0, {{0.0, 72.0}, {402.0, 802.0}}
+                      Other, 0x101d391d0, {{0.0, 72.0}, {402.0, 802.0}}
+                        Other, 0x101d392f0, {{0.0, 72.0}, {402.0, 802.0}}
+                          Other, 0x101d39410, {{0.0, 72.0}, {402.0, 802.0}}
+                            ScrollView, 0x101d39530, {{0.0, 72.0}, {402.0, 134.0}}
+                              Other, 0x101d39650, {{-79.7, 72.0}, {572.7, 134.0}}
+                                Button, 0x101d39770, {{-63.7, 152.0}, {60.7, 44.0}}, label: 'Q&A'
+                                Button, 0x101d39890, {{5.0, 152.0}, {75.3, 44.0}}, label: 'Weeks'
+                                Button, 0x101d399b0, {{88.3, 152.0}, {70.3, 44.0}}, label: 'Cards'
+                                Button, 0x101d39ad0, {{166.7, 152.0}, {69.0, 44.0}}, label: 'Tasks', Selected
+                                Button, 0x101d39bf0, {{243.7, 152.0}, {71.3, 44.0}}, label: 'Types'
+                                Button, 0x101d39d10, {{323.0, 152.0}, {76.3, 44.0}}, label: 'Modes'
+                                Button, 0x101d39e30, {{407.3, 152.0}, {69.7, 44.0}}, label: 'Dates'
+                              Other, 0x101d39f50, {{0.0, 72.0}, {402.0, 134.0}}
+                                Other, 0x101d3a070, {{0.0, 72.0}, {402.0, 124.8}}
+                              Other, 0x101d3a190, {{0.0, 72.0}, {402.0, 134.0}}
+                                Other, 0x101d3a2b0, {{0.0, 72.0}, {402.0, 124.8}}
+                                  Image, 0x101d3a3d0, {{-120.0, -48.0}, {642.0, 240.0}}, identifier: 'AdditionalDimmingOverlay'
+                                  Other, 0x101d3a4f0, {{0.0, 72.0}, {402.0, 60.0}}
+                                  Other, 0x101d3a610, {{0.0, 72.0}, {402.0, 124.8}}
+                                    Other, 0x101d3a730, {{0.0, 72.0}, {402.0, 124.8}}
+                                  Other, 0x101d3a850, {{0.0, 72.0}, {402.0, 124.8}}
+                                    Other, 0x101d3a970, {{0.0, 72.0}, {402.0, 124.8}}
+                                  Other, 0x101d3aa90, {{0.0, 72.0}, {402.0, 124.8}}
+                                    Other, 0x101d3abb0, {{0.0, 72.0}, {402.0, 124.8}}
+                                    Other, 0x101d3acd0, {{0.0, 72.0}, {402.0, 124.8}}
+                            CollectionView, 0x101d3adf0, {{0.0, 206.0}, {402.0, 634.0}}
+                              Cell, 0x101d3af10, {{0.0, 206.0}, {402.0, 634.0}}
+                                Other, 0x101d3b030, {{0.0, 206.0}, {402.0, 634.0}}
+                                  Other, 0x101d3b150, {{0.0, 206.0}, {402.0, 634.0}}
+                                    Other, 0x101d3b270, {{0.0, 206.0}, {402.0, 634.0}}
+                                      CollectionView, 0x101d3b390, {{0.0, 206.0}, {402.0, 634.0}}
+                                        Other, 0x101d3b4b0, {{-16.0, -2488.3}, {434.0, 4596.3}}
+                                        Cell, 0x101d3b5d0, {{16.0, 200.0}, {370.0, 180.0}}
+                                          Other, 0x101d3b6f0, {{16.0, 200.0}, {370.0, 180.0}}
+                                            Other, 0x101d3b810, {{16.0, 200.0}, {370.0, 180.0}}
+                                          Other, 0x101d3b930, {{16.0, 200.0}, {370.0, 180.0}}
+                                            Other, 0x101d3ba50, {{16.0, 200.0}, {370.0, 180.0}}
+                                              Other, 0x101d3bb70, {{16.0, 200.0}, {370.0, 180.0}}
+                                                Image, 0x101d3bc90, {{36.7, 216.7}, {15.0, 22.7}}, identifier: 'pin', label: 'Pin'
+                                                StaticText, 0x101d3bdb0, {{36.7, 216.7}, {107.0, 22.7}}, label: 'Pin a Task'
+                                                StaticText, 0x101d3bed0, {{32.0, 243.0}, {338.0, 118.0}}, label: 'Tap a card's edit button, then the pin on a task to keep it at the top of the card. Up to two tasks a card can be pinned; tap a pin again to unpin the task, and it goes back to its place. A pinned task shows a pin after its name, and stays pinned next week too.'
+                                        Cell, 0x101d3c110, {{16.0, 380.0}, {370.0, 440.0}}
+                                          Other, 0x101d3c230, {{16.0, 380.0}, {370.0, 440.0}}
+                                            Other, 0x101d3c350, {{16.0, 380.0}, {370.0, 440.0}}
+                                          Other, 0x101d3c470, {{16.0, 380.0}, {370.0, 440.0}}
+                                            Other, 0x101d3c590, {{16.0, 380.0}, {370.0, 440.0}}
+                                              Other, 0x101d3c6b0, {{16.0, 380.0}, {370.0, 440.0}}
+                                                Image, 0x101d3c7d0, {{33.0, 397.0}, {21.7, 21.7}}, identifier: 'link', label: 'Link'
+                                                StaticText, 0x101d3c8f0, {{33.0, 397.0}, {76.7, 21.7}}, label: 'Links'
+                                                StaticText, 0x101d3ca10, {{32.0, 423.0}, {334.7, 378.0}}, label: 'Paste a link into Add Task, with words or on its own. The words name the task; with none, its address does where it can (a Wikipedia article, a place, an album), else Tasquel finds the page's own name, like a song's or a video's. A task with a link carries over until you check it off, unless you pick another mode. Its purple button after the name shows what it is (a note for a song, a microphone for a podcast, a play button for a video) and opens it, in its app if you have one. Paste several links at once for a list, one item a link. List items take links the same way: paste one into Add Item. To change or remove a link, tap the name: the link is on the line under it, and ✕ removes it. Or hold the link button for Copy Link, Edit Link and Remove Link. Next week's copies keep them. To find a name, Tasquel asks only the link's own site, as opening it would; nothing else of yours is sent.'
+                                        Other, 0x101d3cb30, {{72.0, 379.0}, {298.0, 1.0}}
+                                        Other, 0x101d3cc50, {{369.0, 206.0}, {30.0, 628.7}}, label: 'Vertical scroll bar, 4 pages', value: 100%
+                                          Other, 0x101d3cd70, {{396.0, 640.0}, {3.0, 191.7}}
+                                        Other, 0x101d3ce90, {{369.0, 206.0}, {30.0, 628.7}}, label: 'Vertical scroll bar, 4 pages', value: 100%
+                                          Other, 0x101d3cfb0, {{396.0, 640.0}, {3.0, 191.7}}
+                              Other, 0x101d3d0d0, {{369.0, 206.0}, {30.0, 606.0}}, label: 'Vertical scroll bar, 7 pages', value: 0%
+                                Other, 0x101d3d1f0, {{396.0, 209.0}, {3.0, 600.0}}
+                              Other, 0x101d3d310, {{369.0, 206.0}, {30.0, 606.0}}, label: 'Vertical scroll bar, 7 pages', value: 0%
+                                Other, 0x101d3d430, {{396.0, 209.0}, {3.0, 600.0}}
+                    Other, 0x101d3d550, {{0.0, 72.0}, {402.0, 802.0}}
+                      Other, 0x101d3d670, {{0.0, 72.0}, {402.0, 802.0}}
+Path to element:
+ →Application, 0x103932130, pid: 21013, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x107830b70, pid: 21013, label: 'Tasquel'
+  }
+)

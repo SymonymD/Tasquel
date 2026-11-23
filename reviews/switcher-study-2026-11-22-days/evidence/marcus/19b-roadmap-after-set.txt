@@ -1,0 +1,73 @@
+Optional(Attributes: Application, 0x11a0a28a0, pid: 14048, label: 'Tasquel'
+Element subtree:
+ →Application, 0x11a0a28a0, pid: 14048, label: 'Tasquel'
+    Window (Main), 0x11a0a2640, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11a0a5840, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11a0a5960, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11a0a55a0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11a0a56c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11a0a5a80, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x11a0a5ba0, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x11a0a5cc0, {{-402.0, 132.7}, {402.0, 300.0}}
+              ScrollView, 0x11a0a5de0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11a0a5f00, {{0.0, 132.7}, {402.0, 774.7}}
+                  StaticText, 0x11a0a6020, {{32.0, 156.7}, {93.0, 27.7}}, label: 'Work'
+                  Button, 0x11a0a6140, {{306.0, 148.7}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Work'
+                  StaticText, 0x11a0a6260, {{32.1, 192.4}, {120.0, 21.0}}, label: '0 of 2 complete'
+                  Button, 0x11a0a6380, {{20.3, 220.0}, {44.0, 44.0}}, label: 'Complete Send invoice'
+                  StaticText, 0x11a0a64a0, {{62.7, 231.0}, {104.0, 22.0}}, label: 'Send invoice', value: Friday
+                  Button, 0x11a0a65c0, {{171.0, 221.7}, {44.3, 44.0}}, label: 'Change day of Send invoice'
+                  Button, 0x11a0a66e0, {{267.3, 220.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Send invoice'
+                  Button, 0x11a0a6800, {{310.0, 220.0}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x11a0a6920, {{318.7, 233.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x11a0a6a40, {{342.7, 234.7}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x11a0a6b60, {{20.3, 277.7}, {44.0, 44.0}}, label: 'Complete Draft Q1 roadmap', value: expires today
+                  StaticText, 0x11a0a6c80, {{62.7, 279.3}, {145.0, 22.0}}, label: 'Draft Q1 roadmap', value: today
+                  Button, 0x11a0a6da0, {{62.7, 289.7}, {61.0, 44.0}}, label: 'Change date of Draft Q1 roadmap'
+                  Button, 0x11a0a6ec0, {{269.3, 277.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Draft Q1 roadmap'
+                  Button, 0x11a0a6fe0, {{312.0, 277.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x11a0a7100, {{320.7, 291.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x11a0a7220, {{344.7, 291.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x11a0a7340, {{20.3, 334.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x11a0a7460, {{334.0, 373.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Work'
+                  Button, 0x11a0a7580, {{16.0, 432.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x11a0a76a0, {{205.0, 432.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x11a0a77c0, {{16.0, 560.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x11a0a78e0, {{205.0, 560.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x11a0a7a00, {{16.0, 688.3}, {181.0, 139.0}}, label: 'Open Personal, 1 of 3 tasks complete'
+                Other, 0x11a0a7b20, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x11a0a7c40, {{396.0, 135.7}, {3.0, 625.3}}
+                Other, 0x11a0a7d60, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x11a0a7e80, {{396.0, 135.7}, {3.0, 625.3}}
+              ScrollView, 0x105b28e00, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x105b29820, {{402.0, 132.7}, {402.0, 755.7}}
+              Other, 0x105b22280, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x105b2b5c0, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x105b2b6e0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x105b2b800, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x105b2b920, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x105b2ba40, {{87.7, 93.0}, {227.0, 44.0}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7'
+                StaticText, 0x105b2bb60, {{93.3, 109.5}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x105b2bc80, {{128.3, 109.5}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x105b2bda0, {{158.5, 108.3}, {21.0, 13.3}}, label: '2nd'
+                StaticText, 0x105b2bec0, {{203.3, 109.5}, {6.3, 11.0}}, label: '3'
+                StaticText, 0x105b2bfe0, {{235.3, 109.5}, {6.3, 11.0}}, label: '4'
+                StaticText, 0x105b2c100, {{267.3, 109.5}, {6.3, 11.0}}, label: '5'
+                StaticText, 0x105b2c220, {{299.3, 109.5}, {6.3, 11.0}}, label: '6'
+                Image, 0x105b2c340, {{322.7, 112.7}, {8.3, 5.0}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x105b2c460, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x105b2c580, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105b2c6a0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x105b2c7c0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105b2c8e0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x105b2ca00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105b2cb20, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105b2cc40, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x11a0a28a0, pid: 14048, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x105e1ece0, pid: 14048, label: 'Tasquel'
+  }
+)

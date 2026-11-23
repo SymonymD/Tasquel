@@ -20,9 +20,6 @@ struct ContentView: View {
     @State private var categoryDisplayOrder: [CategoryLayoutKey] = []
     @State private var lastToggledCategory: CategoryLayoutKey?
     @State private var isEditing = false
-    /// The day picked in the day strip (1 Sunday … 7 Saturday): cards show that day's tasks
-    /// and the ones without a day. Tapped again, every task shows. Kept across weeks.
-    @State private var dayFilter: Int?
     /// The card being held and dragged to a new place (see Card Dragging).
     @State private var cardDrag: CardDrag?
     /// The order shown while a card is dragged; saved when it's dropped.
@@ -40,6 +37,11 @@ struct ContentView: View {
 
     private final class CardFrameStore {
         var frames: [DayKey: [CategoryLayoutKey: CGRect]] = [:]
+        /// The viewed week's cards in their own edit mode, on the screen (`.global`), so a tap
+        /// outside them ends it (`endCardEditing(outside:)`). Only those cards measure it.
+        var editingFrames: [CategoryLayoutKey: CGRect] = [:]
+        /// The "Deleted … · Undo" message's, whose Undo doesn't end a card's edit mode.
+        var undoFrame: CGRect?
     }
     /// The order when the card was lifted, to tell whether dropping it changed anything.
     @State private var liftedCardOrder: [CategoryLayoutKey]?
@@ -49,11 +51,21 @@ struct ContentView: View {
     /// The cards that were open when edit mode closed them, reopened when it ends.
     @State private var expandedBeforeEditing: Set<CategoryLayoutKey> = []
     @State private var showOnboarding = false
+    /// The week's drop-down (`WeekPanel`), from the day strip (`weekPanelLayer`).
+    @State private var showWeekPanel = false
+    /// A swipe in the drop-down changed the week: it stays down for the new one.
+    @State private var keepsWeekPanel = false
+    /// Where the header ends, in the screen's space (`screenSpace`): the drop-down hangs from it.
+    @State private var headerBottom: CGFloat = 0
+    /// The screen's height there, for how tall the drop-down's list may be.
+    @State private var screenHeight: CGFloat = 0
+    /// Last week's roll-up, by itself on the first open in a new week (`openRollUpIfNewWeek`).
+    @State private var showLastWeek = false
     @State private var showStartFreshConfirmation = false
     /// While the keyboard is up, the bottom bar turns into a Done button.
     @State private var isKeyboardVisible = false
     private var isSheetPresented: Bool {
-        showSettings || showAddCategory || showDatePicker || showOnboarding || whatsNewFromButton != nil
+        showSettings || showAddCategory || showDatePicker || showOnboarding || showLastWeek || whatsNewFromButton != nil
     }
     /// What's New, opened from the header's button (`whatsNewButton`), and whether that was
     /// the button's last time.
@@ -212,7 +224,6 @@ struct ContentView: View {
                         ForEach(pagerPages(current: week)) { page in
                             weekContent(page.week, isViewed: page.slot == 0)
                                 .environment(\.cardWeekStart, page.week.startDay)
-                                .environment(\.taskDayFilter, dayFilter)
                                 .offset(x: CGFloat(page.slot) * weekPageWidth)
                                 // Neighbor pages are only for show while paging.
                                 .allowsHitTesting(page.slot == 0)
@@ -292,12 +303,16 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
                     undoDeleteMessage(deletion)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrameStore.undoFrame = $0 }
+                        .onDisappear { cardFrameStore.undoFrame = nil }
                         .frame(maxWidth: 560)  // not the width of an iPad
                         .padding(.horizontal, 16)
                         .padding(.bottom, max(8, bottomBarHeight - homeIndicatorInset + 8))
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
             }
+
+            weekPanelLayer
 
             movedNoticeLayer
 
@@ -309,6 +324,11 @@ struct ContentView: View {
             }
         }
         .background { windowMeasurements }
+        .coordinateSpace(.named(Self.screenSpace))
+        // A tap anywhere outside a card in its own edit mode ends it (the user, 2026-11-22:
+        // "if a user taps elsewhere in the app … it should exit edit mode"). Alongside every
+        // other tap, so the tap still does what it does.
+        .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { endCardEditing(outside: $0.location) })
         .foregroundStyle(Theme.textPrimary(theme, rc: rc))
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: store.lastDelete)
         .preferredColorScheme(store.colorScheme)
@@ -328,6 +348,15 @@ struct ContentView: View {
             // Full height on iPad, where half a form sheet cut the content off.
             .presentationDetents(horizontalSizeClass == .regular ? [.large] : [.medium, .large])
             .preferredColorScheme(store.colorScheme)
+        }
+        .sheet(isPresented: $showLastWeek) {
+            LastWeekSheet(store: store, onShow: { item in
+                // Once the sheet is down, as the drop-down's tap does.
+                showLastWeek = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showInCard(item) }
+            })
+                .presentationDetents(horizontalSizeClass == .regular ? [.large] : [.medium, .large])
+                .preferredColorScheme(store.colorScheme)
         }
         .sheet(isPresented: $showSettings) {
             // The phone's own light or dark, for a look that follows it (System, Seasonal). Not
@@ -369,6 +398,7 @@ struct ContentView: View {
                 showOnboarding = true
             } else {
                 wiggleCardsWithTodaysTasks()
+                openRollUpIfNewWeek()
             }
         }
         .task {
@@ -393,7 +423,7 @@ struct ContentView: View {
             today = store.currentDate
             returnToCurrentWeekIfAway()
             currentWeekStart = store.weekStartDay(containing: today)
-            if wasAway { wiggleCardsWithTodaysTasks(); appOpens += 1 }
+            if wasAway { wiggleCardsWithTodaysTasks(); appOpens += 1; openRollUpIfNewWeek() }
             // Calendars may have changed (or access revoked) while away. Not after Control
             // Center or the icon-change alert: reloading made an open events panel flash.
             // (Changes while the app is open arrive through EventKit's notification.)
@@ -501,6 +531,117 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - Week Panel
+
+    /// The week's drop-down from the day strip, a typed name saved first; tapped again, it goes.
+    /// Both edit modes end (the user, 2026-11-22: a tap elsewhere ends editing).
+    private func toggleWeekPanel() {
+        if showWeekPanel { closeWeekPanel(); return }
+        guard !isChangingWeek else { return }
+        dismissKeyboard()
+        endEditing()
+        withAnimation(cardAnimation ?? .easeInOut(duration: 0.2)) { showWeekPanel = true }
+    }
+
+    private func closeWeekPanel() {
+        guard showWeekPanel else { return }
+        withAnimation(cardAnimation.map { _ in Self.panelClose } ?? .easeInOut(duration: 0.2)) { showWeekPanel = false }
+    }
+
+    /// Going up: quicker than coming down, as a card closing.
+    private static let panelClose = Animation.smooth(duration: 0.3)
+
+    /// The bottom bar's Edit and every card's own edit mode end.
+    private func endEditing() {
+        if isEditing { isEditing = false }
+        if !editingCategoryKeys.isEmpty {
+            withAnimation(.snappy(duration: 0.25)) { editingCategoryKeys.removeAll() }
+        }
+    }
+
+    /// A tap outside the cards in their own edit mode ends it there (the Undo message's Undo
+    /// aside). Not while typing: that tap ends the typing first (and the keyboard's own Done
+    /// is outside every card). A card that has only just started editing, not yet measured,
+    /// isn't ended by the tap that started it.
+    private func endCardEditing(outside point: CGPoint) {
+        guard !editingCategoryKeys.isEmpty, !isKeyboardVisible,
+              cardFrameStore.undoFrame.map({ !$0.contains(point) }) ?? true else { return }
+        let ending = editingCategoryKeys.filter { key in
+            cardFrameStore.editingFrames[key].map { !$0.contains(point) } ?? false
+        }
+        guard !ending.isEmpty else { return }
+        withAnimation(.snappy(duration: 0.25)) { editingCategoryKeys.subtract(ending) }
+    }
+
+    /// The drop-down, hanging from the header's bottom edge, over the cards and the bar. A tap
+    /// anywhere outside it puts it away: over the header clear, below it dimmed a little.
+    private var weekPanelLayer: some View {
+        ZStack(alignment: .top) {
+            if showWeekPanel {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { closeWeekPanel() }
+                    .accessibilityHidden(true)
+                // Deeper in the dark looks: its card is the cards' own color there.
+                Color.black.opacity(Theme.isRetro(theme) ? 0.55 : colorScheme == .dark ? 0.5 : 0.18)
+                    .padding(.top, headerBottom)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                    .accessibilityHidden(true)
+            }
+            if showWeekPanel, let week = store.selectedWeek {
+                WeekPanel(store: store, week: week,
+                          maxListHeight: max(132, (screenHeight - headerBottom) * 0.72 - 120),
+                          onShow: { showInCard($0) }, onClose: { closeWeekPanel() },
+                          onLastWeek: store.isCurrentWeek(week) && store.weekRollUp() != nil ? {
+                              closeWeekPanel()
+                              showLastWeek = true
+                          } : nil,
+                          onSwipeWeek: { weeks, velocity in
+                              keepsWeekPanel = changeWeek(by: weeks, velocity: velocity)
+                              return keepsWeekPanel
+                          })
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, 16)
+                    .padding(.top, headerBottom + 6)
+                    .transition(reduceMotion ? .opacity : .revealFromTop)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
+    }
+
+    /// A task tapped in the drop-down: it goes up, the task's card opens (if it isn't), and its
+    /// row scrolls into view, lit (`store.revealTaskID`, `TaskRowCard`).
+    private func showInCard(_ item: WeekOverview.Item) {
+        closeWeekPanel()
+        guard let week = store.selectedWeek,
+              let key = gridEntries(for: week).first(where: { $0.category.id == item.categoryID })?.id else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            guard let week = store.selectedWeek, week.categories.contains(where: { $0.id == item.categoryID }) else { return }
+            if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
+            store.revealTaskID = item.id
+        }
+    }
+
+    /// On the first open in a new week, last week's roll-up opens by itself (1.2 step 5;
+    /// `takeRollUpForNewWeek`: once a week, and only with something to say). Not over another
+    /// sheet, in Edit, on another week, or with throwaway data (UI tests, demo) unless Debug
+    /// `-demoRollUp` asks.
+    private func openRollUpIfNewWeek() {
+        let demo = ProcessInfo.processInfo.arguments.contains("-demoRollUp")
+        guard store.persistenceError == nil, demo || !ChecklistStore.launchesWithThrowawayData else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            guard !isSheetPresented, !isEditing, !isKeyboardVisible,
+                  let week = store.selectedWeek, store.isCurrentWeek(week),
+                  store.takeRollUpForNewWeek() != nil else { return }
+            closeWeekPanel()
+            showLastWeek = true
+        }
+    }
+
     /// Ends text editing, which commits whatever is being typed.
     private func dismissKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -549,6 +690,10 @@ struct ContentView: View {
                 // The neighbor pages show this week's open cards before they come into view.
                 followOpenCardsOnNeighbors(now: true)
                 isSwipingWeeks = true
+                // A card's own edit mode ends as the swipe starts (its copy on the page coming
+                // in would show it too); Edit ends with the week change (its redraw, every card
+                // on three pages, would stall the swipe).
+                if !editingCategoryKeys.isEmpty { editingCategoryKeys.removeAll() }
                 // The page is disabled for the swipe from now on, which took its field's
                 // focus but left the keyboard up. What's typed is saved to this week.
                 if isKeyboardVisible {
@@ -1708,11 +1853,11 @@ struct ContentView: View {
             weekTitleRow
             WeekDayStrip(weekStart: (arrivingWeek ?? week).startDay, today: DayKey(today, in: store.calendar),
                          todayDate: today, theme: theme, rc: rc,
-                         selectedWeekday: dayFilter, firstWeekday: store.firstWeekday,
-                         // No day filter in 1.1: the pills only show the days (the user,
-                         // 2026-11-15: it wasn't clear what a tap did; 1.2 makes the strip one
-                         // button for the week's day and dated tasks). `dayFilter` stays nil.
-                         onSelect: nil)
+                         firstWeekday: store.firstWeekday, isOpen: showWeekPanel,
+                         // One button for the week's drop-down (1.2 step 5; in 1.1 the pills only
+                         // showed the days: the user, 2026-11-15, it wasn't clear what a tap on
+                         // one did).
+                         onOpen: { toggleWeekPanel() })
                 // Capped: at the largest accessibility sizes the seven pills came to ~675pt
                 // and stretched the whole screen past both edges, the bar's Settings and
                 // Edit off it. (Here, not inside: its @ScaledMetric sizes read this
@@ -1733,6 +1878,8 @@ struct ContentView: View {
         }
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
+        // The drop-down hangs from here (`weekPanelLayer`).
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.screenSpace)).maxY } action: { headerBottom = $0 }
         .background {
             if Theme.isRetro(theme) {
                 Theme.background(theme)
@@ -1777,6 +1924,8 @@ struct ContentView: View {
 
     /// One spring for expand, collapse, and the reflow of neighboring cards.
     private static let cardSpring = Animation.spring(duration: 0.45, bounce: 0.12)
+    /// The whole screen's space (the drop-down hangs from the header's bottom in it).
+    private static let screenSpace = "screen"
 
     /// With Reduce Motion on, cards open and close without sliding or resizing.
     private var cardAnimation: Animation? { reduceMotion ? nil : Self.cardSpring }
@@ -1871,6 +2020,13 @@ struct ContentView: View {
                             .modifier(CardWiggle(trigger: wiggleTicks[entry.category.id] ?? 0))
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.cardGridSpace)) } action: { frame in
                                 cardFrameStore.frames[week.startDay, default: [:]][entry.id] = frame
+                            }
+                            // On the screen, only while it's in its own edit mode, for a tap
+                            // outside it (`endCardEditing`).
+                            .onGeometryChange(for: CGRect.self) { proxy in
+                                isViewed && editingCategoryKeys.contains(entry.id) ? proxy.frame(in: .global) : .null
+                            } action: { frame in
+                                cardFrameStore.editingFrames[entry.id] = frame.isNull ? nil : frame
                             }
                             // Closed cards can be held and dragged to a new place. (Holding inside an
                             // open card is for its tasks.)
@@ -2140,12 +2296,16 @@ struct ContentView: View {
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("Moved OK")
-                Button(retro ? "[BACK]" : "Back to This Week") {
-                    withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
-                    changeWeek(to: today)
+                // Not when it already is this week: a task brought from a past week takes you
+                // along to it (the button did nothing there, 2026-11-22).
+                if !(store.selectedWeek.map { store.isCurrentWeek($0) } ?? false) {
+                    Button(retro ? "[BACK]" : "Back to This Week") {
+                        withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
+                        changeWeek(to: today)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("Moved Back to This Week")
                 }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("Moved Back to This Week")
             }
             .tint(Theme.accent(theme, rc: rc))
             .padding(.top, 4)
@@ -2178,9 +2338,14 @@ struct ContentView: View {
                 }
             }
             .onChange(of: store.selectedWeek?.startDay, initial: true) { refreshSortOrder() }
-            // A card's own edit mode is for that week's card, not its copies in other weeks.
+            // A card's own edit mode is for that week's card, not its copies in other weeks;
+            // Edit ends too (the user, 2026-11-22: swiping to another week should end it), and
+            // the drop-down goes.
             .onChange(of: store.selectedWeek?.startDay) {
                 editingCategoryKeys.removeAll()
+                if isEditing { isEditing = false }
+                if showWeekPanel && !keepsWeekPanel { showWeekPanel = false }
+                keepsWeekPanel = false
                 if let title = store.selectedWeek?.displayTitle {
                     AccessibilityNotification.Announcement(title).post()
                 }

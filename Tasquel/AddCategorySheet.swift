@@ -153,8 +153,11 @@ struct AddCategorySheet: View {
         } footer: {
             // What was just added, so it's clear it worked with the sheet still open.
             if let lastAdded {
-                Label("Added \(lastAdded) · add another, or tap Done", systemImage: "checkmark.circle.fill")
+                // "✓", as the button shows it (it said "tap Done" beside a button with no word,
+                // 2026-11-22); VoiceOver reads that button as Done.
+                Label("Added \(lastAdded) · add another, or tap ✓", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Theme.dotComplete(store.appearanceMode, rc: store.retroColor))
+                    .accessibilityLabel("Added \(lastAdded). Add another, or tap Done.")
             }
         }
     }

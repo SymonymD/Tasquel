@@ -1,0 +1,91 @@
+Optional(Attributes: Application, 0x10474fdb0, pid: 35421, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10474fdb0, pid: 35421, label: 'Tasquel'
+    Window (Main), 0x1047216b0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x104718d20, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x104722b20, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x104721d60, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1047220e0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x104722e80, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x1047231e0, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x104723fc0, {{-402.0, 136.3}, {402.0, 423.0}}
+              ScrollView, 0x104722440, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x104723540, {{0.0, 136.3}, {402.0, 387.7}}
+                  Button, 0x104723c50, {{16.0, 144.3}, {181.0, 171.7}}, label: 'Open Lab, 0 of 5 tasks complete'
+                  Button, 0x1047238d0, {{205.0, 144.3}, {181.0, 171.7}}, label: 'Open Teaching, 0 of 2 tasks complete'
+                  Button, 0x104724330, {{16.0, 324.0}, {181.0, 120.0}}, label: 'Open Personal, 0 of 1 tasks complete'
+                Other, 0x104724a20, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104724690, {{396.0, 168.3}, {3.0, 640.7}}
+                Other, 0x104725100, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104724d80, {{396.0, 168.3}, {3.0, 640.7}}
+              ScrollView, 0x104725460, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x104725e50, {{402.0, 136.3}, {402.0, 355.0}}
+              Other, 0x104725b10, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1047257c0, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x1047261c0, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x104726530, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x104726890, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x104726bf0, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+              Button, 0x104726f40, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x1047272a0, {{40.7, 95.0}, {320.7, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 16, 2026, day 3 of 7', value: Open
+                StaticText, 0x1047275f0, {{74.1, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x104727970, {{111.1, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x104727ce0, {{149.2, 108.8}, {29.7, 16.0}}, label: '16th'
+                StaticText, 0x104728050, {{202.6, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x1047283b0, {{239.6, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x104728720, {{276.6, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x104728a80, {{313.6, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x104728e10, {{341.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x1047291a0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x104729510, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x104729870, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x104729c10, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x104729f70, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x10472a300, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10472a670, {{0.0, 136.3}, {402.0, 737.7}}
+              Other, 0x10472a9e0, {{16.0, 142.3}, {370.0, 480.0}}, identifier: 'Week panel'
+                SegmentedControl, 0x10472ad70, {{28.0, 154.3}, {346.0, 48.0}}, identifier: 'Week group'
+                  Button, 0x10472b0d0, {{28.0, 154.3}, {86.0, 49.0}}, label: 'Dates', Selected
+                  Button, 0x10472b430, {{114.0, 154.3}, {87.0, 49.0}}, label: 'Goals'
+                  Button, 0x10472b790, {{201.0, 154.3}, {86.0, 49.0}}, label: 'One-Time'
+                  Button, 0x10472bb00, {{287.0, 154.3}, {87.0, 49.0}}, label: 'Carry Over'
+                StaticText, 0x10472be70, {{32.0, 212.3}, {186.0, 15.7}}, identifier: 'Week group caption', label: '6 due this week, soonest first'
+                Button, 0x10472c1d0, {{64.0, 234.0}, {308.0, 44.0}}, identifier: 'Show Office hours', label: 'Office hours', value: Teaching, 0/2, Tue...
+                  StaticText, 0x10472c540, {{64.0, 237.7}, {93.7, 20.3}}, label: 'Office hours'
+                  Image, 0x10472c8d0, {{65.3, 263.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10472cc50, {{81.3, 260.0}, {168.3, 14.3}}, label: 'Teaching · 0/2 · Tuesday · late'
+                Button, 0x10472cfd0, {{18.0, 282.0}, {44.0, 44.0}}, identifier: 'Check Reading group', label: 'Reading group', value: Not done
+                Button, 0x10472d330, {{64.0, 282.0}, {308.0, 44.0}}, identifier: 'Show Reading group', label: 'Reading group', value: Lab, today
+                  StaticText, 0x10472d6c0, {{64.0, 285.7}, {111.0, 20.3}}, label: 'Reading group'
+                  Image, 0x10472da10, {{65.3, 311.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10472dd80, {{81.3, 308.0}, {63.0, 14.3}}, label: 'Lab · today'
+                Button, 0x10472e0f0, {{18.0, 330.0}, {44.0, 44.0}}, identifier: 'Check Thesis chapter draft', label: 'Thesis chapter draft', value: Not done
+                Button, 0x10472e460, {{64.0, 330.0}, {308.0, 44.0}}, identifier: 'Show Thesis chapter draft', label: 'Thesis chapter draft', value: Lab, today
+                  StaticText, 0x10472e7e0, {{64.0, 333.7}, {153.7, 20.3}}, label: 'Thesis chapter draft'
+                  Image, 0x10472eb20, {{65.3, 359.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10472ee70, {{81.3, 356.0}, {63.0, 14.3}}, label: 'Lab · today'
+                Button, 0x10472f1e0, {{18.0, 378.0}, {44.0, 44.0}}, identifier: 'Check Lab meeting slides', label: 'Lab meeting slides', value: Not done
+                Button, 0x10472f540, {{64.0, 378.0}, {308.0, 44.0}}, identifier: 'Show Lab meeting slides', label: 'Lab meeting slides', value: Lab, tomorrow
+                  StaticText, 0x10472f8c0, {{64.0, 381.7}, {142.7, 20.3}}, label: 'Lab meeting slides'
+                  Image, 0x10472fc40, {{65.3, 407.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x10472ffa0, {{81.3, 404.0}, {85.3, 14.3}}, label: 'Lab · tomorrow'
+                Button, 0x104730300, {{18.0, 426.0}, {44.0, 44.0}}, identifier: 'Check Start the poster', label: 'Start the poster', value: Not done
+                Button, 0x104325a10, {{64.0, 426.0}, {308.0, 44.0}}, identifier: 'Show Start the poster', label: 'Start the poster', value: Lab, Friday
+                  StaticText, 0x104326bd0, {{64.0, 429.7}, {119.3, 20.3}}, label: 'Start the poster'
+                  Image, 0x104326f30, {{65.3, 455.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x104224740, {{81.3, 452.0}, {66.0, 14.3}}, label: 'Lab · Friday'
+                Button, 0x10422a8f0, {{18.0, 474.0}, {44.0, 44.0}}, identifier: 'Check Grade quizzes', label: 'Grade quizzes', value: Not done
+                Button, 0x104227dc0, {{64.0, 474.0}, {308.0, 44.0}}, identifier: 'Show Grade quizzes', label: 'Grade quizzes', value: Teaching, Sunday
+                  StaticText, 0x104225a30, {{64.0, 477.7}, {109.3, 20.3}}, label: 'Grade quizzes'
+                  Image, 0x104623e90, {{65.3, 503.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x104633f00, {{81.3, 500.0}, {103.3, 14.3}}, label: 'Teaching · Sunday'
+                StaticText, 0x1046284f0, {{32.0, 526.0}, {338.0, 30.3}}, label: 'Checking one off here checks it off in its card. Tap a task to see it there.'
+                Button, 0x10461ed10, {{144.0, 566.3}, {114.0, 44.0}}, label: 'Last Week'
+Path to element:
+ →Application, 0x10474fdb0, pid: 35421, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x104229370, pid: 35421, label: 'Tasquel'
+  }
+)

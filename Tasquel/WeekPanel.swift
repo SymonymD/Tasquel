@@ -1,0 +1,521 @@
+import SwiftUI
+
+// MARK: - Week Panel
+
+/// The week's drop-down (1.2 step 5, redone with the user, 2026-11-22): tapping the day
+/// strip drops it down from under the pills, over the cards, like a card opening. One group
+/// at a time (`WeekGroup`), picked at its top: Dates (the default: tasks dated this week, still
+/// to do, soonest first), Goals (not met yet), One-Time and Carry Over (still to do). The
+/// first version was a sheet from the bottom listing every task by day, with In Cards on each
+/// day; the user: "way too much", a sheet rising from the bottom for the pills at the top
+/// "feels off", and a task checked off there "disappeared and.. I have no idea which one".
+/// So a task checked here stays listed, checked, until it closes (`kept`), each row names its
+/// card, a line says what checking and tapping do, and a tap on a task shows it in its card
+/// (`onShow`: the drop-down goes up, the card opens, the row is lit). A past week's are view
+/// only. A tap outside it, or on the strip again, puts it away (ContentView `weekPanelLayer`).
+struct WeekPanel: View {
+    let store: ChecklistStore
+    let week: Week
+    /// How tall its list may be before it scrolls.
+    let maxListHeight: CGFloat
+    /// Shows a task in its card.
+    let onShow: (WeekOverview.Item) -> Void
+    let onClose: () -> Void
+    /// Opens last week's review (`LastWeekSheet`), nil where there's none to open: anywhere
+    /// but the current week, or with no last week to say anything about.
+    let onLastWeek: (() -> Void)?
+    /// Pages the screen to the next (1) or previous (-1) week with this still down, as the
+    /// calendar sheet's events do (`ContentView.changeWeek`); false when refused.
+    let onSwipeWeek: (Int, CGFloat) -> Bool
+
+    /// Opens on Dates each time (the user's default), and keeps the group picked from week to
+    /// week.
+    @State private var group: WeekGroup = .dates
+    /// Checked off here while it's open: still listed, checked.
+    @State private var kept: Set<UUID> = []
+    /// The week on the page while it slides to another (`week` may change before it's done);
+    /// nil: `week`.
+    @State private var shownStart: DayKey?
+    @State private var swipeOffset: CGFloat = 0
+    @State private var isSwiping = false
+    @State private var isPaging = false
+    @GestureState private var isDragging = false
+    @State private var pageWidth: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var theme: AppearanceMode { store.appearanceMode }
+    private var rc: RetroColor { store.retroColor }
+    private var retro: Bool { Theme.isRetro(theme) }
+
+    var body: some View {
+        let start = shownStart ?? week.startDay
+        VStack(alignment: .leading, spacing: 0) {
+            slicer
+                .padding(.horizontal, 12)
+                .padding(.top, 12)
+            // The week's page, and while a finger pulls, the next or previous one beside it.
+            ZStack(alignment: .top) {
+                page(start)
+                    .offset(x: swipeOffset)
+                if swipeOffset < 0 {
+                    page(start.adding(days: 7))
+                        .offset(x: swipeOffset + pageWidth)
+                } else if swipeOffset > 0 {
+                    page(start.adding(days: -7))
+                        .offset(x: swipeOffset - pageWidth)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .clipped()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
+            .disabled(isSwiping && isDragging)
+            lastWeekLine
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { GridCardBackground(theme: theme, rc: rc, isExpanded: true) }
+        .contentShape(Rectangle())
+        .simultaneousGesture(weekSwipe)
+        // A drag iOS cancelled puts the page back; not one that went on to slide to another
+        // week (that slide ends in place by itself).
+        .onChange(of: isDragging) { _, dragging in
+            guard !dragging, !isPaging else { return }
+            isSwiping = false
+            withAnimation(.snappy(duration: 0.25)) { swipeOffset = 0 }
+        }
+        .onChange(of: week.startDay) { _, newStart in
+            if !isPaging, shownStart != nil, shownStart == newStart { shownStart = nil }
+        }
+        .fontDesign(retro ? .monospaced : nil)
+        .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
+        .animation(.snappy(duration: 0.25), value: group)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("Week panel")
+        .accessibilityAction(.escape) { onClose() }
+        .accessibilityAction(named: "Close") { onClose() }
+        .accessibilityAction(named: "Next week") { swipeWeek(by: 1) }
+        .accessibilityAction(named: "Previous week") { swipeWeek(by: -1) }
+    }
+
+    /// The week starting `start`: the one on screen, or a neighbor's preview.
+    private func page(_ start: DayKey) -> some View {
+        WeekPanelPage(store: store, week: start == week.startDay ? week : store.previewWeek(for: start.date(in: store.calendar)),
+                      group: group, kept: $kept, maxListHeight: maxListHeight, onShow: onShow)
+    }
+
+    // MARK: Swiping
+
+    /// Left for the next week, right for the previous, as on the main screen and in the
+    /// calendar sheet (the user, 2026-11-23). Only a drag that's clearly sideways counts; a
+    /// vertical one scrolls a long list.
+    private var weekSwipe: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .updating($isDragging) { _, dragging, _ in dragging = true }
+            .onChanged { value in
+                guard !isPaging else { return }
+                let dx = value.translation.width, dy = value.translation.height
+                if !isSwiping {
+                    guard abs(dx) > 16, abs(dx) > abs(dy) * 1.5 else { return }
+                    isSwiping = true
+                }
+                if !reduceMotion { swipeOffset = dx }
+            }
+            .onEnded { value in
+                defer { isSwiping = false }
+                guard isSwiping, !isPaging else { return }
+                let dx = value.predictedEndTranslation.width
+                let weeks = dx < -80 ? 1 : dx > 80 ? -1 : 0
+                guard weeks != 0 else {
+                    withAnimation(.snappy(duration: 0.25)) { swipeOffset = 0 }
+                    return
+                }
+                page(by: weeks, velocity: value.velocity.width)
+            }
+    }
+
+    /// The page slides on to the next or previous week as the cards behind do (same spring,
+    /// at the finger's speed); then that week takes the middle.
+    private func page(by weeks: Int, velocity: CGFloat) {
+        let from = shownStart ?? week.startDay
+        guard onSwipeWeek(weeks, velocity) else {
+            withAnimation(.snappy(duration: 0.25)) { swipeOffset = 0 }
+            return
+        }
+        guard !reduceMotion, pageWidth > 0 else { return }
+        let target = from.adding(days: 7 * weeks)
+        shownStart = from
+        isPaging = true
+        let end = weeks > 0 ? -pageWidth : pageWidth
+        let remaining = end - swipeOffset
+        let relative = abs(remaining) > 1 ? max(0, min(12, velocity / remaining)) : 0
+        withAnimation(.interpolatingSpring(duration: 0.4, bounce: 0, initialVelocity: relative), completionCriteria: .removed) {
+            swipeOffset = end
+        } completion: {
+            var settle = Transaction()
+            settle.disablesAnimations = true
+            withTransaction(settle) {
+                shownStart = week.startDay == target ? nil : target
+                swipeOffset = 0
+            }
+            isPaging = false
+        }
+    }
+
+    /// Next or previous week without a swipe (VoiceOver).
+    private func swipeWeek(by weeks: Int) {
+        DispatchQueue.main.async { _ = onSwipeWeek(weeks, 0) }
+    }
+
+    // MARK: Last Week
+
+    /// Last week's review again, which otherwise opens only by itself, once, on a new week's
+    /// first open (the user, 2026-11-23: "a way to access 'last week' outside of what appears
+    /// to be a one-time popup"; it replaced Next week and Later here).
+    /// Centered, outlined in the tint (blue; Retro's and Seasonal's accent), no arrow (the
+    /// user, 2026-11-23).
+    @ViewBuilder
+    private var lastWeekLine: some View {
+        if let onLastWeek {
+            Button(action: onLastWeek) {
+                Text(retro ? "[LAST_WEEK]" : "Last Week")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .padding(.horizontal, 20)
+                    .frame(minHeight: 40)
+                    .background {
+                        if retro {
+                            RoundedRectangle(cornerRadius: 2).stroke(.tint, lineWidth: 1.5)
+                        } else {
+                            Capsule().stroke(.tint, lineWidth: 1.5)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .touchTarget()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Last Week")
+            .accessibilityHint("Shows what got done last week, what carried over and what was left behind")
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 14)
+        }
+    }
+
+    // MARK: Groups
+
+    /// The four groups, one shown at a time (`GroupSlicer`).
+    private var slicer: some View {
+        GroupSlicer(options: WeekGroup.allCases, selection: $group, title: \.title, retroTitle: \.retroTitle,
+                    theme: theme, rc: rc, identifier: "Week group")
+    }
+
+}
+
+// MARK: - Week Panel Page
+
+/// One week's page in the drop-down (`WeekPanel`): the group's caption, its tasks, and what
+/// checking and tapping do. Its own view so the week beside it can slide in with a swipe.
+private struct WeekPanelPage: View {
+    let store: ChecklistStore
+    let week: Week
+    let group: WeekGroup
+    @Binding var kept: Set<UUID>
+    let maxListHeight: CGFloat
+    let onShow: (WeekOverview.Item) -> Void
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
+
+    private var theme: AppearanceMode { store.appearanceMode }
+    private var rc: RetroColor { store.retroColor }
+    private var retro: Bool { Theme.isRetro(theme) }
+    private var isPast: Bool { store.isPastWeek(week) }
+    private var secondary: Color { Theme.textSecondary(theme, rc: rc) }
+
+    var body: some View {
+        let overview = store.weekOverview(for: week, keeping: kept)
+        let items = overview.items(group)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(caption(items.filter { !isDone($0.task) }.count, listed: items.count))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(secondary)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, items.isEmpty ? 14 : 4)
+                .accessibilityIdentifier("Week group caption")
+            if !items.isEmpty {
+                // As tall as its rows, up to `maxListHeight`, then it scrolls.
+                CappedHeight(maxHeight: maxListHeight) {
+                    ViewThatFits(in: .vertical) {
+                        rows(items)
+                        ScrollView { rows(items) }
+                            .scrollBounceBehavior(.basedOnSize)
+                    }
+                }
+                Text(isPast ? "Past week, view only. Tap a task to see it in its card."
+                            : "Checking one off here checks it off in its card. Tap a task to see it there.")
+                    .font(.caption)
+                    .foregroundStyle(secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 12)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// What the group shows, and how many are still to do: "3 due this week". With every one
+    /// listed checked off here, "All checked off".
+    private func caption(_ count: Int, listed: Int) -> String {
+        let week = store.isCurrentWeek(week) ? "this week" : "that week"
+        let text: String
+        switch group {
+        case _ where count == 0 && listed > 0:
+            text = "All checked off"
+        case .dates:
+            text = count == 0 ? "Nothing due \(week)" : "\(count) due \(week), soonest first"
+        case .goals:
+            text = count == 0 ? "No goals left to meet" : "\(count) \(count == 1 ? "goal" : "goals") not met yet"
+        case .oneTime:
+            text = count == 0 ? "No One-Time tasks left to do" : "\(count) One-Time \(count == 1 ? "task" : "tasks") to do \(week)"
+        case .carryOver:
+            // Not "until done": one with a date carries over until then, as its row says.
+            text = count == 0 ? "Nothing carrying over" : "\(count) carrying over"
+        }
+        return retro ? "> \(text)" : text
+    }
+
+    // MARK: Rows
+
+    private func rows(_ items: [WeekOverview.Item]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                row(item)
+                    .overlay(alignment: .bottom) {
+                        if index < items.count - 1 {
+                            Rectangle()
+                                .fill(Theme.textTertiary(theme, rc: rc).opacity(0.3))
+                                .frame(height: 0.5)
+                                .padding(.leading, 50)
+                                .hiddenFromVoiceOver()
+                        }
+                    }
+            }
+        }
+    }
+
+    private func isDone(_ task: ChecklistTask) -> Bool {
+        task.taskType == .goal ? task.goalIsComplete : task.isCompleted
+    }
+
+    /// Its checkbox (a goal: its ring), its name and card, and a chevron: a tap on the name
+    /// shows it in its card.
+    private func row(_ item: WeekOverview.Item) -> some View {
+        let task = item.task
+        return HStack(spacing: 10) {
+            if task.taskType == .goal {
+                goalRing(task)
+                    .frame(width: 28)
+            } else {
+                checkButton(item)
+            }
+            Button { onShow(item) } label: {
+                HStack(spacing: 8) {
+                    names(item)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.textTertiary(theme, rc: rc))
+                        .hiddenFromVoiceOver()
+                }
+                .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(task.title)
+            .accessibilityValue(spokenDetail(item))
+            .accessibilityHint("Shows it in \(item.categoryName)")
+            .accessibilityIdentifier("Show \(task.title)")
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 14)
+        .padding(.vertical, 2)
+    }
+
+    private func checkButton(_ item: WeekOverview.Item) -> some View {
+        let task = item.task
+        return Button {
+            let checking = !task.isCompleted
+            withAnimation(.snappy(duration: 0.2)) {
+                store.toggleTask(categoryID: item.categoryID, taskID: item.id)
+                if checking { kept.insert(item.id) }
+            }
+            AccessibilityNotification.Announcement(checking ? "Checked off in \(item.categoryName)" : "Not done").post()
+        } label: {
+            checkbox(task.isCompleted)
+        }
+        .buttonStyle(.plain)
+        .disabled(isPast)
+        .accessibilityLabel(task.title)
+        .accessibilityValue(task.isCompleted ? "Done" : "Not done")
+        .accessibilityHint(isPast ? "" : "Checks it off in \(item.categoryName)")
+        .accessibilityAddTraits(task.isCompleted ? .isSelected : [])
+        .accessibilityIdentifier("Check \(task.title)")
+    }
+
+    private func checkbox(_ done: Bool) -> some View {
+        Group {
+            if retro {
+                Text(done ? "[X]" : "[ ]")
+                    .foregroundStyle(Theme.accent(theme, rc: rc))
+                    .lineLimit(1)
+                    .fixedSize()
+            } else {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(done ? Theme.dotComplete(theme, rc: rc) : Theme.textTertiary(theme, rc: rc))
+            }
+        }
+        .frame(width: 28)
+        .opacity(isPast ? 0.5 : 1)
+        .touchTarget()
+    }
+
+    private func goalRing(_ task: ChecklistTask) -> some View {
+        ZStack {
+            Circle().stroke(Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: task.doneShare)
+                .stroke(Theme.dotComplete(theme, rc: rc), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: 20, height: 20)
+        .hiddenFromVoiceOver()
+    }
+
+    /// The name, and under it its card and what's worth knowing for the group.
+    private func names(_ item: WeekOverview.Item) -> some View {
+        let task = item.task
+        let done = isDone(task)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(task.title)
+                .foregroundStyle(done ? secondary : Theme.textPrimary(theme, rc: rc))
+                .strikethrough(done && !retro, color: secondary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 4) {
+                CategoryIcon(symbol: item.symbol)
+                    .imageScale(.small)
+                Text(([item.categoryName] + detail(item)).joined(separator: " · "))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.caption)
+            .foregroundStyle(secondary)
+        }
+    }
+
+    /// After the card's name: "checked off" for one checked here, else a goal's total, its
+    /// day ("today", "tomorrow", "Friday", "Tuesday · late", "Thursday · ran out": a day or a date in this week, as
+    /// the cards say it, no date), or a later date ("until Fri, Dec 25"), and "every year";
+    /// a list's count.
+    private func detail(_ item: WeekOverview.Item) -> [String] {
+        let task = item.task
+        if kept.contains(task.id) && task.isCompleted { return ["checked off"] }
+        var parts: [String] = []
+        if task.taskType == .goal {
+            let unit = task.goalUnitLabel.map { " \($0)" } ?? ""
+            parts.append(task.goalTarget == nil ? "no target yet" : "\(task.goalFraction)\(unit)")
+        }
+        let first = store.firstWeekday
+        if let day = task.dueDay(inWeekStarting: week.startDay, firstWeekday: first) {
+            parts.append(dayText(day))
+            if task.hasRunOut(inWeekStarting: week.startDay, today: store.currentDay) {
+                parts.append("ran out")
+            } else if task.isLate(inWeekStarting: week.startDay, firstWeekday: first, today: store.currentDay) {
+                parts.append("late")
+            }
+            if let date = task.expiresOn, date != day {
+                parts.append(task.expiresWithWeek ? "until the week's end" : "until \(dateText(date))")
+            }
+        } else if let date = task.expiresOn {
+            parts.append(task.expiresWithWeek ? weekText(date) : "until \(dateText(date))")
+        }
+        if let repeats = task.dateRepeat { parts.append(repeats.words) }
+        if task.taskType == .list, !task.subtasks.isEmpty {
+            parts.append("\(task.subtasks.filter(\.isCompleted).count) of \(task.subtasks.count)")
+        }
+        return parts
+    }
+
+    private func spokenDetail(_ item: WeekOverview.Item) -> String {
+        ([item.categoryName] + detail(item)).joined(separator: ", ")
+    }
+
+    /// A day in this week: "today", "tomorrow", else its name ("Friday").
+    private func dayText(_ day: DayKey) -> String {
+        let today = store.currentDay
+        if day == today { return "today" }
+        if day == today.adding(days: 1) { return "tomorrow" }
+        return day.date(in: store.calendar).formatted(.dateTime.weekday(.wide).locale(.gregorian))
+    }
+
+    /// A whole week's date (its last day): "this week" in this page's week, else "until next
+    /// week ends", "until the week of Dec 14 ends" ("until the week's end" read as this one's).
+    private func weekText(_ last: DayKey) -> String {
+        let start = last.adding(days: -6)
+        if start == week.startDay { return "this week" }
+        if start == week.startDay.adding(days: 7) { return "until next week ends" }
+        return "until the week of " + start.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian)) + " ends"
+    }
+
+    /// A date after this week: "Fri, Dec 25".
+    private func dateText(_ date: DayKey) -> String {
+        date.date(in: store.calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+    }
+}
+
+/// Offers its view at most `maxHeight` and takes the size it asks for (`.frame(maxHeight:)`
+/// would take the whole height offered, leaving a short list in a tall box).
+private struct CappedHeight: Layout {
+    let maxHeight: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let view = subviews.first else { return .zero }
+        return view.sizeThatFits(ProposedViewSize(width: proposal.width, height: min(proposal.height ?? maxHeight, maxHeight)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+
+    func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGFloat? { nil }
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGFloat? { nil }
+}
+
+// MARK: - Reveal From Top
+
+/// The drop-down's way in and out: its bottom edge comes down from the strip, as an open
+/// card's edge reveals its contents (a little past its edges, for its shadow).
+private struct RevealFromTop: ViewModifier, Animatable {
+    var fraction: CGFloat
+    var animatableData: CGFloat {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.mask(alignment: .top) {
+            GeometryReader { proxy in
+                let margin: CGFloat = 24
+                Rectangle()
+                    .frame(width: proxy.size.width + margin * 2, height: (proxy.size.height + margin * 2) * fraction)
+                    .offset(x: -margin, y: -margin)
+            }
+        }
+    }
+}
+
+extension AnyTransition {
+    static var revealFromTop: AnyTransition {
+        .modifier(active: RevealFromTop(fraction: 0), identity: RevealFromTop(fraction: 1))
+    }
+}

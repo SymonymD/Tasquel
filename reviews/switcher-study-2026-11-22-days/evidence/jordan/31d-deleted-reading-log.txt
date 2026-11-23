@@ -1,0 +1,101 @@
+Optional(Attributes: Application, 0x103f98250, pid: 19269, label: 'Tasquel'
+Element subtree:
+ →Application, 0x103f98250, pid: 19269, label: 'Tasquel'
+    Window (Main), 0x103f99680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103f9a080, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103f9a1a0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x103f99de0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x103f99f00, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x103f9b1a0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x103f9b2c0, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x1058f0d90, {{-402.0, 132.7}, {402.0, 364.0}}
+              ScrollView, 0x1058f0970, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105991920, {{0.0, -99.3}, {402.0, 1184.3}}
+                  Button, 0x105990070, {{16.0, -91.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x105991d20, {{205.0, -91.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x105992360, {{16.0, 36.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x105992480, {{205.0, 36.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x1059925a0, {{32.0, 181.7}, {43.0, 37.3}}, label: 'Icon: Home'
+                    Button, 0x1059926c0, {{32.0, 181.7}, {43.0, 37.3}}
+                      Image, 0x1059927e0, {{40.7, 189.0}, {25.7, 22.7}}, identifier: 'house', label: 'Home'
+                  TextField, 0x105992900, {{83.0, 180.7}, {227.0, 39.3}}, label: 'Category name', placeholderValue: 'Category name', value: Family
+                  Button, 0x105992a20, {{305.3, 178.3}, {44.3, 44.0}}, identifier: 'checkmark.circle.fill', label: 'Done editing Family'
+                  StaticText, 0x105992b40, {{32.1, 228.1}, {117.7, 21.0}}, label: '1 of 6 complete'
+                  Switch, 0x105992c60, {{234.7, 216.7}, {135.3, 44.0}}, identifier: 'Just this week chip', label: 'Just this week', value: Off
+                    Image, 0x105992d80, {{236.3, 230.0}, {17.3, 17.3}}, identifier: 'circle', label: 'circle'
+                    StaticText, 0x105992ea0, {{259.2, 228.3}, {110.7, 21.0}}, label: 'Just this week'
+                  Button, 0x105992fc0, {{20.3, 256.0}, {44.0, 44.0}}, label: 'Complete Pack lunches'
+                  StaticText, 0x1059930e0, {{62.7, 267.0}, {131.7, 22.0}}, label: 'Pack lunches'
+                  Button, 0x105993200, {{203.0, 256.0}, {44.0, 44.0}}, identifier: 'Expiration Pack lunches', label: 'Set expiration for Pack lunches'
+                  Button, 0x105993320, {{244.3, 256.0}, {44.0, 44.0}}, identifier: 'Pin Pack lunches', label: 'Pin Pack lunches to the top'
+                  Button, 0x105993440, {{285.7, 256.0}, {44.0, 44.0}}, identifier: 'trash', label: 'Delete Pack lunches'
+                  Button, 0x105993560, {{20.3, 314.7}, {44.0, 44.0}}, label: 'Mark Library books back incomplete', Selected
+                  StaticText, 0x105993680, {{62.7, 314.7}, {131.7, 44.0}}, label: 'Library books back', value: Thursday
+                  Button, 0x1059937a0, {{203.0, 314.7}, {44.0, 44.0}}, identifier: 'Expiration Library books back', label: 'Set expiration for Library books back'
+                  Button, 0x1059938c0, {{244.3, 314.7}, {44.0, 44.0}}, identifier: 'Pin Library books back', label: 'Pin Library books back to the top'
+                  Button, 0x1059939e0, {{285.7, 314.7}, {44.0, 44.0}}, identifier: 'trash', label: 'Delete Library books back'
+                  Button, 0x105993b00, {{20.3, 374.7}, {44.0, 44.0}}, label: 'Complete Pay the water bill', value: expires in 13 days...
+                  StaticText, 0x105993c20, {{62.7, 374.7}, {131.7, 44.0}}, label: 'Pay the water bill', value: date repeats every...
+                  Button, 0x105993d40, {{203.0, 374.7}, {44.0, 44.0}}, identifier: 'Expiration Pay the water bill', label: 'Change expiration of Pay the water bill', value: expires in 13 days...
+                  Button, 0x105993e60, {{244.3, 374.7}, {44.0, 44.0}}, identifier: 'Pin Pay the water bill', label: 'Pin Pay the water bill to the top'
+                  Button, 0x105993f80, {{285.7, 374.7}, {44.0, 44.0}}, identifier: 'trash', label: 'Delete Pay the water bill'
+                  Button, 0x1059940a0, {{20.3, 433.7}, {44.0, 44.0}}, label: 'Complete Ava's birthday', value: expires in 63 days...
+                  StaticText, 0x1059941c0, {{62.7, 444.7}, {131.7, 22.0}}, label: 'Ava's birthday', value: date repeats every...
+                  Button, 0x1059942e0, {{203.0, 433.7}, {44.0, 44.0}}, identifier: 'Expiration Ava's birthday', label: 'Change expiration of Ava's birthday', value: expires in 63 days...
+                  Button, 0x105994550, {{244.3, 433.7}, {44.0, 44.0}}, identifier: 'Pin Ava's birthday', label: 'Pin Ava's birthday to the top'
+                  Button, 0x105994670, {{285.7, 433.7}, {44.0, 44.0}}, identifier: 'trash', label: 'Delete Ava's birthday'
+                  Button, 0x105994790, {{20.3, 492.3}, {44.0, 44.0}}, label: 'Complete Holiday gifts', value: expires in 23 days...
+                  StaticText, 0x1059948b0, {{62.7, 492.3}, {90.3, 44.0}}, label: 'Holiday gifts', value: date repeats every...
+                  Button, 0x1059949d0, {{161.7, 492.3}, {44.0, 44.0}}, identifier: 'Fold Holiday gifts', label: 'Collapse list', value: Holiday gifts
+                  Button, 0x105994af0, {{203.0, 492.3}, {44.0, 44.0}}, identifier: 'Expiration Holiday gifts', label: 'Change expiration of Holiday gifts', value: expires in 23 days...
+                  Button, 0x105994c10, {{244.3, 492.3}, {44.0, 44.0}}, identifier: 'Pin Holiday gifts', label: 'Pin Holiday gifts to the top'
+                  Button, 0x105994d30, {{285.7, 492.3}, {44.0, 44.0}}, identifier: 'trash', label: 'Delete Holiday gifts'
+                  Button, 0x105994e50, {{45.7, 540.0}, {44.0, 32.0}}, identifier: 'minus.circle.fill', label: 'Delete item Leo: Lego'
+                  StaticText, 0x105994f70, {{83.7, 546.3}, {286.0, 19.3}}, label: 'Leo: Lego'
+                  Button, 0x105995090, {{45.7, 573.3}, {44.0, 32.0}}, identifier: 'minus.circle.fill', label: 'Delete item Grandma: scarf'
+                  StaticText, 0x1059951b0, {{83.7, 579.7}, {286.0, 19.3}}, label: 'Grandma: scarf'
+                  Button, 0x1059952d0, {{45.7, 606.7}, {44.0, 32.0}}, identifier: 'minus.circle.fill', label: 'Delete item Ava: art set'
+                  StaticText, 0x1059953f0, {{83.7, 613.0}, {286.0, 19.3}}, label: 'Ava: art set'
+                  Button, 0x105995510, {{20.3, 652.3}, {44.0, 44.0}}, label: 'Complete Pick up Ava early'
+                  StaticText, 0x105995630, {{62.7, 652.3}, {131.7, 44.0}}, label: 'Pick up Ava early', value: today
+                  Button, 0x105994400, {{203.0, 652.3}, {44.0, 44.0}}, identifier: 'Expiration Pick up Ava early', label: 'Set expiration for Pick up Ava early'
+                  Button, 0x105995970, {{244.3, 652.3}, {44.0, 44.0}}, identifier: 'Pin Pick up Ava early', label: 'Pin Pick up Ava early to the top'
+                  Button, 0x105995a90, {{285.7, 652.3}, {44.0, 44.0}}, identifier: 'trash', label: 'Delete Pick up Ava early'
+                  StaticText, 0x105995bb0, {{32.1, 721.7}, {291.7, 33.0}}, label: 'Just this week would make its carry-over and repeating tasks one-time.'
+                  Button, 0x105995cd0, {{334.0, 762.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Family'
+                  Button, 0x105995df0, {{16.0, 821.0}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x105995f10, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 2 pages', value: 49%
+                  Other, 0x105996030, {{396.0, 252.7}, {3.0, 440.3}}
+                Other, 0x105996150, {{369.0, 132.7}, {30.0, 679.3}}, label: 'Vertical scroll bar, 2 pages', value: 49%
+                  Other, 0x105996270, {{396.0, 252.7}, {3.0, 440.3}}
+              ScrollView, 0x105996390, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x1059964b0, {{402.0, 132.7}, {402.0, 1121.7}}
+              Other, 0x1059965d0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1059966f0, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x105996810, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x105996930, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x105996a50, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x105996b70, {{87.7, 93.0}, {227.0, 44.0}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7'
+                StaticText, 0x105996c90, {{93.3, 109.5}, {12.3, 11.0}}, label: '30'
+                StaticText, 0x105996db0, {{128.3, 109.5}, {6.3, 11.0}}, label: '1'
+                StaticText, 0x105996ed0, {{158.5, 108.3}, {21.0, 13.3}}, label: '2nd'
+                StaticText, 0x105996ff0, {{203.3, 109.5}, {6.3, 11.0}}, label: '3'
+                StaticText, 0x105997110, {{235.3, 109.5}, {6.3, 11.0}}, label: '4'
+                StaticText, 0x105997230, {{267.3, 109.5}, {6.3, 11.0}}, label: '5'
+                StaticText, 0x105997350, {{299.3, 109.5}, {6.3, 11.0}}, label: '6'
+                Image, 0x105997470, {{322.7, 112.7}, {8.3, 5.0}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x105997590, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1059976b0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x1059977d0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x1059978f0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105997a10, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              StaticText, 0x105997b30, {{99.2, 741.8}, {181.7, 18.0}}, label: 'Deleted “Sign reading log”'
+              Button, 0x105997c50, {{290.0, 729.0}, {44.0, 44.0}}, label: 'Undo delete'
+Path to element:
+ →Application, 0x103f98250, pid: 19269, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x103df8050, pid: 19269, label: 'Tasquel'
+  }
+)
