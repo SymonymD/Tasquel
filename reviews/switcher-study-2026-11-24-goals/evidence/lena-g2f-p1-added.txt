@@ -1,0 +1,93 @@
+Optional(Attributes: Application, 0x101d13770, pid: 22973, label: 'Tasquel'
+Element subtree:
+ →Application, 0x101d13770, pid: 22973, label: 'Tasquel'
+    Window (Main), 0x101d25db0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x101d25370, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x101d28ad0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x101d205c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x101d1a7a0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x101d28bf0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x101d28d10, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x101d28e30, {{-402.0, 136.3}, {402.0, 300.0}}
+              ScrollView, 0x101d28f50, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x101d29070, {{0.0, 20.3}, {402.0, 1006.3}}
+                  Button, 0x101d29190, {{16.0, 28.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x101d292b0, {{205.0, 28.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x101d293d0, {{16.0, 156.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x101d294f0, {{205.0, 156.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x101d29610, {{32.0, 300.3}, {134.0, 27.7}}, label: 'Job Hunt'
+                  Button, 0x101d29730, {{306.0, 292.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Job Hunt'
+                  StaticText, 0x101d29850, {{32.1, 336.1}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Other, 0x101d29970, {{30.8, 374.1}, {23.2, 23.2}}, label: 'Apply to progress', value: 0 of 10 jobs
+                  StaticText, 0x101d29a90, {{62.7, 374.7}, {237.3, 22.0}}, label: 'Apply to'
+                  Button, 0x101d29bb0, {{310.0, 363.7}, {59.7, 44.0}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x101d29cd0, {{318.7, 377.0}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x101d29df0, {{342.7, 378.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x101d29f10, {{48.3, 401.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal', Selected
+                  ProgressIndicator, 0x101d2a030, {{91.3, 419.7}, {199.3, 8.0}}, value: 0%
+                  StaticText, 0x101d2a150, {{300.8, 415.2}, {32.0, 16.7}}, label: '0/10'
+                  StaticText, 0x101d2a270, {{342.8, 415.2}, {27.0, 16.7}}, label: 'jobs'
+                  StaticText, 0x101d2a390, {{59.6, 448.7}, {40.7, 16.7}}, label: 'Target'
+                  Button, 0x101d2a4b0, {{141.3, 440.7}, {96.0, 32.7}}, label: 'Goal unit: Custom'
+                    Button, 0x101d2a5d0, {{141.3, 440.7}, {96.0, 32.7}}
+                      StaticText, 0x101d2a6f0, {{151.2, 446.7}, {60.3, 20.7}}, label: 'Custom'
+                      Image, 0x101d2a810, {{217.3, 451.0}, {8.3, 12.0}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                  TextField, 0x101d2a930, {{245.3, 435.0}, {103.3, 44.3}}, placeholderValue: 'Target', value: 10
+                  StaticText, 0x101d2aa50, {{59.6, 489.2}, {26.3, 16.7}}, label: 'Unit'
+                  TextField, 0x101d2ab70, {{141.3, 481.3}, {228.3, 32.3}}, label: 'Unit name, for example pages', placeholderValue: 'Unit', value: jobs
+                  StaticText, 0x101d2ac90, {{59.6, 534.8}, {21.3, 16.7}}, label: 'Per'
+                  SegmentedControl, 0x101d2adb0, {{141.3, 527.7}, {106.0, 31.0}}, label: 'Per'
+                    Button, 0x101d2aed0, {{141.3, 527.7}, {53.0, 32.0}}, label: 'Week', Selected
+                    Button, 0x101d2aff0, {{194.3, 527.7}, {53.0, 32.0}}, label: 'Day'
+                  StaticText, 0x101d2b110, {{59.6, 574.3}, {29.7, 16.7}}, label: 'Step'
+                  TextField, 0x101d2b230, {{141.3, 560.7}, {103.3, 44.0}}, placeholderValue: 'Auto'
+                  StaticText, 0x101d2b350, {{59.6, 606.7}, {165.3, 16.7}}, label: 'Target ÷ 7 days = 2 a step'
+                  Other, 0x101d2b470, {{59.6, 631.3}, {310.1, 44.0}}
+                    Button, 0x101d2b590, {{59.6, 631.3}, {74.3, 44.0}}, label: 'Delete task'
+                    Button, 0x101d2b6b0, {{158.0, 645.0}, {44.0, 16.7}}, label: 'Cancel editing goal'
+                    Button, 0x101d2b7d0, {{214.0, 631.3}, {155.7, 44.0}}, label: 'Save Goal'
+                      Image, 0x101d2b8f0, {{247.3, 647.0}, {12.7, 12.7}}, identifier: 'checkmark', label: 'Selected', Selected
+                      StaticText, 0x101d2ba10, {{272.7, 644.3}, {68.3, 18.0}}, label: 'Save Goal'
+                  Image, 0x101d2bb30, {{61.0, 709.3}, {12.7, 15.7}}, identifier: 'sparkles', label: 'Sparkle'
+                  StaticText, 0x101d2bc50, {{83.0, 700.7}, {222.0, 33.0}}, label: 'Added Apply to · repeating goal of 10 jobs'
+                  Other, 0x101d2bec0, {{59.7, 631.3}, {310.0, 146.0}}
+                  Button, 0x101d2bfe0, {{330.0, 695.3}, {44.0, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x101d2c100, {{20.3, 728.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x101d2c220, {{334.0, 767.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Job Hunt'
+                  Button, 0x101d2c340, {{16.0, 826.7}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x101d2c660, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 38%
+                  Other, 0x101d2c780, {{396.0, 205.3}, {3.0, 497.3}}
+                Other, 0x101d2c8a0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 38%
+                  Other, 0x101d2c9c0, {{396.0, 205.3}, {3.0, 497.3}}
+              ScrollView, 0x101d2cae0, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x101d2cc00, {{402.0, 136.3}, {402.0, 754.0}}
+              Other, 0x101d2cd20, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x101d2ce40, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x101d2cf60, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x101d2d080, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x101d2d1a0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x101d2d2c0, {{45.7, 95.0}, {310.7, 43.7}}, identifier: 'Week days', label: 'Today, Tuesday, December 1, 2026, day 2 of 7'
+                StaticText, 0x101d2d3e0, {{79.1, 110.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x101d2d500, {{117.2, 108.8}, {19.7, 16.0}}, label: '1st'
+                StaticText, 0x101d2d620, {{164.1, 110.3}, {7.3, 13.0}}, label: '2'
+                StaticText, 0x101d2d740, {{201.1, 110.3}, {7.3, 13.0}}, label: '3'
+                StaticText, 0x101d2d860, {{238.1, 110.3}, {7.3, 13.0}}, label: '4'
+                StaticText, 0x101d2d980, {{275.1, 110.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x101d2daa0, {{312.1, 110.3}, {7.3, 13.0}}, label: '6'
+                Image, 0x101d2dbc0, {{336.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x101d2dce0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x101d2de00, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x101d2df20, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x101d2e040, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x101d2e160, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x101d2e280, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x101d2e3a0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x101d2e4c0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x101d13770, pid: 22973, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x101e19cf0, pid: 22973, label: 'Tasquel'
+  }
+)

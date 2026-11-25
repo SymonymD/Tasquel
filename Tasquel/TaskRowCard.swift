@@ -196,16 +196,34 @@ struct TaskRowCard: View {
     @State private var goalUnitText = ""
     /// The goal editor's Step; empty means automatic.
     @State private var goalStepInput = GoalAmountInput()
-    /// The goal editor's Days, a 5 | 7 toggle (`goalDays`, nil saved as 7): the days a week
-    /// the goal is spread over. With Step on Auto, + adds the target ÷ the days; a typed Step
-    /// makes the target Step × Days, unless the target is the user's own (`goalTargetFollowsStep`).
+    /// The goal editor's Per: Week or Day (`goalPeriod`), where a 5 | 7 Days toggle was
+    /// until 2026-11-23 (the user: "lose the 5/7 toggle and just use 7 to make space for
+    /// it"). Switching changes the Target by the days (7 a day is 49 a week). A typed Step
+    /// never changes the Target (the goals study, 2026-11-22).
+    @State private var goalPeriodSelection: GoalPeriod = .week
+    /// A Day goal's days (`goalDays`, nil saved as 7), 1…7.
     @State private var goalDaysSelection = 7
-    /// Whether the editor's Target is worked out from its Step (Step × Days) rather than typed:
-    /// what's typed is kept (the user, 2026-11-20: a 1h target with 15m steps couldn't be had,
-    /// as typing one changed the other). True once a Step is typed into an empty or worked-out
-    /// Target, or a Days is picked with a Step; false once the Target is typed.
-    @State private var goalTargetFollowsStep = false
+    /// A Day goal's planned days (`goalWeekdays`), or nil for any days.
+    @State private var goalWeekdaysSelection: [Int]?
+    /// Reach or Stay Under (`goalLimit`).
+    @State private var goalLimitSelection = false
+    /// The last Week ↔ Day switch: switched back with the Target as it made it, the Target
+    /// typed before comes back (1h 30m a week is 13m a day, and 13m × 7 would be 1h 31m).
+    @State private var lastPeriodSwitch: (from: GoalPeriod, before: GoalAmountInput, after: GoalAmountInput, days: Int)?
     @State private var isEditingGoal = false
+    /// An exact amount being typed for the goal (`amountEntry`, in the steps' place).
+    @State private var isTypingAmount = false
+    /// A Day goal's day picked by a tap on its dot (1 Sunday … 7 Saturday): +, − and a typed
+    /// amount count for it. Nil: today.
+    @State private var pickedDay: Int?
+    /// The goal row's room and its parts' own widths, for where its amount goes
+    /// (`goalAmountPlacement`).
+    @State private var goalRowWidths = GoalRowWidths()
+    private struct GoalRowWidths: Equatable {
+        var room: CGFloat = 0, sliders: CGFloat = 0, steps: CGFloat = 0, beside: CGFloat = 0, stacked: CGFloat = 0
+    }
+    private enum AmountPlacement { case beside, stacked, under }
+    @State private var amountInput = GoalAmountInput()
     @FocusState private var focusedGoalField: GoalFocus?
     @State private var showOptions = false
     /// The Duplicate mark was tapped: Keep Both or Delete This One.
@@ -281,7 +299,7 @@ struct TaskRowCard: View {
     }
 
     /// The goal text fields, for moving the keyboard between them.
-    nonisolated private enum GoalField: Hashable { case target, step, unitName }
+    nonisolated private enum GoalField: Hashable { case target, step, unitName, amount }
     nonisolated private enum GoalFieldPart: Hashable { case number, hours, minutes }
     nonisolated private struct GoalFocus: Hashable {
         let field: GoalField
@@ -430,6 +448,11 @@ struct TaskRowCard: View {
                 if !isPastWeek { rowIcons } else { pastWeekIcons }
             }
             .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: stacksIcons)
+            // A swipe left shows Delete (2026-11-24): not in a past week, the card's edit mode
+            // (its trash is there) or while the name or goal is being edited.
+            .modifier(SwipeToDelete(id: task.id,
+                                    isEnabled: !isPastWeek && !isEditing && !isEditingTitle && !isEditingGoal && !isTypingAmount,
+                                    store: store, theme: theme, onDelete: deleteTask))
 
             // The link's line, under the whole row and lined up with the name: beside the
             // icons it had a third of the card, a few letters of an address.
@@ -527,7 +550,12 @@ struct TaskRowCard: View {
             // Its card was closed meanwhile (Smart Add was still working): the field is
             // hidden, so the keyboard stays down.
             guard isCardOpen else { return }
-            if task.taskType == .goal {
+            if task.taskType == .goal, let target = task.goalTarget, target > 0 {
+                // A goal Smart Add read an amount for: its settings, with what it read, to check
+                // before going on (the user, 2026-11-23: "jog 3hrs this week" was a goal of 3).
+                startEditingGoal(target: target)
+                keepGoalEditorInView(after: 0.4)
+            } else if task.taskType == .goal {
                 focusedGoalField = GoalFocus(field: .target, part: goalKindSelection == .time ? .hours : .number)
             } else {
                 openSubtaskField()
@@ -719,7 +747,7 @@ struct TaskRowCard: View {
                 },
                 firstWeekday: store.firstWeekday,
                 date: task.expiresOn, dateIsWeek: task.expiresWithWeek, dateRepeat: task.dateRepeat,
-                earliestDate: store.earliestExpiry, today: store.currentDay, taskTitle: task.title,
+                earliestDate: store.earliestDate(for: task), today: store.currentDay, taskTitle: task.title,
                 weekStart: store.selectedWeek?.startDay,
                 onSelectDate: { day, week, repeats in
                     // The first date asks whether Tasquel may remind (never at launch).
@@ -728,6 +756,7 @@ struct TaskRowCard: View {
                         store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: week, repeats: repeats)
                     }
                 },
+                onRepeatUntil: { day, week in repeatWeeklyUntil(day, wholeWeek: week) },
                 startsOnDate: startsOnDate,
                 onDateDone: startsOnDate ? onDone : nil
             )
@@ -1248,7 +1277,7 @@ struct TaskRowCard: View {
                 taskTitle: task.title, current: task.expiresOn, currentIsWeek: task.expiresWithWeek,
                 currentRepeat: task.dateRepeat,
                 offersRepeat: store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly != true,
-                earliest: store.earliestExpiry, today: store.currentDay,
+                earliest: store.earliestDate(for: task), today: store.currentDay,
                 firstWeekday: store.weekStartsOnSunday ? 1 : 2, theme: theme, rc: rc,
                 onSet: { day, week, repeats in
                     showExpiry = false
@@ -1270,9 +1299,36 @@ struct TaskRowCard: View {
                         for: day, weekStart: store.selectedWeek?.startDay,
                         isThisWeekOnly: store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true)
                         ?? TaskOptionsPicker.datesWeekNote(for: day, weekStart: store.selectedWeek?.startDay, mode: task.mode)
+                },
+                asksRepeatAfter: repeatAskAfter,
+                onRepeatUntil: { day, week in
+                    showExpiry = false
+                    repeatWeeklyUntil(day, wholeWeek: week)
                 }
             )
         }
+    }
+
+    /// A one-time goal's week's last day: a date after it asks Repeat Every Week until then, or
+    /// One-Time in that week (`ExpiryPicker.asksRepeatAfter`; the user, 2026-11-23). Nil for
+    /// other tasks (a one-time checkbox dated later is when to do it), past weeks and This
+    /// week only cards.
+    private var repeatAskAfter: DayKey? {
+        guard task.taskType == .goal, task.mode == .oneTime, !isPastWeek,
+              store.selectedWeek?.categories.first(where: { $0.id == categoryID })?.isThisWeekOnly != true,
+              let start = store.selectedWeek?.startDay else { return nil }
+        return start.adding(days: 6)
+    }
+
+    /// Repeat Every Week until `day`: Repeating, then the date, so it stays in this week and
+    /// comes back each week (from zero) until then.
+    private func repeatWeeklyUntil(_ day: DayKey, wholeWeek: Bool) {
+        if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+            store.updateTaskMode(categoryID: categoryID, taskID: task.id, mode: .repeating)
+            store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: wholeWeek)
+        }
+        AccessibilityNotification.Announcement("\(task.title) repeats every week until \(day.date(in: Calendar.weekDates()).formatted(.dateTime.month(.wide).day().locale(.gregorian)))").post()
     }
 
     /// "expires today", "expires tomorrow", "expires in 3 days, on Thursday, December 25",
@@ -1356,11 +1412,13 @@ struct TaskRowCard: View {
                     )
                     .frame(width: expandedCardControl(18), height: expandedCardControl(18))
             } else if let target = task.goalTarget, target > 0 {
+                // A Week limit's ring is how much of its most is used, orange once over.
+                let share = task.isLimitGoal && !task.isDayGoal ? min((task.goalProgress ?? 0) / target, 1) : task.doneShare
                 ZStack {
                     Circle().stroke(Theme.textTertiary(theme, rc: rc), lineWidth: 2.5)
                     Circle()
-                        .trim(from: 0, to: min((task.goalProgress ?? 0) / target, 1.0))
-                        .stroke(Theme.accent(theme, rc: rc), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .trim(from: 0, to: share)
+                        .stroke(goalTint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
                 .frame(width: expandedCardControl(18), height: expandedCardControl(18))
@@ -1376,23 +1434,42 @@ struct TaskRowCard: View {
     private var goalProgressSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let target = task.goalTarget, target > 0 {
-                let stacksAmount = dynamicTypeSize.isAccessibilitySize
+                let placement = goalAmountPlacement
+                let stacksAmount = placement == .under
                 HStack(alignment: .goalBar, spacing: 10) {
-                    if !isPastWeek { editGoalButton(target: target) }
+                    if !isPastWeek {
+                        editGoalButton(target: target)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { goalRowWidths.sliders = $0 }
+                    }
                     VStack(alignment: .leading, spacing: 8) {
-                        ProgressView(value: min((task.goalProgress ?? 0) / target, 1.0))
-                            .progressViewStyle(GoalBarStyle(
-                                tint: task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.accent(theme, rc: rc),
-                                track: Theme.textTertiary(theme, rc: rc).opacity(0.3),
-                                isRetro: Theme.isRetro(theme)
-                            ))
-                            .alignmentGuide(.goalBar) { $0[VerticalAlignment.center] }
-                        if stacksAmount { goalAmount }
+                        if task.isDayGoal {
+                            goalDots(target: target)
+                                .alignmentGuide(.goalBar) { $0[VerticalAlignment.center] }
+                            if let today = goalTodayLine(target: target) {
+                                Text(today)
+                                    .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
+                                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        } else {
+                            ProgressView(value: min((task.goalProgress ?? 0) / target, 1.0))
+                                .progressViewStyle(GoalBarStyle(
+                                    tint: goalTint,
+                                    track: Theme.textTertiary(theme, rc: rc).opacity(0.3),
+                                    isRetro: Theme.isRetro(theme)
+                                ))
+                                .alignmentGuide(.goalBar) { $0[VerticalAlignment.center] }
+                        }
+                        if stacksAmount { goalAmount(stacked: false) }
                         if !isPastWeek && !isEditingGoal {
-                            goalSteps.frame(maxWidth: .infinity)
+                            goalSteps
+                                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                                    if !isTypingAmount { goalRowWidths.steps = width }
+                                }
+                                .frame(maxWidth: .infinity)
                         }
                     }
-                    if !stacksAmount { goalAmount }
+                    if !stacksAmount { goalAmount(stacked: placement == .stacked) }
                 }
                 .padding(.leading, 24 * expandedCardScale)
 
@@ -1403,35 +1480,284 @@ struct TaskRowCard: View {
                 setGoalForm
             }
         }
+        // The room it's given (not its rows', which can overflow), for `goalAmountPlacement`.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { goalRowWidths.room = $0 - 24 * expandedCardScale }
         .padding(.top, 2)
+    }
+
+    /// Where the amount ("150/3,000 dollars", "1/7 days") goes: beside the bar, its unit under
+    /// its number, or under the bar, whichever first fits beside the steps (or the dots) at
+    /// their own widths. "dollars" ran off the card once the small + widened the steps, and
+    /// at XXXL text "1/7 days" off the screen (Rosa and Walt, the goals study, 2026-11-23): the
+    /// amount only went under at accessibility sizes.
+    private var goalAmountPlacement: AmountPlacement {
+        if dynamicTypeSize.isAccessibilitySize { return .under }
+        let widths = goalRowWidths
+        guard widths.room > 0, widths.beside > 0 else { return .beside }
+        let sliders = isPastWeek ? 0 : widths.sliders + 10
+        let bar = task.isDayGoal ? 7 * expandedCardControl(20) : 48
+        let column = max(bar, isPastWeek || isEditingGoal ? 0 : widths.steps)
+        let left = widths.room - sliders - column - 10
+        if left >= widths.beside { return .beside }
+        if left >= widths.stacked { return .stacked }
+        return .under
+    }
+
+    /// A Day goal's week, as dots in the week's order (the user, 2026-11-23): filled where the
+    /// day's amount was reached, a partial ring for some, today outlined. A tap on a day gone
+    /// by in the current week picks it: the line under the dots says that day's amount, and
+    /// +, − and a typed amount count for it (Ken's 11,300 steps on Wednesday, the goals study,
+    /// 2026-11-24); a tap on it again, or on today, goes back to today. (Until 2026-11-24 a tap
+    /// showed a dialog with Mark Done, Type an Amount and Clear; the user: "a little
+    /// obnoxious", the steps already do those.) Days before the goal was set up that week, or
+    /// off its plan, are faint; later days and other weeks only show.
+    private func goalDots(target: Double) -> some View {
+        let calendar = store.calendar
+        let start = weekStart ?? store.selectedWeek?.startDay ?? store.currentDay
+        let today = store.currentDay
+        let isCurrent = start <= today && today < start.adding(days: 7)
+        let firstCounted = 7 - (task.goalDaysAvailable ?? 7)
+        return HStack(spacing: 0) {
+            ForEach(0..<7, id: \.self) { offset in
+                let day = start.adding(days: offset)
+                let weekday = calendar.component(.weekday, from: day.date(in: calendar))
+                let canTap = isCurrent && !isPastWeek && day <= today
+                let isToday = isCurrent && day == today
+                // Before it was set up that week, or not one of its planned days, and nothing on it.
+                let isBefore = (offset < firstCounted || !task.goalPlans(weekday: weekday)) && task.goalProgress(onWeekday: weekday) == 0
+                goalDot(weekday: weekday, target: target, isToday: isToday, isLater: isCurrent && day > today,
+                        isPicked: pickedDay == weekday)
+                    .opacity(isBefore && pickedDay != weekday ? 0.4 : 1)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        guard canTap else { return }
+                        withAnimation(.snappy(duration: 0.15)) { pickedDay = isToday || pickedDay == weekday ? nil : weekday }
+                    }
+                    .accessibilityElement()
+                    .accessibilityLabel(Weekday.name(weekday, short: false))
+                    .accessibilityValue(goalDotValue(weekday: weekday, target: target, isToday: isToday))
+                    .accessibilityAddTraits(canTap ? .isButton : [])
+                    .accessibilityAddTraits(pickedDay == weekday || (pickedDay == nil && isToday) ? .isSelected : [])
+                    .accessibilityHint(canTap && !isToday ? "Picks the day: plus and minus count for it" : "")
+            }
+        }
+        .frame(minHeight: expandedCardControl(22))
+    }
+
+    /// A Day goal's day in words under its dots in the current week, today's or the one picked
+    /// (`pickedDay`): "Today: 5 of 8 glasses", "Today: 35m, done", "Monday: nothing yet"
+    /// (Walt: "my chart shows me five tally marks and '20 + 15'. This shows me little blue
+    /// rings"; Dev: is today done?).
+    private func goalTodayLine(target: Double) -> String? {
+        let calendar = store.calendar
+        let start = weekStart ?? store.selectedWeek?.startDay ?? store.currentDay
+        let today = store.currentDay
+        guard task.isDayGoal, start <= today, today < start.adding(days: 7) else { return nil }
+        let weekday = pickedDay ?? calendar.component(.weekday, from: today.date(in: calendar))
+        let name = pickedDay.map { Weekday.name($0, short: false) } ?? "Today"
+        let kind = task.goalKind
+        let unit = task.goalUnitLabel.map { " \($0)" } ?? ""
+        let logged = task.goalProgress(onWeekday: weekday)
+        if task.isLimitGoal {
+            // "2,150 of 2,300 cal max · 150 left", "2,600 cal · 300 over" (Jamal: "remaining").
+            if logged > target + 1e-9 { return "\(name): \(kind.format(logged))\(unit) · \(kind.format(logged - target)) over" }
+            return "\(name): \(kind.format(logged)) of \(kind.format(target))\(unit) max · \(kind.format(target - logged)) left"
+        }
+        // Not one of its planned days: said, not asked for (Sofia's podcast on a Tuesday).
+        if logged == 0, !task.goalPlans(weekday: weekday), let planned = task.goalWeekdays {
+            return "\(name) isn't one of its days (\(Self.dayList(planned, firstWeekday: store.firstWeekday)))"
+        }
+        if pickedDay != nil, logged == 0 { return "\(name): nothing yet" }
+        if task.goalIsMet(onWeekday: weekday) { return "\(name): \(kind.format(logged))\(unit), done" }
+        return "\(name): \(kind.format(logged)) of \(kind.format(target))\(unit)"
+    }
+
+    /// "Mon, Wed, Fri", "Mon–Fri", "Sat, Sun", in the week's order.
+    static func dayList(_ weekdays: [Int], firstWeekday: Int) -> String {
+        let order = (0..<7).map { (firstWeekday - 1 + $0) % 7 + 1 }
+        let days = order.filter(weekdays.contains)
+        if days == [2, 3, 4, 5, 6] { return "Mon–Fri" }
+        return days.map { Weekday.name($0, short: true) }.joined(separator: ", ")
+    }
+
+    /// The goal's color: done green once met, the accent on the way; a limit's orange once over.
+    private var goalTint: Color {
+        if task.isLimitGoal { return task.goalIsOver ? Theme.late(theme) : Theme.accent(theme, rc: rc) }
+        return task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.accent(theme, rc: rc)
+    }
+
+    private func goalDot(weekday: Int, target: Double, isToday: Bool, isLater: Bool, isPicked: Bool = false) -> some View {
+        // A limit's day gone over is orange.
+        let accent = task.goalIsOver(onWeekday: weekday) ? Theme.late(theme)
+            : task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.accent(theme, rc: rc)
+        let share = min(task.goalProgress(onWeekday: weekday) / target, 1)
+        // A limit's day still going (today) is a ring of how much of its most is used; only a
+        // day over and kept under fills (the user, 2026-11-24: 500 of 2,300 calories filled it).
+        let isMet = task.goalIsMet(onWeekday: weekday) && !(task.isLimitGoal && (isToday || isLater))
+        let size = expandedCardControl(20)
+        let retro = Theme.isRetro(theme)
+        let shape = retro ? AnyShape(Rectangle()) : AnyShape(Circle())
+        let letter = String(Weekday.name(weekday, short: true).prefix(1))
+        // The day + and − count for: today, or the one picked (`pickedDay`).
+        let isCounted = isPicked || (isToday && pickedDay == nil)
+        return ZStack {
+            shape.stroke(isPicked ? Theme.accent(theme, rc: rc) : isToday ? Theme.textPrimary(theme, rc: rc) : Theme.textTertiary(theme, rc: rc).opacity(0.6),
+                         lineWidth: isCounted ? 2 : 1)
+            if isMet || task.goalIsOver(onWeekday: weekday) {
+                shape.fill(accent)
+            } else if share > 0, !retro {
+                Circle().trim(from: 0, to: share)
+                    .stroke(accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            } else if share > 0 {
+                Rectangle().fill(accent.opacity(0.35))
+            }
+            Text(letter)
+                .font(.expandedCardControl(size: 10).weight(isCounted ? .bold : .semibold))
+                .foregroundStyle(isMet || task.goalIsOver(onWeekday: weekday) ? (retro ? Color.black : Color.white) : Theme.textSecondary(theme, rc: rc))
+        }
+        .frame(width: size, height: size)
+        .opacity(isLater ? 0.55 : 1)
+    }
+
+    /// "done", "5 of 7", "not done", with "today".
+    private func goalDotValue(weekday: Int, target: Double, isToday: Bool) -> String {
+        let kind = task.goalKind
+        let logged = task.goalProgress(onWeekday: weekday)
+        let state = task.goalIsMet(onWeekday: weekday) ? "done"
+            : logged > 0 ? "\(kind.format(logged)) of \(kind.format(target))" : "not done"
+        return isToday ? "today, \(state)" : state
     }
 
     /// "2/3 bags", "45m / 2h". The number is never broken: where it and its unit don't fit
     /// beside the bar and its steps, the unit goes under it ("3,500/20,0" over "00" was a
     /// tester's novel, 2026-11-22).
-    private var goalAmount: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                goalAmountNumber
-                goalAmountUnit
+    /// A tap on it types an exact amount to add, as the small + beside the steps does
+    /// (`amountEntry`; the count stays text to VoiceOver, which has that button).
+    private func goalAmount(stacked: Bool) -> some View {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            goalAmountNumber
+            goalAmountUnit
+        }
+        // Its own widths, beside and stacked, for `goalAmountPlacement`.
+        .background(alignment: .topTrailing) {
+            ZStack {
+                HStack(spacing: 10) { goalAmountNumber; goalAmountUnit }
+                    .fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { goalRowWidths.beside = $0 }
+                VStack(alignment: .trailing, spacing: 2) { goalAmountNumber; goalAmountUnit }
+                    .fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { goalRowWidths.stacked = $0 }
             }
-            VStack(alignment: .trailing, spacing: 2) {
-                goalAmountNumber
-                goalAmountUnit
+            .hidden()
+            .hiddenFromVoiceOver()
+        }
+        // A finger's height to tap, without changing the layout.
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .padding(.vertical, -10)
+        .onTapGesture { openAmount() }
+    }
+
+    /// An exact amount to add to the goal, typed (the goals study, 2026-11-22: all six testers
+    /// tried to log an exact amount, and each found the same workaround, changing the Step,
+    /// tapping, changing it back). The small + beside the steps (the user's design,
+    /// 2026-11-23), or a tap on the count, turns the steps into this, in their place: ✕ where
+    /// − was, the field and its unit where +N was, ✓ where the small + was. ✓ adds it (as the
+    /// keyboard's Done does), ✕ closes it.
+    @ViewBuilder
+    private var amountEntry: some View {
+        let kind = task.goalKind
+        let canAdd = amountInput.positiveValue(for: kind) != nil
+        Button(action: closeAmount) {
+            stepTapArea(stepCircle("xmark", filled: false), toward: [.leading])
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Cancel amount")
+        HStack(spacing: 6) {
+            if let day = pickedDay {
+                Text(Weekday.name(day, short: true))
+                    .font(goalFieldFont)
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    .accessibilityLabel("For \(Weekday.name(day, short: false))")
             }
+            goalAmountFields($amountInput, kind: kind, field: .amount, placeholder: "Amount", numberWidth: 70)
+            if kind != .time, let unit = task.goalUnitLabel {
+                Text(unit)
+                    .font(goalFieldFont)
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .transition(reduceMotion ? .opacity : .scale(scale: 0.5, anchor: .trailing).combined(with: .opacity))
+        Button(action: addTypedAmount) {
+            stepTapArea(stepCircle("checkmark", filled: true), toward: [.trailing])
+        }
+        .buttonStyle(.plain)
+        .opacity(canAdd ? 1 : 0.4)
+        .disabled(!canAdd)
+        .accessibilityLabel("Add amount")
+    }
+
+    /// The small round buttons beside the steps: + (type an amount), and while typing, ✕ and ✓.
+    /// As tall as +N (the user, 2026-11-23: a 28pt circle stood taller than it), as wide as
+    /// they're tall. Square in Retro, like its boxes.
+    private func stepCircle(_ symbol: String, filled: Bool) -> some View {
+        let accent = Theme.accent(theme, rc: rc)
+        let shape = Theme.isRetro(theme) ? AnyShape(Rectangle()) : AnyShape(Circle())
+        let size = stepPillHeight
+        return Image(systemName: symbol)
+            .font(.expandedCard(.caption2, weight: .bold))
+            .foregroundStyle(filled ? (Theme.isRetro(theme) ? Color.black : Color.white) : accent)
+            .frame(width: size, height: size)
+            .background { if filled { shape.fill(accent) } }
+            .overlay { if !filled { shape.stroke(accent.opacity(0.6), lineWidth: 1) } }
+    }
+
+    private func openAmount() {
+        guard !isPastWeek, !isEditingGoal else { return }
+        amountInput = GoalAmountInput()
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { isTypingAmount = true }
+        // Hours first for a goal that steps by an hour or more ("2" meant hours; Amara and
+        // Hannah, the goals studies, 2026-11-23 and 24).
+        let hours = task.goalKind == .time && task.goalStepOrAutomatic >= 60
+        focusedGoalField = GoalFocus(field: .amount, part: task.goalKind == .time ? (hours ? .hours : .minutes) : .number)
+    }
+
+    private func closeAmount() {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { isTypingAmount = false }
+        amountInput = GoalAmountInput()
+        if focusedGoalField?.field == .amount { focusedGoalField = nil }
+    }
+
+    /// Adds what's typed to the goal's progress (at most `GoalUnitKind.maxValue`), and closes.
+    private func addTypedAmount() {
+        guard let amount = amountInput.positiveValue(for: task.goalKind) else { return closeAmount() }
+        let wasComplete = task.goalIsComplete
+        withAnimation(.snappy(duration: 0.2)) {
+            store.logGoal(categoryID: categoryID, taskID: task.id, amount: amount, onWeekday: pickedDay)
+        }
+        closeAmount()
+        if !wasComplete, task.goalIsComplete {
+            AccessibilityNotification.Announcement("\(task.title): goal reached").post()
         }
     }
 
     private var goalAmountNumber: some View {
         Text(task.goalFraction)
             .font(Theme.isRetro(theme) ? .expandedCard(.caption1, weight: .bold, design: .monospaced) : .expandedCard(.caption1, weight: .bold).monospacedDigit())
-            .foregroundStyle(task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
+            .foregroundStyle(task.goalIsOver ? Theme.late(theme) : task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
             .fixedSize()
     }
 
     @ViewBuilder
     private var goalAmountUnit: some View {
-        if let unit = task.goalUnitLabel {
+        // A Day goal counts days ("2/3 days"); its unit is in the editor's A Day and on +.
+        if !task.isDayGoal, let unit = task.goalUnitLabel {
             Text(unit)
                 .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
                 .foregroundStyle(Theme.textSecondary(theme, rc: rc))
@@ -1514,18 +1840,11 @@ struct TaskRowCard: View {
 
     private var editGoalForm: some View {
         VStack(alignment: .leading, spacing: 8) {
-            labeledGoalRow("Target") {
+            labeledGoalRow(goalPeriodSelection == .day ? "A Day" : "Target") {
                 goalUnitMenu
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { unitMenuWidth = $0 }
-                // Typed by hand, the target is the user's: a Step no longer changes it, and a
-                // typed Step stays (it went back to Auto, so 15m steps on 1h couldn't be had).
-                // (Only a change: a field hands its text back as it loses the keyboard.)
-                goalAmountFields(Binding(get: { goalTargetInput }, set: {
-                                     guard $0 != goalTargetInput else { return }
-                                     goalTargetInput = $0
-                                     goalTargetFollowsStep = false
-                                 }),
-                                 kind: goalKindSelection, field: .target, placeholder: "Target")
+                // What's typed is kept: a Step never changes it, and it never clears a Step.
+                goalAmountFields($goalTargetInput, kind: goalKindSelection, field: .target, placeholder: "Target")
                 if goalKindSelection == .custom && unitNameFitsBesideTarget { unitNameField }
             }
             goalHint(goalTargetInput.problem(for: goalKindSelection))
@@ -1535,51 +1854,59 @@ struct TaskRowCard: View {
             if goalKindSelection == .custom && !unitNameFitsBesideTarget {
                 labeledGoalRow("Unit") { unitNameField }
             }
-            // What + and − add or take away; empty (Auto) is the target ÷ the days.
-            labeledGoalRow("Step") {
-                goalAmountFields($goalStepInput, kind: goalKindSelection, field: .step, placeholder: "Auto")
-            }
-            goalHint(goalStepInput.problem(for: goalKindSelection))
-            labeledGoalRow("Days") {
-                // None picked while a typed Target and Step leave the days out; picking one
-                // makes the Target Step × Days again.
-                Picker("Days", selection: Binding<Int?>(
-                    get: { goalDaysApply ? goalDaysSelection : nil },
-                    set: { days in
-                        guard let days else { return }
-                        goalDaysSelection = days
-                        if goalStepInput.positiveValue(for: goalKindSelection) != nil {
-                            goalTargetFollowsStep = true
-                            followStepTimesDays()
-                        }
-                    })) {
-                    ForEach(goalDayOptions, id: \.self) { days in
-                        Text(verbatim: "\(days)").accessibilityLabel("\(days) days").tag(Optional(days))
-                    }
+            // Week or Day, where 5 | 7 Days was: the target for the week, made up on any day,
+            // or a day's amount, a dot a day.
+            labeledGoalRow(goalCountsUntilDone ? "Counts" : "Per") {
+                if goalCountsUntilDone {
+                    Text("Until Done")
+                        .font(goalFieldFont)
+                        .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                        .accessibilityLabel("Counts until it's done, carrying over each week")
+                } else {
+                Picker("Per", selection: Binding<GoalPeriod>(
+                    get: { goalPeriodSelection },
+                    set: { switchGoalPeriod(to: $0) })) {
+                    ForEach(GoalPeriod.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
                 .labelsHidden()
-                .accessibilityHint("With a step, picking days makes the target the step times the days; without one, each step is the target divided by the days.")
-            }
-            // Kept clear of Step's box: the toggle took a tap just below it (meant for the
-            // field, whose tap area reaches 6pt past the box).
-            .padding(.top, 6)
-            let days = goalDaysSelection, dayWord = goalDaysSelection == 1 ? "day" : "days"
-            if let step = goalStepInput.positiveValue(for: goalKindSelection) {
-                if goalTargetFollowsStep {
-                    goalLinkHint("Step × \(days) \(dayWord) = Target")
-                } else if let target = goalTargetInput.positiveValue(for: goalKindSelection) {
-                    // The user's own Target and Step: how many taps of + reach it.
-                    let exact = target / step, taps = max(1, Int((exact - 1e-9).rounded(.up)))
-                    let stepWord = taps == 1 ? "step" : "steps"
-                    goalLinkHint(abs(exact - exact.rounded()) < 1e-9 ? "Target ÷ Step = \(taps) \(stepWord)" : "\(taps) \(stepWord) reach the Target")
+                .accessibilityLabel("Per")
+                .accessibilityHint("Week counts toward the week's target on any day. Day needs the amount on each of its days, shown as dots.")
                 }
-            } else if goalStepInput.isEmpty, let target = goalTargetInput.positiveValue(for: goalKindSelection) {
-                // What Auto means: a day's share of the target.
-                let step = ChecklistTask.automaticStep(forTarget: target, days: days)
-                goalLinkHint("Target ÷ \(days) \(dayWord) = \(goalKindSelection.format(step)) a step")
             }
+            // Kept clear of the Target's box: a segmented control took a tap just below a field
+            // (meant for it; its tap area reaches 6pt past the box).
+            .padding(.top, 6)
+            if goalCountsUntilDone {
+                goalLinkHint("It carries over until it's done. Repeating counts it week by week, or a day at a time.")
+            }
+            if goalPeriodSelection == .day && !goalCountsUntilDone {
+                labeledGoalRow("Days") { goalDaysMenu }
+                if goalWeekdaysSelection != nil {
+                    labeledGoalRow("") { goalWeekdayToggles }
+                }
+            }
+            // Reach the target, or stay under it (Amara's admin cap, Jamal's calories, the
+            // goals study, 2026-11-24).
+            labeledGoalRow("Aim") {
+                Picker("Aim", selection: $goalLimitSelection) {
+                    Text("Reach").tag(false)
+                    Text("Stay Under").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .labelsHidden()
+                .accessibilityLabel("Aim")
+                .accessibilityHint("Stay Under makes the target the most: going over isn't done, and a week or a day kept under is met.")
+            }
+            // What + and − add or take away; empty (Auto) is a day's share of a Week goal's
+            // target, or a Day goal's whole day.
+            labeledGoalRow("Step") {
+                goalAmountFields($goalStepInput, kind: goalKindSelection, field: .step, placeholder: "Auto")
+            }
+            goalHint(goalStepInput.problem(for: goalKindSelection))
+            if let hint = goalStepHint { goalLinkHint(hint) }
             // Saving would make the goal met at once: said before, not found struck through
             // after ("Done, 8 of 7" when a tester set a step of 1, 2026-11-14).
             if let metBySaving = goalMetBySaving {
@@ -1602,26 +1929,22 @@ struct TaskRowCard: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { goalFormWidth = $0 }
         .padding(.leading, 24 * expandedCardScale)
         .onAppear { keepGoalEditorInView(after: 0.05) }
-        .onChange(of: goalStepInput) {
-            // A Step typed into an empty Target (a new goal's) makes it follow.
-            if goalTargetInput.isEmpty, goalStepInput.positiveValue(for: goalKindSelection) != nil { goalTargetFollowsStep = true }
-            if goalTargetFollowsStep { followStepTimesDays() }
-        }
-    }
-
-    /// Whether Days takes part: with Step on Auto (Target ÷ Days), or while the Target is
-    /// Step × Days. Not with a typed Target and Step.
-    private var goalDaysApply: Bool {
-        goalStepInput.positiveValue(for: goalKindSelection) == nil || goalTargetFollowsStep
     }
 
     /// "Already 8 of 7: saving marks it done", when the target as edited is one the progress
     /// already meets but the saved target isn't.
     private var goalMetBySaving: String? {
-        guard let progress = task.goalProgress, progress > 0,
+        guard let progress = task.goalProgress, progress > 0, !task.goalIsComplete,
               (task.goalUnitKind ?? .quantity) == goalKindSelection,
-              let target = goalTargetInput.positiveValue(for: goalKindSelection), progress >= target,
-              task.goalTarget.map({ progress < $0 }) ?? true else { return nil }
+              let target = goalTargetInput.positiveValue(for: goalKindSelection) else { return nil }
+        guard !goalLimitSelection else { return nil }
+        var saved = task
+        saved.goalTarget = target
+        saved.goalLimit = nil
+        saved.goalPeriod = goalPeriodSelection == .day ? .day : nil
+        saved.goalDays = goalPeriodSelection == .day ? goalDaysSelection : nil
+        guard saved.goalIsComplete else { return nil }
+        if saved.isDayGoal { return "Already \(saved.goalDaysMet) of \(saved.goalDaysNeeded) days: saving marks it done" }
         return "Already \(goalKindSelection.format(progress)) of \(goalKindSelection.format(target)): saving marks it done"
     }
 
@@ -1632,17 +1955,134 @@ struct TaskRowCard: View {
             .foregroundStyle(Theme.textTertiary(theme, rc: rc))
     }
 
-    /// 5 and 7, plus the goal's own days when Smart Add gave it others ("yoga 30 min on
-    /// Mon, Wed, Fri" is 3), so opening the editor doesn't turn them into 7.
-    private var goalDayOptions: [Int] {
-        Set([5, 7] + [task.goalDays].compactMap { $0 }).sorted()
+    /// A Day goal's days, 1…7, as a menu beside Week | Day ("3 days").
+    private var goalDaysMenu: some View {
+        Menu {
+            Picker("Days", selection: Binding<Int>(get: { goalWeekdaysSelection == nil ? goalDaysSelection : 0 },
+                                                   set: { goalWeekdaysSelection = nil; changeGoalDays(to: $0) })) {
+                ForEach((1...7).reversed(), id: \.self) { days in
+                    Text(days == 7 ? "Every Day" : "\(days) \(days == 1 ? "Day" : "Days") a Week").tag(days)
+                }
+            }
+            // Named days (Sofia's Mon, Wed, Fri; Amara's and Lena's weekdays, the goals study,
+            // 2026-11-24): the days themselves, picked under the menu.
+            Divider()
+            Button("Weekdays") { pickWeekdays([2, 3, 4, 5, 6]) }
+            Button("Weekends") { pickWeekdays([1, 7]) }
+            Button("Pick Days…") { pickWeekdays(goalWeekdaysSelection ?? [2, 4, 6]) }
+        } label: {
+            HStack(spacing: 4) {
+                Text(goalDaysTitle)
+                Image(systemName: "chevron.up.chevron.down").font(.expandedCard(.caption2))
+            }
+            .lineLimit(1)
+            .fixedSize()
+            .font(goalFieldFont)
+        }
+        .accessibilityLabel("Days")
+        .accessibilityValue(goalWeekdaysSelection.map { Self.dayList($0, firstWeekday: store.firstWeekday) }
+                            ?? (goalDaysSelection == 7 ? "every day" : "\(goalDaysSelection) days a week"))
     }
 
-    /// The target as Step × Days (while it follows the Step, `goalTargetFollowsStep`).
-    private func followStepTimesDays() {
-        guard let target = GoalAmountInput.perDayTarget(step: goalStepInput, days: goalDaysSelection,
-                                                        kind: goalKindSelection) else { return }
-        goalTargetInput = target
+    /// "Every Day", "3 Days a Week", "Mon, Wed, Fri", "Mon–Fri".
+    private var goalDaysTitle: String {
+        if let planned = goalWeekdaysSelection { return Self.dayList(planned, firstWeekday: store.firstWeekday) }
+        return goalDaysSelection == 7 ? "Every Day" : "\(goalDaysSelection) \(goalDaysSelection == 1 ? "Day" : "Days") a Week"
+    }
+
+    private func pickWeekdays(_ days: [Int]) {
+        goalWeekdaysSelection = Array(Set(days)).sorted()
+        changeGoalDays(to: days.count)
+    }
+
+    /// The week's days as letters to tap, for a Day goal's planned days.
+    private var goalWeekdayToggles: some View {
+        let order = (0..<7).map { (store.firstWeekday - 1 + $0) % 7 + 1 }
+        return HStack(spacing: 6) {
+            ForEach(order, id: \.self) { day in
+                let on = goalWeekdaysSelection?.contains(day) == true
+                Button {
+                    var days = Set(goalWeekdaysSelection ?? [])
+                    if on { days.remove(day) } else { days.insert(day) }
+                    // At least one day.
+                    if !days.isEmpty { pickWeekdays(Array(days)) }
+                } label: {
+                    Text(String(Weekday.name(day, short: true).prefix(1)))
+                        .font(.expandedCardControl(size: 12).weight(.semibold))
+                        .foregroundStyle(on ? (Theme.isRetro(theme) ? Color.black : Color.white) : Theme.textSecondary(theme, rc: rc))
+                        .frame(width: expandedCardControl(28), height: expandedCardControl(28))
+                        .background { if on { Circle().fill(Theme.accent(theme, rc: rc)) } }
+                        .overlay { if !on { Circle().stroke(Theme.textTertiary(theme, rc: rc), lineWidth: 1) } }
+                        .touchTarget()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Weekday.name(day, short: false))
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+
+    /// A carry-over goal counts until it's done, a total across weeks (the novel's 20,000 words
+    /// by Dec 31, the trip fund's $3,000 by June): its editor says "Counts: Until Done", not
+    /// Week | Day and "Target ÷ 7 days", which read as a week's target (Hannah and Rosa, the
+    /// goals study, 2026-11-23). It's saved as a Week goal.
+    private var goalCountsUntilDone: Bool { task.syncMode == .carryOver }
+
+    /// A Day goal's days picked. While its day's amount is the one a switch from Week made
+    /// (untouched since), it's the week's total shared over the days, so it follows them: 25h
+    /// on 5 days is 5h a day (it stayed 25 ÷ 7, 3h 35m, and back to Week made it 17h 55m; the
+    /// goals study, 2026-11-23).
+    private func changeGoalDays(to days: Int) {
+        goalDaysSelection = days
+        guard goalPeriodSelection == .day, let last = lastPeriodSwitch, last.from == .week, goalTargetInput == last.after,
+              let week = last.before.positiveValue(for: goalKindSelection) else { return }
+        goalTargetInput = GoalAmountInput(ChecklistTask.target(week, from: .week, to: .day, days: days, kind: goalKindSelection),
+                                          kind: goalKindSelection)
+        lastPeriodSwitch = (last.from, last.before, goalTargetInput, days)
+    }
+
+    /// Week ↔ Day: the Target typed changes by the days (7 a day on 7 days is 49 for the
+    /// week, and back), so the goal is the same, counted another way.
+    private func switchGoalPeriod(to period: GoalPeriod) {
+        guard period != goalPeriodSelection else { return }
+        let old = goalPeriodSelection
+        goalPeriodSelection = period
+        if let last = lastPeriodSwitch, last.from == period, goalTargetInput == last.after, last.days == goalDaysSelection {
+            goalTargetInput = last.before
+            lastPeriodSwitch = nil
+        } else if let target = goalTargetInput.positiveValue(for: goalKindSelection) {
+            let before = goalTargetInput
+            goalTargetInput = GoalAmountInput(ChecklistTask.target(target, from: old, to: period, days: goalDaysSelection,
+                                                                   kind: goalKindSelection), kind: goalKindSelection)
+            lastPeriodSwitch = (old, before, goalTargetInput, goalDaysSelection)
+        }
+    }
+
+    /// What + does, under Step: "Target ÷ 7 days = 10m a step", "Target ÷ Step = 4 steps",
+    /// "One step does a day", "3 steps do a day".
+    private var goalStepHint: String? {
+        guard let target = goalTargetInput.positiveValue(for: goalKindSelection) else { return nil }
+        let isDay = goalPeriodSelection == .day
+        if let step = goalStepInput.positiveValue(for: goalKindSelection) {
+            // The user's own Target and Step: how many taps of + reach it.
+            let exact = target / step, taps = max(1, Int((exact - 1e-9).rounded(.up)))
+            let stepWord = taps == 1 ? "step" : "steps"
+            if isDay { return taps == 1 ? "One step does a day" : "\(taps) steps do a day" }
+            return abs(exact - exact.rounded()) < 1e-9 ? "Target ÷ Step = \(taps) \(stepWord)" : "\(taps) \(stepWord) reach the Target"
+        }
+        guard goalStepInput.isEmpty else { return nil }
+        if goalCountsUntilDone {
+            let step = ChecklistTask.automaticStep(forTarget: target, kind: goalKindSelection)
+            return "\(goalKindSelection.format(step)) a step, until it's done"
+        }
+        if isDay { return "One step does a day: \(goalKindSelection.format(target))" }
+        // What Auto means: a day's share of the target, rounded up to an easy step, and said
+        // so ("Target ÷ 7 days = 3h" for 15h read as wrong arithmetic: Walt, Amara, Jamal).
+        let step = ChecklistTask.automaticStep(forTarget: target, kind: goalKindSelection)
+        if goalKindSelection != .time, target <= 14 { return "1 a step" }
+        let exact = abs(target / 7 - step) < 1e-9
+        return exact ? "Target ÷ 7 days = \(goalKindSelection.format(step)) a step"
+            : "Target ÷ 7 days, rounded up: \(goalKindSelection.format(step)) a step"
     }
 
     /// Delete Task, Cancel and Save Goal: in a row, or one above another (Save on top)
@@ -1722,7 +2162,8 @@ struct TaskRowCard: View {
 
     /// A number field, or hours and minutes fields for time goals.
     @ViewBuilder
-    private func goalAmountFields(_ input: Binding<GoalAmountInput>, kind: GoalUnitKind, field: GoalField, placeholder: String) -> some View {
+    private func goalAmountFields(_ input: Binding<GoalAmountInput>, kind: GoalUnitKind, field: GoalField, placeholder: String,
+                                  numberWidth: CGFloat = 90) -> some View {
         if kind == .time {
             HStack(spacing: 4) {
                 goalNumberField("0", text: input.hours, focus: GoalFocus(field: field, part: .hours), keyboard: .numberPad, width: 44)
@@ -1735,7 +2176,7 @@ struct TaskRowCard: View {
                     .fixedSize()
             }
         } else {
-            goalNumberField(placeholder, text: input.number, focus: GoalFocus(field: field, part: .number), keyboard: .decimalPad, width: 90)
+            goalNumberField(placeholder, text: input.number, focus: GoalFocus(field: field, part: .number), keyboard: .decimalPad, width: numberWidth)
         }
     }
 
@@ -1922,7 +2363,7 @@ struct TaskRowCard: View {
     private func keepGoalEditorInView(after delay: Double) {
         guard let gridScroll else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            guard isEditingGoal || (task.taskType == .goal && task.goalTarget == nil) else { return }
+            guard isEditingGoal || isTypingAmount || (task.taskType == .goal && task.goalTarget == nil) else { return }
             withAnimation(.snappy(duration: 0.25)) { gridScroll.scrollTo(goalEditorEndID) }
         }
     }
@@ -2004,10 +2445,18 @@ struct TaskRowCard: View {
         goalTargetInput = GoalAmountInput(target, kind: kind)
         goalUnitText = task.goalUnit ?? ""
         goalStepInput = task.goalStep.map { GoalAmountInput($0, kind: kind) } ?? GoalAmountInput()
-        goalDaysSelection = task.goalDays ?? 7
-        // A target that's its Step × Days (Smart Add's "meditate 10 min daily", or set up from
-        // the Step) still follows it; any other is the user's own.
-        goalTargetFollowsStep = GoalAmountInput.perDayTarget(step: goalStepInput, days: goalDaysSelection, kind: kind) == goalTargetInput
+        goalPeriodSelection = task.isDayGoal ? .day : .week
+        goalDaysSelection = task.isDayGoal ? (task.goalWeekdays?.count ?? task.goalDays ?? 7) : 7
+        goalWeekdaysSelection = task.isDayGoal ? task.goalWeekdays : nil
+        goalLimitSelection = task.isLimitGoal
+        lastPeriodSwitch = nil
+        // A carry-over Day goal (its mode changed since) is a total now: its week's.
+        if goalCountsUntilDone, task.isDayGoal {
+            goalPeriodSelection = .week
+            goalTargetInput = GoalAmountInput(ChecklistTask.target(target, from: .day, to: .week, days: goalDaysSelection, kind: kind),
+                                              kind: kind)
+        }
+        closeAmount()
         isEditingGoal = true
     }
 
@@ -2015,8 +2464,10 @@ struct TaskRowCard: View {
         isEditingGoal = false
         goalTargetInput = GoalAmountInput()
         goalStepInput = GoalAmountInput()
+        goalPeriodSelection = .week
         goalDaysSelection = 7
-        goalTargetFollowsStep = false
+        goalWeekdaysSelection = nil
+        goalLimitSelection = false
         goalUnitText = ""
         focusedGoalField = nil
     }
@@ -2036,23 +2487,26 @@ struct TaskRowCard: View {
         // carried amounts are rounded (70 min is 1.17 hours, its step 0.17 × 7 days 1.19).
         if let progress = task.goalProgress, (oldKind == .time) != (goalKindSelection == .time),
            case var carried = GoalUnitKind.converted(progress, from: oldKind, to: goalKindSelection) {
-            if wasMet, let oldTarget = task.goalTarget, progress >= oldTarget - 1e-9 { carried = max(carried, target) }
-            store.updateGoalProgress(categoryID: categoryID, taskID: task.id, progress: carried)
+            if wasMet, !task.isDayGoal, let oldTarget = task.goalTarget, progress >= oldTarget - 1e-9 { carried = max(carried, target) }
+            let days = task.goalDayProgress?.map { GoalUnitKind.converted($0, from: oldKind, to: goalKindSelection) }
+            store.updateGoalProgress(categoryID: categoryID, taskID: task.id, progress: carried, days: days)
         }
         store.setGoalStep(categoryID: categoryID, taskID: task.id, step: goalStepInput.positiveValue(for: goalKindSelection),
-                          days: goalDaysSelection)
+                          days: goalPeriodSelection == .day && !goalCountsUntilDone ? goalDaysSelection : nil,
+                          period: goalCountsUntilDone ? .week : goalPeriodSelection,
+                          weekdays: goalPeriodSelection == .day && !goalCountsUntilDone ? goalWeekdaysSelection : nil,
+                          limit: goalLimitSelection)
         closeGoalEditing()
     }
 
     /// One step forward (+) or back (−); never below zero.
     private func addQuickProgress(sign: Double) {
         let wasComplete = task.goalIsComplete
-        let progress = max(0, (task.goalProgress ?? 0) + sign * quickStep)
         withAnimation(.snappy(duration: 0.2)) {
-            store.updateGoalProgress(categoryID: categoryID, taskID: task.id, progress: progress)
+            store.logGoal(categoryID: categoryID, taskID: task.id, amount: sign * quickStep, onWeekday: pickedDay)
         }
         // The goal ticks itself off: say so.
-        if !wasComplete, let target = task.goalTarget, progress >= target {
+        if !wasComplete, task.goalIsComplete {
             AccessibilityNotification.Announcement("\(task.title): goal reached").post()
         }
     }
@@ -2067,29 +2521,53 @@ struct TaskRowCard: View {
         let hasProgress = (task.goalProgress ?? 0) > 0
         let canAdd = (task.goalProgress ?? 0) < GoalUnitKind.maxValue
         return HStack(spacing: Self.goalStepSpacing) {
-            Button { addQuickProgress(sign: -1) } label: {
-                stepTapArea(stepPill("−", filled: false), toward: [.leading])
+            if isTypingAmount {
+                amountEntry
+            } else {
+                Button { addQuickProgress(sign: -1) } label: {
+                    stepTapArea(stepPill("−", filled: false), toward: [.leading])
+                }
+                .buttonStyle(.plain)
+                .opacity(hasProgress ? 1 : 0.35)
+                .disabled(!hasProgress)
+                .accessibilityLabel(task.goalKind == .time ? "Remove \(Int(quickStep)) minutes" : "Remove \(task.goalKind.format(quickStep))")
+                Button { addQuickProgress(sign: 1) } label: {
+                    stepTapArea(stepPill("+" + task.goalKind.format(quickStep), filled: true), toward: [])
+                }
+                .buttonStyle(.plain)
+                // Hidden at the maximum but keeping its place.
+                .opacity(canAdd ? 1 : 0)
+                .disabled(!canAdd)
+                .accessibilityHidden(!canAdd)
+                .accessibilityLabel(task.goalKind == .time ? "Add \(Int(quickStep)) minutes" : "Add \(task.goalKind.format(quickStep))")
+                // An exact amount, typed (`amountEntry`; a hold on + didn't work on a phone, the
+                // user, 2026-11-23, who then drew this).
+                Button(action: openAmount) {
+                    stepTapArea(stepCircle("plus", filled: false), toward: [.trailing])
+                }
+                .buttonStyle(.plain)
+                .opacity(canAdd ? 1 : 0)
+                .disabled(!canAdd)
+                .accessibilityHidden(!canAdd)
+                .accessibilityLabel("Type an amount")
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
             }
-            .buttonStyle(.plain)
-            .opacity(hasProgress ? 1 : 0.35)
-            .disabled(!hasProgress)
-            .accessibilityLabel(task.goalKind == .time ? "Remove \(Int(quickStep)) minutes" : "Remove \(task.goalKind.format(quickStep))")
-            Button { addQuickProgress(sign: 1) } label: {
-                stepTapArea(stepPill("+" + task.goalKind.format(quickStep), filled: true), toward: [.trailing])
-            }
-            .buttonStyle(.plain)
-            // Hidden at the maximum but keeping its place.
-            .opacity(canAdd ? 1 : 0)
-            .disabled(!canAdd)
-            .accessibilityHidden(!canAdd)
-            .accessibilityLabel(task.goalKind == .time ? "Add \(Int(quickStep)) minutes" : "Add \(task.goalKind.format(quickStep))")
         }
+        // While typing, scrolled clear of the keyboard and the bar (`keepGoalEditorInView`).
+        .background(alignment: .top) { if isTypingAmount { goalEditorEnd } }
     }
 
     /// The gap between − and +, and each one's least width: − twice its old 28pt, + as wide
     /// or wider for its label ("+999,999").
     private static let goalStepSpacing: CGFloat = 12
     private static let goalStepMinWidth: CGFloat = 56
+
+    /// A step pill's height (`stepPill`): a line of its font and its padding.
+    private var stepPillHeight: CGFloat {
+        let size = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: TextSizeSetting.shared.traits).pointSize * expandedCardScale
+        let font = Theme.isRetro(theme) ? UIFont.monospacedSystemFont(ofSize: size, weight: .bold) : UIFont.systemFont(ofSize: size, weight: .bold)
+        return (font.lineHeight + 10).rounded()
+    }
 
     /// − outlined, + filled, at least `goalStepMinWidth` wide.
     private func stepPill(_ title: String, filled: Bool) -> some View {
@@ -2141,6 +2619,8 @@ struct TaskRowCard: View {
         switch field {
         case .target, .unitName, .step:
             if isEditingGoal { saveEditedGoal() } else { setGoal() }
+        case .amount:
+            addTypedAmount()
         }
     }
 }
@@ -2391,8 +2871,13 @@ enum TaskAccessibility {
     static func goalValue(_ task: ChecklistTask) -> String {
         guard let target = task.goalTarget, target > 0 else { return "No target yet" }
         let kind = task.goalKind
-        var value = "\(kind.format(task.goalProgress ?? 0)) of \(kind.format(target))"
-        if let unit = task.goalUnitLabel { value += " \(unit)" }
+        let unit = task.goalUnitLabel.map { " \($0)" } ?? ""
+        let most = task.isLimitGoal ? " at most" : ""
+        var value = "\(kind.format(task.goalProgress ?? 0)) of\(most) \(kind.format(target))\(unit)"
+        if task.isDayGoal {
+            value = "\(task.goalDaysMet) of \(task.goalDaysNeeded) days,\(most) \(kind.format(target))\(unit) a day"
+        }
+        if task.goalIsOver { return "Over, \(value)" }
         return task.goalIsComplete ? "Done, \(value)" : value
     }
 }
@@ -2404,13 +2889,6 @@ struct GoalAmountInput: Equatable {
     var number = ""
     var hours = ""
     var minutes = ""
-
-    /// A per-day goal's target for a step: the step × its days (20 min × 7 is 2h 20m),
-    /// capped like any goal. Nil while the step isn't a valid amount.
-    static func perDayTarget(step: GoalAmountInput, days: Int, kind: GoalUnitKind) -> GoalAmountInput? {
-        guard let value = step.positiveValue(for: kind) else { return nil }
-        return GoalAmountInput(GoalUnitKind.cleaned(min(value * Double(days), GoalUnitKind.maxValue)), kind: kind)
-    }
 
     init() {}
 
@@ -2688,6 +3166,13 @@ struct SubTaskRowCard: View {
                     .onTapGesture { startEditing() }
                 }
             }
+            // A swipe left shows Delete, for the item alone (2026-11-24).
+            .modifier(SwipeToDelete(id: subtask.id, isEnabled: !isPastWeek && !isEditing && !isEditingTitle,
+                                    store: store, theme: theme) {
+                withAnimation(.snappy(duration: 0.2)) {
+                    store.deleteSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id)
+                }
+            })
             // The link's line under the rename, lined up with the name.
             if !isPastWeek && isEditingTitle && editedLink != nil {
                 LinkLineField(address: $editedLink, isFocused: $isLinkFocused, nameFocused: $isTitleFocused, theme: theme, rc: rc, size: 13,
@@ -2882,6 +3367,7 @@ struct AddTaskRowCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isCardOpen) private var isCardOpen
     @Environment(\.cardGridScroll) private var gridScroll
+    @Environment(\.cardGridBottomBar) private var gridBottomBar
 
     private var hasText: Bool { !newTitle.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -2984,6 +3470,14 @@ struct AddTaskRowCard: View {
                 // the empty field.)
                 if let result = addNote {
                     addNoteMessage(result)
+                        // Scrolled to with the bottom bar's height under it, when a goal's
+                        // settings opened above it (`showNoteAboveBar`).
+                        .background(alignment: .top) {
+                            GeometryReader { geometry in
+                                Color.clear.frame(height: geometry.size.height + gridBottomBar + 8).id(noteEndID)
+                            }
+                            .hiddenFromVoiceOver()
+                        }
                         // (Never faded with VoiceOver: see the timer.)
                         .opacity(result.isFaded ? 0 : 1)
                         .disabled(result.isFaded)
@@ -3487,8 +3981,10 @@ struct AddTaskRowCard: View {
         // So does a link (`ParsedTask.carryLinksOver`), here so the note says so.
         parsed.carryLinksOver(inThisWeekOnlyCard: isThisWeekOnlyCard)
         // A goal without an amount takes the keyboard for its target; a list without
-        // items, for its first item.
+        // items, for its first item. A goal with one opens its settings, what was read filled
+        // in (Target, Step, Days), with the keyboard down so all of it shows.
         let awaitsTarget = (parsed.type == .goal && parsed.goalTarget == nil) || (parsed.type == .list && parsed.items.isEmpty)
+        let opensGoal = parsed.type == .goal && parsed.goalTarget != nil
         // Until Set Date, the name keeps the date as typed, so nothing typed is lost: the
         // words themselves when Smart Add kept the rest as typed, else its name and the date.
         // A holiday stays in the name ("Thanksgiving groceries"), the words as typed if the
@@ -3518,8 +4014,9 @@ struct AddTaskRowCard: View {
             guard let added else { return }
             // A day that had gone by this week put it in next week (`placeParsedTask`).
             nextWeek = placed.flatMap { $0.weekStart != store.selectedWeek?.startDay ? $0.weekStart : nil }
-            // A goal it couldn't find an amount for takes the keyboard for its target.
-            if awaitsTarget && nextWeek == nil { store.taskAwaitingFirstInput = added }
+            // A goal it couldn't find an amount for takes the keyboard for its target; one it
+            // found an amount for opens its settings.
+            if (awaitsTarget || opensGoal) && nextWeek == nil { store.taskAwaitingFirstInput = added }
             isDuplicate = nextWeek == nil && isDuplicateInCard(added)
             if let nextWeek {
                 // The screen goes there, and the note with it (`handOver`).
@@ -3545,7 +4042,8 @@ struct AddTaskRowCard: View {
         // Smart Add may have finished after the keyboard went (Done while it worked).
         closeFieldIfIdle()
         guard added != nil else { return }
-        if nextWeek != nil { isFocused = false } else if !awaitsTarget { keepFieldInView() }
+        if nextWeek != nil || opensGoal { isFocused = false } else if !awaitsTarget { keepFieldInView() }
+        if opensGoal && nextWeek == nil { showNoteAboveBar() }
         smartAddCount += 1
         pickedType = false
         pickedMode = false
@@ -3558,7 +4056,7 @@ struct AddTaskRowCard: View {
         let nextWeekSaid = nextWeek.map { week in
             outcome.weekStart.map { week < $0 } == true ? ", in this week" : ", in next week: its day has gone by this week"
         } ?? ""
-        AccessibilityNotification.Announcement("Added \(Self.describe(parsed))\(nextWeekSaid)\(isDuplicate ? ", already in this card" : ""). Undo is above.\(nextWeek == nil ? dateQuestion : "")").post()
+        AccessibilityNotification.Announcement("Added \(Self.describe(parsed))\(nextWeekSaid)\(isDuplicate ? ", already in this card" : ""). Undo is above.\(nextWeek == nil ? dateQuestion : "")\(opensGoal && nextWeek == nil ? " Its goal settings are open below it." : "")").post()
     }
 
     /// "Thursday had already gone by, so “Call dentist” is here, in next week", said in next
@@ -3622,7 +4120,16 @@ struct AddTaskRowCard: View {
         let mode = task.mode.label.lowercased()
         switch task.type {
         case .goal:
-            let amount = task.goalTarget.map { " of \(task.goalKind.format($0))\(task.goalUnit.isEmpty ? "" : " \(task.goalUnit)")" } ?? ""
+            let most = task.goalLimit == true ? "at most " : ""
+            var amount = task.goalTarget.map { " of \(most)\(task.goalKind.format($0))\(task.goalUnit.isEmpty ? "" : " \(task.goalUnit)")" } ?? ""
+            if task.goalPeriod == .day, task.goalTarget != nil {
+                let days = task.goalDays ?? 7
+                if let planned = task.goalWeekdays {
+                    amount += " a day on \(TaskRowCard.dayList(planned, firstWeekday: 2))"
+                } else {
+                    amount += days == 7 ? " a day" : " a day on \(days) \(days == 1 ? "day" : "days")"
+                }
+            }
             return "\(task.title)\(separator)\(mode) goal\(amount)"
         case .list:
             return "\(task.title)\(separator)\(mode) list of \(task.items.count)"
@@ -3768,6 +4275,18 @@ struct AddTaskRowCard: View {
     }
 
     private var rowID: String { "add-task-\(categoryID)" }
+    private var noteEndID: String { "add-note-\(categoryID)" }
+
+    /// After a goal's settings open above it (Smart Add), the note with its Undo is scrolled
+    /// clear of the bottom bar: the settings' own scroll left it half under the bar (Walt, the
+    /// goals study, 2026-11-23).
+    private func showNoteAboveBar() {
+        guard let gridScroll else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            guard addNote != nil else { return }
+            withAnimation(.snappy(duration: 0.25)) { gridScroll.scrollTo(noteEndID) }
+        }
+    }
 
     /// Another task in the card has the name of the task just added.
     private func isDuplicateInCard(_ taskID: UUID) -> Bool {

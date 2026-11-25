@@ -78,10 +78,11 @@ struct SmartAddDatePhraseTests {
         #expect(TaskTextHints.refine(ParsedTask(title: text), from: text).title == title, "\(text)")
     }
 
-    @Test("Every Tue and Thu is a goal of 2, with no one day (it was Tuesday's, sent to next week)")
+    @Test("Every Tue and Thu is a Day goal on 2 days, with no one day (it was Tuesday's, sent to next week)")
     func twoShortDays() {
         let parsed = TaskTextHints.refine(ParsedTask(title: "Office hours every Tue and Thu"), from: "Office hours every Tue and Thu")
-        #expect(parsed.type == .goal && parsed.goalTarget == 2 && parsed.mode == .repeating)
+        #expect(parsed.type == .goal && parsed.goalTarget == 1 && parsed.mode == .repeating)
+        #expect(parsed.goalPeriod == .day && parsed.goalDays == 2, "once a day on 2 days (2026-11-23)")
         #expect(parsed.day == nil)
     }
 

@@ -60,6 +60,9 @@ struct TaskOptionsPicker: View {
     /// The first day of the task's week, for what a date after it means.
     var weekStart: DayKey? = nil
     var onSelectDate: ((DayKey?, Bool, DateRepeat?) -> Void)? = nil
+    /// A one-time goal dated after its week: Repeat Every Week until then, picked in the
+    /// calendar's ask (`ExpiryPicker.asksRepeatAfter`). Nil: no ask.
+    var onRepeatUntil: ((DayKey, Bool) -> Void)? = nil
 
     /// Opened from the date's mark next to the task's name: the calendar first, and Set,
     /// Cancel or Remove close it all (`onDateDone`) rather than going back to the options.
@@ -76,6 +79,13 @@ struct TaskOptionsPicker: View {
     @State private var leftStartingDate = false
 
     private var picksDate: Bool { isPickingDate || (startsOnDate && !leftStartingDate) }
+
+    /// A one-time goal's week's last day: a later date asks Repeat or One-Time first (not in
+    /// a This week only card, which has no later weeks to repeat in).
+    private var asksRepeatAfter: DayKey? {
+        guard onRepeatUntil != nil, type == .goal, mode == .oneTime, !isThisWeekOnlyCategory, let weekStart else { return nil }
+        return weekStart.adding(days: 6)
+    }
 
     private func finishDate() {
         if let onDateDone { onDateDone() } else {
@@ -106,6 +116,11 @@ struct TaskOptionsPicker: View {
                     noteFor: {
                         Self.thisWeekOnlyNote(for: $0, weekStart: weekStart, isThisWeekOnly: isThisWeekOnlyCategory)
                             ?? Self.datesWeekNote(for: $0, weekStart: weekStart, mode: mode)
+                    },
+                    asksRepeatAfter: asksRepeatAfter,
+                    onRepeatUntil: { day, week in
+                        onRepeatUntil?(day, week)
+                        finishDate()
                     }
                 )
             } else {

@@ -485,10 +485,10 @@ struct ReviewCodeHolidayTests {
         let updater = UserDefaults(suiteName: "ReviewCode-\(UUID().uuidString)")!
         updater.set(true, forKey: "didMigrateStarters_v1")
         let updated = ChecklistStore(directory: reviewTempDirectory(), defaults: updater, now: { clock.now },
-                                     calendar: { clock.calendar }, appVersion: "1.1")
+                                     calendar: { clock.calendar }, appVersion: WhatsNew.version)
         #expect(updated.showsWhatsNewButton)
         let fresh = ChecklistStore(directory: reviewTempDirectory(), defaults: UserDefaults(suiteName: "ReviewCode-\(UUID().uuidString)")!,
-                                   now: { clock.now }, calendar: { clock.calendar }, appVersion: "1.1")
+                                   now: { clock.now }, calendar: { clock.calendar }, appVersion: WhatsNew.version)
         #expect(!fresh.showsWhatsNewButton)
     }
 }

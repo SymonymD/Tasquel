@@ -46,11 +46,15 @@ private final class GoalBench {
 
     @discardableResult
     /// `unit` alone makes a custom goal ("pages"), as the store reads it.
+    /// `period` .day makes a Day goal: `target` is a day's amount, on `days` days (a Week goal
+    /// has no days since 2026-11-23; its `days` are dropped, as the store drops them).
     func addGoal(_ title: String, mode: TaskMode = .carryOver, target: Double, kind: GoalUnitKind? = nil,
-                 unit: String = "", step: Double? = nil, days: Int? = nil) -> UUID {
+                 unit: String = "", step: Double? = nil, days: Int? = nil, period: GoalPeriod? = nil) -> UUID {
         let id = store.addTask(categoryID: cardID, title: title, mode: mode, type: .goal)!
         store.setGoalTarget(categoryID: cardID, taskID: id, target: target, kind: kind, unit: unit)
-        if step != nil || days != nil { store.setGoalStep(categoryID: cardID, taskID: id, step: step, days: days) }
+        if step != nil || days != nil || period != nil {
+            store.setGoalStep(categoryID: cardID, taskID: id, step: step, days: days, period: period)
+        }
         return id
     }
 
@@ -67,8 +71,8 @@ private final class GoalBench {
     }
 
     /// A tap on + (sign 1) or − (sign -1), as `TaskRowCard.addQuickProgress` does it: the
-    /// progress plus or minus the quick step, never below zero. − is disabled without
-    /// progress; + is hidden at the maximum.
+    /// quick step logged (`store.logGoal`: on today in the current week), never below zero.
+    /// − is disabled without progress; + is hidden at the maximum.
     func tap(_ title: String, _ sign: Double = 1, times: Int = 1) {
         for _ in 0..<times {
             guard let found = find(title) else { Issue.record("no task \(title)"); return }
@@ -76,9 +80,14 @@ private final class GoalBench {
             let progress = task.goalProgress ?? 0
             if sign < 0 && progress <= 0 { continue }
             if sign > 0 && progress >= GoalUnitKind.maxValue { continue }
-            store.updateGoalProgress(categoryID: cardID, taskID: task.id,
-                                     progress: max(0, progress + sign * task.goalStepOrAutomatic))
+            store.logGoal(categoryID: cardID, taskID: task.id, amount: sign * task.goalStepOrAutomatic)
         }
+    }
+
+    /// The next day, the app opened on it (the week on screen follows).
+    func nextDay() {
+        clock.now = clock.calendar.date(byAdding: .day, value: 1, to: clock.now)!
+        store.navigateToDate(clock.now)
     }
 
     /// Taps + until the goal is met; nil if it never is.
@@ -109,7 +118,7 @@ private final class GoalBench {
     /// The goal editor's Save Goal with another unit, as `TaskRowCard.saveEditedGoal` does it:
     /// the Target and Step as the editor converted them when the unit was switched
     /// (`GoalAmountInput.converted`), then the progress carried over.
-    func saveEditor(_ title: String, switchingTo newKind: GoalUnitKind, unit: String = "", days: Int = 7) {
+    func saveEditor(_ title: String, switchingTo newKind: GoalUnitKind, unit: String = "") {
         guard let found = find(title), let oldTarget = found.task.goalTarget else { Issue.record("no goal"); return }
         let (cardID, task) = found
         let oldKind = task.goalKind
@@ -120,10 +129,12 @@ private final class GoalBench {
         store.setGoalTarget(categoryID: cardID, taskID: task.id, target: target, kind: newKind, unit: unit)
         if let progress = task.goalProgress, (oldKind == .time) != (newKind == .time),
            var carried = GoalAmountInput(progress, kind: oldKind).converted(from: oldKind, to: newKind).value(for: newKind) {
-            if wasMet, progress >= oldTarget - 1e-9 { carried = max(carried, target) }
-            store.updateGoalProgress(categoryID: cardID, taskID: task.id, progress: carried)
+            if wasMet, !task.isDayGoal, progress >= oldTarget - 1e-9 { carried = max(carried, target) }
+            let days = task.goalDayProgress?.map { GoalUnitKind.converted($0, from: oldKind, to: newKind) }
+            store.updateGoalProgress(categoryID: cardID, taskID: task.id, progress: carried, days: days)
         }
-        store.setGoalStep(categoryID: cardID, taskID: task.id, step: stepInput.positiveValue(for: newKind), days: days)
+        store.setGoalStep(categoryID: cardID, taskID: task.id, step: stepInput.positiveValue(for: newKind),
+                          days: task.isDayGoal ? task.goalDaysNeeded : nil, period: task.goalPeriod)
     }
 }
 
@@ -141,24 +152,27 @@ struct GoalUseCaseTests {
 
     // MARK: 1. Quick steps reach the target
 
-    /// Target, unit, Days (nil: 7), the + it should show, and the taps to meet it.
+    /// Target, unit, Days (dropped: a Week goal has none since 2026-11-23, so 5 steps by
+    /// ÷ 7 like 7), the + it should show, and the taps to meet it.
     @Test("Step on Auto: a day's share of the target, and that many taps meet it", arguments: [
         (70.0, GoalUnitKind.time, Int?.none, 10.0, 7),
         (67, .time, nil, 10, 7),
         (67, .time, 7, 10, 7),
-        (67, .time, 5, 14, 5),
+        (67, .time, 5, 10, 7),
         (100, .quantity, nil, 15, 7),
         (3, .quantity, nil, 1, 3),
-        (60, .time, 5, 12, 5),
-        (120, .time, nil, 18, 7),
-        (999_999, .quantity, nil, 142_857, 7),
+        (60, .time, 5, 10, 6),
+        (120, .time, nil, 20, 6),
+        (90, .time, nil, 15, 6),
+        (150, .custom, nil, 25, 6),
+        (999_999, .quantity, nil, 150_000, 7),
     ] as [(Double, GoalUnitKind, Int?, Double, Int)])
     func automaticStepReachesTarget(target: Double, kind: GoalUnitKind, days: Int?, step: Double, taps: Int) {
         let bench = GoalBench()
         bench.addGoal("Goal", target: target, kind: kind, days: days)
         let goal = bench.task("Goal")!
         #expect(goal.goalStepOrAutomatic == step)
-        #expect((goal.goalDays ?? 7) == (days ?? 7), "no Days and 7 are the same")
+        #expect(goal.goalDays == nil, "a Week goal has no Days")
         bench.tap("Goal", times: taps - 1)
         #expect(bench.task("Goal")?.goalIsComplete == false, "not met one tap early")
         #expect(bench.task("Goal")?.isCompleted == false)
@@ -172,11 +186,19 @@ struct GoalUseCaseTests {
     func automaticStepNeverNeedsMoreThanDays() {
         for days in 1...7 {
             for target in [1.0, 2, 3, 5, 8, 10, 13, 20, 45, 59, 60, 61, 67, 70, 90, 100, 150, 299, 600, 1000] {
-                let step = ChecklistTask.automaticStep(forTarget: target, days: days)
-                let taps = Int((target / step).rounded(.up))
-                #expect(step == step.rounded(), "whole steps: \(target) over \(days)")
-                #expect(taps <= days, "\(target) over \(days) days: +\(step) takes \(taps) taps")
-                #expect(step * Double(taps) >= target)
+                for kind in [GoalUnitKind.quantity, .time] {
+                    let step = ChecklistTask.automaticStep(forTarget: target, days: days, kind: kind)
+                    let taps = Int((target / step).rounded(.up))
+                    #expect(step == step.rounded(), "whole steps: \(target) over \(days)")
+                    // A count of 14 or fewer goes 1 at a time (Lena's 10 jobs and Grace's 10
+                    // stickers went by 2, the goals study, 2026-11-24).
+                    if kind == .quantity, target <= 14 {
+                        #expect(step == 1, "\(target) counted one at a time")
+                        continue
+                    }
+                    #expect(taps <= days, "\(target) over \(days) days: +\(step) takes \(taps) taps")
+                    #expect(step * Double(taps) >= target)
+                }
             }
         }
     }
@@ -210,14 +232,17 @@ struct GoalUseCaseTests {
         #expect(bench.task("Practice")?.goalProgress == 0)
     }
 
-    @Test("Days 5 with Step on Auto steps by target ÷ 5; changing Days back to 7 steps by ÷ 7")
+    // Rewritten 2026-11-23: Days left Week goals (their Auto is ÷ 7); a Day goal's Auto is its whole day.
+    @Test("A Week goal's Auto step is the target ÷ 7, whatever days it's given; a Day goal's is the day's amount")
     func daysChangeTheAutomaticStep() {
         let bench = GoalBench()
         bench.addGoal("Walk", target: 100, kind: .time, days: 5)
-        #expect(bench.task("Walk")?.goalStepOrAutomatic == 20)
-        bench.store.setGoalStep(categoryID: bench.cardID, taskID: bench.task("Walk")!.id, step: nil, days: 7)
         #expect(bench.task("Walk")?.goalStepOrAutomatic == 15)
+        #expect(bench.task("Walk")?.goalDays == nil, "a Week goal's days are dropped")
         #expect(bench.tapsToMeet("Walk") == 7)
+        bench.addGoal("Stretch", target: 20, kind: .time, days: 5, period: .day)
+        #expect(bench.task("Stretch")?.goalStepOrAutomatic == 20, "one tap does the day")
+        #expect(bench.task("Stretch")?.goalDays == 5)
     }
 
     @Test("A new target re-picks the automatic step")
@@ -384,7 +409,7 @@ struct GoalUseCaseTests {
 
     // MARK: 5. Into next week
 
-    @Test("An unfinished carry-over goal comes into next week with its progress, step, days and unit")
+    @Test("An unfinished carry-over goal comes into next week with its progress, step and unit")
     func carriedGoalKeepsProgress() {
         let bench = GoalBench()
         bench.addGoal("Meditate", mode: .carryOver, target: 70, kind: .time, step: 10, days: 7)
@@ -395,7 +420,8 @@ struct GoalUseCaseTests {
         #expect(copy?.goalProgress == 30)
         #expect(copy?.goalTarget == 70)
         #expect(copy?.goalStep == 10)
-        #expect(copy?.goalDays == 7)
+        #expect(copy?.goalDays == nil, "a Week goal has no days")
+        #expect(copy?.goalDayProgress == nil, "its days were last week's")
         #expect(copy?.goalKind == .time)
         #expect(copy?.isCompleted == false)
         #expect(bench.tapsToMeet("Meditate") == 4)
@@ -467,11 +493,12 @@ struct GoalUseCaseTests {
         #expect(bench.all("Meditate").count == 1)
     }
 
+    // Walk rewritten 2026-11-23: a Day goal (20 minutes on 5 days), as days are a Day goal's now.
     @Test("A repeating goal starts next week from zero, with its step and days")
     func repeatingGoalResets() {
         let bench = GoalBench()
         bench.addGoal("Meditate", mode: .repeating, target: 70, kind: .time, step: 10, days: 7)
-        bench.addGoal("Walk", mode: .repeating, target: 100, kind: .time, days: 5)
+        bench.addGoal("Walk", mode: .repeating, target: 20, kind: .time, days: 5, period: .day)
         bench.tap("Meditate", times: 7)
         bench.tap("Walk", times: 2)
         bench.advance()
@@ -479,13 +506,21 @@ struct GoalUseCaseTests {
         #expect(meditate?.goalProgress == 0)
         #expect(meditate?.isCompleted == false)
         #expect(meditate?.goalStep == 10)
-        #expect(meditate?.goalDays == 7)
+        #expect(meditate?.goalDays == nil, "a Week goal has no days")
         #expect(meditate?.goalTarget == 70)
         let walk = bench.task("Walk")
         #expect(walk?.goalProgress == 0)
+        #expect(walk?.goalDayProgress == nil)
+        #expect(walk?.goalPeriod == .day)
         #expect(walk?.goalDays == 5)
         #expect(walk?.goalStepOrAutomatic == 20)
-        #expect(bench.tapsToMeet("Walk") == 5)
+        // A tap a day: Wednesday to Sunday is 5 days (the week starts on Monday).
+        for day in 1...5 {
+            bench.tap("Walk")
+            #expect(bench.task("Walk")?.goalDaysMet == day)
+            #expect(bench.task("Walk")?.goalIsComplete == (day == 5))
+            if day < 5 { bench.nextDay() }
+        }
     }
 
     @Test("Next week's repeating copy keeps its own progress while following a new target, step and days")
@@ -496,13 +531,15 @@ struct GoalUseCaseTests {
         bench.tap("Meditate", times: 2)  // logged ahead, next week
         bench.view(weeksAhead: 0)
         bench.store.setGoalTarget(categoryID: bench.cardID, taskID: id, target: 100, kind: .time)
-        bench.store.setGoalStep(categoryID: bench.cardID, taskID: id, step: nil, days: 5)
+        // (Days are a Day goal's since 2026-11-23: made one, on 5 days.)
+        bench.store.setGoalStep(categoryID: bench.cardID, taskID: id, step: nil, days: 5, period: .day)
         bench.view(weeksAhead: 1)
         let copy = bench.task("Meditate")
         #expect(copy?.goalProgress == 20)
         #expect(copy?.goalTarget == 100)
         #expect(copy?.goalStep == nil)
         #expect(copy?.goalDays == 5)
+        #expect(copy?.goalPeriod == .day)
         #expect(copy?.isCompleted == false)
     }
 
@@ -556,14 +593,14 @@ struct GoalUseCaseTests {
     @Test("A Just this week card's goal doesn't come next week; switched off, it comes with its progress")
     func thisWeekOnlyCardGoal() {
         let bench = GoalBench()
-        bench.addGoal("Pack", mode: .carryOver, target: 10, unit: "boxes")  // +2 (10 ÷ 7, rounded up)
+        bench.addGoal("Pack", mode: .carryOver, target: 10, unit: "boxes")  // +1 (14 or fewer, one at a time)
         bench.addGoal("Stretch", mode: .repeating, target: 70, kind: .time, step: 10)
         bench.tap("Pack", times: 3)
         bench.tap("Stretch", times: 2)
         bench.store.setCategoryThisWeekOnly(bench.cardID, true)
         #expect(bench.task("Pack")?.mode == .oneTime)
         bench.tap("Pack")  // progress made while it's this week only
-        #expect(bench.task("Pack")?.goalProgress == 8)
+        #expect(bench.task("Pack")?.goalProgress == 4)
         bench.view(weeksAhead: 1)
         #expect(bench.task("Pack") == nil)
         #expect(bench.task("Stretch") == nil)
@@ -572,7 +609,7 @@ struct GoalUseCaseTests {
         #expect(bench.task("Pack")?.mode == .carryOver)
         #expect(bench.task("Stretch")?.mode == .repeating)
         bench.advance()
-        #expect(bench.task("Pack")?.goalProgress == 8)
+        #expect(bench.task("Pack")?.goalProgress == 4)
         #expect(bench.task("Pack")?.goalUnitLabel == "boxes")
         #expect(bench.task("Stretch")?.goalProgress == 0)
         #expect(bench.task("Stretch")?.goalStep == 10)
@@ -616,7 +653,8 @@ struct GoalUseCaseTests {
     func bringBackPastGoal() throws {
         let bench = GoalBench()
         bench.addGoal("Read", mode: .oneTime, target: 70, unit: "pages", step: 10, days: 7)
-        bench.addGoal("Write", mode: .oneTime, target: 70, unit: "words", step: 10, days: 5)
+        // (A Day goal since 2026-11-23, so it has its days.)
+        bench.addGoal("Write", mode: .oneTime, target: 70, unit: "words", step: 10, days: 5, period: .day)
         bench.tap("Read", times: 3)
         bench.tap("Write", times: 3)
         let lastWeek = try #require(bench.store.selectedWeek)
@@ -633,6 +671,8 @@ struct GoalUseCaseTests {
         #expect(bench.task("Read")?.goalUnitLabel == "pages")
         #expect(bench.task("Write")?.goalProgress == 0)
         #expect(bench.task("Write")?.goalDays == 5)
+        #expect(bench.task("Write")?.goalPeriod == .day)
+        #expect(bench.task("Write")?.goalDayProgress == nil)
         #expect(bench.task("Write")?.isCompleted == false)
     }
 
@@ -711,23 +751,25 @@ struct GoalUseCaseTests {
 
     // MARK: 7. Smart Add amounts
 
-    /// Words → target, unit kind, unit name, step, days, mode.
-    @Test("Smart Add turns amounts into the week's goal, its step and its days", arguments: [
-        ("meditate 10 min daily", 70.0, GoalUnitKind.time, "", Double?.some(10), Int?.some(7), TaskMode.repeating),
-        ("gym 3 times 45 min", 135, .time, "", 45, 3, .oneTime),
-        ("read 20 pages a day", 140, .custom, "pages", 20, 7, .repeating),
-        ("run 5 km 3x a week", 15, .custom, "km", 5, 3, .repeating),
-        ("drink water 8 glasses daily", 56, .custom, "glasses", 8, 7, .repeating),
-        ("do 100 pushups", 100, .custom, "pushups", nil, nil, .oneTime),
-        ("practice piano 2 hours", 120, .time, "", nil, nil, .oneTime),
-        ("yoga 30 min on weekdays", 150, .time, "", 30, 5, .repeating),
-        ("practice piano 30 min Mon, Wed, Fri", 90, .time, "", 30, 3, .repeating),
-        ("swim 45 min twice a week", 90, .time, "", 45, 2, .repeating),
-        ("run 3 times 5 km", 15, .custom, "km", 5, 3, .oneTime),
-        ("read 1.5 hours daily", 630, .time, "", 90, 7, .repeating),
-    ] as [(String, Double, GoalUnitKind, String, Double?, Int?, TaskMode)])
+    /// Words → target, unit kind, unit name, step, days, mode, period. An amount a day is a Day
+    /// goal (the day's amount on its days, 2026-11-23); sessions and amounts for the week stay
+    /// Week goals, with no days.
+    @Test("Smart Add turns amounts into a Week goal and its step, or a Day goal and its days", arguments: [
+        ("meditate 10 min daily", 10.0, GoalUnitKind.time, "", Double?.none, Int?.some(7), TaskMode.repeating, GoalPeriod?.some(.day)),
+        ("gym 3 times 45 min", 135, .time, "", 45, nil, .oneTime, nil),
+        ("read 20 pages a day", 20, .custom, "pages", nil, 7, .repeating, .day),
+        ("run 5 km 3x a week", 15, .custom, "km", 5, nil, .repeating, nil),
+        ("drink water 8 glasses daily", 8, .custom, "glasses", nil, 7, .repeating, .day),
+        ("do 100 pushups", 100, .custom, "pushups", nil, nil, .oneTime, nil),
+        ("practice piano 2 hours", 120, .time, "", nil, nil, .oneTime, nil),
+        ("yoga 30 min on weekdays", 30, .time, "", nil, 5, .repeating, .day),
+        ("practice piano 30 min Mon, Wed, Fri", 30, .time, "", nil, 3, .repeating, .day),
+        ("swim 45 min twice a week", 90, .time, "", 45, nil, .repeating, nil),
+        ("run 3 times 5 km", 15, .custom, "km", 5, nil, .oneTime, nil),
+        ("read 1.5 hours daily", 90, .time, "", nil, 7, .repeating, .day),
+    ] as [(String, Double, GoalUnitKind, String, Double?, Int?, TaskMode, GoalPeriod?)])
     func smartAddAmounts(text: String, target: Double, kind: GoalUnitKind, unit: String, step: Double?, days: Int?,
-                         mode: TaskMode) async throws {
+                         mode: TaskMode, period: GoalPeriod?) async throws {
         let parsed = try await smartAdd(text)
         #expect(parsed.type == .goal)
         #expect(parsed.goalTarget == target)
@@ -735,9 +777,11 @@ struct GoalUseCaseTests {
         #expect(parsed.goalUnit == unit)
         #expect(parsed.goalStep == step)
         #expect(parsed.goalDays == days)
+        #expect(parsed.goalPeriod == period)
         #expect(parsed.mode == mode)
 
-        // Added, its + finishes it in its days (or a week's share of taps).
+        // Added: a Week goal's + finishes it in its sessions (or a week's share of taps); a Day
+        // goal's one + does today, one of its days.
         let bench = GoalBench()
         let id = try #require(bench.store.addParsedTask(parsed, categoryID: bench.cardID))
         let title = try #require(bench.card?.tasks.first { $0.id == id }?.title)
@@ -745,8 +789,19 @@ struct GoalUseCaseTests {
         #expect(added.goalTarget == target)
         #expect(added.goalStep == step)
         #expect(added.goalDays == days)
+        #expect(added.goalPeriod == period)
         #expect(added.goalKind == kind)
-        #expect(bench.tapsToMeet(title) == (days ?? 7), "one tap a day")
+        if period == .day {
+            bench.tap(title)
+            #expect(bench.task(title)?.goalDaysMet == 1, "one tap does a day")
+            #expect(bench.task(title)?.goalIsComplete == false)
+            // Added on a Wednesday: no more than the 5 days left (the goals study, 2026-11-23).
+            #expect(bench.task(title)?.goalFraction == "1/\(min(days ?? 7, 5)) days")
+        } else if let step {
+            #expect(bench.tapsToMeet(title) == Int((target / step).rounded(.up)), "one tap a session")
+        } else {
+            #expect((bench.tapsToMeet(title) ?? 99) <= 7, "Auto: at most a tap a day (a friendly step: 2 hours by 20m)")
+        }
     }
 
     @Test("Smart Add's titles for amounts")
@@ -759,14 +814,18 @@ struct GoalUseCaseTests {
         #expect(try await smartAdd("do 100 pushups").title == "Pushups")
     }
 
-    @Test("A model's day amount is replaced by the week's: the rules win")
+    // Rewritten 2026-11-23: a day's amount is a Day goal now, whatever the model's total.
+    @Test("A model's amount for \"10 min daily\" (the day's or the week's) gives way to a Day goal of 10m: the rules win")
     func modelsDailyAmountReplaced() async throws {
-        let parsed = try await smartAdd("meditate 10 min daily") { _ in
-            ParsedTask(title: "Meditate", type: .goal, mode: .repeating, goalTarget: 10, goalKind: .time)
+        for modelTarget in [10.0, 70] {
+            let parsed = try await smartAdd("meditate 10 min daily") { _ in
+                ParsedTask(title: "Meditate", type: .goal, mode: .repeating, goalTarget: modelTarget, goalKind: .time)
+            }
+            #expect(parsed.goalTarget == 10)
+            #expect(parsed.goalStep == nil)
+            #expect(parsed.goalDays == 7)
+            #expect(parsed.goalPeriod == .day)
         }
-        #expect(parsed.goalTarget == 70)
-        #expect(parsed.goalStep == 10)
-        #expect(parsed.goalDays == 7)
     }
 
     @Test("\"pushups 100\" (the number after the word) isn't read by the rules: a checkbox, left to the model")
@@ -782,55 +841,58 @@ struct GoalUseCaseTests {
 
     // Was a bug (fixed 2026-11-20): an amount in two parts ("1 hour 30 minutes", "1h 30m") keeps only the first part.
     @Test("Hours and minutes together are one amount", arguments: [
-        ("practice piano 1 hour 30 minutes daily", 630.0, Double?.some(90), Int?.some(7)),
-        ("practice piano 1h 30m daily", 630, 90, 7),
+        ("practice piano 1 hour 30 minutes daily", 90.0, Int?.some(7), GoalPeriod?.some(.day)),
+        ("practice piano 1h 30m daily", 90, 7, .day),
         ("practice piano 1 hr 15 min", 75, nil, nil),
-    ] as [(String, Double, Double?, Int?)])
-    func hoursAndMinutesTogether(text: String, target: Double, step: Double?, days: Int?) async throws {
+    ] as [(String, Double, Int?, GoalPeriod?)])
+    func hoursAndMinutesTogether(text: String, target: Double, days: Int?, period: GoalPeriod?) async throws {
         let parsed = try await smartAdd(text)
         #expect(parsed.goalKind == .time)
         #expect(parsed.goalTarget == target)
-        #expect(parsed.goalStep == step)
+        #expect(parsed.goalStep == nil)
         #expect(parsed.goalDays == days)
+        #expect(parsed.goalPeriod == period)
         #expect(parsed.title == "Practice piano")
     }
 
     // Was a bug (fixed 2026-11-20): an amount with a thousands separator ("10,000 steps") isn't read, so a day's amount isn't made the week's.
-    @Test("\"walk 10,000 steps a day\" is 70,000 steps by 10,000")
+    @Test("\"walk 10,000 steps a day\" is a Day goal of 10,000 steps on 7 days")
     func thousandsSeparator() async throws {
         let rules = try await smartAdd("walk 10,000 steps a day")
         #expect(rules.type == .goal)
-        #expect(rules.goalTarget == 70_000)
-        #expect(rules.goalStep == 10_000)
+        #expect(rules.goalTarget == 10_000)
+        #expect(rules.goalStep == nil)
         #expect(rules.goalUnit == "steps")
         #expect(rules.goalDays == 7)
-        // What a phone gives: the model's 10,000 (one day's) is kept as the week's target.
+        #expect(rules.goalPeriod == .day)
+        // What a phone gives: the model's 10,000 (one day's) is the day's amount.
         let withModel = try await smartAdd("walk 10,000 steps a day") { _ in
             ParsedTask(title: "Walk", type: .goal, mode: .repeating, goalTarget: 10_000, goalKind: .custom, goalUnit: "steps")
         }
-        #expect(withModel.goalTarget == 70_000)
-        #expect(withModel.goalStep == 10_000)
+        #expect(withModel.goalTarget == 10_000)
+        #expect(withModel.goalPeriod == .day)
         // Without the comma it works.
         let plain = try await smartAdd("walk 10000 steps a day")
-        #expect(plain.goalTarget == 70_000)
+        #expect(plain.goalTarget == 10_000)
     }
 
     // Was a bug (fixed 2026-11-20): a decimal amount of a named unit ("2.5 km") isn't read; "daily" then makes a goal of 7.
-    @Test("\"run 2.5 km daily\" is 17.5 km by 2.5")
+    @Test("\"run 2.5 km daily\" is a Day goal of 2.5 km on 7 days")
     func decimalNamedUnit() async throws {
         let parsed = try await smartAdd("run 2.5 km daily")
-        #expect(parsed.goalTarget == 17.5)
+        #expect(parsed.goalTarget == 2.5)
         #expect(parsed.goalKind == .custom)
         #expect(parsed.goalUnit == "km")
-        #expect(parsed.goalStep == 2.5)
+        #expect(parsed.goalStep == nil)
         #expect(parsed.goalDays == 7)
-        // What a phone gives: the model's 2.5 km (one day's) stays the week's target.
+        #expect(parsed.goalPeriod == .day)
+        // What a phone gives: the model's 2.5 km (one day's) is the day's amount.
         let withModel = try await smartAdd("run 2.5 km daily") { _ in
             ParsedTask(title: "Run", type: .goal, mode: .repeating, goalTarget: 2.5, goalKind: .custom, goalUnit: "km")
         }
-        #expect(withModel.goalTarget == 17.5)
+        #expect(withModel.goalTarget == 2.5)
         // A whole number works.
-        #expect(try await smartAdd("run 3 km daily").goalTarget == 21)
+        #expect(try await smartAdd("run 3 km daily").goalTarget == 3)
     }
 
     // Was a bug (fixed 2026-11-20): Smart Add keeps fractional minutes ("1.5 min"), so + shows "+2m" but adds 1.5, and the total jumps 2, 3, 5, 6, 8.

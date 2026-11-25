@@ -197,8 +197,8 @@ struct CalendarSheet<Events: View>: View {
             }
     }
 
-    /// The events slide on to the next or previous week as the cards behind do (same
-    /// spring, carrying on at the finger's speed); then that week takes the middle.
+    /// The events slide on to the next or previous week as the cards behind do (`WeekSlide`,
+    /// carrying on at the finger's speed); then that week takes the middle.
     private func page(by weeks: Int, velocity: CGFloat) {
         // Refused (the cards' last slide still runs): the events go back, as the cards stay.
         guard onSwipeWeek(weeks, velocity) else {
@@ -208,9 +208,7 @@ struct CalendarSheet<Events: View>: View {
         guard !reduceMotion, pageWidth > 0 else { return }  // `shownWeek` follows `eventsWeek`
         isPaging = true
         let target = weeks > 0 ? -pageWidth : pageWidth
-        let remaining = target - swipeOffset
-        let relative = abs(remaining) > 1 ? max(0, min(12, velocity / remaining)) : 0
-        withAnimation(.interpolatingSpring(duration: 0.4, bounce: 0, initialVelocity: relative), completionCriteria: .removed) {
+        withAnimation(WeekSlide.animation(remaining: target - swipeOffset, velocity: velocity), completionCriteria: .removed) {
             swipeOffset = target
         } completion: {
             var settle = Transaction()

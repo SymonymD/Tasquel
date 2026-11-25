@@ -27,10 +27,17 @@ struct ParsedTask: Equatable {
     var goalKind: GoalUnitKind = .quantity
     /// A custom goal's unit ("pages").
     var goalUnit = ""
-    /// For an amount per day ("meditate 10 min daily"): the day's amount, as the goal's
-    /// step, and the days a week it counts (`ChecklistTask.goalDays`).
+    /// The goal's step, when the words give one ("gym 3 times 45 min" steps by 45).
     var goalStep: Double?
+    /// A Day goal's days (`ChecklistTask.goalDays`): "meditate 10 min daily" is 10 minutes
+    /// a day on 7 days, "Mon, Wed, Fri" 3.
     var goalDays: Int?
+    /// Day for an amount or a count per day, or days named (`goalDays`); nil, the week's.
+    var goalPeriod: GoalPeriod?
+    /// A Day goal's planned days ("Mon, Wed, Fri", weekdays): `ChecklistTask.goalWeekdays`.
+    var goalWeekdays: [Int]?
+    /// A goal to stay under ("no more than 4 hours", "calories under 2,300 a day").
+    var goalLimit: Bool?
     /// A list's items.
     var items: [String] = []
     /// The one weekday the words name ("on Friday", "every Monday"), 1 Sunday … 7 Saturday.
@@ -149,12 +156,17 @@ extension ChecklistStore {
             let whole = { (value: Double) in parsed.goalKind == .time ? max(1, value.rounded()) : value }
             if let target = parsed.goalTarget.map(whole), target.isFinite, target > 0 {
                 task.goalTarget = min(target, GoalUnitKind.maxValue)
-                // A day's amount steps the goal a day at a time ("8 glasses a day" is
-                // 56 by 8, which the automatic ÷ 7 would also get; "on weekdays", by 5 days,
-                // wouldn't).
                 if let step = parsed.goalStep.map(whole), step.isFinite, step > 0 {
                     task.goalStep = min(step, GoalUnitKind.maxValue)
+                }
+                // A day's amount on its days: dots ("8 glasses a day" is 8 on 7 days).
+                task.goalLimit = parsed.goalLimit == true ? true : nil
+                if parsed.goalPeriod == .day {
+                    task.goalPeriod = .day
                     task.goalDays = parsed.goalDays.flatMap { (1...7).contains($0) ? $0 : nil }
+                    task.goalWeekdays = parsed.goalWeekdays
+                    // Set up partway through this week: the days before don't count.
+                    task.goalDaysAvailable = selectedWeek.flatMap(daysLeftInCurrentWeek)
                 }
             }
         case .list:
@@ -201,10 +213,16 @@ enum TaskTextHints {
         var task = parsed
         let lower = text.lowercased()
         // Amounts are found without numbers that name things ("Exam 3", "chapter 4 notes").
-        let amounts = withoutLabelNumbers(lower)
+        // A most to stay under, before a number ("no more than 4 hours", "under 2,300",
+        // "max 2300"): the goal is a limit, and the words come out before the amount is read
+        // (Amara's and Jamal's limits were a 4h target and checkboxes, 2026-11-24).
+        let isLimit = lower.range(of: limitWords + #"\s+\$?\d"#, options: .regularExpression) != nil
+        let amounts = withoutLabelNumbers(isLimit ? lower.replacingOccurrences(of: limitWords + #"(?=\s+\$?\d)"#, with: " ", options: .regularExpression) : lower)
         // "Call Mom on Friday", "Gym every Monday": the task is for that day.
         if task.day == nil { task.day = weekdayNamed(lower) }
         var matched = true
+        // A day's amount or a session's, read by the rules below.
+        var amountByRule = false
         if let mode = scheduleMode(lower) ?? scheduleMode(withoutAmount(lower)) {
             task.mode = mode
         } else {
@@ -212,19 +230,22 @@ enum TaskTextHints {
         }
         // A "Name: a, b" list wins over counts ("Daily habits: water, walk" is a list).
         let list = colonList(text)
-        // "Meditate 10 min daily": the week's total, 70 minutes, even if the parser found
-        // the day's amount.
+        // "Meditate 10 min daily", "7 pull-ups a day": a Day goal, the day's amount on its
+        // days (dots), even if the parser found the week's total (the user, 2026-11-23: dots
+        // for "a day", switched to the week's 49 in the editor if wanted).
         if list == nil, task.type != .list, let daily = dailyAmount(amounts) {
             task.type = .goal
-            task.goalTarget = daily.value
+            task.goalTarget = daily.perDay
             task.goalKind = daily.kind
             task.goalUnit = daily.unit
-            task.goalStep = daily.perDay
+            task.goalStep = nil
             task.goalDays = daily.days
+            task.goalPeriod = .day
             // "10 min a day" is a schedule too.
             if !matched { task.mode = .repeating }
             task.title = title(task.title, without: daily.phrase, unit: daily.unit)
             matched = true
+            amountByRule = true
         } else if list == nil, task.type != .list, let sessions = sessionAmount(amounts) {
             // "Gym 3 times 45 min": 135 minutes, 45 at a time, over 3 days. Repeating only if
             // the words say how often ("3 times a week"), which the schedule rules read.
@@ -233,14 +254,37 @@ enum TaskTextHints {
             task.goalKind = sessions.kind
             task.goalUnit = sessions.unit
             task.goalStep = sessions.perSession
-            task.goalDays = sessions.count
+            // A Week goal: the sessions on any days (two in one day too).
+            task.goalDays = nil
+            task.goalPeriod = nil
             // The amount first: "three 45-minute sessions" is a count once it's gone.
             task.title = title(title(task.title, without: sessions.amountPhrase, unit: sessions.unit),
                                without: sessions.countPhrase, unit: sessions.unit)
             matched = true
+            amountByRule = true
         }
-        // "3x per week": a goal of 3, "daily" one of 7, unless the parser already found an amount.
-        if list == nil, let count = goalCount(amounts), task.type != .list,
+        // "3x per week": a Week goal of 3, unless the parser already found an amount. Days
+        // ("daily", "Mon, Wed, Fri", "3 days a week", "twice a day") make a Day goal, whatever
+        // the parser found ("meditate daily" was its 7 for the week).
+        let count = list == nil ? goalCount(amounts) : nil
+        let days = list == nil && !amountByRule ? dayCount(amounts) : nil
+        // The amount is the rules' own: the words' unit below doesn't replace it.
+        let rulesAmount = amountByRule || count != nil
+        // A count of 1 a day from day words alone, not when the words have a number the
+        // rules couldn't read: "Log protein 150g every day" was a goal of 1 a day (Jamal and
+        // Lena, the goals study, 2026-11-24).
+        let strayNumber = days?.perDay == 1
+            && amounts.replacingOccurrences(of: daysAWeek, with: " ", options: [.regularExpression, .caseInsensitive]).contains(where: \.isNumber)
+        if let days, task.type != .list, !strayNumber {
+            task.type = .goal
+            task.goalTarget = Double(days.perDay)
+            task.goalKind = .quantity
+            task.goalUnit = ""
+            task.goalStep = nil
+            task.goalDays = days.days
+            task.goalPeriod = .day
+            matched = true
+        } else if list == nil, let count, task.type != .list,
            task.type != .goal || task.goalTarget == nil {
             task.type = .goal
             task.goalTarget = Double(count)
@@ -248,14 +292,23 @@ enum TaskTextHints {
             task.goalUnit = ""
             matched = true
         }
+        // One day a week is the week's amount on that day ("Transfer $150 every Friday"), not a
+        // Day goal on 1 day ("0/1 days", the goals study, 2026-11-23).
+        if task.goalPeriod == .day, task.goalDays == 1 {
+            task.goalPeriod = nil
+            task.goalDays = nil
+        }
         if matched { task.title = cleanTitle(task.title, fallback: text) }
-        // "Read 90 pages", "Practice piano 2 hours": a goal of that amount, unless one was found.
-        if list == nil, task.type != .list, task.type != .goal || task.goalTarget == nil,
-           let amount = unitAmount(amounts) {
+        // "Read 90 pages", "Practice piano 2 hours", "Jog 3hrs": a goal of that amount, in its
+        // unit. The words win over the model's amount (on a phone it made "jog 3hrs this week"
+        // a goal of 3; the user, 2026-11-23), not over the rules' own above.
+        if list == nil, task.type != .list, !rulesAmount, let amount = unitAmount(amounts) {
             task.type = .goal
             task.goalTarget = amount.value
             task.goalKind = amount.kind
             task.goalUnit = amount.unit
+            task.goalStep = nil
+            task.goalDays = nil
             // "Run 20 km a week": the week's total, every week; "6 hours this week" is this
             // week's. Either way the words go with the amount ("Run a week" was its name,
             // 2026-11-22).
@@ -266,6 +319,18 @@ enum TaskTextHints {
             }
             let phrase = (amount.kind == .time ? #"(\bfor\s+)?"# : "") + NSRegularExpression.escapedPattern(for: amount.phrase) + week
             task.title = title(task.title, without: phrase, unit: amount.unit)
+        }
+        // The days the words name, for a Day goal ("Mon, Wed, Fri", weekdays): its plan
+        // (Sofia's podcast was any 3 days, 2026-11-24).
+        if task.type == .goal, task.goalPeriod == .day, let planned = namedWeekdays(amounts) {
+            task.goalWeekdays = planned
+            task.goalDays = planned.count
+        }
+        if task.type == .goal, task.goalTarget != nil, isLimit {
+            task.goalLimit = true
+            // Its words leave the name ("Admin no more than" was one).
+            let named = task.title.replacingOccurrences(of: limitWords, with: " ", options: [.regularExpression, .caseInsensitive])
+            task.title = cleanTitle(named, fallback: task.title)
         }
         // "Groceries: milk, eggs, bread": a list, unless the parser already found its items.
         if task.type != .goal || task.goalTarget == nil, task.items.isEmpty, let list {
@@ -328,7 +393,18 @@ enum TaskTextHints {
     /// is better titled "Pushups" than "Do".
     private static func title(_ title: String, without phrase: String, unit: String) -> String {
         let stripped = title.replacingOccurrences(of: phrase, with: " ", options: [.regularExpression, .caseInsensitive])
-        let cleaned = cleanTitle(stripped, fallback: title)
+        // Nothing but the amount: it's named for what's counted ("49 pull-ups a week" is
+        // "Pull-ups"; it kept all the words, the goals study, 2026-11-23).
+        if !unit.isEmpty, stripped.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).isEmpty {
+            return unit.prefix(1).uppercased() + unit.dropFirst()
+        }
+        var cleaned = cleanTitle(stripped, fallback: title)
+        // A name that would end on "to", "for", "of"… keeps what's counted ("Apply to 10 jobs a
+        // week" was "Apply to", the goals study, 2026-11-24).
+        if !unit.isEmpty, let last = cleaned.split(separator: " ").last?.lowercased(),
+           ["to", "for", "on", "of", "with", "about", "from", "at"].contains(last) {
+            cleaned += " \(unit)"
+        }
         let filler: Set<String> = ["do", "make", "get", "go", "have", "complete", "finish", "hit"]
         guard !unit.isEmpty, filler.contains(cleaned.lowercased()) else { return cleaned }
         return unit.prefix(1).uppercased() + unit.dropFirst()
@@ -418,10 +494,19 @@ enum TaskTextHints {
             // A day's name is never what's counted ("lot 7 tues" was a goal of 7 "tues", 2026-11-23).
             .union(["mon", "tue", "tues", "wed", "weds", "thu", "thur", "thurs", "fri", "sat", "sun",
                     "mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "sundays"])
-        let units: Set<String> = ["km", "kg", "lb", "lbs", "mi", "k", "ml", "oz"]
+        // Units, short ones too (Jamal's "150 g" and "150g" weren't read, 2026-11-24).
+        let units: Set<String> = ["km", "kg", "lb", "lbs", "mi", "k", "ml", "oz", "g", "mg", "l", "cl", "cal", "kcal"]
+        if let match = text.firstMatch(of: #/(?:^|\s)(\d{1,3}(?:,\d{3})+|\d{1,6}(?:[.,]\d{1,2})?)(g|mg|kg|ml|cl|l|km|mi|lbs?|oz|k?cal)\b/#) {
+            let digits = match.1.contains(#/,\d{3}/#) ? match.1.replacingOccurrences(of: ",", with: "")
+                : match.1.replacingOccurrences(of: ",", with: ".")
+            if let number = Double(digits), number > 0 {
+                let unit = match.2 == "l" ? "L" : String(match.2)
+                return (min(number, GoalUnitKind.maxValue), .custom, unit, String(match.0).trimmingCharacters(in: .whitespaces))
+            }
+        }
         // A number with thousands commas ("10,000") or a decimal ("2.5", "2,5"): both were
         // missed, as only plain digits were read.
-        for match in text.matches(of: #/(?:^|\s)(?:(at|on|in|by|before|after|until|from)\s+)?(\d{1,3}(?:,\d{3})+|\d{1,6}(?:[.,]\d{1,2})?)\s+([a-z][a-z'’-]{1,})/#) {
+        for match in text.matches(of: #/(?:^|\s)(?:(at|on|in|by|before|after|until|from)\s+)?(\d{1,3}(?:,\d{3})+|\d{1,6}(?:[.,]\d{1,2})?)\s+([a-z][a-z'’-]*)/#) {
             let digits = match.2.contains(#/,\d{3}/#) ? match.2.replacingOccurrences(of: ",", with: "")
                 : match.2.replacingOccurrences(of: ",", with: ".")
             guard match.1 == nil, let number = Double(digits), number > 0 else { continue }
@@ -430,11 +515,19 @@ enum TaskTextHints {
             guard !before.hasSuffix("x"), !before.hasSuffix("×") else { continue }
             var unit = String(match.3)
             var end = match.range.upperBound
-            guard !skip.contains(unit.replacingOccurrences(of: "'", with: "")), !notCounted.contains(unit) else { continue }
+            guard !skip.contains(unit.replacingOccurrences(of: "'", with: "")), !notCounted.contains(unit),
+                  unit.count > 1 || units.contains(unit) else { continue }
             // "2 new songs", "3 long runs": what's counted is the word after (Marcus's songs
             // were a checkbox, 2026-11-22).
             if describing.contains(unit), let next = text[end...].firstMatch(of: #/^\s+([a-z][a-z'’-]{2,})/#),
                !notCounted.contains(String(next.1)) {
+                unit += " \(next.1)"
+                end = next.range.upperBound
+            } else if !units.contains(unit), !(unit.count > 2 && unit.hasSuffix("s")), number != 1,
+                      let next = text[end...].firstMatch(of: #/^\s+([a-z][a-z'’-]{1,}s)\b/#),
+                      !notCounted.contains(String(next.1)), !skip.contains(String(next.1)) {
+                // A word naming what kind, then the plural counted: "3 coffee chats", "5
+                // LinkedIn messages" (Lena's weren't read, 2026-11-24).
                 unit += " \(next.1)"
                 end = next.range.upperBound
             }
@@ -444,7 +537,7 @@ enum TaskTextHints {
             // "8 glasses of water": the title keeps "water" ("Drink water").
             let after = text[end...]
             let phrase = after.hasPrefix(" of ") ? "\(match.2) \(unit) of" : "\(match.2) \(unit)"
-            return (min(number, GoalUnitKind.maxValue), .custom, unit, phrase)
+            return (min(number, GoalUnitKind.maxValue), .custom, unit == "l" ? "L" : unit, phrase)
         }
         // What's counted first, then the number and how often: "Push-ups 50 a day", "Billable
         // hours 25 this week", "No-spend days: 3 this week" (testers, 2026-11-22). Not without
@@ -500,6 +593,16 @@ enum TaskTextHints {
             task.goalStep = nil
             task.goalDays = nil
             task.type = .checkbox
+            task.title = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        // Days aren't a list: "Podcast episode mon, wed, fri" came back from the model on the
+        // user's phone as a list of "wed" and "fri" (2026-11-24). As typed, for `refine` to read
+        // the days.
+        if task.type == .list, !task.items.isEmpty,
+           task.items.allSatisfy({ $0.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+               .range(of: "^" + weekday + "$", options: [.regularExpression, .caseInsensitive]) != nil }) {
+            task.type = .checkbox
+            task.items = []
             task.title = text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         // `refine` runs after, so a schedule it reads still wins.
@@ -670,6 +773,25 @@ enum TaskTextHints {
         #"\b(?:on|every|each)\s+"# + weekdayList,
         #"\b"# + weekdayList + #"\s*$"#,
     ]
+    /// Words that make an amount the most: "no more than 4 hours", "under 2,300", "max 2300".
+    static let limitWords = #"\b(?:no\s+more\s+than|not\s+more\s+than|at\s+most|max(?:imum)?|under|less\s+than|fewer\s+than|below|up\s+to)\b"#
+
+    /// The days the words name, the calendar's weekdays: a list ("Mon, Wed, Fri", "Mondays
+    /// and Thursdays"), weekdays (Mon–Fri) or weekends. Nil for none, or one day.
+    static func namedWeekdays(_ text: String) -> [Int]? {
+        let numbers = ["sun": 1, "mon": 2, "tue": 3, "wed": 4, "thu": 5, "fri": 6, "sat": 7]
+        if let list = weekdayListPatterns.lazy.compactMap({ text.range(of: $0, options: [.regularExpression, .caseInsensitive]) })
+            .first.map({ String(text[$0]).lowercased() }),
+           let names = try? NSRegularExpression(pattern: #"\b"# + weekday) {
+            let days = Set(names.matches(in: list, range: NSRange(list.startIndex..., in: list))
+                .compactMap { Range($0.range, in: list).flatMap { numbers[String(list[$0].prefix(3))] } })
+            if days.count >= 2 { return days.sorted() }
+        }
+        if text.contains(#/\b(weekdays|every weekday|each weekday)\b/#) { return [2, 3, 4, 5, 6] }
+        if matchesAny(text, [weekends]) { return [1, 7] }
+        return nil
+    }
+
     /// "3 days a week", "5 days per week", "3 days/week".
     private static let daysAWeek = #"\b([1-7]|one|two|three|four|five|six|seven)\s+days?(?:\s+(?:a|per|each|every)\s+|\s*/\s*)(?:week|wk)\b"#
     /// "On weekends", "every weekend", or "weekends" ending the words.
@@ -800,6 +922,23 @@ enum TaskTextHints {
         return nil
     }
 
+    /// A count per day, as a Day goal (`perDay` on `days` days): "twice a day" (2 on 7),
+    /// "daily" (1 on 7; "stretch daily 2x" 2), "3 days a week" (1 on 3), "Mon, Wed, Fri"
+    /// (1 on 3), weekdays (1 on 5), weekends (1 on 2). Not "3x a week", which is the week's 3
+    /// (any days, two in one day too). The same order as `goalCount`.
+    static func dayCount(_ text: String) -> (perDay: Int, days: Int)? {
+        let weekly = weeklyCount(text)
+        if let weekly, weekly.hasFrequency { return nil }
+        if let perDay = dailyCount(text) { return (perDay, 7) }
+        if let days = daysAWeekCount(text) { return (1, days) }
+        if matchesAny(text, [daily]) { return (weekly?.count ?? 1, 7) }
+        if weekly != nil { return nil }
+        if let days = weekdayListCount(text) { return (1, days) }
+        if text.contains(#/\b(weekdays|every weekday|each weekday)\b/#) { return (1, 5) }
+        if matchesAny(text, [weekends]) { return (1, 2) }
+        return nil
+    }
+
     /// How many days a week the words name: "3 days a week", a list of days, daily (7),
     /// weekdays (5), weekends (2) or one day ("every Monday", "on Mondays"). Nil otherwise.
     static func daysPerWeek(_ text: String) -> Int? {
@@ -898,7 +1037,9 @@ enum TaskTextHints {
             result = result.replacingOccurrences(of: pattern, with: " ", options: [.regularExpression, .caseInsensitive])
         }
         // Only spaces and stray separators are trimmed, so "C#" or "Q&A" keep their marks.
+        // Brackets left empty go ("Close my exercise ring ( )", the goals study, 2026-11-24).
         result = result
+            .replacingOccurrences(of: #"[\(\[]\s*[\)\]]"#, with: " ", options: .regularExpression)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-–—"))
         if result.isEmpty {

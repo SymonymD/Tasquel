@@ -236,6 +236,57 @@ struct DateRepeatScenarioTests {
         #expect(s.upcoming("Leap day call").map(\.task.expiresOn) == [day(2104, 2, 29)], "2104 is a leap year (2100 isn't)")
     }
 
+    // MARK: Back to an earlier week
+
+    @Test("A one-time goal dated Dec 18 goes to that week; there, its calendar goes back to today, and a date this week brings it back")
+    func oneTimeDatedBackToThisWeek() throws {
+        let s = Scenario(2026, 11, 23)   // a Monday
+        let id = try #require(s.store.addTask(categoryID: s.cardID, title: "Jog", mode: .oneTime))
+        s.store.setTaskDate(categoryID: s.cardID, taskID: id, lastDay: day(2026, 12, 18))
+        #expect(s.here("Jog").isEmpty, "gone to the week of its date")
+        s.look(2026, 12, 18)
+        let there = try #require(s.here("Jog").first)
+        #expect(s.store.earliestDate(for: there) == day(2026, 11, 23), "its calendar starts today, not at Dec 14")
+        s.store.setTaskDate(categoryID: s.cardID, taskID: there.id, lastDay: day(2026, 11, 27))
+        #expect(s.here("Jog").isEmpty, "gone from Dec 14's week")
+        #expect(s.store.addedElsewhere?.weekStart == s.week(of: 2026, 11, 23), "the screen follows it back")
+        s.look(2026, 11, 23)
+        let back = try #require(s.here("Jog").first)
+        #expect(back.expiresOn == day(2026, 11, 27))
+        #expect(back.mode == .oneTime)
+        #expect(s.everywhere("Jog").count == 1, "one of it")
+    }
+
+    @Test("A one-time goal dated Dec 18, made Repeat Every Week Until then: it stays this week and comes back each week, from zero, through Dec 18's week")
+    func oneTimeGoalRepeatsUntilItsDate() throws {
+        let s = Scenario(2026, 11, 23)
+        let id = try #require(s.store.addTask(categoryID: s.cardID, title: "Jog", mode: .oneTime, type: .goal))
+        s.store.setGoalTarget(categoryID: s.cardID, taskID: id, target: 180, kind: .time, unit: "")
+        // What the calendar's Repeat Every Week Until does (`TaskRowCard.repeatWeeklyUntil`).
+        s.store.updateTaskMode(categoryID: s.cardID, taskID: id, mode: .repeating)
+        s.store.setTaskDate(categoryID: s.cardID, taskID: id, lastDay: day(2026, 12, 18))
+        let here = try #require(s.here("Jog").first)
+        #expect(here.mode == .repeating && here.expiresOn == day(2026, 12, 18), "still in this week, until then")
+        s.store.updateGoalProgress(categoryID: s.cardID, taskID: id, progress: 60)
+        var seen: [DayKey: (count: Int, progress: Double?)] = [:]
+        s.openEveryDay(through: 2026, 12, 27) { _ in
+            seen[s.store.selectedWeek!.startDay] = (s.here("Jog").count, s.here("Jog").first?.goalProgress)
+        }
+        #expect(seen[day(2026, 11, 30)]?.count == 1)
+        #expect((seen[day(2026, 11, 30)]?.progress ?? 0) == 0, "from zero each week")
+        #expect(seen[day(2026, 12, 14)]?.count == 1, "Dec 18's week")
+        #expect(seen[day(2026, 12, 21)]?.count == 0, "not after it")
+    }
+
+    @Test("A carry-over task's calendar in a later week starts at that week: its date is how long it keeps coming")
+    func carryOverCalendarStartsAtItsWeek() throws {
+        let s = Scenario(2026, 11, 23)
+        s.look(2026, 12, 18)
+        let id = try #require(s.store.addTask(categoryID: s.cardID, title: "Paint the fence", mode: .carryOver))
+        let task = try #require(s.here("Paint the fence").first { $0.id == id })
+        #expect(s.store.earliestDate(for: task) == day(2026, 12, 14))
+    }
+
     // MARK: Every 2 Weeks
 
     @Test("Bridge club every other Thursday, one-time: in its date's week every second week, not the weeks between")

@@ -1,0 +1,104 @@
+Optional(Attributes: Application, 0x103f5de40, pid: 50163, label: 'Tasquel'
+Element subtree:
+ →Application, 0x103f5de40, pid: 50163, label: 'Tasquel'
+    Window (Main), 0x103f5f240, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103f61860, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103f70a30, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x103f5e7c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x103f7b9a0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x103f70b50, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x103f70c70, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x103f70d90, {{-402.0, 136.3}, {402.0, 300.0}}
+              ScrollView, 0x103f70eb0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103f70fd0, {{0.0, 10.3}, {402.0, 1038.0}}
+                  Button, 0x103f710f0, {{16.0, 18.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x103f71210, {{205.0, 18.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x103f71330, {{16.0, 146.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x103f71450, {{205.0, 146.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x103f71570, {{32.0, 290.3}, {105.7, 27.7}}, label: 'Money'
+                  Button, 0x103f71690, {{306.0, 282.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Money'
+                  StaticText, 0x103f717b0, {{32.1, 326.1}, {119.7, 21.0}}, label: '2 of 4 complete'
+                  Other, 0x103f718d0, {{32.0, 365.3}, {20.7, 20.7}}, label: 'Save for the trip progress', value: Done, 150 of 150 d...
+                    Image, 0x103f719f0, {{36.3, 369.7}, {12.3, 12.0}}, identifier: 'checkmark', label: 'Selected', Selected
+                  StaticText, 0x103f71b10, {{62.7, 364.7}, {237.3, 22.0}}, label: 'Save for the trip'
+                  Button, 0x103f71c30, {{310.0, 353.7}, {59.7, 44.0}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x103f71d50, {{318.7, 367.0}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x103f71e70, {{342.7, 368.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x103f71f90, {{48.3, 391.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  ProgressIndicator, 0x103f720b0, {{91.3, 409.7}, {156.0, 8.0}}, value: 100%
+                  StaticText, 0x103f61c80, {{263.3, 405.2}, {59.3, 16.7}}, label: '150/150'
+                  StaticText, 0x103f61da0, {{332.6, 405.2}, {43.0, 16.7}}, label: 'dollars'
+                  Button, 0x103f61ec0, {{75.3, 415.7}, {78.0, 46.7}}, label: 'Remove 25'
+                  Button, 0x103f61fe0, {{153.3, 415.7}, {68.0, 46.7}}, label: 'Add 25'
+                  Button, 0x103f62100, {{221.3, 416.0}, {48.0, 46.0}}, identifier: 'plus', label: 'Type an amount'
+                  Other, 0x103f62220, {{30.8, 477.4}, {23.2, 23.2}}, label: 'No-spend days progress', value: 1 of 3 days
+                  StaticText, 0x103f62340, {{62.7, 478.0}, {238.7, 22.0}}, label: 'No-spend days'
+                  Button, 0x103f62460, {{311.3, 467.0}, {58.3, 44.0}}, label: 'Task options: Goal, One-Time'
+                    Image, 0x103f62580, {{320.0, 480.3}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x103f626a0, {{343.7, 480.3}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x103f627c0, {{48.3, 505.0}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  ProgressIndicator, 0x103f628e0, {{91.3, 523.0}, {205.3, 8.0}}, value: 33%
+                  StaticText, 0x103f62a00, {{306.8, 518.5}, {23.0, 16.7}}, label: '1/3'
+                  StaticText, 0x103f62b20, {{339.8, 518.5}, {30.0, 16.7}}, label: 'days'
+                  Button, 0x103f62c40, {{97.0, 529.0}, {78.0, 46.7}}, label: 'Remove 1'
+                  Button, 0x103f62d60, {{175.0, 529.0}, {68.0, 46.7}}, label: 'Add 1'
+                  Button, 0x103f62e80, {{243.0, 529.3}, {48.0, 46.0}}, identifier: 'plus', label: 'Type an amount'
+                  Button, 0x103f630f0, {{20.3, 580.3}, {44.0, 44.0}}, label: 'Mark Pay the electric bill incomplete', Selected
+                  StaticText, 0x103f63210, {{62.7, 582.0}, {153.3, 22.0}}, label: 'Pay the electric bill', value: today
+                  Button, 0x103f63330, {{62.7, 592.3}, {58.7, 44.0}}, label: 'Change day of Pay the electric bill'
+                  Button, 0x103f63450, {{268.7, 580.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pay the electric bill'
+                  Button, 0x103f63570, {{311.3, 580.3}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x103f63690, {{320.0, 593.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x103f637b0, {{343.7, 593.7}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Other, 0x103f638d0, {{30.8, 648.1}, {23.2, 23.2}}, label: 'Trip fund by June progress', value: 150 of 3,000 dollars
+                  StaticText, 0x103f639f0, {{62.7, 648.7}, {239.3, 22.0}}, label: 'Trip fund by June'
+                  Button, 0x103f63b10, {{312.0, 637.7}, {57.7, 44.0}}, label: 'Task options: Goal, Carry Over'
+                    Image, 0x103f63c30, {{320.7, 651.0}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x103f63d50, {{344.7, 651.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x103f63e70, {{48.3, 675.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  ProgressIndicator, 0x103f63f90, {{91.3, 693.7}, {142.0, 8.0}}, value: 5%
+                  StaticText, 0x103f640b0, {{263.3, 689.2}, {73.3, 16.7}}, label: '150/3,000'
+                  StaticText, 0x103f641d0, {{346.6, 689.2}, {43.0, 16.7}}, label: 'dollars'
+                  Button, 0x103f642f0, {{75.3, 699.7}, {78.0, 46.7}}, label: 'Remove 500'
+                  Button, 0x103f64410, {{153.3, 699.7}, {68.0, 46.7}}, label: 'Add 500'
+                  Button, 0x103f64530, {{221.3, 700.0}, {48.0, 46.0}}, identifier: 'plus', label: 'Type an amount'
+                  Button, 0x103f64650, {{20.3, 750.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x103f62fa0, {{334.0, 789.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Money'
+                  Button, 0x103f64990, {{16.0, 848.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x103f64ab0, {{205.0, 848.3}, {181.0, 120.0}}, label: 'Open Book Club, 0 of 1 tasks complete'
+                Other, 0x103f6c3d0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 38%
+                  Other, 0x103f6c4f0, {{396.0, 209.3}, {3.0, 484.3}}
+                Other, 0x103f6c610, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 38%
+                  Other, 0x103f6c730, {{396.0, 209.3}, {3.0, 484.3}}
+              ScrollView, 0x103f6c850, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x103f6c970, {{402.0, 136.3}, {402.0, 867.3}}
+              Other, 0x103f6ca90, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x103f6cbb0, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x103f6ccd0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x103f6cdf0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x103f6cf10, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x103f6d030, {{44.0, 95.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Friday, December 4, 2026, day 5 of 7'
+                StaticText, 0x103f6d150, {{77.4, 110.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x103f6d270, {{117.9, 110.3}, {7.3, 13.0}}, label: '1'
+                StaticText, 0x103f6d390, {{154.9, 110.3}, {7.3, 13.0}}, label: '2'
+                StaticText, 0x103f6d4b0, {{191.9, 110.3}, {7.3, 13.0}}, label: '3'
+                StaticText, 0x103f6d5d0, {{226.5, 108.8}, {23.0, 16.0}}, label: '4th'
+                StaticText, 0x103f6d6f0, {{276.7, 110.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x103f6d810, {{313.7, 110.3}, {7.3, 13.0}}, label: '6'
+                Image, 0x103f6d930, {{338.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x103f6da50, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x103f6db70, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x103f6dc90, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x103f6ddb0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x103f6ded0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x103f6dff0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103f6e110, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103f6e230, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x103f5de40, pid: 50163, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x103f73b80, pid: 50163, label: 'Tasquel'
+  }
+)

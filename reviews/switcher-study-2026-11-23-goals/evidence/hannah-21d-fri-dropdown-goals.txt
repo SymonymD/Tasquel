@@ -1,0 +1,70 @@
+Optional(Attributes: Application, 0x10173fb10, pid: 46049, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10173fb10, pid: 46049, label: 'Tasquel'
+    Window (Main), 0x10173fea0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x101740880, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1017409a0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x101735eb0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x101735fd0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x101735c70, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x101735d90, {{-402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x1017405e0, {{-402.0, 136.3}, {402.0, 300.0}}
+              ScrollView, 0x101740700, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x101740ac0, {{0.0, 136.3}, {402.0, 483.0}}
+                  Button, 0x101740be0, {{16.0, 144.3}, {181.0, 139.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10172f400, {{205.0, 144.3}, {181.0, 139.0}}, label: 'Open Clients, 1 of 3 tasks complete'
+                  Button, 0x10172f520, {{16.0, 291.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x10172f640, {{205.0, 291.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x10172f760, {{16.0, 419.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x10172f880, {{205.0, 419.3}, {181.0, 120.0}}, label: 'Open Novel, 0 of 1 tasks complete'
+                Other, 0x10172f9a0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10172fac0, {{396.0, 139.3}, {3.0, 614.7}}
+                Other, 0x10172fbe0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10172fd00, {{396.0, 139.3}, {3.0, 614.7}}
+              ScrollView, 0x10172fe20, {{402.0, 0.0}, {402.0, 874.0}}, Disabled
+                Other, 0x10172ff40, {{402.0, 136.3}, {402.0, 464.0}}
+              Other, 0x101730060, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x101730180, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x1017302a0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x1017303c0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x1017415f0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x101741710, {{44.0, 95.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Friday, December 4, 2026, day 5 of 7', value: Open
+                StaticText, 0x101741830, {{77.4, 110.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x101741950, {{117.9, 110.3}, {7.3, 13.0}}, label: '1'
+                StaticText, 0x101741a70, {{154.9, 110.3}, {7.3, 13.0}}, label: '2'
+                StaticText, 0x101741b90, {{191.9, 110.3}, {7.3, 13.0}}, label: '3'
+                StaticText, 0x101741cb0, {{226.5, 108.8}, {23.0, 16.0}}, label: '4th'
+                StaticText, 0x101741dd0, {{276.7, 110.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x101741ef0, {{313.7, 110.3}, {7.3, 13.0}}, label: '6'
+                Image, 0x101742010, {{338.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x101742130, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x101742250, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x101742370, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x101742490, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x1017425b0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x1017426d0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1017427f0, {{0.0, 136.3}, {402.0, 737.7}}
+              Other, 0x101742910, {{16.0, 142.3}, {370.0, 234.0}}, identifier: 'Week panel'
+                SegmentedControl, 0x101742ab0, {{28.0, 154.3}, {346.0, 48.0}}, identifier: 'Week group'
+                  Button, 0x101742bd0, {{28.0, 154.3}, {86.0, 49.0}}, label: 'Dates'
+                  Button, 0x101742cf0, {{114.0, 154.3}, {87.0, 49.0}}, label: 'Goals', Selected
+                  Button, 0x101742e10, {{201.0, 154.3}, {86.0, 49.0}}, label: 'One-Time'
+                  Button, 0x101742f30, {{287.0, 154.3}, {87.0, 49.0}}, label: 'Carry Over'
+                StaticText, 0x101743050, {{32.0, 212.3}, {120.7, 15.7}}, identifier: 'Week group caption', label: '2 goals not met yet'
+                Button, 0x101743170, {{64.0, 234.0}, {308.0, 44.0}}, identifier: 'Show Billable hours', label: 'Billable hours', value: Clients, 10h 30m /...
+                  StaticText, 0x101743290, {{64.0, 237.7}, {102.0, 20.3}}, label: 'Billable hours'
+                  Image, 0x1017433b0, {{65.3, 262.7}, {11.0, 9.0}}, identifier: 'briefcase', label: 'Briefcase'
+                  StaticText, 0x1017434d0, {{81.7, 260.0}, {130.7, 14.3}}, label: 'Clients · 10h 30m / 20h'
+                Button, 0x1017435f0, {{64.0, 282.0}, {308.0, 44.0}}, identifier: 'Show Novel draft', label: 'Novel draft', value: Novel, 2,750/20,00...
+                  StaticText, 0x101743710, {{64.0, 285.7}, {84.0, 20.3}}, label: 'Novel draft'
+                  Image, 0x101743830, {{65.3, 311.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x101743950, {{81.3, 308.0}, {261.0, 14.3}}, label: 'Novel · 2,750/20,000 words · until Thu, Dec 31'
+                StaticText, 0x101743a70, {{32.0, 334.0}, {338.0, 30.3}}, label: 'Checking one off here checks it off in its card. Tap a task to see it there.'
+Path to element:
+ →Application, 0x10173fb10, pid: 46049, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x101550060, pid: 46049, label: 'Tasquel'
+  }
+)

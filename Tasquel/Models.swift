@@ -192,6 +192,19 @@ extension GoalUnitKind {
     }
 }
 
+/// A goal counted for the week (a total) or per day (dots): `ChecklistTask.goalPeriod`.
+/// A value this version doesn't know reads as Week.
+enum GoalPeriod: String, Codable, CaseIterable {
+    case week
+    case day
+
+    var label: String { self == .week ? "Week" : "Day" }
+
+    init(from decoder: Decoder) throws {
+        self = GoalPeriod(rawValue: (try? decoder.singleValueContainer().decode(String.self)) ?? "") ?? .week
+    }
+}
+
 enum GoalUnitKind: String, Codable, CaseIterable {
     case quantity
     case time
@@ -301,10 +314,33 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// How much the goal's + and − buttons add or take away (minutes for time goals).
     /// `nil` picks one from the target.
     var goalStep: Double? = nil
-    /// For a goal set up per day ("meditate 10 min daily"): the days a week it counts, so
-    /// its target is the step times this (70 min is 10 min × 7), and changing the step in
-    /// the editor changes the target with it. `nil` for other goals.
+    /// For a Day goal (`goalPeriod`): how many days of the week it needs (1…7; nil is 7).
+    /// A Week goal has no days (1.1.1's Smart Add saved them with a step; they're kept, unused).
     var goalDays: Int? = nil
+    /// Week (nil, the default: a total for the week, made up on any day) or Day (a day's
+    /// amount, `goalTarget`, on `goalDays` days, shown as dots). The user, 2026-11-23: "I have
+    /// 49 pullups as a goal for the week, working out to 7 a day. some days I don't feel up to
+    /// it, and make up for it the next day", and dots for "meditate on mon, wed, fri".
+    var goalPeriod: GoalPeriod? = nil
+    /// For a Day goal set up partway through its week: the days it had left there, that day
+    /// on (a Wednesday in a week from Monday: 5). That week it needs no more than these, so
+    /// the days before it don't count against it (Dev and Walt, the goals study, 2026-11-23:
+    /// started on a Wednesday, "2/7 days"). Nil: the whole week. Copies in later weeks have none.
+    var goalDaysAvailable: Int? = nil
+    /// A Day goal's planned days, the calendar's weekdays (1 Sunday … 7 Saturday): "Mon, Wed,
+    /// Fri", weekdays (Sofia, Amara and Lena, the goals study, 2026-11-24: "Mon, Wed, Fri"
+    /// became any 3 days, and Tuesday asked for the podcast). Its days needed are as many;
+    /// a day off the plan still counts. Nil: any days (`goalDays` of them).
+    var goalWeekdays: [Int]? = nil
+    /// A goal to stay under, `goalTarget` the most: "Admin no more than 4 hours", "Calories
+    /// under 2,300 a day" (Amara and Jamal, the goals study, 2026-11-24: going over was
+    /// "done"). It's never checked off; a week (or a day) kept under is met. Nil: a goal to reach.
+    var goalLimit: Bool? = nil
+    /// What was logged on each day of the task's week: seven amounts, Sunday first (the
+    /// calendar's weekday − 1). + and a typed amount go to today. `goalProgress` stays the
+    /// week's total and can hold more than these: progress with no day (from before days were
+    /// kept, carried from another week, or logged in a week that isn't the current one).
+    var goalDayProgress: [Double]? = nil
     /// For a task carried over from the week before: the task it was copied from.
     var carriedFrom: UUID? = nil
     /// For a repeating task's copy in a later week: the task it repeats, so renames and
@@ -395,14 +431,147 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     }
 
     var goalFraction: String {
+        if isDayGoal { return "\(goalDaysMet)/\(goalDaysNeeded) \(goalDaysNeeded == 1 ? "day" : "days")" }
         let progress = goalKind.format(goalProgress ?? 0)
-        let target = goalKind.format(goalTarget ?? 0)
+        let target = goalKind.format(goalTarget ?? 0) + (isLimitGoal ? " max" : "")
         return goalKind == .time ? "\(progress) / \(target)" : "\(progress)/\(target)"
     }
 
+    /// Met: a Week goal's total reaches its target; a Day goal's day's amount is reached on as
+    /// many days as it needs (any days of the week). A limit is never checked off: it's kept
+    /// (`goalIsKept`), or not, as the week goes.
     var goalIsComplete: Bool {
-        guard let target = goalTarget, target > 0 else { return false }
+        guard let target = goalTarget, target > 0, !isLimitGoal else { return false }
+        if isDayGoal { return goalDaysMet >= goalDaysNeeded }
         return (goalProgress ?? 0) >= target - 1e-9
+    }
+
+    /// A goal to stay under (`goalLimit`).
+    var isLimitGoal: Bool { taskType == .goal && goalLimit == true }
+
+    /// A limit kept so far: a Week limit's total no more than its most; a Day limit kept on as
+    /// many days as it needs (a day kept: something logged, no more than the most).
+    var goalIsKept: Bool {
+        guard isLimitGoal, let target = goalTarget, target > 0 else { return false }
+        if isDayGoal { return goalDaysMet >= goalDaysNeeded }
+        return (goalProgress ?? 0) <= target + 1e-9
+    }
+
+    /// A limit gone over: a Week limit's total, or that day's amount (`goalIsOver(onWeekday:)`).
+    var goalIsOver: Bool {
+        guard isLimitGoal, !isDayGoal, let target = goalTarget, target > 0 else { return false }
+        return (goalProgress ?? 0) > target + 1e-9
+    }
+
+    func goalIsOver(onWeekday weekday: Int) -> Bool {
+        guard isLimitGoal, let target = goalTarget, target > 0 else { return false }
+        return goalProgress(onWeekday: weekday) > target + 1e-9
+    }
+
+    /// Met, or kept for a limit: what Last Week counts as done.
+    var goalWasMet: Bool { isLimitGoal ? goalIsKept : goalIsComplete }
+
+    /// A goal counted per day (`goalPeriod`).
+    var isDayGoal: Bool { taskType == .goal && goalPeriod == .day }
+
+    /// The days a Day goal needs: `goalDays` (else 7), and in the week it was set up partway
+    /// through, no more than the days it had left (`goalDaysAvailable`).
+    var goalDaysNeeded: Int {
+        let planned = goalWeekdays.map { Set($0.filter { (1...7).contains($0) }).count }.flatMap { $0 > 0 ? $0 : nil }
+        let days = planned ?? goalDays.flatMap { (1...7).contains($0) ? $0 : nil } ?? 7
+        return min(days, goalDaysAvailable.flatMap { (1...7).contains($0) ? $0 : nil } ?? 7)
+    }
+
+    /// What was logged on a day of the task's week (1 Sunday … 7 Saturday).
+    func goalProgress(onWeekday weekday: Int) -> Double {
+        guard let days = goalDayProgress, (1...7).contains(weekday), days.count == 7 else { return 0 }
+        return days[weekday - 1]
+    }
+
+    /// Whether a Day goal's amount was reached on that day.
+    /// The day's amount reached, or for a limit, kept: something logged, no more than the most.
+    func goalIsMet(onWeekday weekday: Int) -> Bool {
+        guard let target = goalTarget, target > 0 else { return false }
+        let logged = goalProgress(onWeekday: weekday)
+        if isLimitGoal { return logged > 0 && logged <= target + 1e-9 }
+        return logged >= target - 1e-9
+    }
+
+    /// One of a Day goal's planned days (any day when it has none).
+    func goalPlans(weekday: Int) -> Bool {
+        guard let planned = goalWeekdays, !planned.isEmpty else { return true }
+        return planned.contains(weekday)
+    }
+
+    /// The days of the week a Day goal's amount was reached.
+    var goalDaysMet: Int { (1...7).filter { goalIsMet(onWeekday: $0) }.count }
+
+    /// The goal with `amount` logged on `weekday` (nil: no day, as in a week that isn't the
+    /// current one); a negative amount takes back from that day first, then from the latest
+    /// day before it with some, then from what has no day, never below zero. The total is
+    /// kept to `GoalUnitKind.maxValue`, and the days never add up to more than it.
+    mutating func logGoal(_ amount: Double, onWeekday weekday: Int?, firstWeekday: Int = 1) {
+        // The week's days in its own order (Monday first, or Sunday), for "the days before".
+        let first = (1...7).contains(firstWeekday) ? firstWeekday : 1
+        let order = (0..<7).map { (first - 1 + $0) % 7 + 1 }
+        guard amount.isFinite, amount != 0 else { return }
+        var days = goalDayProgress?.count == 7 ? goalDayProgress! : Array(repeating: 0, count: 7)
+        let total = goalProgress ?? 0
+        if amount > 0 {
+            let added = min(amount, GoalUnitKind.maxValue - total)
+            guard added > 0 else { return }
+            goalProgress = GoalUnitKind.cleaned(total + added)
+            if let weekday, (1...7).contains(weekday) { days[weekday - 1] = GoalUnitKind.cleaned(days[weekday - 1] + added) }
+        } else {
+            var left = min(-amount, total)
+            let newTotal = GoalUnitKind.cleaned(total - left)
+            goalProgress = newTotal
+            if let weekday, let at = order.firstIndex(of: weekday) {
+                for day in order[...at].reversed() where left > 1e-9 {
+                    let taken = min(days[day - 1], left)
+                    days[day - 1] = GoalUnitKind.cleaned(days[day - 1] - taken)
+                    left -= taken
+                }
+            }
+            // The rest comes from what has no day; past that, from the latest days.
+            var excess = days.reduce(0, +) - newTotal
+            for day in order.reversed() where excess > 1e-9 {
+                let taken = min(days[day - 1], excess)
+                days[day - 1] = GoalUnitKind.cleaned(days[day - 1] - taken)
+                excess -= taken
+            }
+        }
+        goalDayProgress = days.allSatisfy({ $0 == 0 }) ? nil : days
+    }
+
+    /// A Day goal's day marked done (its amount, at least) or not (nothing), from its dot.
+    mutating func setGoal(done: Bool, onWeekday weekday: Int) {
+        guard let target = goalTarget, target > 0, (1...7).contains(weekday) else { return }
+        let now = goalProgress(onWeekday: weekday)
+        let wanted = done ? max(now, target) : 0
+        if wanted > now { logGoal(wanted - now, onWeekday: weekday) }
+        else if wanted < now {
+            var days = goalDayProgress ?? Array(repeating: 0, count: 7)
+            days[weekday - 1] = 0
+            goalProgress = GoalUnitKind.cleaned(max(0, (goalProgress ?? 0) - now))
+            goalDayProgress = days.allSatisfy({ $0 == 0 }) ? nil : days
+        }
+    }
+
+    /// A Week goal's target counted per day, or a Day goal's for the week: the switch in the
+    /// goal editor. Day → Week is the day's amount × its days (7 a day on 7 days is 49); Week →
+    /// Day the target ÷ the days, rounded up to a whole minute, or a whole number when the
+    /// target was one (49 is 7; 150 pages ÷ 7 is 22).
+    static func target(_ target: Double, from old: GoalPeriod, to new: GoalPeriod, days: Int, kind: GoalUnitKind) -> Double {
+        guard old != new, target.isFinite, target > 0 else { return target }
+        let days = Double((1...7).contains(days) ? days : 7)
+        if new == .week { return GoalUnitKind.cleaned(min(target * days, GoalUnitKind.maxValue)) }
+        let share = target / days
+        // Whole minutes; a whole number from 10 up (150 pages a week is 22 a day); else to
+        // two places (3 L a week was 1 L a day, the goals study, 2026-11-24: 0.43 rounded up).
+        if kind == .time { return max(1, (share - 1e-9).rounded(.up)) }
+        if target == target.rounded(), share >= 10 { return (share - 1e-9).rounded(.up) }
+        return GoalUnitKind.cleaned(((share - 1e-9) * 100).rounded(.up) / 100)
     }
 
     /// How much of the task is done, 0...1, for its card's ring: all of it once checked; for a
@@ -411,30 +580,58 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     var doneShare: Double {
         if isCompleted { return 1 }
         if taskType == .goal {
-            guard let target = goalTarget, target > 0,
-                  let share = goalProgress.map({ $0 / target }), share.isFinite else { return 0 }
+            guard let target = goalTarget, target > 0 else { return 0 }
+            if isDayGoal { return min(Double(goalDaysMet) / Double(goalDaysNeeded), 1) }
+            // A Week limit isn't progress toward something: none.
+            if isLimitGoal { return 0 }
+            guard let share = goalProgress.map({ $0 / target }), share.isFinite else { return 0 }
             return min(max(share, 0), 1)
         }
         guard !subtasks.isEmpty else { return 0 }
         return Double(subtasks.filter(\.isCompleted).count) / Double(subtasks.count)
     }
 
-    /// What the goal's + and − add: its `goalStep` when set (the editor's Step), else a
-    /// day's share of the target (`automaticStep`, over its Days).
+    /// What the goal's + and − add: its `goalStep` when set (the editor's Step), else for a
+    /// Week goal a day's share of the target (`automaticStep`, over 7 days), for a Day goal
+    /// the day's amount, so one tap does the day.
     var goalStepOrAutomatic: Double {
         if let step = goalStep, step > 0 { return step }
-        return Self.automaticStep(forTarget: goalTarget ?? 0, days: goalDays)
+        if isDayGoal, let target = goalTarget, target > 0 { return target }
+        return Self.automaticStep(forTarget: goalTarget ?? 0, kind: goalKind)
     }
 
     /// A goal's step when none is set: a day's share of the target, the target ÷ its Days
-    /// (7 when blank), rounded up to a whole minute or a whole number, so that many taps
-    /// reach it: 70 minutes steps by 10; 67 by 10, or with Days 5 by 14 (5 taps). (Rounded
-    /// to 5 minutes, most Days gave another number of taps: 67 ÷ 6 was +10, 7 taps.)
-    static func automaticStep(forTarget target: Double, days: Int? = nil) -> Double {
+    /// (7 when blank), rounded up to a step people add up (`friendlyStep`), so at most Days
+    /// taps reach it: 70 minutes steps by 10, 1h 30m by 15 (6 taps), $150 by 25, 20,000
+    /// words by 3,000. (Rounded up to a whole number until 2026-11-23: four goal testers
+    /// couldn't add up +4m, +13m, +$22 or +2,858; the user chose friendly steps, sometimes
+    /// fewer taps than Days.)
+    static func automaticStep(forTarget target: Double, days: Int? = nil, kind: GoalUnitKind = .quantity) -> Double {
         guard target.isFinite, target > 0 else { return 1 }
+        // A count of 14 or fewer goes 1 at a time: 10 jobs and 10 stickers a week went by 2
+        // (Lena and Grace, the goals study, 2026-11-24).
+        if kind != .time, target <= 14 { return 1 }
         let days = Double(days.flatMap { (1...7).contains($0) ? $0 : nil } ?? 7)
         // (Less a hair, so an exact share like 70 ÷ 7 isn't rounded up past 10.)
-        return max(1, (target / days - 1e-9).rounded(.up))
+        return friendlyStep(atLeast: target / days - 1e-9, isTime: kind == .time)
+    }
+
+    /// The least step at or above `share` that people add up: minutes 1, 2, 5, 10, 15, 20,
+    /// 30, 45, 60, 90, 120, then whole hours; other amounts a whole number up to 10, then
+    /// 15, 20, 25, 30, 40, 50, 75, 100, 150 and so on.
+    static func friendlyStep(atLeast share: Double, isTime: Bool) -> Double {
+        guard share.isFinite, share > 0 else { return 1 }
+        if isTime {
+            for step in [1.0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120] where step >= share { return step }
+            return (share / 60).rounded(.up) * 60
+        }
+        if share <= 10 { return max(1, share.rounded(.up)) }
+        var scale = 10.0
+        while scale < 1e9 {
+            for multiple in [1.0, 1.5, 2, 2.5, 3, 4, 5, 7.5] where multiple * scale >= share { return multiple * scale }
+            scale *= 10
+        }
+        return share.rounded(.up)
     }
 }
 
@@ -467,6 +664,13 @@ extension ChecklistTask {
         goalUnitKind = try? container.decodeIfPresent(GoalUnitKind.self, forKey: .goalUnitKind)
         goalStep = try? container.decodeIfPresent(Double.self, forKey: .goalStep)
         goalDays = (try? container.decodeIfPresent(Int.self, forKey: .goalDays)).flatMap { (1...7).contains($0) ? $0 : nil }
+        goalPeriod = (try? container.decodeIfPresent(GoalPeriod.self, forKey: .goalPeriod)) ?? nil
+        goalDaysAvailable = (try? container.decodeIfPresent(Int.self, forKey: .goalDaysAvailable)).flatMap { (1...7).contains($0) ? $0 : nil }
+        goalWeekdays = (try? container.decodeIfPresent([Int].self, forKey: .goalWeekdays))
+            .map { Array(Set($0.filter { (1...7).contains($0) })).sorted() }.flatMap { $0.isEmpty ? nil : $0 }
+        goalLimit = (try? container.decodeIfPresent(Bool.self, forKey: .goalLimit)) ?? nil
+        goalDayProgress = (try? container.decodeIfPresent([Double].self, forKey: .goalDayProgress))
+            .flatMap { $0.count == 7 && $0.allSatisfy { $0.isFinite && $0 >= 0 } ? $0 : nil }
         carriedFrom = try container.decodeIfPresent(UUID.self, forKey: .carriedFrom)
         repeatsFrom = try container.decodeIfPresent(UUID.self, forKey: .repeatsFrom)
         isUserEdited = try container.decodeIfPresent(Bool.self, forKey: .isUserEdited) ?? false

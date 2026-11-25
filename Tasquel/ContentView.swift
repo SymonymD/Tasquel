@@ -153,6 +153,20 @@ struct ContentView: View {
     @State private var pager = WeekPagerState()
     @State private var pagerTarget: PagerTarget?
     @State private var arrivingWeek: Week?  // its title and days show from release until it takes over
+    /// Neighbor pages a handover brought, not built yet: built a moment later, once nothing
+    /// moves (`buildNeighborPages`), so the page that slid in takes taps at once. Building one,
+    /// every card of a week, was most of the handover's hold on the main thread, which waited
+    /// for the slide's spring and the bar's house to finish (the user, 2026-11-25: "about a
+    /// half second before I can interact with anything").
+    @State private var unbuiltPages: Set<DayKey> = []
+    @State private var neighborBuildGeneration = 0
+    /// The page a week swipe started on, disabled from the swipe's start, so a touch already on
+    /// one of its buttons doesn't tap it (the content moves with the finger, so the touch never
+    /// leaves the button). Enabled again once the swipe goes back, or once it's a neighbor and
+    /// nothing moves (`settleAfterWeekChange`). Only that page: disabling and enabling a page
+    /// is an environment change through every control on it, and the page that slid in, built
+    /// disabled, cost that at the handover (the user, 2026-11-25).
+    @State private var lockedPage: DayKey?
     /// Which way the drag on the grid is going, decided once per drag. Not watched by the
     /// screen: every drag (an ordinary scroll too) set it and cleared it, and as state each
     /// change redrew the whole screen, every card and task row on all three pages, twice a
@@ -222,16 +236,23 @@ struct ContentView: View {
                         // Keyed by week, so the page that slides in keeps its identity when
                         // it becomes current; only the new off-screen neighbor is built.
                         ForEach(pagerPages(current: week)) { page in
-                            weekContent(page.week, isViewed: page.slot == 0)
+                            Group {
+                                if unbuiltPages.contains(page.week.startDay) {
+                                    Color.clear
+                                } else {
+                                    weekContent(page.week, isViewed: page.slot == 0)
+                                }
+                            }
                                 .environment(\.cardWeekStart, page.week.startDay)
                                 .offset(x: CGFloat(page.slot) * weekPageWidth)
-                                // Neighbor pages are only for show while paging.
-                                .allowsHitTesting(page.slot == 0)
+                                // Neighbor pages are only for show while paging, and none takes a
+                                // touch while a change slides.
+                                .allowsHitTesting(page.slot == 0 && !isChangingWeek)
                                 .accessibilityHidden(page.slot != 0)
-                                // A swipe that starts on a card or checkbox must not tap it: the
-                                // content moves with the finger, so the touch never leaves the button.
-                                // (allowsHitTesting doesn't cancel a touch already in progress.)
-                                .disabled(page.slot != 0 || isSwipingWeeks || isChangingWeek)
+                                // A swipe that starts on a card or checkbox must not tap it
+                                // (`lockedPage`; allowsHitTesting doesn't cancel a touch already
+                                // in progress).
+                                .disabled(page.week.startDay == lockedPage)
                         }
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { weekPageWidth = $0 }
@@ -467,6 +488,7 @@ struct ContentView: View {
                 refreshSortOrder()  // in its own order at once (see `changeWeek`)
             }
             isChangingWeek = false
+            lockedPage = nil
             playQueuedWeekSwipe()
         }
         .background {
@@ -670,7 +692,12 @@ struct ContentView: View {
             // A lifted card owns the touch: treating it as a week swipe would disable
             // the page (below), cancelling the card's drag. So does a task moved by
             // its handle, which a sideways wobble turned into a week swipe.
-            let axis: Axis = cardDrag == nil && !store.isReorderingTask
+            // So does a swipe that starts on a task's or an item's line and opens or closes its
+            // trash (`SwipeToDelete`): left while it's hidden, right while it's showing. The
+            // other way is the week's, and closes a trash showing (the user, 2026-11-25).
+            let rowTakes = (store.swipeRowTouch == .closed && value.translation.width < 0)
+                || (store.swipeRowTouch == .open && value.translation.width > 0)
+            let axis: Axis = cardDrag == nil && !store.isReorderingTask && !rowTakes
                 && abs(value.translation.width) > abs(value.translation.height) ? .horizontal : .vertical
             weekSwipe.axis = axis
             #if DEBUG
@@ -681,15 +708,20 @@ struct ContentView: View {
             // Track from here so the grid doesn't jump by the recognition distance.
             weekSwipe.origin = value.translation.width
             if axis == .horizontal {
+                // A trash showing on another line closes as the week goes.
+                if store.openSwipeRowID != nil { store.openSwipeRowID = nil }
                 #if DEBUG
                 FrameProbe.mark(isChangingWeek ? "drag-start during-change" : "drag-start")
                 #endif
                 // The last change's slide looks done long before it hands over (its spring's
                 // tail, then the bar's house): this swipe hands it over now and goes on from it.
                 finishWeekChange()
+                // Its neighbor pages, if they weren't built yet, before they come into view.
+                buildNeighborPages()
                 // The neighbor pages show this week's open cards before they come into view.
                 followOpenCardsOnNeighbors(now: true)
                 isSwipingWeeks = true
+                lockedPage = store.selectedWeek?.startDay
                 // A card's own edit mode ends as the swipe starts (its copy on the page coming
                 // in would show it too); Edit ends with the week change (its redraw, every card
                 // on three pages, would stall the swipe).
@@ -757,6 +789,38 @@ struct ContentView: View {
         return true
     }
 
+    /// Once nothing moves, after a handover: builds the neighbor pages it left unbuilt and
+    /// enables the page the swipe started on, now a neighbor. A moment after it, and after the
+    /// bar's house has settled: both hold the main thread for a few frames, which would freeze
+    /// the house's move.
+    private func settleAfterWeekChange() {
+        guard !unbuiltPages.isEmpty || lockedPage != nil else { return }
+        neighborBuildGeneration += 1
+        let generation = neighborBuildGeneration
+        let wait = max(0.3, houseSettles.at.timeIntervalSinceNow + 0.05)
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+            guard generation == neighborBuildGeneration, !isSwipingWeeks, !isChangingWeek else { return }
+            buildNeighborPages()
+            if lockedPage != nil {
+                var instant = Transaction()
+                instant.disablesAnimations = true
+                withTransaction(instant) { lockedPage = nil }
+            }
+        }
+    }
+
+    /// The neighbor pages left unbuilt, now (a swipe or a change needs them).
+    private func buildNeighborPages() {
+        guard !unbuiltPages.isEmpty else { return }
+        #if DEBUG
+        FrameProbe.mark("build-neighbors")
+        defer { DispatchQueue.main.async { FrameProbe.mark("build-neighbors-next-runloop") } }
+        #endif
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant) { unbuiltPages = [] }
+    }
+
     /// A swipe made while the last change was still going on, now that it's done.
     private func playQueuedWeekSwipe() {
         guard let weeks = weekSwipe.queued else { return }
@@ -768,6 +832,9 @@ struct ContentView: View {
     private func endWeekSwipe() {
         weekSwipe.axis = nil
         if isSwipingWeeks { isSwipingWeeks = false }
+        // Went back: its page takes touches again. (Changing week, it stays disabled until
+        // it's a neighbor and nothing moves, `settleAfterWeekChange`.)
+        if !isChangingWeek, lockedPage != nil { lockedPage = nil }
     }
 
     /// A spring from the current drag offset to `target` that starts at the finger's
@@ -780,6 +847,7 @@ struct ContentView: View {
         let relative = abs(remaining) > 1 ? max(0, min(12, velocity / remaining)) : 0
         return .interpolatingSpring(duration: 0.4, bounce: 0, initialVelocity: relative)
     }
+
 
     /// Returns whether the week is changing (not while the last change still slides).
     @discardableResult
@@ -823,7 +891,9 @@ struct ContentView: View {
             withAnimation(.snappy(duration: 0.25)) { pager.offset = 0 }
             return false
         }
-        // The page arriving shows this week's open cards (see `neighborExpandedKeys`).
+        // The page arriving, built if it wasn't yet, shows this week's open cards (see
+        // `neighborExpandedKeys`).
+        buildNeighborPages()
         followOpenCardsOnNeighbors(now: true)
         // A title being typed is saved to the week it belongs to, before the week changes.
         dismissKeyboard()
@@ -850,6 +920,7 @@ struct ContentView: View {
         // next swipe (`finishWeekChange`), whichever is first.
         weekSwipe.changes += 1
         let change = weekSwipe.changes
+        let builtPages = Set(pagerPages(current: current).map(\.week.startDay))
         weekSwipe.pendingHandOver = (change, {
             var settle = Transaction()
             settle.disablesAnimations = true
@@ -861,10 +932,15 @@ struct ContentView: View {
                 pagerTarget = nil
                 arrivingWeek = nil
                 pager.offset = 0
+                // The new neighbors wait (`unbuiltPages`).
+                if let now = store.selectedWeek {
+                    unbuiltPages = Set(pagerPages(current: now).map(\.week.startDay)).subtracting(builtPages)
+                }
             }
             isChangingWeek = false
+            settleAfterWeekChange()
         })
-        withAnimation(pagingSpring(to: endOffset, velocity: velocity), completionCriteria: .removed) {
+        withAnimation(WeekSlide.animation(remaining: endOffset - pager.offset, velocity: velocity), completionCriteria: .removed) {
             pager.offset = endOffset
         } completion: {
             #if DEBUG
@@ -876,14 +952,15 @@ struct ContentView: View {
             func handOver() {
                 if finishWeekChange(only: change) { playQueuedWeekSwipe() }
             }
-            // Once the bar's house has settled too: the handover's work (the new neighbor
-            // page) holds the main thread for a few frames, which froze the house's move
-            // there and it jumped the last points into place (the user, 2026-11-16: going
-            // back a week, at Edit's place). Its move runs a little past the slide's on a
-            // tap (0.72s against ~0.6s), and well past it on a quick swipe.
-            let wait = houseSettles.at.timeIntervalSinceNow
-            if wait > 0 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { handOver() }
+            // At once: it no longer builds the new neighbor page (`unbuiltPages`, built once the
+            // bar's house has settled), the work that held the main thread for a few frames and
+            // froze the house's move, so it waited for the house (the user, 2026-11-16). Except
+            // while the house is on its way right (to a past week, view only): the slide ends in
+            // the fastest part of that curve, and what's left of the handover still made it
+            // stutter (the user, 2026-11-25).
+            let houseWait = houseSettles.at.timeIntervalSinceNow
+            if barHouseSide == .right, houseWait > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + houseWait) { handOver() }
             } else {
                 handOver()
             }
@@ -3230,5 +3307,23 @@ private struct CardWiggle: ViewModifier {
             }
         }
         .onChange(of: trigger) { plays += 1 }
+    }
+}
+
+/// The slide to the next or previous week, for the cards, the calendar sheet's events and the
+/// week's drop-down alike, so they move together: one curve that starts at the finger's speed
+/// and ends at rest at `takes` (an arrow's tap starts from rest). It was a spring, whose last
+/// few points took a quarter of a second more, and the page that slid in took no taps until
+/// it was done (the user, 2026-11-25: "about a half second before I can interact").
+enum WeekSlide {
+    static let takes = 0.36
+
+    /// `remaining`: how far it has left to go; `velocity`: the finger's speed, the same way.
+    static func animation(remaining: CGFloat, velocity: CGFloat) -> Animation {
+        // The curve's slope at its start, in its own units: the finger's speed as a share of
+        // the distance left per the curve's time. Capped at 3, about where it would overshoot.
+        let slope = abs(remaining) > 1 ? max(0, min(3, velocity / remaining * takes)) : 0
+        let start = 0.3
+        return .timingCurve(start, start * slope, 0.25, 1, duration: takes)
     }
 }

@@ -66,6 +66,13 @@ final class ChecklistStore {
     /// A task is being moved by its handle (a card's edit mode): the week isn't swiped
     /// meanwhile. Read only by gestures, so changing it redraws nothing. Not saved.
     @ObservationIgnored var isReorderingTask = false
+    /// A finger on a task's or an item's line (`SwipeToDelete`), and whether its trash is
+    /// showing: a drag there is the line's when it opens or closes the trash (left while
+    /// hidden, right while showing), else the week's (the user, 2026-11-25). Read only by
+    /// gestures, so changing it redraws nothing.
+    @ObservationIgnored var swipeRowTouch = SwipeRowTouch.none
+    /// The line whose Delete is showing: one at a time.
+    var openSwipeRowID: UUID?
     /// Finds a link's page name for a task named for its site (`lookUpPageName`). Nil (no
     /// lookups) unless `makeDefault` sets it: unit tests and throwaway data never go online.
     @ObservationIgnored var linkNamer: (any LinkNaming)?
@@ -1384,7 +1391,11 @@ final class ChecklistStore {
             task.id = UUID()
             task.isCompleted = false
             task.subtasks = items[line] ?? []
-            if task.taskType == .goal { task.goalProgress = 0 }
+            if task.taskType == .goal {
+                task.goalProgress = 0
+                task.goalDayProgress = nil
+                task.goalDaysAvailable = nil
+            }
             task.mode = mode
             task.modeBeforeThisWeekOnly = nil
             task.expiresOn = next
@@ -1410,14 +1421,17 @@ final class ChecklistStore {
     /// The week a task dated `lastDay` belongs in: the one holding its date.
     func weekOfDate(_ lastDay: DayKey) -> DayKey { weekStartDay(containing: lastDay.date(in: calendar)) }
 
-    /// A one-time task dated after the viewed week goes into the week of its date, on that day,
-    /// and the screen follows it there (`addedElsewhere`, no Undo: it was moved, not added).
-    /// The user's rule, 2026-11-15: as Carry Over until its date, a task months off sat in
-    /// every week, and set back to One-Time it was gone before its date. Into that week's card
-    /// of the same name; false, with nothing changed, when there's none (a This week only card).
+    /// A one-time task dated outside the viewed week goes into the week of its date, on that
+    /// day, and the screen follows it there (`addedElsewhere`, no Undo: it was moved, not
+    /// added). The user's rule, 2026-11-15: as Carry Over until its date, a task months off sat
+    /// in every week, and set back to One-Time it was gone before its date. Back as well as
+    /// ahead: a later week's task dated this week comes back to it (`earliestDate(for:)`; the
+    /// user, 2026-11-23). Into that week's card of the same name; false, with nothing changed,
+    /// when there's none (a This week only card).
     private func moveToItsDatesWeek(categoryID: UUID, taskID: UUID, lastDay: DayKey, wholeWeek: Bool) -> Bool {
         guard let week = selectedWeek, !isPastWeek(week), var task = viewedTask(categoryID, taskID),
-              task.mode == .oneTime, lastDay > week.startDay.adding(days: 6),
+              task.mode == .oneTime, lastDay >= today,
+              lastDay > week.startDay.adding(days: 6) || lastDay < week.startDay,
               let name = week.categories.first(where: { $0.id == categoryID })?.name else { return false }
         let target = weekOfDate(lastDay)
         task.expiresOn = lastDay
@@ -1543,6 +1557,15 @@ final class ChecklistStore {
     /// week's first day in a later week.
     var earliestExpiry: DayKey {
         max(today, selectedWeek?.startDay ?? today)
+    }
+
+    /// The first day `task`'s calendar offers. Today for a one-time task, wherever it is: it
+    /// goes into the week of its date, back as well as ahead (`moveToItsDatesWeek`; the user,
+    /// 2026-11-23: dated Dec 18, a goal went to that week, and there its calendar couldn't go
+    /// back to November). Others, `earliestExpiry`: their date is how long they keep coming,
+    /// which can't end before the week they're in.
+    func earliestDate(for task: ChecklistTask) -> DayKey {
+        task.mode == .oneTime ? today : earliestExpiry
     }
 
     /// Brings `week`'s copies in line with `source`, the most recent week before it, by one
@@ -1723,11 +1746,16 @@ final class ChecklistStore {
         newTask.keepsDuplicate = task.keepsDuplicate
         newTask.taskType = task.taskType
         newTask.goalTarget = task.goalTarget
-        newTask.goalProgress = task.goalProgress
+        // A Week goal brings its total, with no days (they were last week's); a Day goal's
+        // days were last week's, so it starts the week with none.
+        newTask.goalProgress = task.isDayGoal ? (task.goalProgress == nil ? nil : 0) : task.goalProgress
         newTask.goalUnit = task.goalUnit
         newTask.goalUnitKind = task.goalUnitKind
         newTask.goalStep = task.goalStep
         newTask.goalDays = task.goalDays
+        newTask.goalPeriod = task.goalPeriod
+        newTask.goalWeekdays = task.goalWeekdays
+        newTask.goalLimit = task.goalLimit
         newTask.isListFolded = task.isListFolded
         newTask.isPinned = task.isPinned
         newTask.link = task.link
@@ -1744,11 +1772,16 @@ final class ChecklistStore {
         if !copy.hasOwnTitle { copy.title = task.title }
         copy.taskType = task.taskType
         copy.goalTarget = task.goalTarget
-        copy.goalProgress = task.goalProgress
+        // As `carriedCopy`: a Week goal's total with no days, a Day goal from none.
+        copy.goalProgress = task.isDayGoal ? (task.goalProgress == nil ? nil : 0) : task.goalProgress
+        copy.goalDayProgress = nil
         copy.goalUnit = task.goalUnit
         copy.goalUnitKind = task.goalUnitKind
         copy.goalStep = task.goalStep
         copy.goalDays = task.goalDays
+        copy.goalPeriod = task.goalPeriod
+        copy.goalWeekdays = task.goalWeekdays
+        copy.goalLimit = task.goalLimit
         copy.link = task.link
         copy.takeExpiry(from: task)
         let checked = Set(task.subtasks.filter(\.isCompleted).map(\.title))
@@ -1774,14 +1807,21 @@ final class ChecklistStore {
         // next week stayed 30, of 1.17 hours, and was done, 2026-11-20).
         if let progress = copy.goalProgress, original.goalKind != task.goalKind {
             copy.goalProgress = GoalUnitKind.converted(progress, from: original.goalKind, to: task.goalKind)
+            copy.goalDayProgress = copy.goalDayProgress?.map { GoalUnitKind.converted($0, from: original.goalKind, to: task.goalKind) }
         }
         copy.goalUnit = task.goalUnit
         copy.goalUnitKind = task.goalUnitKind
         copy.goalStep = task.goalStep
         copy.goalDays = task.goalDays
+        copy.goalPeriod = task.goalPeriod
+        copy.goalWeekdays = task.goalWeekdays
+        copy.goalLimit = task.goalLimit
         copy.link = task.link
         copy.takeExpiry(from: task)
-        if task.taskType != .goal { copy.goalProgress = nil }
+        if task.taskType != .goal {
+            copy.goalProgress = nil
+            copy.goalDayProgress = nil
+        }
         if task.taskType == .list {
             let sourceTitles = Set(task.subtasks.map(\.title))
             copy.subtasks.removeAll { !$0.isCompleted && !sourceTitles.contains($0.title) }
@@ -1796,7 +1836,9 @@ final class ChecklistStore {
         }
         // A changed target re-decides whether the goal is met (a new unit changes it), and so does a new type (as
         // `updateTaskType` decides it: a checkbox keeps its check).
-        if task.taskType == .goal, copy.goalTarget != original.goalTarget || copy.taskType != original.taskType {
+        if task.taskType == .goal, copy.goalTarget != original.goalTarget || copy.taskType != original.taskType
+            || copy.goalPeriod != original.goalPeriod || copy.goalDays != original.goalDays
+            || copy.goalWeekdays != original.goalWeekdays || copy.goalLimit != original.goalLimit {
             copy.isCompleted = copy.goalIsComplete
         } else if task.taskType == .list, original.taskType != .list {
             copy.isCompleted = !copy.subtasks.isEmpty && copy.subtasks.allSatisfy(\.isCompleted)
@@ -1835,6 +1877,9 @@ final class ChecklistStore {
         newTask.goalUnitKind = task.goalUnitKind
         newTask.goalStep = task.goalStep
         newTask.goalDays = task.goalDays
+        newTask.goalPeriod = task.goalPeriod
+        newTask.goalWeekdays = task.goalWeekdays
+        newTask.goalLimit = task.goalLimit
         newTask.isListFolded = task.isListFolded
         newTask.isPinned = task.isPinned
         newTask.link = task.link
@@ -2636,6 +2681,11 @@ final class ChecklistStore {
             weeks[wi].categories[ci].tasks[ti].goalUnitKind = nil
             weeks[wi].categories[ci].tasks[ti].goalStep = nil
             weeks[wi].categories[ci].tasks[ti].goalDays = nil
+            weeks[wi].categories[ci].tasks[ti].goalPeriod = nil
+            weeks[wi].categories[ci].tasks[ti].goalDayProgress = nil
+            weeks[wi].categories[ci].tasks[ti].goalDaysAvailable = nil
+            weeks[wi].categories[ci].tasks[ti].goalWeekdays = nil
+            weeks[wi].categories[ci].tasks[ti].goalLimit = nil
         }
         // Done or not as its new type counts it: a goal when its target is met (a new one
         // has none yet), a list when it has items and all are checked. A checkbox keeps it.
@@ -2672,30 +2722,97 @@ final class ChecklistStore {
         save()
     }
 
-    /// Sets the step for a goal's + and − buttons; nil (or not above zero) means automatic.
-    /// `days` is the goal's days a week (`goalDays`): with a step, the target follows step ×
-    /// days in the editor; without one, + steps by the target ÷ days. nil is 7 days.
-    func setGoalStep(categoryID: UUID, taskID: UUID, step: Double?, days: Int? = nil) {
+    /// Sets the step for a goal's + and − buttons (nil, or not above zero, means automatic),
+    /// whether it's counted for the week or per day (`period`, nil is Week), and a Day goal's
+    /// days (`days`, nil is 7; a Week goal has none). Met or not is decided again.
+    /// `weekdays`: a Day goal's planned days (nil, any days); `limit`: a goal to stay under.
+    func setGoalStep(categoryID: UUID, taskID: UUID, step: Double?, days: Int? = nil, period: GoalPeriod? = nil,
+                     weekdays: [Int]? = nil, limit: Bool = false) {
         let step = step.flatMap { $0.isFinite && $0 > 0 ? GoalUnitKind.cleaned(min($0, GoalUnitKind.maxValue)) : nil }
-        let days = days.flatMap { (1...7).contains($0) ? $0 : nil }
-        // (No days and 7 are the same: the editor's toggle saves 7.)
-        guard viewedTask(categoryID, taskID).map({ $0.goalStep != step || ($0.goalDays ?? 7) != (days ?? 7) }) == true,
+        let period: GoalPeriod? = period == .day ? .day : nil
+        let weekdays = period == .day ? weekdays.map { Array(Set($0.filter { (1...7).contains($0) })).sorted() }.flatMap { $0.isEmpty ? nil : $0 } : nil
+        let days = period == .day ? (weekdays?.count ?? days).flatMap { (1...7).contains($0) ? $0 : nil } : nil
+        let limit: Bool? = limit ? true : nil
+        // (No days and 7 are the same.)
+        guard viewedTask(categoryID, taskID).map({
+                  $0.goalStep != step || ($0.goalDays ?? 7) != (days ?? 7) || ($0.goalPeriod ?? .week) != (period ?? .week)
+                      || $0.goalWeekdays != weekdays || $0.goalLimit != limit
+              }) == true,
               let wi = editableSelectedWeekIndex(),
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
               let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
+        let wasDay = weeks[wi].categories[ci].tasks[ti].goalPeriod == .day
         weeks[wi].categories[ci].tasks[ti].goalStep = step
         weeks[wi].categories[ci].tasks[ti].goalDays = days
+        weeks[wi].categories[ci].tasks[ti].goalPeriod = period
+        weeks[wi].categories[ci].tasks[ti].goalWeekdays = weekdays
+        weeks[wi].categories[ci].tasks[ti].goalLimit = limit
+        // Made a Day goal partway through the current week: the days before don't count.
+        if period == .day, !wasDay {
+            weeks[wi].categories[ci].tasks[ti].goalDaysAvailable = daysLeftInCurrentWeek(weeks[wi])
+        } else if period != .day {
+            weeks[wi].categories[ci].tasks[ti].goalDaysAvailable = nil
+        }
         markEdited(wi, ci, ti)
+        weeks[wi].categories[ci].tasks[ti].isCompleted = weeks[wi].categories[ci].tasks[ti].goalIsComplete
         noteEdit(categoryID)
         save()
     }
 
-    func updateGoalProgress(categoryID: UUID, taskID: UUID, progress: Double) {
+    /// Logs `amount` on the goal (negative takes back): on today when the viewed week is the
+    /// current one, else with no day (`ChecklistTask.logGoal`). + and −, and a typed amount.
+    /// `onWeekday`: a day gone by in the current week, from its dot ("Type an Amount" for
+    /// Wednesday: Ken's 11,300 steps went in on Thursday, the goals study, 2026-11-24).
+    func logGoal(categoryID: UUID, taskID: UUID, amount: Double, onWeekday day: Int? = nil) {
+        guard amount.isFinite, amount != 0, let wi = editableSelectedWeekIndex(),
+              let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
+              let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
+        let weekday = isCurrentWeek(weeks[wi])
+            ? (day.flatMap { (1...7).contains($0) ? $0 : nil } ?? calendar.component(.weekday, from: today.date(in: calendar))) : nil
+        weeks[wi].categories[ci].tasks[ti].logGoal(amount, onWeekday: weekday, firstWeekday: firstWeekday)
+        goalProgressChanged(wi, ci, ti)
+    }
+
+    /// A Day goal's day marked done or not from its dot: today or a day gone by in the
+    /// current week (`ChecklistTask.setGoal(done:onWeekday:)`; "forgot to log Tuesday").
+    func setGoalDay(categoryID: UUID, taskID: UUID, weekday: Int, done: Bool) {
+        guard let wi = editableSelectedWeekIndex(), isCurrentWeek(weeks[wi]),
+              let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
+              let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
+        weeks[wi].categories[ci].tasks[ti].setGoal(done: done, onWeekday: weekday)
+        goalProgressChanged(wi, ci, ti)
+    }
+
+    /// The days left in `week`, today on, when it's the current week and some have gone by
+    /// (a Day goal set up then needs no more, `goalDaysAvailable`); nil otherwise.
+    func daysLeftInCurrentWeek(_ week: Week) -> Int? {
+        guard isCurrentWeek(week) else { return nil }
+        let left = today.days(to: week.startDay.adding(days: 6)) + 1
+        return (1...6).contains(left) ? left : nil
+    }
+
+    private func goalProgressChanged(_ wi: Int, _ ci: Int, _ ti: Int) {
+        // As `updateGoalProgress`: a repeating copy's progress is its own.
+        if weeks[wi].categories[ci].tasks[ti].syncMode != .repeating { markEdited(wi, ci, ti) }
+        weeks[wi].categories[ci].tasks[ti].isCompleted = weeks[wi].categories[ci].tasks[ti].goalIsComplete
+        noteEdit(weeks[wi].categories[ci].id)
+        save()
+    }
+
+    /// Sets the goal's total (a unit switch carrying it over); `days`, the days' amounts with
+    /// it (converted the same way), else the days are kept as far as the total holds them.
+    func updateGoalProgress(categoryID: UUID, taskID: UUID, progress: Double, days: [Double]? = nil) {
         guard progress.isFinite, progress >= 0 else { return }
         let progress = GoalUnitKind.cleaned(min(progress, GoalUnitKind.maxValue))
         guard let wi = editableSelectedWeekIndex(),
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
               let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
+        if let days, days.count == 7 { weeks[wi].categories[ci].tasks[ti].goalDayProgress = days }
+        let before = weeks[wi].categories[ci].tasks[ti].goalProgress ?? 0
+        weeks[wi].categories[ci].tasks[ti].goalProgress = before
+        if progress < before {
+            weeks[wi].categories[ci].tasks[ti].logGoal(progress - before, onWeekday: nil)
+        }
         weeks[wi].categories[ci].tasks[ti].goalProgress = progress
         // A repeating copy keeps its own progress while following its source. A carried
         // copy's progress comes from its source, so entering some makes the copy the user's.

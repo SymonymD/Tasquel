@@ -3358,37 +3358,40 @@ func savedPreviewKeepsAddedIDs() throws {
 /// Smart Add's rules fix what the model can miss, even when it returns the words as a
 /// plain one-time checkbox.
 @Test(arguments: [
-    ("run 3x per week", "Run", TaskType.goal, TaskMode.repeating, 3.0),
-    ("Run 3x a week", "Run", .goal, .repeating, 3),
-    ("gym twice a week", "Gym", .goal, .repeating, 2),
-    ("yoga 3x/week", "Yoga", .goal, .repeating, 3),
-    ("swim three times a week", "Swim", .goal, .repeating, 3),
-    ("Water plants weekly", "Water plants", .checkbox, .repeating, nil),
-    ("call mom every Sunday", "Call mom", .checkbox, .repeating, nil),
-    ("Call the bank until it's sorted", "Call the bank", .checkbox, .carryOver, nil),
-    ("Weekly report this week only", "Weekly report", .checkbox, .oneTime, nil),
-    ("Plan a week of meals", "Plan a week of meals", .checkbox, .oneTime, nil),
-    ("run 3x", "Run", .goal, .oneTime, 3),
-    ("Take pill twice a day", "Take pill", .goal, .repeating, 14),
-    ("Meditate daily", "Meditate", .goal, .repeating, 7),
-    ("stretch every weekday", "Stretch", .goal, .repeating, 5),
-    ("walk the dog every morning", "Walk the dog", .goal, .repeating, 7),
+    ("run 3x per week", "Run", TaskType.goal, TaskMode.repeating, 3.0, Int?.none),
+    ("Run 3x a week", "Run", .goal, .repeating, 3, nil),
+    ("gym twice a week", "Gym", .goal, .repeating, 2, nil),
+    ("yoga 3x/week", "Yoga", .goal, .repeating, 3, nil),
+    ("swim three times a week", "Swim", .goal, .repeating, 3, nil),
+    ("Water plants weekly", "Water plants", .checkbox, .repeating, nil, nil),
+    ("call mom every Sunday", "Call mom", .checkbox, .repeating, nil, nil),
+    ("Call the bank until it's sorted", "Call the bank", .checkbox, .carryOver, nil, nil),
+    ("Weekly report this week only", "Weekly report", .checkbox, .oneTime, nil, nil),
+    ("Plan a week of meals", "Plan a week of meals", .checkbox, .oneTime, nil, nil),
+    ("run 3x", "Run", .goal, .oneTime, 3, nil),
+    ("Take pill twice a day", "Take pill", .goal, .repeating, 2, 7),
+    ("Meditate daily", "Meditate", .goal, .repeating, 1, 7),
+    ("stretch every weekday", "Stretch", .goal, .repeating, 1, 5),
+    ("walk the dog every morning", "Walk the dog", .goal, .repeating, 1, 7),
     // Ordinary words that only look like schedules are left alone.
-    ("Measure twice, cut once", "Measure twice, cut once", .checkbox, .oneTime, nil),
-    ("Print 4 x 6 photos", "Print 4 x 6 photos", .checkbox, .oneTime, nil),
-    ("Buy 1x HDMI cable", "Buy 1x HDMI cable", .checkbox, .oneTime, nil),
-    ("Carry over boxes to garage", "Carry over boxes to garage", .checkbox, .oneTime, nil),
-    ("Dentist every other Tuesday", "Dentist every other Tuesday", .checkbox, .oneTime, nil),
-    ("Pay one-time fee", "Pay one-time fee", .checkbox, .oneTime, nil),
-    ("Daily standup notes", "Daily standup notes", .goal, .repeating, 7),
-    ("Study C# daily", "Study C#", .goal, .repeating, 7),
-] as [(String, String, TaskType, TaskMode, Double?)])
-func smartAddHints(text: String, title: String, type: TaskType, mode: TaskMode, target: Double?) {
+    ("Measure twice, cut once", "Measure twice, cut once", .checkbox, .oneTime, nil, nil),
+    ("Print 4 x 6 photos", "Print 4 x 6 photos", .checkbox, .oneTime, nil, nil),
+    ("Buy 1x HDMI cable", "Buy 1x HDMI cable", .checkbox, .oneTime, nil, nil),
+    ("Carry over boxes to garage", "Carry over boxes to garage", .checkbox, .oneTime, nil, nil),
+    ("Dentist every other Tuesday", "Dentist every other Tuesday", .checkbox, .oneTime, nil, nil),
+    ("Pay one-time fee", "Pay one-time fee", .checkbox, .oneTime, nil, nil),
+    ("Daily standup notes", "Daily standup notes", .goal, .repeating, 1, 7),
+    ("Study C# daily", "Study C#", .goal, .repeating, 1, 7),
+] as [(String, String, TaskType, TaskMode, Double?, Int?)])
+/// `days`: a Day goal on that many days (day words, 2026-11-23); nil, a Week goal or none.
+func smartAddHints(text: String, title: String, type: TaskType, mode: TaskMode, target: Double?, days: Int?) {
     let refined = TaskTextHints.refine(ParsedTask(title: text), from: text)
     #expect(refined.title == title)
     #expect(refined.type == type)
     #expect(refined.mode == mode)
     #expect(refined.goalTarget == target)
+    #expect(refined.goalPeriod == (days == nil ? nil : .day))
+    #expect(refined.goalDays == days)
 }
 
 /// Words with no schedule or count are added exactly as typed.
@@ -3943,13 +3946,16 @@ private struct LaneGrid {
     #expect(store.selectedWeek!.categories[0].tasks.isEmpty)
 }
 
-/// "Twice daily" counts per day; a "Name: a, b" list beats "daily".
+/// "Twice daily" counts per day (a Day goal, 2026-11-23); a "Name: a, b" list beats "daily".
 @Test func dailyPhrasesAndLists() {
     func refine(_ text: String) -> ParsedTask { TaskTextHints.refine(ParsedTask(title: text), from: text) }
-    #expect(refine("Brush teeth twice daily").goalTarget == 14)
+    #expect(refine("Brush teeth twice daily").goalTarget == 2)
+    #expect(refine("Brush teeth twice daily").goalPeriod == .day)
+    #expect(refine("Brush teeth twice daily").goalDays == 7)
     #expect(refine("Brush teeth twice daily").title == "Brush teeth")
-    #expect(refine("Take meds 3 times daily").goalTarget == 21)
-    #expect(refine("Stretch daily 2x").goalTarget == 14)
+    #expect(refine("Take meds 3 times daily").goalTarget == 3)
+    #expect(refine("Stretch daily 2x").goalTarget == 2)
+    #expect(refine("Stretch daily 2x").goalPeriod == .day)
     let habits = refine("Daily habits: water, walk, read")
     #expect(habits.type == .list)
     #expect(habits.items == ["water", "walk", "read"])
@@ -4013,15 +4019,22 @@ private struct LaneGrid {
 }
 
 /// With no step set, any goal steps by a day's share of its target, whatever its mode: the
-/// target ÷ its Days (7 when blank), rounded up to a whole minute or number, so that many
-/// taps reach it. "Meditate 70 minutes" counts 10 a tap (not the 15 an old table by size
-/// gave); 67 minutes over 5 days, 14 (5 taps; rounded to 5 minutes, 67 over 6 days was 7 taps).
-@Test(arguments: [(70.0, nil, 10.0), (67, nil, 10), (67, 5, 14), (67, 6, 12), (67, 1, 67), (140, nil, 20),
-                  (120, nil, 18), (10, nil, 2), (100, nil, 15), (3, nil, 1), (56, nil, 8), (8, nil, 2),
+/// target ÷ its Days (7 when blank), rounded up to a step people add up (whole numbers to
+/// 10, then 15, 20, 25, 30, 40, 50, 75, 100…), so at most that many taps reach it (the goals
+/// study, 2026-11-22: +13 or +22 couldn't be added up; whole numbers until 2026-11-23).
+@Test(arguments: [(70.0, nil, 10.0), (67, nil, 10), (67, 5, 15), (67, 6, 15), (67, 1, 75), (140, nil, 20),
+                  (120, nil, 20), (10, nil, 1), (100, nil, 15), (3, nil, 1), (56, nil, 8), (8, nil, 1),
+                  (150, nil, 25), (20_000, nil, 3_000), (3_000, nil, 500), (10_000, nil, 1_500),
                   (0.5, nil, 1), (0, nil, 1), (70, 9, 10)] as [(Double, Int?, Double)])
 func automaticStep(target: Double, days: Int?, step: Double) {
     #expect(ChecklistTask.automaticStep(forTarget: target, days: days) == step)
-    if target > 0, (1...7).contains(days ?? 7) {
+    // Time: minutes in 5s, 10s, 15s ("+4m on a 25m goal" wasn't one, 2026-11-22).
+    #expect(ChecklistTask.automaticStep(forTarget: 25, days: 7, kind: .time) == 5)
+    #expect(ChecklistTask.automaticStep(forTarget: 90, days: 7, kind: .time) == 15)
+    #expect(ChecklistTask.automaticStep(forTarget: 600, days: 7, kind: .time) == 90)
+    #expect(ChecklistTask.automaticStep(forTarget: 1_500, days: 7, kind: .time) == 240)
+    // (A count of 14 or fewer goes 1 at a time instead, 2026-11-24.)
+    if target > 14, (1...7).contains(days ?? 7) {
         #expect((target / step).rounded(.up) <= Double(days ?? 7), "a tap a day reaches the target within the days")
     }
 }
@@ -4031,75 +4044,79 @@ func goalStepOrAutomatic(mode: TaskMode) {
     var meditate = ChecklistTask(title: "Meditate", mode: mode, taskType: .goal, goalTarget: 70, goalUnitKind: .time)
     #expect(meditate.goalStepOrAutomatic == 10, "a day's share in every mode")
     meditate.goalDays = 5
-    #expect(meditate.goalStepOrAutomatic == 14, "over its Days")
+    #expect(meditate.goalStepOrAutomatic == 10, "a Week goal's days aren't used (2026-11-23): ÷ 7")
+    meditate.goalPeriod = .day
+    #expect(meditate.goalStepOrAutomatic == 70, "a Day goal's Auto is its whole day")
     meditate.goalStep = 20
     #expect(meditate.goalStepOrAutomatic == 20, "a step set in the editor wins")
     let pushups = ChecklistTask(title: "Push-ups", mode: mode, taskType: .goal, goalTarget: 70, goalUnitKind: .quantity)
     #expect(pushups.goalStepOrAutomatic == 10)
 }
 
-/// An amount per day steps the goal a day at a time: "meditate 10 min daily" is 70 min
-/// with a 10 min step, counting 7 days.
+/// An amount per day is a Day goal (2026-11-23): "meditate 10 min daily" is 10 minutes a
+/// day on 7 days, its step on Auto (the day's amount).
 @Test(arguments: [
     ("meditate 10 min daily", 10.0, 7),
     ("read 20 pages on weekdays", 20, 5),
     ("Drink 8 glasses of water a day", 8, 7),
     ("practice piano 30 min Mon, Wed, Fri", 30, 3),
 ] as [(String, Double, Int)])
-func smartAddPerDayGoals(text: String, step: Double, days: Int) {
+func smartAddPerDayGoals(text: String, perDay: Double, days: Int) {
     let task = smartAddRules(text)
-    #expect(task.goalStep == step)
+    #expect(task.goalPeriod == .day)
+    #expect(task.goalStep == nil)
     #expect(task.goalDays == days)
-    #expect(task.goalTarget == step * Double(days))
+    #expect(task.goalTarget == perDay)
 }
 
-/// Other goals have no day's amount: their step is left to pick itself.
+/// Other goals have no day's amount: Week goals, their step left to pick itself. ("Meditate
+/// daily" has days now: a Day goal, once a day on 7, 2026-11-23.)
 @Test func smartAddOtherGoalsHaveNoDays() {
-    for text in ["read 90 pages", "Run 3x per week", "Meditate daily", "Run 5 km in a day"] {
+    for text in ["read 90 pages", "Run 3x per week", "Run 5 km in a day"] {
         let task = smartAddRules(text)
         #expect(task.goalStep == nil, "\(text)")
         #expect(task.goalDays == nil, "\(text)")
+        #expect(task.goalPeriod == nil, "\(text)")
     }
+    #expect(smartAddRules("Meditate daily").goalDays == 7)
+    #expect(smartAddRules("Meditate daily").goalPeriod == .day)
 }
 
-/// A per-day goal keeps its step and days when added, in next week's copy, and in the
-/// store's step setter; without a step the days stay, for the automatic step to divide by.
+/// A Day goal keeps its period and days when added, in next week's copy, and in the store's
+/// step setter; made a Week goal, its days go (rewritten 2026-11-23 for Day goals).
 @Test func perDayGoalIsKept() {
     let clock = TestClock(2099, 3, 4)
     let store = makeIsolatedStore(clock: clock)
     let name = store.selectedWeek!.categories[0].name
     func category() -> Tasquel.Category { store.selectedWeek!.categories.first { $0.name == name }! }
     func task() -> ChecklistTask { category().tasks.first { $0.title == "Meditate" }! }
-    let parsed = ParsedTask(title: "Meditate", type: .goal, mode: .repeating, goalTarget: 70, goalKind: .time,
-                            goalStep: 10, goalDays: 7)
+    let parsed = ParsedTask(title: "Meditate", type: .goal, mode: .repeating, goalTarget: 10, goalKind: .time,
+                            goalDays: 7, goalPeriod: .day)
     let id = store.addParsedTask(parsed, categoryID: category().id)!
-    #expect(task().goalStep == 10)
+    #expect(task().goalStep == nil)
     #expect(task().goalDays == 7)
+    #expect(task().goalPeriod == .day)
     store.navigateToDate(clock.weeks(1, from: clock.now))
     #expect(task().goalDays == 7, "the repeating copy keeps its days")
+    #expect(task().goalPeriod == .day, "and its period")
     store.navigateToDate(clock.now)
-    store.setGoalStep(categoryID: category().id, taskID: id, step: 20, days: 7)
+    store.setGoalStep(categoryID: category().id, taskID: id, step: 20, days: 7, period: .day)
     #expect(task().goalStep == 20)
     #expect(task().goalDays == 7)
-    store.setGoalStep(categoryID: category().id, taskID: id, step: 20, days: nil)
+    store.setGoalStep(categoryID: category().id, taskID: id, step: 20, days: nil, period: .day)
     #expect(task().goalDays == 7, "no days is 7 days: nothing changed")
-    store.setGoalStep(categoryID: category().id, taskID: id, step: 20, days: 5)
+    store.setGoalStep(categoryID: category().id, taskID: id, step: 20, days: 5, period: .day)
     #expect(task().goalDays == 5)
-    store.setGoalStep(categoryID: category().id, taskID: id, step: nil, days: 5)
+    store.setGoalStep(categoryID: category().id, taskID: id, step: nil, days: 5, period: .day)
     #expect(task().goalStep == nil)
-    #expect(task().goalDays == 5, "days without a step: + steps by the target ÷ days")
-    #expect(task().goalStepOrAutomatic == 14, "70 minutes over 5 days")
-    store.setGoalStep(categoryID: category().id, taskID: id, step: nil, days: 9)
+    #expect(task().goalDays == 5)
+    #expect(task().goalStepOrAutomatic == 10, "a Day goal's Auto is its whole day")
+    store.setGoalStep(categoryID: category().id, taskID: id, step: nil, days: 9, period: .day)
     #expect(task().goalDays == nil, "out of range is blank")
-}
-
-/// The editor's target for a per-day goal's step: step × days, capped like any goal.
-@Test func perDayTargetFollowsTheStep() {
-    #expect(GoalAmountInput.perDayTarget(step: GoalAmountInput(20, kind: .time), days: 7, kind: .time) == GoalAmountInput(140, kind: .time))
-    #expect(GoalAmountInput.perDayTarget(step: GoalAmountInput(8, kind: .custom), days: 5, kind: .custom) == GoalAmountInput(40, kind: .custom))
-    #expect(GoalAmountInput.perDayTarget(step: GoalAmountInput(), days: 7, kind: .time) == nil, "no step typed")
-    #expect(GoalAmountInput.perDayTarget(step: GoalAmountInput(500_000, kind: .quantity), days: 7, kind: .quantity)
-            == GoalAmountInput(GoalUnitKind.maxValue, kind: .quantity))
+    store.setGoalStep(categoryID: category().id, taskID: id, step: nil, days: 5)
+    #expect(task().goalPeriod == nil, "a Week goal")
+    #expect(task().goalDays == nil, "a Week goal has no days")
+    #expect(task().goalStepOrAutomatic == 2, "10 minutes ÷ 7, friendly: 2m")
 }
 
 /// `goalDays` decodes leniently: missing or out of range is no days.
@@ -4149,32 +4166,33 @@ private func smartAddRules(_ text: String, model mode: TaskMode = .oneTime) -> P
 
 /// Days a week, day lists, weekends, days of this week, "sometime" and daily amounts.
 @Test(arguments: [
-    ("gym 3 days a week", TaskMode.oneTime, "Gym", TaskType.goal, TaskMode.repeating, 3.0, GoalUnitKind.quantity, ""),
-    ("run 5 days per week", .oneTime, "Run", .goal, .repeating, 5, .quantity, ""),
-    ("yoga 3 days/week", .oneTime, "Yoga", .goal, .repeating, 3, .quantity, ""),
-    ("gym three days a week", .oneTime, "Gym", .goal, .repeating, 3, .quantity, ""),
-    ("yoga each Monday", .oneTime, "Yoga", .checkbox, .repeating, nil, .quantity, ""),
-    ("swim Mondays and Thursdays", .oneTime, "Swim", .goal, .repeating, 2, .quantity, ""),
-    ("lift Mon, Wed, Fri", .oneTime, "Lift", .goal, .repeating, 3, .quantity, ""),
-    ("tennis Tuesdays & Saturdays", .oneTime, "Tennis", .goal, .repeating, 2, .quantity, ""),
-    ("run every Monday and Thursday", .oneTime, "Run", .goal, .repeating, 2, .quantity, ""),
-    ("clean the garage on weekends", .oneTime, "Clean the garage", .goal, .repeating, 2, .quantity, ""),
-    ("hike every weekend", .oneTime, "Hike", .goal, .repeating, 2, .quantity, ""),
-    ("call the dentist tomorrow", .carryOver, "Call the dentist", .checkbox, .oneTime, nil, .quantity, ""),
-    ("dinner with Sam on Friday", .repeating, "Dinner with Sam", .checkbox, .oneTime, nil, .quantity, ""),
-    ("pack for this weekend", .carryOver, "Pack", .checkbox, .oneTime, nil, .quantity, ""),
-    ("fix the bike sometime", .oneTime, "Fix the bike", .checkbox, .carryOver, nil, .quantity, ""),
-    ("Fix the bike, no rush", .oneTime, "Fix the bike", .checkbox, .carryOver, nil, .quantity, ""),
-    ("call mom when I get a chance", .oneTime, "Call mom", .checkbox, .carryOver, nil, .quantity, ""),
-    ("meditate 10 min daily", .oneTime, "Meditate", .goal, .repeating, 70, .time, ""),
-    ("read 20 pages daily", .oneTime, "Read", .goal, .repeating, 140, .custom, "pages"),
-    ("Drink 8 glasses of water a day", .oneTime, "Drink water", .goal, .repeating, 56, .custom, "glasses"),
-    ("practice piano 30 min Mon, Wed, Fri", .oneTime, "Practice piano", .goal, .repeating, 90, .time, ""),
-    ("water plants", .repeating, "water plants", .checkbox, .oneTime, nil, .quantity, ""),
-    ("water plants every week", .repeating, "Water plants", .checkbox, .repeating, nil, .quantity, ""),
-] as [(String, TaskMode, String, TaskType, TaskMode, Double?, GoalUnitKind, String)])
+    ("gym 3 days a week", TaskMode.oneTime, "Gym", TaskType.goal, TaskMode.repeating, 1.0, GoalUnitKind.quantity, "", Int?.some(3)),
+    ("run 5 days per week", .oneTime, "Run", .goal, .repeating, 1, .quantity, "", 5),
+    ("yoga 3 days/week", .oneTime, "Yoga", .goal, .repeating, 1, .quantity, "", 3),
+    ("gym three days a week", .oneTime, "Gym", .goal, .repeating, 1, .quantity, "", 3),
+    ("yoga each Monday", .oneTime, "Yoga", .checkbox, .repeating, nil, .quantity, "", nil),
+    ("swim Mondays and Thursdays", .oneTime, "Swim", .goal, .repeating, 1, .quantity, "", 2),
+    ("lift Mon, Wed, Fri", .oneTime, "Lift", .goal, .repeating, 1, .quantity, "", 3),
+    ("tennis Tuesdays & Saturdays", .oneTime, "Tennis", .goal, .repeating, 1, .quantity, "", 2),
+    ("run every Monday and Thursday", .oneTime, "Run", .goal, .repeating, 1, .quantity, "", 2),
+    ("clean the garage on weekends", .oneTime, "Clean the garage", .goal, .repeating, 1, .quantity, "", 2),
+    ("hike every weekend", .oneTime, "Hike", .goal, .repeating, 1, .quantity, "", 2),
+    ("call the dentist tomorrow", .carryOver, "Call the dentist", .checkbox, .oneTime, nil, .quantity, "", nil),
+    ("dinner with Sam on Friday", .repeating, "Dinner with Sam", .checkbox, .oneTime, nil, .quantity, "", nil),
+    ("pack for this weekend", .carryOver, "Pack", .checkbox, .oneTime, nil, .quantity, "", nil),
+    ("fix the bike sometime", .oneTime, "Fix the bike", .checkbox, .carryOver, nil, .quantity, "", nil),
+    ("Fix the bike, no rush", .oneTime, "Fix the bike", .checkbox, .carryOver, nil, .quantity, "", nil),
+    ("call mom when I get a chance", .oneTime, "Call mom", .checkbox, .carryOver, nil, .quantity, "", nil),
+    ("meditate 10 min daily", .oneTime, "Meditate", .goal, .repeating, 10, .time, "", 7),
+    ("read 20 pages daily", .oneTime, "Read", .goal, .repeating, 20, .custom, "pages", 7),
+    ("Drink 8 glasses of water a day", .oneTime, "Drink water", .goal, .repeating, 8, .custom, "glasses", 7),
+    ("practice piano 30 min Mon, Wed, Fri", .oneTime, "Practice piano", .goal, .repeating, 30, .time, "", 3),
+    ("water plants", .repeating, "water plants", .checkbox, .oneTime, nil, .quantity, "", nil),
+    ("water plants every week", .repeating, "Water plants", .checkbox, .repeating, nil, .quantity, "", nil),
+] as [(String, TaskMode, String, TaskType, TaskMode, Double?, GoalUnitKind, String, Int?)])
+/// `days`: a Day goal on that many days, its target a day's (2026-11-23); nil, none.
 func smartAddNewRules(text: String, model: TaskMode, title: String, type: TaskType, mode: TaskMode,
-                      target: Double?, kind: GoalUnitKind, unit: String) {
+                      target: Double?, kind: GoalUnitKind, unit: String, days: Int?) {
     let task = smartAddRules(text, model: model)
     #expect(task.title == title)
     #expect(task.type == type)
@@ -4182,6 +4200,8 @@ func smartAddNewRules(text: String, model: TaskMode, title: String, type: TaskTy
     #expect(task.goalTarget == target)
     #expect(task.goalKind == kind)
     #expect(task.goalUnit == unit)
+    #expect(task.goalDays == days)
+    #expect(task.goalPeriod == (days == nil ? nil : .day))
 }
 
 /// Words that only look like the new rules are read as before (a day the words name aside:
@@ -4197,23 +4217,46 @@ func smartAddNewRules(text: String, model: TaskMode, title: String, type: TaskTy
     #expect(smartAddRules("Dentist every other Tuesday").day == 3)
     #expect(smartAddRules("Move Monday's meeting to Friday").day == nil, "two days named")
     #expect(smartAddRules("Dentist every other Tuesday", model: .repeating).mode == .oneTime, "every other week isn't repeating")
-    #expect(smartAddRules("Daily standup") == ParsedTask(title: "Daily standup", type: .goal, mode: .repeating, goalTarget: 7))
+    #expect(smartAddRules("Daily standup") == ParsedTask(title: "Daily standup", type: .goal, mode: .repeating, goalTarget: 1,
+                                                          goalDays: 7, goalPeriod: .day), "once a day (a Day goal, 2026-11-23)")
     #expect(smartAddRules("Weekly report") == ParsedTask(title: "Weekly report", mode: .repeating))
     // An amount "in a day" isn't each day's.
     #expect(smartAddRules("Run 5 km in a day") == ParsedTask(title: "Run in a day", type: .goal, goalTarget: 5, goalKind: .custom, goalUnit: "km"))
-    // A count per day stays a count.
-    #expect(smartAddRules("Take 2 pills twice a day").goalTarget == 14)
+    // A count per day stays a count: twice a day.
+    #expect(smartAddRules("Take 2 pills twice a day").goalTarget == 2)
+    #expect(smartAddRules("Take 2 pills twice a day").goalPeriod == .day)
     // "Monday's" isn't a day in a list; the day's name stays in the title mid-sentence.
     #expect(smartAddRules("Lunch on Friday with Sam").title == "Lunch on Friday with Sam")
     #expect(smartAddRules("Lunch on Friday with Sam", model: .repeating).mode == .oneTime)
 }
 
-/// The model's amount for one day becomes the week's.
+/// The model's amount for "10 min daily" is a Day goal's day (rewritten 2026-11-23: it was the week's 70).
 @Test func smartAddDailyAmountOverridesModel() {
-    let model = ParsedTask(title: "Meditate", type: .goal, mode: .repeating, goalTarget: 10, goalKind: .time)
+    let model = ParsedTask(title: "Meditate", type: .goal, mode: .repeating, goalTarget: 70, goalKind: .time)
     let task = TaskTextHints.refine(TaskTextHints.dropInvented(model, from: "meditate 10 min daily"), from: "meditate 10 min daily")
-    #expect(task == ParsedTask(title: "Meditate", type: .goal, mode: .repeating, goalTarget: 70, goalKind: .time,
-                               goalStep: 10, goalDays: 7))
+    #expect(task == ParsedTask(title: "Meditate", type: .goal, mode: .repeating, goalTarget: 10, goalKind: .time,
+                               goalDays: 7, goalPeriod: .day))
+}
+
+/// The words' amount, in its unit, wins over the model's: on a phone it made "jog 3hrs this
+/// week" a goal of 3 (the user, 2026-11-23). Not over the rules' own amounts.
+@Test func smartAddUnitAmountOverridesModel() {
+    let text = "jog 3hrs this week"
+    for model in [ParsedTask(title: "Jog", type: .goal, goalTarget: 3),
+                  ParsedTask(title: "Jog", type: .goal, goalTarget: 3, goalKind: .custom, goalUnit: "hrs"),
+                  ParsedTask(title: "Jog 3hrs this week")] {
+        let task = TaskTextHints.refine(TaskTextHints.dropInvented(model, from: text), from: text)
+        #expect(task.type == .goal)
+        #expect(task.goalTarget == 180, "\(model)")
+        #expect(task.goalKind == .time)
+        #expect(task.goalUnit == "")
+        #expect(task.title == "Jog")
+        #expect(task.mode == .oneTime)
+    }
+    let pages = TaskTextHints.refine(ParsedTask(title: "Read", type: .goal, goalTarget: 90), from: "read 90 pages")
+    #expect(pages.goalKind == .custom && pages.goalUnit == "pages" && pages.goalTarget == 90)
+    let sessions = TaskTextHints.refine(ParsedTask(title: "Gym", type: .goal, goalTarget: 45, goalKind: .time), from: "gym 3 times 45 min")
+    #expect(sessions.goalTarget == 135, "the rules' sessions, not the 45 minutes")
 }
 
 /// A mode the model gave stays when the words give a reason for it, and goes when they don't.
@@ -4558,13 +4601,14 @@ struct ThisWeekOnlyTests {
 @Test(arguments: [
     ("Call back in 2 hours", "Call back in 2 hours", TaskType.checkbox, TaskMode.oneTime, nil as Double?, nil as Double?, nil as Int?),
     ("Leave in 10 min", "Leave in 10 min", .checkbox, .oneTime, nil, nil, nil),
-    ("Gym Mon, Wed, Fri 1 hour", "Gym", .goal, .repeating, 180, 60, 3),
-    ("Hike weekends 2 hours", "Hike", .goal, .repeating, 240, 120, 2),
-    ("Run Mon/Wed/Fri 5 km", "Run", .goal, .repeating, 15, 5, 3),
+    // An amount on days is a Day goal (2026-11-23): the day's amount on its days, Auto step.
+    ("Gym Mon, Wed, Fri 1 hour", "Gym", .goal, .repeating, 60, nil, 3),
+    ("Hike weekends 2 hours", "Hike", .goal, .repeating, 120, nil, 2),
+    ("Run Mon/Wed/Fri 5 km", "Run", .goal, .repeating, 5, nil, 3),
     ("Sleep in on days off", "Sleep in on days off", .checkbox, .oneTime, nil, nil, nil),
     ("Gym 3x weekly", "Gym", .goal, .repeating, 3, nil, nil),
     ("Swim twice weekly", "Swim", .goal, .repeating, 2, nil, nil),
-    ("Sleep 8 hours a night", "Sleep", .goal, .repeating, 3360, 480, 7),
+    ("Sleep 8 hours a night", "Sleep", .goal, .repeating, 480, nil, 7),
     ("Read for 30 minutes at night", "Read at night", .goal, .oneTime, 30, nil, nil),
 ] as [(String, String, TaskType, TaskMode, Double?, Double?, Int?)])
 func smartAddAuditPhrases(text: String, title: String, type: TaskType, mode: TaskMode, target: Double?, step: Double?, days: Int?) {
@@ -4708,7 +4752,10 @@ func smartAddSessions(text: String, title: String, mode: TaskMode, target: Doubl
     #expect(task.mode == mode)
     #expect(task.goalTarget == target)
     #expect(task.goalStep == step)
-    #expect(task.goalDays == days)
+    #expect(task.goalTarget == step * Double(days), "\(days) sessions")
+    // A Week goal: the sessions on any days, two in one day too (2026-11-23).
+    #expect(task.goalDays == nil)
+    #expect(task.goalPeriod == nil)
     #expect(task.goalKind == kind)
     #expect(task.goalUnit == unit)
 }
@@ -4717,8 +4764,9 @@ func smartAddSessions(text: String, title: String, mode: TaskMode, target: Doubl
 @Test func smartAddSessionLookalikes() {
     #expect(smartAddRules("Meeting at 3 for 45 min") == ParsedTask(title: "Meeting at 3", type: .goal, goalTarget: 45, goalKind: .time))
     #expect(smartAddRules("Call 2 clients 30 min").goalStep == nil)
-    #expect(smartAddRules("Take 2 pills twice a day").goalTarget == 14, "a count per day stays a count")
-    #expect(smartAddRules("Gym Mon, Wed, Fri 1 hour").goalTarget == 180, "days are still days")
+    #expect(smartAddRules("Take 2 pills twice a day").goalTarget == 2, "a count per day stays a count")
+    #expect(smartAddRules("Gym Mon, Wed, Fri 1 hour").goalTarget == 60, "days are still days: an hour on each")
+    #expect(smartAddRules("Gym Mon, Wed, Fri 1 hour").goalDays == 3)
     #expect(smartAddRules("Run 3x") == ParsedTask(title: "Run", type: .goal, goalTarget: 3))
 }
 
@@ -5021,43 +5069,45 @@ struct WhatsNewTests {
     private func store(_ defaults: UserDefaults, directory: URL, version: String) -> ChecklistStore {
         ChecklistStore(directory: directory, defaults: defaults, appVersion: version)
     }
+    /// The version What's New is for, and a fix release of it ("1.2", "1.2.1").
+    private let current = WhatsNew.version
+    private var fix: String { current + ".1" }
 
-    @Test("A new install of 1.1 gets no button")
+    @Test("A new install gets no button")
     func newInstall() {
         let defaults = UserDefaults(suiteName: "WhatsNew-\(UUID().uuidString)")!
         let directory = makeTempDirectory()
-        #expect(!store(defaults, directory: directory, version: "1.1").showsWhatsNewButton)
-        #expect(!store(defaults, directory: directory, version: "1.1").showsWhatsNewButton, "nor on its next launch")
+        #expect(!store(defaults, directory: directory, version: current).showsWhatsNewButton)
+        #expect(!store(defaults, directory: directory, version: current).showsWhatsNewButton, "nor on its next launch")
     }
 
-    @Test("Updating from 1.0.x shows the button until it's been opened twice")
-    func updateFromOneOh() {
+    @Test("Updating from an older version shows the button until it's been opened twice")
+    func updateFromOlder() {
         let defaults = UserDefaults(suiteName: "WhatsNew-\(UUID().uuidString)")!
         let directory = makeTempDirectory()
-        _ = store(defaults, directory: directory, version: "1.0.3")  // 1.0.3 didn't record its version
-        defaults.removeObject(forKey: "lastLaunchedVersion")
-        let updated = store(defaults, directory: directory, version: "1.1")
+        _ = store(defaults, directory: directory, version: "1.1.1")
+        let updated = store(defaults, directory: directory, version: current)
         #expect(updated.showsWhatsNewButton)
         #expect(!updated.whatsNewOpenedFromButton(), "first time")
         updated.finishWhatsNewFromButton()
         #expect(updated.showsWhatsNewButton, "still there after one")
-        #expect(store(defaults, directory: directory, version: "1.1").showsWhatsNewButton, "and after a relaunch")
+        #expect(store(defaults, directory: directory, version: current).showsWhatsNewButton, "and after a relaunch")
         #expect(updated.whatsNewOpenedFromButton(), "the second time is the last")
         updated.finishWhatsNewFromButton()
         #expect(!updated.showsWhatsNewButton)
-        #expect(!store(defaults, directory: directory, version: "1.1").showsWhatsNewButton, "gone for good")
+        #expect(!store(defaults, directory: directory, version: current).showsWhatsNewButton, "gone for good")
     }
 
-    @Test("A 1.1.x launch after 1.1 shows nothing new; a 1.0 user updating straight to 1.1.1 still gets it")
+    @Test("A fix release after this version shows nothing new; 1.0.x, which kept no version, updating straight to it still gets it")
     func laterVersions() {
         let defaults = UserDefaults(suiteName: "WhatsNew-\(UUID().uuidString)")!
         let directory = makeTempDirectory()
-        _ = store(defaults, directory: directory, version: "1.1")
-        #expect(!store(defaults, directory: directory, version: "1.1.1").showsWhatsNewButton)
+        _ = store(defaults, directory: directory, version: current)
+        #expect(!store(defaults, directory: directory, version: fix).showsWhatsNewButton)
 
         let other = UserDefaults(suiteName: "WhatsNew-\(UUID().uuidString)")!
         other.set(true, forKey: "didMigrateStarters_v1")  // launched by 1.0.x
-        #expect(store(other, directory: makeTempDirectory(), version: "1.1.1").showsWhatsNewButton)
+        #expect(store(other, directory: makeTempDirectory(), version: fix).showsWhatsNewButton)
     }
 
     @Test("Versions compare by number")
@@ -5184,7 +5234,7 @@ func duplicatesAreSameDayOnly() {
 /// What six new users typed into Smart Add (2026-11-14), and what it now makes of it.
 @Test(arguments: [
     ("Yoga twice this week", "Yoga", TaskType.goal, TaskMode.oneTime, 2.0 as Double?),
-    ("Gym Mon Wed Fri", "Gym", .goal, .repeating, 3),
+    ("Gym Mon Wed Fri", "Gym", .goal, .repeating, 1),  // once a day on 3 days (a Day goal, 2026-11-23)
     ("Call mom Sunday", "Call mom", .checkbox, .oneTime, nil),
     ("Grade essays by Thursday", "Grade essays", .checkbox, .oneTime, nil),
     ("Friday team lunch", "Friday team lunch", .checkbox, .oneTime, nil),

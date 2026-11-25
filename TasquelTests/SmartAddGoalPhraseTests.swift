@@ -71,13 +71,14 @@ struct SmartAddGoalPhraseTests {
         #expect(parsed.title == "Billable hours")
     }
 
-    @Test("\"Push-ups 50 a day\": 350 push-ups by 50, repeating")
+    @Test("\"Push-ups 50 a day\": a Day goal of 50 push-ups on 7 days, repeating")
     func countAfterNameADay() async throws {
         let parsed = try await rules("Push-ups 50 a day")
         #expect(parsed.type == .goal)
-        #expect(parsed.goalTarget == 350)
-        #expect(parsed.goalStep == 50)
+        #expect(parsed.goalTarget == 50)
+        #expect(parsed.goalStep == nil)
         #expect(parsed.goalDays == 7)
+        #expect(parsed.goalPeriod == .day)
         #expect(parsed.goalUnit == "push-ups")
         #expect(parsed.mode == .repeating)
         #expect(parsed.title == "Push-ups")
@@ -129,7 +130,8 @@ struct SmartAddGoalPhraseTests {
     func morningAndNight(text: String) async throws {
         let parsed = try await rules(text)
         #expect(parsed.type == .goal)
-        #expect(parsed.goalTarget == 14)
+        #expect(parsed.goalTarget == 2, "twice a day")
+        #expect(parsed.goalPeriod == .day && parsed.goalDays == 7)
         #expect(parsed.mode == .repeating)
         #expect(parsed.title == "Blood pressure pills")
     }

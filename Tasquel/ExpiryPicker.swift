@@ -28,10 +28,16 @@ struct ExpiryPicker: View {
     /// Said under the summary for the day picked, if anything (a This week only card that
     /// a later date brings back every week).
     let noteFor: ((DayKey) -> String?)?
+    /// A one-time goal's week's last day: a date after it asks first, Repeat Every Week until
+    /// then (`onRepeatUntil`, staying in this week) or One-Time in that week (`onSet`, which
+    /// moves it there). The user, 2026-11-23: a goal dated Dec 18 went off to that week.
+    let asksRepeatAfter: DayKey?
+    let onRepeatUntil: ((_ lastDay: DayKey, _ wholeWeek: Bool) -> Void)?
 
     @State private var picked: DayKey?
     @State private var wholeWeek: Bool
     @State private var repeats: DateRepeat?
+    @State private var asksRepeat = false
     /// The first day of the month shown.
     @State private var month: Date
 
@@ -40,9 +46,12 @@ struct ExpiryPicker: View {
          firstWeekday: Int, theme: AppearanceMode, rc: RetroColor,
          onSet: @escaping (_ lastDay: DayKey, _ wholeWeek: Bool, _ repeats: DateRepeat?) -> Void,
          onRemove: @escaping () -> Void, onCancel: @escaping () -> Void, title: String = "Expires",
-         noteFor: ((DayKey) -> String?)? = nil) {
+         noteFor: ((DayKey) -> String?)? = nil, asksRepeatAfter: DayKey? = nil,
+         onRepeatUntil: ((_ lastDay: DayKey, _ wholeWeek: Bool) -> Void)? = nil) {
         self.title = title
         self.noteFor = noteFor
+        self.asksRepeatAfter = asksRepeatAfter
+        self.onRepeatUntil = onRepeatUntil
         self.taskTitle = taskTitle
         self.current = current
         self.currentIsWeek = currentIsWeek
@@ -152,15 +161,40 @@ struct ExpiryPicker: View {
                 Spacer(minLength: 0)
                 Button("Cancel", action: onCancel)
                 Button("Set") {
-                    if let picked { onSet(picked, wholeWeek, wholeWeek ? nil : repeats) }
+                    guard let picked else { return }
+                    if asksBeforeSetting { asksRepeat = true } else { onSet(picked, wholeWeek, wholeWeek ? nil : repeats) }
                 }
                 .fontWeight(.semibold)
                 .foregroundStyle(canSet ? accent : Theme.textTertiary(theme, rc: rc))
                 .disabled(!canSet)
+                .confirmationDialog(repeatAskTitle, isPresented: $asksRepeat, titleVisibility: .visible) {
+                    if let picked {
+                        Button("Repeat Every Week Until \(shortDate(picked))") { onRepeatUntil?(picked, wholeWeek) }
+                        Button("Keep One-Time, in That Week") { onSet(picked, wholeWeek, nil) }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Repeating, it stays here and comes back each week, from zero, until then. One-Time, it moves to the week of its date.")
+                }
             }
             .font(.system(.body, design: design))
             .foregroundStyle(accent)
         }
+    }
+
+    /// A one-time goal dated after its week, with no Every Month or Every Year: Set asks first.
+    private var asksBeforeSetting: Bool {
+        guard let picked, let after = asksRepeatAfter, onRepeatUntil != nil else { return false }
+        return picked > after && (wholeWeek || repeats == nil)
+    }
+
+    private var repeatAskTitle: String {
+        picked.map { "\(shortDate($0)) is after this week" } ?? ""
+    }
+
+    /// "Dec 18", in the Gregorian calendar like every date shown.
+    private func shortDate(_ day: DayKey) -> String {
+        day.date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
     }
 
     /// Something is picked, and it isn't what's already set.

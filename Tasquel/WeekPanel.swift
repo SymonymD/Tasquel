@@ -132,7 +132,7 @@ struct WeekPanel: View {
             }
     }
 
-    /// The page slides on to the next or previous week as the cards behind do (same spring,
+    /// The page slides on to the next or previous week as the cards behind do (`WeekSlide`,
     /// at the finger's speed); then that week takes the middle.
     private func page(by weeks: Int, velocity: CGFloat) {
         let from = shownStart ?? week.startDay
@@ -145,9 +145,7 @@ struct WeekPanel: View {
         shownStart = from
         isPaging = true
         let end = weeks > 0 ? -pageWidth : pageWidth
-        let remaining = end - swipeOffset
-        let relative = abs(remaining) > 1 ? max(0, min(12, velocity / remaining)) : 0
-        withAnimation(.interpolatingSpring(duration: 0.4, bounce: 0, initialVelocity: relative), completionCriteria: .removed) {
+        withAnimation(WeekSlide.animation(remaining: end - swipeOffset, velocity: velocity), completionCriteria: .removed) {
             swipeOffset = end
         } completion: {
             var settle = Transaction()
@@ -303,7 +301,7 @@ private struct WeekPanelPage: View {
     }
 
     private func isDone(_ task: ChecklistTask) -> Bool {
-        task.taskType == .goal ? task.goalIsComplete : task.isCompleted
+        task.taskType == .goal ? task.goalWasMet : task.isCompleted
     }
 
     /// Its checkbox (a goal: its ring), its name and card, and a chevron: a tap on the name
@@ -421,7 +419,8 @@ private struct WeekPanelPage: View {
         if kept.contains(task.id) && task.isCompleted { return ["checked off"] }
         var parts: [String] = []
         if task.taskType == .goal {
-            let unit = task.goalUnitLabel.map { " \($0)" } ?? ""
+            // A Day goal counts days ("2/3 days").
+            let unit = task.isDayGoal ? "" : task.goalUnitLabel.map { " \($0)" } ?? ""
             parts.append(task.goalTarget == nil ? "no target yet" : "\(task.goalFraction)\(unit)")
         }
         let first = store.firstWeekday

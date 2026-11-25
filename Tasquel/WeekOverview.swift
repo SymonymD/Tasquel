@@ -90,9 +90,18 @@ struct WeekRollUp: Equatable {
     /// put it in its week): "back Jan 15".
     var backOn: [UUID: DayKey] = [:]
 
+    /// Every goal last week, met or not, with how far it got: a week of effort on goals not
+    /// met said "0 done · Nothing checked off" or nothing at all (Walt and Dev, the goals
+    /// study, 2026-11-23: "felt like a slap").
+    var goals: [WeekOverview.Item] = []
+
     /// The goals among `done`.
     var goalsMet: [WeekOverview.Item] { done.filter { $0.task.taskType == .goal } }
-    var isEmpty: Bool { done.isEmpty && carriedOver.isEmpty && leftBehind.isEmpty }
+    /// Goals not met that got somewhere.
+    var goalsPartway: [WeekOverview.Item] {
+        goals.filter { !$0.task.goalWasMet && ($0.task.goalProgress ?? 0) > 0 }
+    }
+    var isEmpty: Bool { done.isEmpty && carriedOver.isEmpty && leftBehind.isEmpty && goals.isEmpty }
 }
 
 extension ChecklistStore {
@@ -111,7 +120,8 @@ extension ChecklistStore {
         for card in sortedCategories(week.categories) {
             for task in card.orderedTasks(firstWeekday: firstWeekday) {
                 let isGoal = task.taskType == .goal
-                let toDo = isGoal ? !task.goalIsComplete : !task.isCompleted
+                // A limit kept so far isn't one to do (`goalWasMet`).
+                let toDo = isGoal ? !task.goalWasMet : !task.isCompleted
                 guard toDo || kept.contains(task.id) else { continue }
                 let item = WeekOverview.Item(categoryID: card.id, categoryName: card.name, symbol: card.symbol, task: task)
                 if let day = task.dueDay(inWeekStarting: week.startDay, firstWeekday: firstWeekday), day <= last,
@@ -156,7 +166,8 @@ extension ChecklistStore {
             for task in card.orderedTasks(firstWeekday: firstWeekday) {
                 let item = WeekOverview.Item(categoryID: card.id, categoryName: card.name, symbol: card.symbol, task: task)
                 let ranOut = task.expiresOn.map { $0 < currentStart } == true
-                if task.isCompleted || (task.taskType == .goal && task.goalIsComplete) {
+                if task.taskType == .goal, (task.goalTarget ?? 0) > 0 { rollUp.goals.append(item) }
+                if task.isCompleted || (task.taskType == .goal && task.goalWasMet) {
                     rollUp.done.append(item)
                 } else if task.syncMode == .oneTime || ranOut,
                           !sources.contains(task.id),

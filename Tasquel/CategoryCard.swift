@@ -336,7 +336,11 @@ struct CategoryGridCard: View {
     private var collapsedCardLabel: String {
         let scope = (category.isPinned ? "pinned, " : "") + (category.isThisWeekOnly ? "just this week, " : "")
         let tasks = category.totalCount == 0 ? "no tasks yet" : "\(category.completedCount) of \(category.totalCount) tasks complete"
-        return (isEditing ? "" : "Open ") + "\(category.name), \(scope)\(tasks)"
+        // Its goals' amounts, as the card shows them ("Northwind, 10h 45m of 15h"): VoiceOver
+        // heard only the count (Amara, the goals study, 2026-11-24).
+        let goals = category.tasks.filter { $0.taskType == .goal && ($0.goalTarget ?? 0) > 0 }
+            .map { "\($0.title), \(TaskAccessibility.goalValue($0))" }
+        return (isEditing ? "" : "Open ") + "\(category.name), \(scope)\(tasks)" + (goals.isEmpty ? "" : "; " + goals.joined(separator: "; "))
     }
 
     private var completion: CardCompletion {

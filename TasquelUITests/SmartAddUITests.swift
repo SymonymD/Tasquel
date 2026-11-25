@@ -162,12 +162,14 @@ final class SmartAddUITests: XCTestCase {
     /// above: the grid itself scrolls back as the keyboard goes.)
     @MainActor
     func testMessageSitsUnderTheAddedTask() throws {
-        typeInFitness("run 3x per week")
+        // Not a goal: a goal opens its settings and puts the keyboard down (2026-11-23).
+        typeInFitness("water plants every week")
         app.buttons["Smart Add"].tap()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
-        let goal = app.buttons["Task options: Goal, Repeating"]
+        let goal = app.buttons["Task options: Checkbox, Repeating"]
         let field = app.textFields["Add task"]
+        sleep(1)  // the scroll to the field has settled
         XCTAssertLessThan(goal.frame.midY, undo.frame.midY, "under the new task")
         XCTAssertLessThan(undo.frame.midY, field.frame.midY, "above the Add task field")
         let fieldY = field.frame.minY
@@ -187,7 +189,7 @@ final class SmartAddUITests: XCTestCase {
     /// The next task takes the message away: it would sit under that task instead.
     @MainActor
     func testNextTaskTakesTheMessageAway() throws {
-        typeInFitness("run 3x per week")
+        typeInFitness("water plants every week")
         app.buttons["Smart Add"].tap()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
@@ -209,8 +211,9 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertEqual(taskCount, 1)
     }
 
-    /// With the field down at the keyboard, a tall task (a goal, with its message) added
-    /// above it while typing scrolls the whole field into view, not just its caret.
+    /// With the field down at the keyboard, a tall task (a list, with its message) added
+    /// above it while typing scrolls the whole field into view, not just its caret. (A goal
+    /// opens its settings and puts the keyboard down, 2026-11-23.)
     @MainActor
     func testFieldStaysInViewAfterTallAdd() throws {
         XCTAssertTrue(fitnessCard.waitForExistence(timeout: 5))
@@ -226,7 +229,7 @@ final class SmartAddUITests: XCTestCase {
             field.typeText("\(name)\n")
             XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 3))
         }
-        field.typeText("run 3x per week")
+        field.typeText("Gear: shoes, socks")
         app.buttons["Smart Add"].tap()
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         sleep(1)  // the scroll has settled
@@ -277,6 +280,23 @@ final class SmartAddUITests: XCTestCase {
         let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Exam", "expires in 20 days")).firstMatch
         XCTAssertTrue(checkbox.exists, "and is its last day")
         XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].exists, "a date alone weeks off is when to do it: one-time")
+
+        // There, its calendar goes back to today, and a date this week brings it back (the
+        // user, 2026-11-23: it couldn't go back a month).
+        let laterWeek = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch.label
+        app.buttons["Change date of Exam"].tap()
+        let today = app.buttons[Date().formatted(.dateTime.weekday(.wide).month(.wide).day())]
+        XCTAssertTrue(app.buttons["Previous month"].waitForExistence(timeout: 3))
+        if !today.exists { app.buttons["Previous month"].tap() }
+        XCTAssertTrue(today.waitForExistence(timeout: 2))
+        XCTAssertTrue(today.isEnabled, "today can be picked")
+        today.tap()
+        app.buttons["Set"].tap()
+        XCTAssertTrue(app.buttons["Moved OK"].waitForExistence(timeout: 5), "moved back, with the pop-up")
+        app.buttons["Moved OK"].tap()
+        let week = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
+        XCTAssertNotEqual(week.label, laterWeek, "the screen followed it back")
+        XCTAssertTrue(app.staticTexts["Exam"].exists, "here in this week")
     }
 
     /// "Next Thursday" is the task's date at once: it carries over until then, staying in this

@@ -6,7 +6,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version these items are for. A later version with its own items changes it, and
     /// those who update to it get the button again.
-    static let version = "1.1"
+    static let version = "1.2"
     /// Opened this many times from the header's button, the button goes; Settings keeps it.
     static let buttonOpens = 2
 
@@ -19,39 +19,36 @@ enum WhatsNew {
     }
 
     static let items: [Item] = [
-        Item(symbol: "calendar", title: "Days for Tasks",
-             detail: "Give a task a day of the week in its options, or type “on Friday” in Smart Add. On its day it reads Today, and its card gives a little wiggle when you open the app. A new task for a day that's already gone by this week goes into next week.",
-             color: .blue),
-        Item(symbol: "clock", title: "Dates and Reminders",
-             detail: "Give a task a date: a one-time task goes into that week, and a carry-over one comes along until then. The date shows after its name, and a notification reminds you the day before. Smart Add spots dates you type.",
-             color: .green),
-        Item(symbol: "pin.fill", title: "Pins",
-             detail: "Keep cards first in the grid, and up to two tasks at the top of a card. Pin them in edit mode; a pinned task shows a pin.",
-             color: .orange),
-        Item(symbol: "circle.dashed", title: "Progress Rings",
-             detail: "A card's ring fills as you go, counting each step of a goal and each item of a list.",
-             color: .pink),
-        Item(symbol: "square.on.square", title: "Duplicates Flagged",
-             detail: "Tasks or list items with the same name in one card are marked, so nothing gets done twice.",
-             color: .red),
-        Item(symbol: "delete.left", title: "Clear to Delete",
-             detail: "Clear a task's, sub-task's or list item's name and press Return to delete it. Undo brings it back.",
+        Item(symbol: "link", title: "Links in Tasks",
+             detail: "Paste a link into Add Task, or a list's Add Item, and a button after its name opens it, in its own app where there is one. With no words, a song, video or page names the task itself. Paste several links at once for a list of them.",
              color: .purple),
-        Item(symbol: "leaf.fill", title: "Seasonal Look",
-             detail: "Settings ▸ Appearance ▸ Seasonal changes Tasquel's colors with the season. In every look, the logo dresses up for the holidays, and Retro's text fields now look like DOS.",
-             color: .mint),
-        Item(symbol: "house.fill", title: "Back to This Week",
-             detail: "On another week, tap the green house in the bottom bar. Go to Week now rings the days your tasks are dated or set for.",
+        Item(symbol: "target", title: "Goals by the Week or the Day",
+             detail: "A goal can be a total for the week, made up on any day, or a daily one shown as seven dots: tap an earlier day's dot to log for it. Pick its days, set a limit with Stay Under, or tap the small + to type an exact amount.",
+             color: .pink),
+        Item(symbol: "list.bullet.below.rectangle", title: "The Week at a Glance",
+             detail: "Tap the days under the week's title for what's dated this week, goals not met yet, and one-time and carry-over tasks. Check them off there, or tap one to go straight to it.",
+             color: .blue),
+        Item(symbol: "clock.arrow.circlepath", title: "Last Week",
+             detail: "When a new week starts, see what got done, what carried over, how far your goals got and what was left behind, and bring anything back. Tap the days under the week's title to find it again.",
+             color: .orange),
+        Item(symbol: "repeat", title: "Every 2 Weeks, Month or Year",
+             detail: "Repeat a task every other week from its day, or every month or year from its date, like rent or a birthday. Each time it comes back by itself, unchecked.",
+             color: .green),
+        Item(symbol: "arrow.forward.circle", title: "New Tasks Stay Until Done",
+             detail: "New tasks carry over until they're checked off, unless you pick another mode. A task with a date stays until then, and if it runs out, Last Week tells you.",
              color: .teal),
-        Item(symbol: "bolt.fill", title: "Faster",
-             detail: "Scrolling, opening cards and checking off tasks are much quicker, even with lots of tasks.",
-             color: .yellow),
-        Item(symbol: "questionmark.circle", title: "Help in Tabs",
-             detail: "Help is now in tabs, starting with answers to common questions, so you can go straight to an answer. Swipe between them.",
-             color: .cyan),
-        Item(symbol: "sparkles", title: "And More",
-             detail: "Add several categories in one go. Escape on a keyboard cancels a rename, and past weeks no longer push the cards down with a banner. Fixes for VoiceOver, iPad and smaller iPhones.",
+        Item(symbol: "trash", title: "Swipe to Delete",
+             detail: "Swipe a task or list item left to show its trash button, then tap it. A swipe never deletes on its own, and Undo brings it back.",
+             color: .red),
+        Item(symbol: "sparkles", title: "Smarter Smart Add",
+             detail: "It reads more of how you write: “next Thursday”, “in two weeks”, “by Friday”, “every other Tuesday”, “3 hrs”, “150 g”, “no more than 4 hours”. Return runs it when you type a day or a date, and a goal it makes opens its settings for you to check.",
              color: .indigo),
+        Item(symbol: "bolt.fill", title: "Quicker Weeks",
+             detail: "Swiping between weeks is smoother, and the week you land on is ready for taps sooner.",
+             color: .yellow),
+        Item(symbol: "ellipsis.circle", title: "And More",
+             detail: "Checked items move to the end of a list (a switch in Settings), you can pin as many cards as you like, and the week's day pills are bigger. Fixes throughout.",
+             color: .mint),
     ]
 
     /// Whether version `a` is older than `b`, comparing numbers ("1.0.3" < "1.1" < "1.10").
