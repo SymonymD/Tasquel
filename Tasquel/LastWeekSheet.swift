@@ -109,7 +109,10 @@ struct LastWeekSheet: View {
     }
 
     /// A goal's result: "met · 5 of 5 days", "2 of 5 days", "16.5 of 25 km", "45m of 2h 15m";
-    /// a limit's, "kept under · 2h 30m of 4h max" or "over · 5h of 4h max".
+    /// a limit's, "kept under · 2h 30m of 4h max" or "over · 5h of 4h max". "Over" only when it
+    /// went over (a day, or the week); a Day limit short of its days without that was "kept under
+    /// on 2 of 5 days", or with nothing logged at all "nothing logged": a week of nothing was
+    /// "over · 0 of 5 days" (Nadia, the conflicts study, 2026-11-25).
     static func howFar(_ task: ChecklistTask) -> String {
         let kind = task.goalKind
         let unit = task.goalUnitLabel.map { " \($0)" } ?? ""
@@ -117,7 +120,12 @@ struct LastWeekSheet: View {
         let amount = task.isDayGoal
             ? "\(task.goalDaysMet) of \(task.goalDaysNeeded) \(task.goalDaysNeeded == 1 ? "day" : "days")"
             : "\(kind.format(task.goalProgress ?? 0)) of \(kind.format(task.goalTarget ?? 0))\(unit)\(max)"
-        if task.isLimitGoal { return task.goalIsKept ? "kept under · \(amount)" : "over · \(amount)" }
+        if task.isLimitGoal {
+            if task.goalIsKept { return "kept under · \(amount)" }
+            let wentOver = task.isDayGoal ? (1...7).contains { task.goalIsOver(onWeekday: $0) } : task.goalIsOver
+            if wentOver { return "over · \(amount)" }
+            return (task.goalProgress ?? 0) > 0 ? "kept under on \(amount)" : "nothing logged · \(amount)"
+        }
         return task.goalIsComplete ? "met · \(amount)" : amount
     }
 

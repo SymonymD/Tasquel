@@ -322,11 +322,16 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// 49 pullups as a goal for the week, working out to 7 a day. some days I don't feel up to
     /// it, and make up for it the next day", and dots for "meditate on mon, wed, fri".
     var goalPeriod: GoalPeriod? = nil
-    /// For a Day goal set up partway through its week: the days it had left there, that day
-    /// on (a Wednesday in a week from Monday: 5). That week it needs no more than these, so
-    /// the days before it don't count against it (Dev and Walt, the goals study, 2026-11-23:
-    /// started on a Wednesday, "2/7 days"). Nil: the whole week. Copies in later weeks have none.
-    var goalDaysAvailable: Int? = nil
+    /// For a Day goal set up partway through its week: the days it can count there, the
+    /// calendar's weekdays from the day it was set up to the week's end (a Wednesday in a week
+    /// from Monday: Wed, Thu, Fri, Sat, Sun). That week it needs no more than these, so the
+    /// days before it don't count against it (Dev and Walt, the goals study, 2026-11-23:
+    /// started on a Wednesday, "2/7 days"), and of its planned days only these (Walt's "Mon and
+    /// Thu", set up on a Wednesday, needed 2 that week, the conflicts study, 2026-11-25). The
+    /// days themselves, not a count: a count read from the week's first day lit the wrong days
+    /// once the week started on Sunday instead (Nadia, the same study). Nil: the whole week.
+    /// Copies in later weeks have none.
+    var goalOpenWeekdays: [Int]? = nil
     /// A Day goal's planned days, the calendar's weekdays (1 Sunday … 7 Saturday): "Mon, Wed,
     /// Fri", weekdays (Sofia, Amara and Lena, the goals study, 2026-11-24: "Mon, Wed, Fri"
     /// became any 3 days, and Tuesday asked for the podcast). Its days needed are as many;
@@ -397,6 +402,14 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// The day of the month it was set for, so a task for the 31st falls on Apr 30 and comes
     /// back to the 31st in May. Nil: `expiresOn`'s day.
     var dateRepeatDay: Int? = nil
+    /// Its date, which repeats, went by with it unfinished: an unpaid bill. It doesn't run out;
+    /// it carries over, late, until it's checked off, and the next one still comes (Rosa, the
+    /// conflicts study, 2026-11-25: a bill that "ran out" was a dealbreaker). Set when its next
+    /// one is placed (`ChecklistStore.placeNextDates`); a new date takes it away. Copies take it.
+    var isPastDue: Bool? = nil
+    /// A date Smart Add found in the words, offered on the task's line until it's set or
+    /// dismissed (`OfferedDate`). Not an edit. Nil: none.
+    var offeredDate: OfferedDate? = nil
 
     /// Whether the list's items are folded away right now (another type keeps the setting
     /// but always shows its sub-tasks).
@@ -428,6 +441,23 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     var goalUnitLabel: String? {
         guard goalKind == .custom, let unit = goalUnit, !unit.isEmpty else { return nil }
         return unit
+    }
+
+    /// A Day goal's amount on `weekday` (today's, in the current week): "1/2 today", "20m /
+    /// 30m today", "1h / 2h max today". A closed card said "0/5 days" with today half done, so
+    /// a pill logged "didn't save" (Walt, the conflicts study, 2026-11-25).
+    func goalTodayFraction(weekday: Int) -> String {
+        let logged = goalKind.format(goalProgress(onWeekday: weekday))
+        let target = goalKind.format(goalTarget ?? 0) + (isLimitGoal ? " max" : "")
+        return (goalKind == .time ? "\(logged) / \(target)" : "\(logged)/\(target)") + " today"
+    }
+
+    /// What a closed card and the drop-down say of a goal so far: `goalFraction`, or in the
+    /// current week a Day goal's today (`goalTodayFraction`); `today` is that day, if the week
+    /// is the current one.
+    func goalShownFraction(today: DayKey?, calendar: Calendar) -> String {
+        guard isDayGoal, let today else { return goalFraction }
+        return goalTodayFraction(weekday: calendar.component(.weekday, from: today.date(in: calendar)))
     }
 
     var goalFraction: String {
@@ -474,12 +504,36 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// A goal counted per day (`goalPeriod`).
     var isDayGoal: Bool { taskType == .goal && goalPeriod == .day }
 
-    /// The days a Day goal needs: `goalDays` (else 7), and in the week it was set up partway
-    /// through, no more than the days it had left (`goalDaysAvailable`).
+    /// The days a Day goal needs: its planned days, else `goalDays` (else 7). In the week it
+    /// was set up partway through, only what that week has left (`goalOpenWeekdays`): its
+    /// planned days from then on (at least one: a day off the plan still counts), or no more
+    /// days than are left.
     var goalDaysNeeded: Int {
-        let planned = goalWeekdays.map { Set($0.filter { (1...7).contains($0) }).count }.flatMap { $0 > 0 ? $0 : nil }
-        let days = planned ?? goalDays.flatMap { (1...7).contains($0) ? $0 : nil } ?? 7
-        return min(days, goalDaysAvailable.flatMap { (1...7).contains($0) ? $0 : nil } ?? 7)
+        let open = goalOpenWeekdays.map { Set($0.filter { (1...7).contains($0) }) }.flatMap { $0.isEmpty ? nil : $0 }
+        let planned = goalWeekdays.map { Set($0.filter { (1...7).contains($0) }) }.flatMap { $0.isEmpty ? nil : $0 }
+        if let planned {
+            guard let open else { return planned.count }
+            return min(max(planned.intersection(open).count, 1), open.count)
+        }
+        let days = goalDays.flatMap { (1...7).contains($0) ? $0 : nil } ?? 7
+        return min(days, open?.count ?? 7)
+    }
+
+    /// Whether a Day goal can count `weekday` in its week: not a day before it was set up
+    /// there (`goalOpenWeekdays`).
+    func goalCounts(weekday: Int) -> Bool {
+        guard let open = goalOpenWeekdays, !open.isEmpty else { return true }
+        return open.contains(weekday)
+    }
+
+    /// The weekdays from `weekday` to the end of a week starting on `firstWeekday` (the
+    /// calendar's weekdays, 1 Sunday … 7 Saturday): what a Day goal set up on `weekday` can
+    /// count that week. Nil on the week's first day (the whole week).
+    static func openWeekdays(from weekday: Int, firstWeekday: Int) -> [Int]? {
+        guard (1...7).contains(weekday), (1...7).contains(firstWeekday) else { return nil }
+        let order = (0..<7).map { (firstWeekday - 1 + $0) % 7 + 1 }
+        guard let index = order.firstIndex(of: weekday), index > 0 else { return nil }
+        return Array(order[index...]).sorted()
     }
 
     /// What was logged on a day of the task's week (1 Sunday … 7 Saturday).
@@ -593,10 +647,17 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
 
     /// What the goal's + and − add: its `goalStep` when set (the editor's Step), else for a
     /// Week goal a day's share of the target (`automaticStep`, over 7 days), for a Day goal
-    /// the day's amount, so one tap does the day.
+    /// the day's amount, so one tap does the day. But a count of 14 or fewer goes 1 at a time,
+    /// as a Week goal's does ("Pills 2 a day" stepped +2, both at once: Walt, the conflicts
+    /// study, 2026-11-25), and a Day limit by a quarter of its most (a limit isn't done in a
+    /// tap: "Screen time under 2h a day" stepped +2h, Nadia).
     var goalStepOrAutomatic: Double {
         if let step = goalStep, step > 0 { return step }
-        if isDayGoal, let target = goalTarget, target > 0 { return target }
+        if isDayGoal, let target = goalTarget, target > 0 {
+            if goalKind != .time, target <= 14 { return 1 }
+            if isLimitGoal { return Self.friendlyStep(atLeast: target / 4 - 1e-9, isTime: goalKind == .time) }
+            return target
+        }
         return Self.automaticStep(forTarget: goalTarget ?? 0, kind: goalKind)
     }
 
@@ -665,7 +726,17 @@ extension ChecklistTask {
         goalStep = try? container.decodeIfPresent(Double.self, forKey: .goalStep)
         goalDays = (try? container.decodeIfPresent(Int.self, forKey: .goalDays)).flatMap { (1...7).contains($0) ? $0 : nil }
         goalPeriod = (try? container.decodeIfPresent(GoalPeriod.self, forKey: .goalPeriod)) ?? nil
-        goalDaysAvailable = (try? container.decodeIfPresent(Int.self, forKey: .goalDaysAvailable)).flatMap { (1...7).contains($0) ? $0 : nil }
+        goalOpenWeekdays = (try? container.decodeIfPresent([Int].self, forKey: .goalOpenWeekdays))
+            .map { Array(Set($0.filter { (1...7).contains($0) })).sorted() }.flatMap { $0.isEmpty ? nil : $0 }
+        // Saved by 1.2's builds before 2026-11-25 as a count of days left (never shipped):
+        // those days at the end of the week.
+        if goalOpenWeekdays == nil,
+           let left = (try? decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(Int.self, forKey: .goalDaysAvailable)) ?? nil,
+           (1...6).contains(left) {
+            let first = decoder.userInfo[.firstWeekday] as? Int ?? Week.monday
+            let order = (0..<7).map { (first - 1 + $0) % 7 + 1 }
+            goalOpenWeekdays = Array(order.suffix(left)).sorted()
+        }
         goalWeekdays = (try? container.decodeIfPresent([Int].self, forKey: .goalWeekdays))
             .map { Array(Set($0.filter { (1...7).contains($0) })).sorted() }.flatMap { $0.isEmpty ? nil : $0 }
         goalLimit = (try? container.decodeIfPresent(Bool.self, forKey: .goalLimit)) ?? nil
@@ -687,7 +758,12 @@ extension ChecklistTask {
         link = (try? container.decodeIfPresent(URL.self, forKey: .link)) ?? nil
         dateRepeat = (try? container.decodeIfPresent(DateRepeat.self, forKey: .dateRepeat)) ?? nil
         dateRepeatDay = (try? container.decodeIfPresent(Int.self, forKey: .dateRepeatDay)).flatMap { (1...31).contains($0) ? $0 : nil }
+        isPastDue = (try? container.decodeIfPresent(Bool.self, forKey: .isPastDue)).flatMap { $0 == true ? true : nil }
+        offeredDate = (try? container.decodeIfPresent(OfferedDate.self, forKey: .offeredDate)) ?? nil
     }
+
+    /// Keys a file may hold that the task no longer has.
+    private enum LegacyKeys: String, CodingKey { case goalDaysAvailable }
 }
 
 extension ChecklistTask {
@@ -700,7 +776,8 @@ extension ChecklistTask {
 
     /// Gone from a week once its last day is before `cutoff`: the week's first day
     /// (`ChecklistStore.expiryCutoff`).
-    func isExpired(before cutoff: DayKey) -> Bool { expiresOn.map { $0 < cutoff } ?? false }
+    /// An unpaid bill (`isPastDue`) never is: it carries over until it's checked off.
+    func isExpired(before cutoff: DayKey) -> Bool { isPastDue != true && (expiresOn.map { $0 < cutoff } ?? false) }
 
     /// Roughly how far off its date is from `today`, for its date mark: "tomorrow", "in 9
     /// days", "in 3 weeks", "in 4 months". Nil without a date, or on or after it. (It replaced
@@ -745,6 +822,9 @@ extension ChecklistTask {
         // `ChecklistStore.placeNextDates`).
         dateRepeat = source.dateRepeat
         dateRepeatDay = source.dateRepeatDay
+        // An unpaid bill stays one, and a date offered stays offered, in its copies.
+        isPastDue = source.isPastDue
+        offeredDate = source.offeredDate
     }
 
     /// The task's day in the week starting `start` (weeks start on `firstWeekday`, 1 Sunday
@@ -772,14 +852,21 @@ extension ChecklistTask {
             // Given the day after it had gone by: nothing was missed.
             if daySetOn.map({ $0 <= day }) ?? true { return true }
         }
-        return hasRunOut(inWeekStarting: start, today: today)
+        return hasRunOut(inWeekStarting: start, today: today) || isOverdue(today: today)
+    }
+
+    /// An unpaid bill (`isPastDue`) in a week whose today is after its date: late, wherever it
+    /// has carried to.
+    func isOverdue(today: DayKey) -> Bool {
+        guard isPastDue == true, !isCompleted, let date = expiresOn else { return false }
+        return date < today
     }
 
     /// Its date has gone by in the current week, unfinished: it stays in its card, "ran out",
     /// until the week ends, and Last Week then lists it (the user, 2026-11-23: deleted the
     /// day after, it went without a word).
     func hasRunOut(inWeekStarting start: DayKey, today: DayKey) -> Bool {
-        guard !isCompleted, !(taskType == .goal && goalIsComplete), let date = expiresOn, date < today else { return false }
+        guard !isCompleted, !(taskType == .goal && goalIsComplete), isPastDue != true, let date = expiresOn, date < today else { return false }
         return date >= start && today < start.adding(days: 7)
     }
 }
@@ -1044,6 +1131,28 @@ struct DayKey: Hashable, Comparable, Codable, CustomStringConvertible {
 extension CodingUserInfoKey {
     /// The calendar a decoder uses to turn a saved week's old `startDate` into its day.
     static let weekCalendar = CodingUserInfoKey(rawValue: "weekCalendar")!
+    /// The weeks' first weekday when the file was read (`Week.sunday` or `Week.monday`).
+    static let firstWeekday = CodingUserInfoKey(rawValue: "firstWeekday")!
+}
+
+/// A date Smart Add found in the words ("Cardiologist Dec 10", "pay electric bill dec 29th"),
+/// offered on the task's line, "📅 Thu, Dec 10? Set Date ✕", until it's set or dismissed. It
+/// was a question in the note under the field, gone with the next task added: all four testers
+/// of the conflicts study (2026-11-25) typed their lines one after another and lost every date
+/// but the last. What Set Date does was decided when it was found (`ChecklistStore.setOfferedDate`).
+struct OfferedDate: Codable, Equatable {
+    var day: DayKey
+    /// Every Month or Every Year, from the words or a bill's (`TypedDate.repeatIn`).
+    var repeats: DateRepeat?
+    /// The name without the date, which Set Date gives it while it still has `typedTitle`.
+    var title: String
+    /// The name as added, with the date's words.
+    var typedTitle: String
+    /// "by", "due", a deadline or a bill: it carries over until then (else a date weeks off is
+    /// when to do it: One-Time, in its date's week).
+    var isDeadline: Bool
+    /// The words said a mode ("weekly", "today"), which a date weeks off doesn't change.
+    var wordsSayMode: Bool
 }
 
 struct Week: Codable, Identifiable, Equatable {

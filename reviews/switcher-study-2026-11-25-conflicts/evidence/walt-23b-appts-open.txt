@@ -1,0 +1,84 @@
+Optional(Attributes: Application, 0x108922100, pid: 6263, label: 'Tasquel'
+Element subtree:
+ →Application, 0x108922100, pid: 6263, label: 'Tasquel'
+    Window (Main), 0x10892e8f0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10892ecb0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10892edd0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10892ea10, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10892eb30, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10892eef0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10892f010, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10892f130, {{-402.0, 141.3}, {402.0, 325.0}}
+                Other, 0x10892f250, {{-33.0, 141.3}, {30.0, 698.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10892f370, {{-6.0, 518.0}, {3.0, 319.0}}
+                Other, 0x10892f490, {{-33.0, 141.3}, {30.0, 698.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10892f5b0, {{-6.0, 518.0}, {3.0, 319.0}}
+              ScrollView, 0x10892f6d0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10892f7f0, {{0.0, 141.3}, {402.0, 1012.7}}
+                  Button, 0x10892f910, {{16.0, 149.3}, {181.0, 155.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10892fa30, {{205.0, 149.3}, {181.0, 155.0}}, label: 'Open Fitness, no tasks yet'
+                  StaticText, 0x10892fb50, {{32.0, 328.3}, {231.0, 35.3}}, label: 'Appointments'
+                  Button, 0x10892fc70, {{297.0, 324.0}, {44.0, 44.0}}, label: 'Edit Appointments'
+                    Image, 0x10892fd90, {{306.3, 330.7}, {30.7, 30.7}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10892feb0, {{32.1, 371.8}, {150.3, 26.7}}, label: '0 of 3 complete'
+                  Button, 0x10892ffd0, {{23.7, 413.3}, {44.0, 44.3}}, label: 'Complete Cardiologist Dec 10'
+                  StaticText, 0x1089300f0, {{69.3, 406.3}, {162.0, 58.3}}, label: 'Cardiologist Dec 10'
+                  Button, 0x108930210, {{241.3, 408.0}, {54.7, 55.0}}, identifier: 'plus', label: 'Add sub-task to Cardiologist Dec 10'
+                  Button, 0x108930330, {{296.0, 408.0}, {73.7, 55.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x108930450, {{305.0, 423.3}, {24.3, 24.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x108930570, {{337.3, 424.3}, {22.3, 22.3}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x108930690, {{23.7, 501.7}, {44.0, 44.0}}, label: 'Complete Physical therapy', value: ran out on Wednesd...
+                  StaticText, 0x1089307b0, {{69.3, 481.0}, {92.3, 58.3}}, label: 'Physical therapy', value: Wednesday, late
+                  Button, 0x1089308d0, {{241.3, 496.3}, {54.7, 54.7}}, identifier: 'plus', label: 'Add sub-task to Physical therapy'
+                  Button, 0x1089309f0, {{296.0, 496.3}, {73.7, 54.7}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x108930b10, {{305.0, 511.3}, {24.3, 24.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x108930c30, {{337.3, 512.3}, {22.3, 22.3}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x108930d50, {{69.3, 532.0}, {145.0, 44.0}}, label: 'Change date of Physical therapy'
+                  Button, 0x108930e70, {{23.7, 617.3}, {44.0, 44.3}}, label: 'Complete Church potluck Sunday, bring deviled eggs'
+                  StaticText, 0x108930f90, {{69.3, 582.3}, {162.3, 87.3}}, label: 'Church potluck Sunday, bring deviled eggs', value: Sunday
+                  Button, 0x1089310b0, {{241.7, 612.3}, {54.7, 54.7}}, identifier: 'plus', label: 'Add sub-task to Church potluck Sunday, bring deviled eggs'
+                  Button, 0x1089311d0, {{296.3, 612.3}, {73.7, 54.7}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x1089312f0, {{305.3, 627.3}, {24.3, 24.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x108931410, {{336.7, 627.3}, {24.3, 24.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x108931530, {{69.3, 662.3}, {64.0, 44.0}}, label: 'Change day of Church potluck Sunday, bring deviled eggs'
+                  Button, 0x108931650, {{24.3, 714.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x108931770, {{329.7, 762.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Appointments'
+                  Button, 0x108931890, {{16.0, 824.7}, {181.0, 249.3}}, label: 'Open Health Chart, 0 of 4 tasks complete; Pills, 1 of 5 days, 2 a day; Walk, 0 of 5 days, 30m a day; Water, 0 of 5 days, 8 glasses a day; Blood pressure, 0 of 2 days, 1 a day'
+                  Button, 0x1089319b0, {{205.0, 824.7}, {181.0, 249.3}}, label: 'Open Groceries, 3 of 6 tasks complete'
+                Other, 0x108931ad0, {{369.0, 141.3}, {30.0, 670.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x108931bf0, {{396.0, 144.3}, {3.0, 638.7}}
+                Other, 0x108931d10, {{369.0, 141.3}, {30.0, 670.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x108931e30, {{396.0, 144.3}, {3.0, 638.7}}
+              ScrollView, 0x108931f50, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x108932070, {{402.0, 141.3}, {402.0, 757.7}}
+                Other, 0x108932190, {{771.0, 141.3}, {30.0, 698.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1089322b0, {{798.0, 178.7}, {3.0, 658.3}}
+                Other, 0x1089323d0, {{771.0, 141.3}, {30.0, 698.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1089324f0, {{798.0, 178.7}, {3.0, 658.3}}
+              Other, 0x108932610, {{0.0, 70.0}, {402.0, 30.3}}
+              Other, 0x108932730, {{0.0, 70.0}, {186.0, 30.3}}
+              StaticText, 0x108932850, {{108.0, 70.0}, {186.0, 30.3}}, label: 'Week of Nov 30'
+              Button, 0x108932970, {{12.0, 63.3}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x108932a90, {{346.0, 63.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x108932bb0, {{44.0, 100.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Friday, December 4, 2026, day 5 of 7'
+                StaticText, 0x108932cd0, {{77.4, 115.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x108932df0, {{117.9, 115.3}, {7.3, 13.0}}, label: '1'
+                StaticText, 0x108932f10, {{154.9, 115.3}, {7.3, 13.0}}, label: '2'
+                StaticText, 0x108933030, {{191.9, 115.3}, {7.3, 13.0}}, label: '3'
+                StaticText, 0x108933150, {{226.5, 113.8}, {23.0, 16.0}}, label: '4th'
+                StaticText, 0x108933270, {{276.7, 115.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x108933390, {{313.7, 115.3}, {7.3, 13.0}}, label: '6'
+                Image, 0x1089334b0, {{338.2, 111.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x1089335d0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1089336f0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x108933810, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x108933930, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x108933a50, {{305.3, 788.0}, {76.7, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x108922100, pid: 6263, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x108f45050, pid: 6263, label: 'Tasquel'
+  }
+)

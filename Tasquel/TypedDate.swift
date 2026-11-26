@@ -47,7 +47,8 @@ struct TypedDate: Equatable {
 
     /// Every Month for "every month", "each month", "monthly", "of every month"; Every Year
     /// for "every year", "yearly", "annually", "annual", or a birthday or anniversary (not its
-    /// party, dinner or gift: those are once). Nil otherwise.
+    /// party, dinner or gift: those are once). A bill (`isBill`) with no other schedule said is
+    /// Every Month, as a birthday is Every Year. Nil otherwise.
     static func repeatIn(_ text: String) -> DateRepeat? {
         let lower = text.lowercased()
         if lower.range(of: #"\b(every|each)\s+month\b|\bmonthly\b|\bof\s+(every|each|the)\s+month\b"#, options: .regularExpression) != nil {
@@ -57,7 +58,28 @@ struct TypedDate: Equatable {
             || lower.range(of: #"\b(birthday|bday|b-day|anniversary)\b(?!\s+(party|parties|dinner|cake|gifts?|presents?|shopping|plans?|card))"#, options: .regularExpression) != nil {
             return .yearly
         }
+        if isBill(lower), lower.range(of: #"\b(once|one[\s-]?time|just\s+this|weekly|biweekly|every\s+(other|\d+|two|three|four)?\s*(day|week)s?|each\s+week|daily|quarterly)\b"#,
+                                     options: .regularExpression) == nil {
+            return .monthly
+        }
         return nil
+    }
+
+    /// A bill: something paid again each month ("pay electric bill dec 29th", "Rent on the 1st",
+    /// "Car payment Jan 20", "Netflix Dec 3"). Smart Add offers its date every month, and as a
+    /// deadline (it stays in front of you until it's paid; a bill whose date has gone by
+    /// unpaid carries over, `ChecklistTask.isPastDue`). Rosa, the conflicts study, 2026-11-25:
+    /// bills were the one thing she'd keep Reminders for. Not "rent a kayak", "pay the plumber"
+    /// or an invoice: those are once, as is cancelling, a trial, signing up or a gift
+    /// ("Cancel Netflix trial Dec 29").
+    static func isBill(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        let once = #"\b(cancel\w*|trials?|unsubscribe|sign\s+up|gift\w*)\b"#
+        if lower.range(of: once, options: .regularExpression) != nil { return false }
+        let bill = #"\b(bills?|mortgage|premiums?|subscriptions?|tuition|utilities|car\s+(payment|note)|loan\s+payment|student\s+loans?|credit\s+card(\s+payment)?|membership\s+(fee|dues)|hoa|netflix|spotify|hulu|disney\+?|hbo|icloud|phone\s+plan)\b"#
+        let rent = #"\brent\b(?!\s+(a|an|the|out|some|two|one|our|my|bikes?|cars?|kayaks?|movies?|skis?)\b)(?!al)"#
+        let paid = #"\bpay\s+(the\s+|my\s+|our\s+)?(electric(ity)?|water|gas|internet|cable|phone|cell|insurance|car|loan|rent|utilities|mortgage|card)\b"#
+        return [bill, rent, paid].contains { lower.range(of: $0, options: .regularExpression) != nil }
     }
 
     /// The words without "every month", "monthly", "every year", "yearly", "annually" (not
@@ -165,6 +187,8 @@ struct TypedDate: Equatable {
             || text.range(of: word + escaped, options: [.regularExpression, .caseInsensitive]) != nil
             // "Conference deadline Jan 8" went One-Time into January, out of sight (2026-11-23).
             || text.range(of: #"\bdeadline\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+            // A bill is due by its date (`isBill`).
+            || Self.isBill(text)
     }
 
     /// The holidays Smart Add knows by name, each with its day in a year (nil where it isn't

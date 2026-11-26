@@ -1,0 +1,173 @@
+Optional(Attributes: Application, 0x101d4a600, pid: 37240, label: 'Tasquel'
+Element subtree:
+ →Application, 0x101d4a600, pid: 37240, label: 'Tasquel'
+    Window (Main), 0x10668d410, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x101c44d20, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x101c496e0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x101c46cc0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x101b68c30, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x101b68d50, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x101b68e70, {{0.0, 0.0}, {402.0, 874.0}}
+              ScrollView, 0x101b68f90, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x101b690b0, {{-402.0, 136.3}, {402.0, 2248.7}}
+                Other, 0x101b691d0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x101b692f0, {{-6.0, 139.3}, {3.0, 653.0}}
+                Other, 0x101b69410, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x101b69530, {{-6.0, 139.3}, {3.0, 653.0}}
+              ScrollView, 0x101b69650, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x101b69770, {{0.0, 136.3}, {402.0, 2514.0}}
+                  StaticText, 0x101b69890, {{32.0, 160.3}, {203.0, 27.7}}, label: 'Puerto Rico Trip'
+                  Button, 0x101b699b0, {{306.0, 152.3}, {44.0, 44.0}}, label: 'Edit Puerto Rico Trip'
+                    Image, 0x101b69b30, {{318.0, 162.3}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x101b69c50, {{32.1, 196.1}, {146.3, 23.0}}, label: '0 of 1 complete, pinned'
+                  Other, 0x101b69d70, {{30.8, 237.4}, {23.2, 23.2}}, label: 'Trip fund by June, save $150 a week progress', value: 150 of 3,000 dollars
+                  StaticText, 0x101b69e90, {{62.7, 227.0}, {239.3, 44.0}}, label: 'Trip fund by June, save $150 a week'
+                  Button, 0x101b69fb0, {{312.0, 227.0}, {57.7, 44.0}}, label: 'Task options: Goal, Carry Over'
+                    Image, 0x101b6a0d0, {{320.7, 240.3}, {17.3, 17.3}}, identifier: 'target', label: 'target'
+                    Image, 0x101b6a1f0, {{344.7, 241.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x101b6a310, {{48.3, 274.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  StaticText, 0x101b6a430, {{296.5, 279.0}, {73.3, 16.7}}, label: '150/3,000'
+                  ProgressIndicator, 0x101b6a550, {{91.3, 292.7}, {195.0, 8.0}}, value: 5%
+                  Button, 0x101b6a670, {{92.0, 298.7}, {78.0, 46.7}}, label: 'Remove 150'
+                  Button, 0x101b6a790, {{170.0, 298.7}, {68.0, 46.7}}, label: 'Add 150'
+                  Button, 0x101b6a8c0, {{238.0, 299.0}, {48.0, 46.0}}, identifier: 'plus', label: 'Type an amount'
+                  StaticText, 0x101b6a9e0, {{326.8, 297.7}, {43.0, 16.7}}, label: 'dollars'
+                  Button, 0x101b6ab00, {{20.3, 349.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x101b6ac20, {{334.0, 388.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Puerto Rico Trip'
+                  StaticText, 0x101b6ad40, {{32.0, 463.7}, {82.0, 27.7}}, label: 'Bills'
+                  Button, 0x101b6ae60, {{306.0, 455.7}, {44.0, 44.0}}, label: 'Edit Bills'
+                    Image, 0x101b6af80, {{318.0, 465.7}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x101b6b0a0, {{32.1, 499.4}, {146.3, 23.0}}, label: '0 of 1 complete, pinned'
+                  Button, 0x101b6b1c0, {{20.3, 539.7}, {44.0, 44.0}}, label: 'Complete Electric bill due the 15th every month', value: expires in 8 days,...
+                  StaticText, 0x101b6b2e0, {{62.7, 530.3}, {200.0, 44.0}}, label: 'Electric bill due the 15th every month', value: date repeats every...
+                  Button, 0x101b6b400, {{274.3, 539.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Electric bill due the 15th every month'
+                  Button, 0x101b6b520, {{317.0, 539.7}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating, every month'
+                    Image, 0x101b6b640, {{325.7, 553.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x101b6b760, {{349.7, 554.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x101b6b880, {{62.7, 562.7}, {203.0, 44.0}}, label: 'Change date of Electric bill due the 15th every month'
+                  Button, 0x101b6b9a0, {{20.3, 606.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x101b6bac0, {{334.0, 646.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Bills'
+                  StaticText, 0x101b6bbe0, {{32.0, 721.3}, {139.0, 27.7}}, label: 'Groceries'
+                  Button, 0x101b6bd00, {{306.0, 713.3}, {44.0, 44.0}}, label: 'Edit Groceries'
+                    Image, 0x101b6be20, {{318.0, 723.3}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x101b6c090, {{32.1, 757.1}, {148.7, 23.0}}, label: '0 of 2 complete, pinned'
+                  Button, 0x101b6c1b0, {{20.3, 786.7}, {44.0, 44.0}}, label: 'Complete Grocery list'
+                  StaticText, 0x101b6c2d0, {{62.7, 797.7}, {197.7, 22.0}}, label: 'Grocery list'
+                  Button, 0x101b6c3f0, {{269.0, 786.7}, {44.0, 44.0}}, identifier: 'Fold Grocery list', label: 'Collapse list', value: Grocery list
+                  Button, 0x101b6c510, {{311.7, 786.7}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x101b6c630, {{320.7, 802.3}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x101b6c750, {{344.7, 800.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x101b6c870, {{45.7, 833.0}, {44.0, 32.0}}, label: 'Complete bread'
+                  StaticText, 0x101b6c990, {{83.7, 839.3}, {286.0, 19.3}}, label: 'bread'
+                  Button, 0x101b6cab0, {{45.7, 866.3}, {44.0, 32.0}}, label: 'Complete apples'
+                  StaticText, 0x101b6cbd0, {{83.7, 872.7}, {286.0, 19.3}}, label: 'apples'
+                  Button, 0x101b6ccf0, {{45.7, 899.7}, {44.0, 32.0}}, label: 'Complete chicken'
+                  StaticText, 0x101b6ce10, {{83.7, 906.0}, {286.0, 19.3}}, label: 'chicken'
+                  Button, 0x101b6cf30, {{45.7, 933.0}, {44.0, 32.0}}, label: 'Complete spinach'
+                  StaticText, 0x101b6d050, {{83.7, 939.3}, {286.0, 19.3}}, label: 'spinach'
+                  Button, 0x101b6d170, {{45.7, 966.3}, {44.0, 32.0}}, label: 'Complete yogurt'
+                  StaticText, 0x101b6d290, {{83.7, 972.7}, {286.0, 19.3}}, label: 'yogurt'
+                  Button, 0x101b6d3b0, {{45.7, 999.7}, {44.0, 32.0}}, label: 'Complete cheese'
+                  StaticText, 0x101b6bf40, {{83.7, 1006.0}, {286.0, 19.3}}, label: 'cheese'
+                  Button, 0x101d4c6f0, {{46.0, 1023.7}, {44.0, 44.0}}, label: 'Add item to Grocery list'
+                  Button, 0x101d4c2d0, {{20.3, 1071.0}, {44.0, 44.0}}, label: 'Complete Return bottles'
+                  StaticText, 0x101d4e620, {{62.7, 1082.0}, {198.0, 22.0}}, label: 'Return bottles'
+                  Button, 0x101a1f570, {{269.3, 1071.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Return bottles'
+                  Button, 0x101a15b10, {{312.0, 1071.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x101a15c30, {{320.7, 1084.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x101a37920, {{344.7, 1085.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x101a37a40, {{20.3, 1127.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x101a37b60, {{334.0, 1166.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Groceries'
+                  StaticText, 0x101a37c80, {{32.0, 1241.7}, {118.7, 27.7}}, label: 'Errands'
+                  Button, 0x101a380d0, {{306.0, 1233.7}, {44.0, 44.0}}, label: 'Edit Errands'
+                    Image, 0x101a381f0, {{318.0, 1243.7}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10171b4d0, {{32.1, 1277.4}, {120.3, 21.0}}, label: '0 of 0 complete'
+                  Button, 0x10632ab50, {{20.3, 1304.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x106327210, {{334.0, 1343.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Errands'
+                  StaticText, 0x106325f50, {{32.0, 1418.3}, {93.0, 27.7}}, label: 'Work'
+                  Button, 0x106313df0, {{306.0, 1410.3}, {44.0, 44.0}}, label: 'Edit Work'
+                    Image, 0x10632c270, {{318.0, 1420.3}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10632c390, {{32.1, 1454.1}, {120.3, 21.0}}, label: '0 of 0 complete'
+                  Button, 0x10632c4b0, {{20.3, 1480.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10632c5d0, {{334.0, 1520.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Work'
+                  StaticText, 0x10632c6f0, {{32.0, 1595.3}, {107.3, 27.7}}, label: 'Fitness'
+                  Button, 0x10632c810, {{306.0, 1587.3}, {44.0, 44.0}}, label: 'Edit Fitness'
+                    Image, 0x10632c930, {{318.0, 1597.3}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10632ca50, {{32.1, 1631.1}, {120.3, 21.0}}, label: '0 of 0 complete'
+                  Button, 0x10632cb70, {{20.3, 1657.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10632cc90, {{334.0, 1697.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Fitness'
+                  StaticText, 0x10632cdb0, {{32.0, 1772.0}, {99.0, 27.7}}, label: 'Study'
+                  Button, 0x10632ced0, {{306.0, 1764.0}, {44.0, 44.0}}, label: 'Edit Study'
+                    Image, 0x10632d480, {{318.0, 1774.0}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10632d5a0, {{32.1, 1807.8}, {120.3, 21.0}}, label: '0 of 0 complete'
+                  Button, 0x10632da30, {{20.3, 1834.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10632db50, {{334.0, 1873.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Study'
+                  StaticText, 0x10632dee0, {{32.0, 1949.0}, {182.7, 27.7}}, label: 'Appointments'
+                  Button, 0x10632e000, {{306.0, 1941.0}, {44.0, 44.0}}, label: 'Edit Appointments'
+                    Image, 0x10632e120, {{318.0, 1951.0}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10632e240, {{32.1, 1984.8}, {120.3, 21.0}}, label: '0 of 0 complete'
+                  Button, 0x10632e360, {{20.3, 2011.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10632e480, {{334.0, 2050.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Appointments'
+                  StaticText, 0x10632e600, {{32.0, 2125.7}, {274.0, 27.7}}, label: 'Office Christmas Party'
+                  Button, 0x10632e720, {{306.0, 2117.7}, {44.0, 44.0}}, label: 'Edit Office Christmas Party'
+                    Image, 0x101c460b0, {{318.0, 2127.7}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x101c49800, {{32.1, 2161.4}, {120.0, 21.0}}, label: '0 of 2 complete'
+                  Button, 0x101c49920, {{20.3, 2189.0}, {44.0, 44.0}}, label: 'Complete Secret Santa gift', value: expires in 11 days...
+                  StaticText, 0x101a38310, {{62.7, 2190.7}, {136.3, 22.0}}, label: 'Secret Santa gift'
+                  Button, 0x101a38430, {{62.7, 2201.0}, {141.7, 44.0}}, label: 'Change date of Secret Santa gift'
+                  Button, 0x101a38550, {{269.3, 2189.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Secret Santa gift'
+                  Button, 0x101a38670, {{312.0, 2189.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10171bbb0, {{320.7, 2202.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10171b830, {{344.7, 2203.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10171bf10, {{20.3, 2246.7}, {44.0, 44.0}}, label: 'Complete Cookie recipe'
+                  StaticText, 0x10171c270, {{62.7, 2256.7}, {112.3, 22.0}}, label: 'Cookie recipe'
+                  Button, 0x10171c5d0, {{174.7, 2246.7}, {44.0, 44.0}}, identifier: 'Open link Cookie recipe', label: 'Open link, example.com'
+                  Button, 0x10171c920, {{269.3, 2246.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Cookie recipe'
+                  Button, 0x10171ccb0, {{312.0, 2246.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10171d020, {{320.7, 2260.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10171d380, {{344.7, 2260.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10171d700, {{20.3, 2303.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10171da50, {{334.0, 2342.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Office Christmas Party'
+                  StaticText, 0x10171ddc0, {{32.0, 2417.3}, {160.7, 27.7}}, label: 'Kids School'
+                  Button, 0x10171e110, {{306.0, 2409.3}, {44.0, 44.0}}, label: 'Edit Kids School'
+                    Image, 0x10171e460, {{318.0, 2419.3}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10171e7f0, {{32.1, 2453.1}, {120.3, 21.0}}, label: '0 of 0 complete'
+                  Button, 0x10171eb50, {{20.3, 2479.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10171eea0, {{334.0, 2519.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Kids School'
+                Other, 0x10171f220, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x10171f5c0, {{396.0, 139.3}, {3.0, 636.7}}
+                Other, 0x10171f930, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x10171fc90, {{396.0, 139.3}, {3.0, 636.7}}
+              ScrollView, 0x10171fff0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x101720360, {{402.0, 136.3}, {402.0, 2683.3}}
+                Other, 0x1017206b0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x101720a10, {{798.0, 139.3}, {3.0, 651.7}}
+                Other, 0x101720d70, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x1017210f0, {{798.0, 139.3}, {3.0, 651.7}}
+              Other, 0x101721480, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1017217f0, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x101721b80, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x101721f10, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x101722a10, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x101722da0, {{44.7, 95.0}, {312.7, 43.7}}, identifier: 'Week days', label: 'Today, Monday, December 7, 2026, day 1 of 7'
+                StaticText, 0x101723100, {{79.0, 108.8}, {22.0, 16.0}}, label: '7th'
+                StaticText, 0x101723480, {{128.2, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x101723800, {{165.2, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x101723b90, {{198.7, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x101723f00, {{235.7, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x101724280, {{272.7, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x1017245f0, {{309.7, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x101724950, {{337.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x101724cb0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x101725030, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x1017253b0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x101725710, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x101725a80, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x101d4a600, pid: 37240, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10668fa70, pid: 37240, label: 'Tasquel'
+  }
+)

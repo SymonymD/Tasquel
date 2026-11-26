@@ -121,17 +121,17 @@ struct DayGoalTests {
         let id = try #require(store.addTask(categoryID: card().id, title: "Walk", mode: .repeating, type: .goal))
         store.setGoalTarget(categoryID: card().id, taskID: id, target: 30, kind: .time)
         store.setGoalStep(categoryID: card().id, taskID: id, step: nil, days: 7, period: .day)
-        #expect(walk()?.goalDaysAvailable == 5, "Wednesday to Sunday")
+        #expect(walk()?.goalOpenWeekdays == [1, 4, 5, 6, 7], "Wednesday to Sunday")
         #expect(walk()?.goalFraction == "0/5 days", "Monday and Tuesday don't count against it")
         store.setGoalStep(categoryID: card().id, taskID: id, step: 10, days: 3, period: .day)
         #expect(walk()?.goalDaysNeeded == 3, "fewer days than are left")
         store.setGoalStep(categoryID: card().id, taskID: id, step: nil, days: 7, period: .day)
         #expect(walk()?.goalDaysNeeded == 5, "still the days left that week")
         store.setGoalStep(categoryID: card().id, taskID: id, step: nil, period: .week)
-        #expect(walk()?.goalDaysAvailable == nil, "a Week goal has none")
+        #expect(walk()?.goalOpenWeekdays == nil, "a Week goal has none")
         store.setGoalStep(categoryID: card().id, taskID: id, step: nil, days: 7, period: .day)
         store.navigateToDate(clock.calendar.date(byAdding: .day, value: 7, to: clock.now)!)
-        #expect(walk()?.goalDaysAvailable == nil, "next week's copy has the whole week")
+        #expect(walk()?.goalOpenWeekdays == nil, "next week's copy has the whole week")
         #expect(walk()?.goalDaysNeeded == 7)
     }
 
@@ -545,6 +545,6 @@ struct DayGoalTests {
         #expect(task.goalDays == 7)
         #expect(task.goalDaysNeeded == 5, "added on a Wednesday: the 5 days left")
         #expect(task.goalTarget == 7)
-        #expect(task.goalStepOrAutomatic == 7)
+        #expect(task.goalStepOrAutomatic == 1, "a few a day, one at a time (the conflicts study, 2026-11-25)")
     }
 }

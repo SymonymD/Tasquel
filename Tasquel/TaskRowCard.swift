@@ -324,7 +324,10 @@ struct TaskRowCard: View {
                                 .accessibilityActions { moveActions }
                         } else {
                             Button {
-                                guard !isPastWeek else { return }
+                                guard !isPastWeek else {
+                                    viewOnlyTapped()
+                                    return
+                                }
                                 // Its items' checks change with it: they move after a moment.
                                 holdItemOrder()
                                 withAnimation(.snappy(duration: 0.2)) {
@@ -350,8 +353,8 @@ struct TaskRowCard: View {
                                 .touchTarget()
                             }
                             .buttonStyle(CheckboxButtonStyle())
-                            .disabled(isPastWeek)
                             .accessibilityLabel(TaskAccessibility.checkboxLabel(task.title, isCompleted: task.isCompleted))
+                            .accessibilityHint(isPastWeek ? "View only" : "")
                             .accessibilityValue(expiryDescription)
                             .accessibilityAddTraits(task.isCompleted ? .isSelected : [])
                             .accessibilityActions { moveActions }
@@ -445,7 +448,7 @@ struct TaskRowCard: View {
                     if isEditingTitle { Spacer(minLength: 0) }
                 }
 
-                if !isPastWeek { rowIcons } else { pastWeekIcons }
+                if !isPastWeek { rowIcons } else if !isForeseen { pastWeekIcons }
             }
             .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: stacksIcons)
             // A swipe left shows Delete (2026-11-24): not in a past week, the card's edit mode
@@ -460,6 +463,13 @@ struct TaskRowCard: View {
                 linkLine
                     .padding(.leading, leadingWidth + 10)
                     .id(linkLineID)
+            }
+
+            // A date Smart Add found, offered here until it's set or dismissed (`OfferedDate`).
+            if let offer = shownOffer, !isEditingTitle {
+                offeredDateLine(offer)
+                    .padding(.leading, leadingWidth + 10)
+                    .transition(.opacity)
             }
 
             if task.taskType == .goal {
@@ -780,11 +790,19 @@ struct TaskRowCard: View {
     /// Plain in a past week and in the card's edit mode.
     @ViewBuilder
     private func markButton(_ mark: Text) -> some View {
+        let font: Font = Theme.isRetro(theme) ? .expandedCard(size: 16, design: .monospaced) : .expandedCard(size: 16)
+        // On one line beside the name; under it, it wraps where it can (before a "·") rather
+        // than run off the card. Its one-line width is measured either way (`stacksMark`).
         let shown = mark
-            .font(Theme.isRetro(theme) ? .expandedCard(size: 16, design: .monospaced) : .expandedCard(size: 16))
+            .font(font)
             .textRenderer(DayPulseRenderer(strength: dayPulse))
-            .fixedSize()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { markWidth = $0 }
+            .fixedSize(horizontal: !stacksMark, vertical: true)
+            .background(alignment: .topLeading) {
+                mark.font(font)
+                    .fixedSize()
+                    .hidden()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { markWidth = $0 }
+            }
         if isPastWeek || showsEditIcons {
             shown.accessibilityHidden(true)
         } else {
@@ -1096,13 +1114,19 @@ struct TaskRowCard: View {
         // A later week's date says roughly how far off it is ("Dec 16 · in 9 days"), as the
         // checkbox's ring did (the user, 2026-11-23); in its own week its day says it.
         let away = !task.expiresWithWeek && !dateIsThisWeek && !task.isCompleted ? task.timeLeft(from: store.currentDay) : nil
-        let dated = away.map { "\(date)\u{00A0}·\u{00A0}\($0.replacingOccurrences(of: " ", with: "\u{00A0}"))" } ?? date
-        let repeated = task.dateRepeat.map { "\(dated)\u{00A0}·\u{00A0}\($0.markWord.replacingOccurrences(of: " ", with: "\u{00A0}"))" } ?? dated
-        let shown = hasRunOut ? "ran\u{00A0}out\u{00A0}\(repeated)" : repeated
+        // Each part keeps together, and a long mark can break before a "·" ("Dec 22 · in 3
+        // weeks · every 2 weeks" pushed the options button off the card, at the default text
+        // size too: Dana and Walt, the conflicts study, 2026-11-25).
+        let together = { (part: String) in part.replacingOccurrences(of: " ", with: "\u{00A0}") }
+        let dated = away.map { "\(together(date)) ·\u{00A0}\(together($0))" } ?? together(date)
+        let repeated = task.dateRepeat.map { "\(dated) ·\u{00A0}\(together($0.markWord))" } ?? dated
+        // An unpaid bill carried on: "Dec 15 · late" (`isPastDue`).
+        let isOverdue = task.isOverdue(today: store.currentDay) && !isPastWeek
+        let shown = hasRunOut ? "ran\u{00A0}out\u{00A0}\(repeated)" : isOverdue ? "\(repeated) ·\u{00A0}late" : repeated
         let retro = Theme.isRetro(theme)
         return Text("\(Image(systemName: "calendar"))\u{00A0}\(retro ? shown.uppercased() : shown)")
             .font(.expandedCard(.caption1, weight: .semibold, design: retro ? .monospaced : .default))
-            .foregroundStyle(hasRunOut ? Theme.late(theme)
+            .foregroundStyle(hasRunOut || isOverdue ? Theme.late(theme)
                              : task.isCompleted ? Theme.textSecondary(theme, rc: rc) : Theme.expirySetText(theme, rc: rc))
             // Today, it pulses like a day's "Today".
             .customAttribute(DayPulseRenderer.Pulses(isOn: dateIsThisWeek && lastDay == store.currentDay && !task.isCompleted))
@@ -1110,6 +1134,101 @@ struct TaskRowCard: View {
 
     /// Past weeks are view only: nothing there can be fixed, so nothing is marked.
     private var showsDuplicate: Bool { isDuplicate && !isPastWeek }
+
+    /// A date's next one, shown ahead in a later week (`ChecklistStore.withNextDates`).
+    private var isForeseen: Bool { store.isForeseen(task.id) }
+
+    /// A checkbox tapped where nothing can change: a past week's ("Past weeks are view only"),
+    /// or a date's next one shown ahead. Its checkboxes looked live and said nothing (Walt, Dana
+    /// and Nadia, the conflicts study, 2026-11-25).
+    private func viewOnlyTapped() {
+        if isForeseen, let date = task.expiresOn {
+            let shown = date.date(in: store.calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+            store.stayedNote = ChecklistStore.StayedNote(
+                title: "Not here yet",
+                detail: "“\(task.title)” for \(shown) comes once the one before it has gone by. Until then it's shown here, to see what's coming.")
+        } else {
+            store.stayedNote = ChecklistStore.StayedNote(
+                title: "Past weeks are view only",
+                detail: task.isCompleted ? "“\(task.title)” was checked off that week."
+                    : "Check off “\(task.title)” in this week. To bring it here, tap its mode button.")
+        }
+    }
+
+    /// The date offered on this line (`OfferedDate`): not in a past week, on a date's next one
+    /// shown ahead or in the card's edit mode, nor once its day has gone by.
+    private var shownOffer: OfferedDate? {
+        // (Nor in a later week's copy, once the date is before that week.)
+        guard let offer = task.offeredDate, !isPastWeek, !showsEditIcons, offer.day >= store.currentDay,
+              offer.day >= (weekStart ?? offer.day) else { return nil }
+        return offer
+    }
+
+    /// "📅 Thu, Dec 10?  [Set Date]  ✕": a date Smart Add found in the words, set only if asked
+    /// (it also takes the date's words out of the name). On the task's line, until it's set or
+    /// dismissed: in the note under the field it went with the next task added. The button
+    /// right after the question, a pill.
+    private func offeredDateLine(_ offer: OfferedDate) -> some View {
+        let retro = Theme.isRetro(theme)
+        let shown = offer.day.date(in: store.calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+        // A repeat goes with it: "Sat, Mar 14, every year?"
+        let question = offer.repeats.map { "\(shown), \($0.words)?" } ?? (offer.isDeadline ? "Due \(shown)?" : "Until \(shown)?")
+        let label = Text(retro ? question.uppercased() : question)
+            .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+            .fixedSize(horizontal: false, vertical: true)
+        let icon = Image(systemName: "calendar").foregroundStyle(Theme.expirySet(theme, rc: rc))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                icon
+                label.fixedSize()
+                offerButtons(offer)
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { icon; label }
+                HStack(spacing: 8) { offerButtons(offer) }
+            }
+        }
+        .font(.expandedCard(.caption1, design: retro ? .monospaced : .default))
+    }
+
+    @ViewBuilder
+    private func offerButtons(_ offer: OfferedDate) -> some View {
+        let retro = Theme.isRetro(theme)
+        Button {
+            if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
+            withAnimation(.snappy(duration: 0.2)) { store.setOfferedDate(categoryID: categoryID, taskID: task.id) }
+        } label: {
+            Text(retro ? "[SET_DATE]" : "Set Date")
+                .fontWeight(.semibold)
+                .foregroundStyle(Theme.accent(theme, rc: rc))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background {
+                    if !retro { Capsule().fill(Theme.accent(theme, rc: rc).opacity(0.15)) }
+                }
+                .fixedSize()
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Set date to \(Self.spokenDay(offer.day, calendar: store.calendar))\(offer.repeats.map { ", \($0.words)" } ?? "")")
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { store.dismissOfferedDate(categoryID: categoryID, taskID: task.id) }
+        } label: {
+            Image(systemName: "xmark")
+                .font(.expandedCard(.caption1, weight: .semibold))
+                .foregroundStyle(Theme.textTertiary(theme, rc: rc))
+                .touchTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("No date")
+        .accessibilityHint("Stops offering this date")
+    }
+
+    /// "Monday, December 15".
+    private static func spokenDay(_ day: DayKey, calendar: Calendar) -> String {
+        day.date(in: calendar).formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.gregorian))
+    }
 
     /// What VoiceOver hears after the name: a folded list's count, and "duplicate".
     private var titleValue: String {
@@ -1479,10 +1598,18 @@ struct TaskRowCard: View {
             } else if !isPastWeek {
                 setGoalForm
             }
+            // The room it's given, for `goalAmountPlacement`: an empty line takes the width the
+            // stack is offered, whatever its other rows ask. Measured on the stack, the room was
+            // the rows' own width once they overflowed, so the amount stayed beside the dots and
+            // the row kept overflowing ("0/5 day", "Delete Ta" at XXXL: Walt, the conflicts
+            // study, 2026-11-25).
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: 0)
+                .padding(.top, -8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { goalRowWidths.room = $0 - 24 * expandedCardScale }
+                .accessibilityHidden(true)
         }
-        // The room it's given (not its rows', which can overflow), for `goalAmountPlacement`.
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { goalRowWidths.room = $0 - 24 * expandedCardScale }
         .padding(.top, 2)
     }
 
@@ -1496,7 +1623,8 @@ struct TaskRowCard: View {
         let widths = goalRowWidths
         guard widths.room > 0, widths.beside > 0 else { return .beside }
         let sliders = isPastWeek ? 0 : widths.sliders + 10
-        let bar = task.isDayGoal ? 7 * expandedCardControl(20) : 48
+        // The dots at their own size, and a little between them.
+        let bar = task.isDayGoal ? 7 * (expandedCardControl(20) + 2) : 48
         let column = max(bar, isPastWeek || isEditingGoal ? 0 : widths.steps)
         let left = widths.room - sliders - column - 10
         if left >= widths.beside { return .beside }
@@ -1517,7 +1645,6 @@ struct TaskRowCard: View {
         let start = weekStart ?? store.selectedWeek?.startDay ?? store.currentDay
         let today = store.currentDay
         let isCurrent = start <= today && today < start.adding(days: 7)
-        let firstCounted = 7 - (task.goalDaysAvailable ?? 7)
         return HStack(spacing: 0) {
             ForEach(0..<7, id: \.self) { offset in
                 let day = start.adding(days: offset)
@@ -1525,7 +1652,7 @@ struct TaskRowCard: View {
                 let canTap = isCurrent && !isPastWeek && day <= today
                 let isToday = isCurrent && day == today
                 // Before it was set up that week, or not one of its planned days, and nothing on it.
-                let isBefore = (offset < firstCounted || !task.goalPlans(weekday: weekday)) && task.goalProgress(onWeekday: weekday) == 0
+                let isBefore = (!task.goalCounts(weekday: weekday) || !task.goalPlans(weekday: weekday)) && task.goalProgress(onWeekday: weekday) == 0
                 goalDot(weekday: weekday, target: target, isToday: isToday, isLater: isCurrent && day > today,
                         isPicked: pickedDay == weekday)
                     .opacity(isBefore && pickedDay != weekday ? 0.4 : 1)
@@ -2075,7 +2202,15 @@ struct TaskRowCard: View {
             let step = ChecklistTask.automaticStep(forTarget: target, kind: goalKindSelection)
             return "\(goalKindSelection.format(step)) a step, until it's done"
         }
-        if isDay { return "One step does a day: \(goalKindSelection.format(target))" }
+        if isDay {
+            // As `goalStepOrAutomatic`: a few things 1 at a time, a limit by a quarter.
+            if goalKindSelection != .time, target <= 14 { return "1 a step" }
+            if goalLimitSelection {
+                let step = ChecklistTask.friendlyStep(atLeast: target / 4 - 1e-9, isTime: goalKindSelection == .time)
+                return "A quarter of the most: \(goalKindSelection.format(step)) a step"
+            }
+            return "One step does a day: \(goalKindSelection.format(target))"
+        }
         // What Auto means: a day's share of the target, rounded up to an easy step, and said
         // so ("Target ÷ 7 days = 3h" for 15h read as wrong arithmetic: Walt, Amara, Jamal).
         let step = ChecklistTask.automaticStep(forTarget: target, kind: goalKindSelection)
@@ -3326,9 +3461,6 @@ struct AddTaskRowCard: View {
         /// Its time is up while the field has the keyboard: it's invisible but keeps its
         /// place, so the field being typed in doesn't move up (see `body`).
         var isFaded = false
-        /// A date Smart Add found in the words ("Exam 12/15"), offered as the task's date:
-        /// Set Date sets it and renames the task to `titleWithoutDate` ("Exam").
-        var typedDate: TypedDate? = nil
         /// The week the task went into when it isn't the one viewed: a day that had gone by
         /// this week put it in next week (`ChecklistStore.placeParsedTask`).
         var nextWeek: DayKey? = nil
@@ -3512,10 +3644,8 @@ struct AddTaskRowCard: View {
             // So it does with demo data, for the App Store screenshot. In the card's edit
             // mode it's hidden: its time starts when editing ends.
             guard addNote != nil, !isEditing, !voiceOverEnabled, !Self.keepsSmartAddMessage else { return }
-            // One asking about a date stays until it's answered, the next task is added or
-            // this one goes: two testers and the user missed Set Date before it faded
-            // (2026-11-15; it had 10 seconds).
-            guard addNote?.typedDate == nil else { return }
+            // (A date found is offered on the task's own line now, `OfferedDate`: the note
+            // asking about it stayed only until the next task was added.)
             // 8 seconds: at 4, Undo was gone before the user saw what Smart Add had made
             // (2026-11-15). One for a task that went into another week starts after the
             // pop-up saying so (6 s, over this note): it left 2 s to reach Undo (the
@@ -3733,61 +3863,9 @@ struct AddTaskRowCard: View {
     /// "⧉ “Groceries” is already in this card   Undo", for a task added with a name the
     /// card already had.
     private func addNoteMessage(_ result: AddNote) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            addNoteLine(result)
-            if let typedDate = result.typedDate { dateQuestion(typedDate, for: result) }
-        }
-        .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
-        .padding(.leading, 24 * expandedCardScale)
-    }
-
-    /// "Until Mon, Dec 15?  [Set Date]": a date Smart Add found in the words, set only if
-    /// asked. Setting it also takes it out of the name. The button sits right after the
-    /// question, a pill, not at the right edge under Undo: the two were easy to mix up.
-    private func dateQuestion(_ typedDate: TypedDate, for result: AddNote) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "calendar")
-                .foregroundStyle(Theme.expirySet(theme, rc: rc))
-            let shown = typedDate.day.date(in: Calendar.weekDates()).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
-            // A repeat the words said goes with it: "Sat, Mar 14, every year?"
-            Text(typedDate.repeats.map { "\(shown), \($0.words)?" } ?? "Until \(shown)?")
-                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-            Button { setTypedDate(typedDate, for: result) } label: {
-                Text(Theme.isRetro(theme) ? "[SET_DATE]" : "Set Date")
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Theme.accent(theme, rc: rc))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background {
-                        if !Theme.isRetro(theme) { Capsule().fill(Theme.accent(theme, rc: rc).opacity(0.15)) }
-                    }
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Set date to \(Self.spokenDate(typedDate.day))\(typedDate.repeats.map { ", \($0.words)" } ?? "")")
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func setTypedDate(_ typedDate: TypedDate, for result: AddNote) {
-        if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
-        withAnimation(.snappy(duration: 0.2)) {
-            // Renamed first: a one-time task then goes into its date's week (`setTaskDate`).
-            store.renameTask(categoryID: categoryID, taskID: result.taskID, newTitle: typedDate.titleWithoutDate)
-            // A deadline ("by Dec 12", "Thanksgiving groceries") stays in front of you,
-            // carrying over until then; "on Dec 14", or a date alone, is when to do it.
-            let mode = store.viewedTask(categoryID, result.taskID)?.mode
-            if typedDate.isDeadline(in: result.text), mode == .oneTime {
-                store.updateTaskMode(categoryID: categoryID, taskID: result.taskID, mode: .carryOver)
-            } else if !typedDate.isDeadline(in: result.text), mode == .carryOver, !TaskTextHints.saysMode(result.text),
-                      let start = store.selectedWeek?.startDay, typedDate.day > start.adding(days: 6) {
-                // A date alone, weeks off, is when to do it: One-Time, into its date's week, not
-                // carrying over until then (Carry Over is only the default, 1.2 step 5).
-                store.updateTaskMode(categoryID: categoryID, taskID: result.taskID, mode: .oneTime)
-            }
-            store.setTaskDate(categoryID: categoryID, taskID: result.taskID, lastDay: typedDate.day, repeats: typedDate.repeats)
-            addNote = nil
-        }
+        addNoteLine(result)
+            .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
+            .padding(.leading, 24 * expandedCardScale)
     }
 
     /// "Monday, December 15".
@@ -3918,7 +3996,8 @@ struct AddTaskRowCard: View {
         if pickedMode {
             parsed.mode = newMode
             parsed.keepsMode = true
-        } else if chosenMode == nil, parsed.mode == .oneTime, !TaskTextHints.saysMode(outcome.text) {
+        } else if chosenMode == nil, parsed.mode == .oneTime,
+                  !TaskTextHints.saysMode(outcome.text, dateRepeats: outcome.typedDate?.repeats != nil) {
             // Words that don't say a mode: the default, Carry Over, as for a task added with
             // Return (1.2 step 5). Words like "today" or "this week" still make it One-Time.
             parsed.mode = defaultMode
@@ -4033,8 +4112,17 @@ struct AddTaskRowCard: View {
             } else {
                 addNote = AddNote(taskID: added, text: outcome.text,
                                   message: "Added \(summary)" + (isDuplicate ? " · already in this card" : ""),
-                                  wasThisWeekOnly: wasThisWeekOnly, typedDate: typedDate)
+                                  wasThisWeekOnly: wasThisWeekOnly)
                 if isCardOpen && !reduceMotion { store.highlightedTaskID = added }
+            }
+            // The date found is offered on the task's own line, until it's set or dismissed:
+            // in this note it went with the next task added (all four testers of the
+            // conflicts study, 2026-11-25).
+            if let typedDate {
+                store.offerDate(OfferedDate(day: typedDate.day, repeats: typedDate.repeats, title: typedDate.titleWithoutDate,
+                                            typedTitle: parsed.title, isDeadline: typedDate.isDeadline(in: outcome.text),
+                                            wordsSayMode: TaskTextHints.saysMode(outcome.text, dateRepeats: typedDate.repeats != nil)),
+                                taskID: added)
             }
             // Anything typed meanwhile stays.
             if newTitle.trimmingCharacters(in: .whitespaces) == outcome.typed ?? outcome.text { newTitle = "" }
@@ -4052,11 +4140,11 @@ struct AddTaskRowCard: View {
         newDateRepeat = nil
         newDay = nil
         didPickDay = false
-        let dateQuestion = typedDate.map { " Set its date to \(Self.spokenDate($0.day))\($0.repeats.map { ", \($0.words)" } ?? "")? Set Date is above." } ?? ""
+        let dateQuestion = typedDate.map { " Its date, \(Self.spokenDate($0.day))\($0.repeats.map { ", \($0.words)" } ?? ""), is offered on its line: Set Date there." } ?? ""
         let nextWeekSaid = nextWeek.map { week in
             outcome.weekStart.map { week < $0 } == true ? ", in this week" : ", in next week: its day has gone by this week"
         } ?? ""
-        AccessibilityNotification.Announcement("Added \(Self.describe(parsed))\(nextWeekSaid)\(isDuplicate ? ", already in this card" : ""). Undo is above.\(nextWeek == nil ? dateQuestion : "")\(opensGoal && nextWeek == nil ? " Its goal settings are open below it." : "")").post()
+        AccessibilityNotification.Announcement("Added \(Self.describe(parsed))\(nextWeekSaid)\(isDuplicate ? ", already in this card" : ""). Undo is above.\(dateQuestion)\(opensGoal && nextWeek == nil ? " Its goal settings are open below it." : "")").post()
     }
 
     /// "Thursday had already gone by, so “Call dentist” is here, in next week", said in next

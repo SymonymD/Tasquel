@@ -167,7 +167,8 @@ struct SmartAddDatePhraseTests {
         ("Pay Amex on the 20th", dec(20), "Pay Amex", false),
         ("bid on park contract by the 15th", dec(15), "bid on park contract", true),
         ("Renew library books before the 10th", dec(10), "Renew library books", true),
-        ("Pay rent the 1st", DayKey(year: 2027, month: 1, day: 1), "Pay rent", false),
+        // A bill is due by its date (the conflicts study, 2026-11-25).
+        ("Pay rent the 1st", DayKey(year: 2027, month: 1, day: 1), "Pay rent", true),
     ])
     func dayOfMonth(text: String, date: DayKey, title: String, isDeadline: Bool) throws {
         let found = try #require(TypedDate.find(in: text, earliest: today, today: today, calendar: calendar), "\(text)")

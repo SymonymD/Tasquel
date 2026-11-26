@@ -166,7 +166,7 @@ extension ChecklistStore {
                     task.goalDays = parsed.goalDays.flatMap { (1...7).contains($0) ? $0 : nil }
                     task.goalWeekdays = parsed.goalWeekdays
                     // Set up partway through this week: the days before don't count.
-                    task.goalDaysAvailable = selectedWeek.flatMap(daysLeftInCurrentWeek)
+                    task.goalOpenWeekdays = selectedWeek.flatMap(openWeekdaysInCurrentWeek)
                 }
             }
         case .list:
@@ -712,6 +712,14 @@ enum TaskTextHints {
     /// has none; "day 3 run 5 miles" has 5 miles).
     static func withoutLabelNumbers(_ text: String) -> String {
         text.replacingOccurrences(of: labelNumber, with: " ", options: [.regularExpression, .caseInsensitive])
+    }
+
+    /// Whether the words say a mode besides a date's repeat: with a date that repeats, "monthly"
+    /// and "every month" are the date's, not a mode's (`TypedDate.repeats`). "Car payment on the
+    /// 20th monthly" was One-Time and "every month" Carry Over (Rosa, the conflicts study,
+    /// 2026-11-25).
+    static func saysMode(_ text: String, dateRepeats: Bool) -> Bool {
+        saysMode(dateRepeats ? (TypedDate.withoutRepeatWords(text) ?? "") : text)
     }
 
     /// Whether the words say which mode ("weekly", "until done", "today", "on Friday", "again"):

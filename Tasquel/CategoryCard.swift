@@ -565,6 +565,12 @@ private struct CollapsedCategoryContent: View {
         category.shownTasks(firstWeekday: store.firstWeekday, day: dayFilter, weekStart: weekStart, today: store.currentDay)
     }
 
+    /// Today, when this card's week is the current one.
+    private var currentDay: DayKey? {
+        guard let weekStart, !isPastWeek, weekStart <= store.currentDay, store.currentDay < weekStart.adding(days: 7) else { return nil }
+        return store.currentDay
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 3) {
@@ -603,10 +609,13 @@ private struct CollapsedCategoryContent: View {
                             // A goal's amount so far ("40/70", "40m / 1h 10m"; 1.2 step 5, from
                             // the 2026-11-22 goals study: testers opened cards just to see it).
                             // The name gives way first; green once met.
-                            Text(task.goalFraction)
+                            // A Day goal in the current week: today's ("1/2 today").
+                            let today = currentDay
+                            Text(task.goalShownFraction(today: today, calendar: store.calendar))
                                 .font(Theme.isRetro(theme) ? .system(.caption2, design: .monospaced) : .caption2.weight(.semibold))
                                 .monospacedDigit()
-                                .foregroundStyle(task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+                                .foregroundStyle(task.goalIsComplete || (today.map { task.isDayGoal && task.goalIsMet(onWeekday: store.calendar.component(.weekday, from: $0.date(in: store.calendar))) } ?? false)
+                                                 ? Theme.dotComplete(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
                                 .lineLimit(1)
                                 .fixedSize()
                                 .layoutPriority(1)
@@ -779,7 +788,9 @@ private struct ExpandedCategoryContent: View {
                     categoryID: category.id,
                     store: store,
                     isEditing: isEditing,
-                    isPastWeek: isPastWeek,
+                    // A date's next one shown ahead (`ChecklistStore.withNextDates`) only shows, as
+                    // a past week's tasks do: it isn't there to change yet.
+                    isPastWeek: isPastWeek || store.isForeseen(task.id),
                     isDuplicate: duplicates.contains(task.id),
                     onHandleDrag: { moveLifted(task.id, by: $0, at: $1) },
                     onHandleRelease: { drop(task.id) }

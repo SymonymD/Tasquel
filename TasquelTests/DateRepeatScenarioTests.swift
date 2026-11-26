@@ -335,6 +335,11 @@ struct DateRepeatScenarioTests {
         s.openEveryDay(through: 2099, 4, 1) { today in
             #expect(s.here("Rent").count == 1, "there on \(today) until its first 1st")
         }
+        // Paid on its day each month (unpaid, it would carry over: `unpaidRentCarries`).
+        func pay() {
+            if let due = s.here("Rent").first(where: { !$0.isCompleted }) { s.store.toggleTask(categoryID: s.cardID, taskID: due.id) }
+        }
+        pay()
         // Every month after: the week holding the 24th (a week before) until the 1st.
         var month = 4, year = 2099
         for _ in 0..<11 {
@@ -353,8 +358,21 @@ struct DateRepeatScenarioTests {
             #expect(s.here("Rent").count == 1, "back a week before \(dueYear)-\(dueMonth)-1")
             s.open(dueYear, dueMonth, 1)
             #expect(s.here("Rent").count == 1, "there on its day")
+            pay()
             month = dueMonth; year = dueYear
         }
+    }
+
+    @Test("Rent not paid carries over, late, beside next month's (the conflicts study, 2026-11-25)")
+    func unpaidRentCarries() throws {
+        let s = Scenario(2099, 3, 4)
+        let rent = try #require(s.store.addTask(categoryID: s.cardID, title: "Rent", mode: .carryOver))
+        s.store.setTaskDate(categoryID: s.cardID, taskID: rent, lastDay: day(2099, 4, 1), repeats: .monthly)
+        s.openEveryDay(through: 2099, 4, 19)  // (May's comes back the week of Apr 20)
+        #expect(s.here("Rent").map(\.expiresOn) == [day(2099, 4, 1)], "April's, late, for weeks")
+        #expect(s.here("Rent").first?.isOverdue(today: s.store.currentDay) == true)
+        s.open(2099, 5, 1)
+        #expect(Set(s.here("Rent").compactMap(\.expiresOn)) == [day(2099, 4, 1), day(2099, 5, 1)], "and May's")
     }
 
     @Test("The 31st: Apr 30, Feb 28, then the 31st again")
@@ -377,9 +395,13 @@ struct DateRepeatScenarioTests {
         s.store.setTaskDate(categoryID: s.cardID, taskID: bill, lastDay: day(2099, 3, 15), repeats: .monthly)
         s.open(2099, 6, 12)  // March, April, May and early June's dates gone by unseen
         #expect(s.upcoming("Water bill").map(\.task.expiresOn) == [day(2099, 6, 15)])
-        #expect(s.here("Water bill").count == 1, "its week ahead has come: it's here now")
+        // March's, unpaid, carried straight here, late (the conflicts study, 2026-11-25); the
+        // months between skipped.
+        #expect(Set(s.here("Water bill").compactMap(\.expiresOn)) == [day(2099, 3, 15), day(2099, 6, 15)],
+                "its week ahead has come: it's here now")
         s.open(2099, 6, 16)
-        #expect(s.here("Water bill").map(\.expiresOn) == [day(2099, 6, 15)], "only the 15th's, ran out until its week ends")
+        #expect(Set(s.here("Water bill").compactMap(\.expiresOn)) == [day(2099, 3, 15), day(2099, 6, 15)], "both unpaid, late")
+        #expect(s.here("Water bill").allSatisfy { $0.isPastDue == true })
         #expect(s.upcoming("Water bill").map(\.week) == [s.store.weekOfDate(day(2099, 7, 8))])
     }
 

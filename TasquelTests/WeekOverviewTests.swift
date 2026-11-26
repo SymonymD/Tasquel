@@ -221,7 +221,8 @@ struct WeekOverviewTests {
         let roadmap = try #require(store.addTask(categoryID: card.id, title: "Draft the roadmap", mode: .carryOver))
         store.setTaskDate(categoryID: card.id, taskID: roadmap, lastDay: DayKey(year: 2099, month: 3, day: 5))
         let bill = try #require(store.addTask(categoryID: card.id, title: "Water bill", mode: .carryOver))
-        store.setTaskDate(categoryID: card.id, taskID: bill, lastDay: DayKey(year: 2099, month: 3, day: 6), repeats: .monthly)
+        // (Every 2 weeks: an Every Month one unpaid carries over instead, `unpaidBillCarriesOver`.)
+        store.setTaskDate(categoryID: card.id, taskID: bill, lastDay: DayKey(year: 2099, month: 3, day: 6), repeats: .everyTwoWeeks)
         _ = store.addTask(categoryID: card.id, title: "Call the plumber", mode: .oneTime)
         let lastWeek = store.selectedWeek!.startDay
 
@@ -231,7 +232,7 @@ struct WeekOverviewTests {
         #expect(rollUp.leftBehind.map(\.task.title) == ["Draft the roadmap", "Water bill", "Call the plumber"],
                 "its date ran out: left behind, not gone without a word")
         #expect(rollUp.ranOut == [roadmap, bill])
-        #expect(rollUp.backOn[bill] == DayKey(year: 2099, month: 4, day: 6), "next month's is in its week")
+        #expect(rollUp.backOn[bill] == DayKey(year: 2099, month: 3, day: 20), "the next one is in its week")
         #expect(rollUp.backOn[roadmap] == nil)
 
         let brought = try #require(store.bringIntoCurrentWeek(categoryID: card.id, taskID: roadmap, fromWeekStarting: lastWeek,

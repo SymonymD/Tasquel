@@ -1760,7 +1760,9 @@ final class GoalUITests: XCTestCase {
         monday.tap()
         XCTAssertTrue(app.staticTexts["Monday: nothing yet"].waitForExistence(timeout: 3), "Monday picked")
         app.buttons["Add 1"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["1/3 days"].waitForExistence(timeout: 3), "Monday counted")
+        // Set up on a Wednesday: its first week asks for Wed and Fri only (2026-11-25), and a
+        // Monday logged still counts.
+        XCTAssertTrue(app.staticTexts["1/2 days"].waitForExistence(timeout: 3), "Monday counted")
         XCTAssertTrue(app.staticTexts["Monday: 1, done"].exists)
         monday.tap()
         XCTAssertTrue(app.staticTexts["Today: 0 of 1"].waitForExistence(timeout: 3), "back to today, still to do")

@@ -792,11 +792,17 @@ struct GoalUseCaseTests {
         #expect(added.goalPeriod == period)
         #expect(added.goalKind == kind)
         if period == .day {
-            bench.tap(title)
-            #expect(bench.task(title)?.goalDaysMet == 1, "one tap does a day")
+            // One tap does a day, or for a few things a day, one of them (8 glasses: 8 taps;
+            // the conflicts study, 2026-11-25).
+            let taps = kind != .time && target <= 14 ? Int(target) : 1
+            bench.tap(title, times: taps)
+            #expect(bench.task(title)?.goalDaysMet == 1, "\(taps) taps do a day")
             #expect(bench.task(title)?.goalIsComplete == false)
-            // Added on a Wednesday: no more than the 5 days left (the goals study, 2026-11-23).
-            #expect(bench.task(title)?.goalFraction == "1/\(min(days ?? 7, 5)) days")
+            // Added on a Wednesday: no more than the 5 days left (the goals study, 2026-11-23),
+            // and of planned days only the ones left (Wed, Fri of Mon, Wed, Fri; the conflicts study).
+            let needed = bench.task(title)?.goalDaysNeeded ?? 0
+            #expect(needed <= min(days ?? 7, 5))
+            #expect(bench.task(title)?.goalFraction == "1/\(needed) \(needed == 1 ? "day" : "days")")
         } else if let step {
             #expect(bench.tapsToMeet(title) == Int((target / step).rounded(.up)), "one tap a session")
         } else {

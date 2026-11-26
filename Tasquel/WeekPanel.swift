@@ -228,8 +228,7 @@ private struct WeekPanelPage: View {
     private var secondary: Color { Theme.textSecondary(theme, rc: rc) }
 
     var body: some View {
-        let overview = store.weekOverview(for: week, keeping: kept)
-        let items = overview.items(group)
+        let items = group == .comingUp ? store.comingUp(after: week) : store.weekOverview(for: week, keeping: kept).items(group)
         VStack(alignment: .leading, spacing: 0) {
             Text(caption(items.filter { !isDone($0.task) }.count, listed: items.count))
                 .font(.footnote.weight(.semibold))
@@ -247,8 +246,9 @@ private struct WeekPanelPage: View {
                             .scrollBounceBehavior(.basedOnSize)
                     }
                 }
-                Text(isPast ? "Past week, view only. Tap a task to see it in its card."
-                            : "Checking one off here checks it off in its card. Tap a task to see it there.")
+                Text(group == .comingUp ? "Tap one to see it in its week."
+                     : isPast ? "Past week, view only. Tap a task to see it in its card."
+                     : "Checking one off here checks it off in its card. Tap a task to see it there.")
                     .font(.caption)
                     .foregroundStyle(secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -277,6 +277,8 @@ private struct WeekPanelPage: View {
         case .carryOver:
             // Not "until done": one with a date carries over until then, as its row says.
             text = count == 0 ? "Nothing carrying over" : "\(count) carrying over"
+        case .comingUp:
+            text = count == 0 ? "Nothing dated after \(week)" : "\(count) coming up, soonest first"
         }
         return retro ? "> \(text)" : text
     }
@@ -309,7 +311,14 @@ private struct WeekPanelPage: View {
     private func row(_ item: WeekOverview.Item) -> some View {
         let task = item.task
         return HStack(spacing: 10) {
-            if task.taskType == .goal {
+            if group == .comingUp {
+                // Not checked off from here: it's in another week.
+                Image(systemName: "calendar")
+                    .font(.body)
+                    .foregroundStyle(Theme.expirySet(theme, rc: rc))
+                    .frame(width: 28)
+                    .hiddenFromVoiceOver()
+            } else if task.taskType == .goal {
                 goalRing(task)
                     .frame(width: 28)
             } else {
@@ -330,7 +339,7 @@ private struct WeekPanelPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel(task.title)
             .accessibilityValue(spokenDetail(item))
-            .accessibilityHint("Shows it in \(item.categoryName)")
+            .accessibilityHint(group == .comingUp ? "Shows it in its week" : "Shows it in \(item.categoryName)")
             .accessibilityIdentifier("Show \(task.title)")
         }
         .padding(.leading, 10)
@@ -351,7 +360,8 @@ private struct WeekPanelPage: View {
             checkbox(task.isCompleted)
         }
         .buttonStyle(.plain)
-        .disabled(isPast)
+        // (A date's next one shown ahead isn't there to check off yet.)
+        .disabled(isPast || store.isForeseen(task.id))
         .accessibilityLabel(task.title)
         .accessibilityValue(task.isCompleted ? "Done" : "Not done")
         .accessibilityHint(isPast ? "" : "Checks it off in \(item.categoryName)")
@@ -417,11 +427,22 @@ private struct WeekPanelPage: View {
     private func detail(_ item: WeekOverview.Item) -> [String] {
         let task = item.task
         if kept.contains(task.id) && task.isCompleted { return ["checked off"] }
+        if group == .comingUp, let date = task.expiresOn {
+            // "Fri, Jan 15 · in 7 weeks · every month", or a whole week's: "week of Dec 14".
+            var parts = [task.expiresWithWeek
+                ? "week of " + date.adding(days: -6).date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+                : dateText(date)]
+            if let away = task.timeLeft(from: store.currentDay) { parts.append(away) }
+            if let repeats = task.dateRepeat { parts.append(repeats.words) }
+            return parts
+        }
         var parts: [String] = []
         if task.taskType == .goal {
             // A Day goal counts days ("2/3 days").
             let unit = task.isDayGoal ? "" : task.goalUnitLabel.map { " \($0)" } ?? ""
-            parts.append(task.goalTarget == nil ? "no target yet" : "\(task.goalFraction)\(unit)")
+            // In the current week, a Day goal says today's ("1/2 today").
+            let today = store.isCurrentWeek(week) ? store.currentDay : nil
+            parts.append(task.goalTarget == nil ? "no target yet" : "\(task.goalShownFraction(today: today, calendar: store.calendar))\(unit)")
         }
         let first = store.firstWeekday
         if let day = task.dueDay(inWeekStarting: week.startDay, firstWeekday: first) {

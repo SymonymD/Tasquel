@@ -1,0 +1,100 @@
+Optional(Attributes: Application, 0x10755bf40, pid: 22851, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10755bf40, pid: 22851, label: 'Tasquel'
+    Window (Main), 0x10755c940, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107556cd0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107556df0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107556b80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107554440, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107556f10, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x107557030, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107557150, {{-402.0, 136.3}, {402.0, 916.3}}
+                Other, 0x107557270, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107557390, {{-6.0, 139.3}, {3.0, 561.0}}
+                Other, 0x1075574b0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1075575d0, {{-6.0, 139.3}, {3.0, 561.0}}
+              ScrollView, 0x1075576f0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107557810, {{0.0, 136.3}, {402.0, 1034.0}}
+                  Button, 0x107557930, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x107558b80, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x107558ca0, {{16.0, 272.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x107558dc0, {{205.0, 272.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x107558ee0, {{32.0, 416.3}, {82.0, 27.7}}, label: 'Bills'
+                  Button, 0x107559000, {{306.0, 408.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Bills'
+                  StaticText, 0x107559120, {{32.1, 452.1}, {120.3, 21.0}}, label: '0 of 3 complete'
+                  Button, 0x107559240, {{20.3, 481.0}, {44.0, 44.0}}, label: 'Complete Netflix every month on the 3rd'
+                  StaticText, 0x107559360, {{62.7, 481.0}, {198.0, 44.0}}, label: 'Netflix every month on the 3rd'
+                  Button, 0x107559480, {{269.3, 481.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Netflix every month on the 3rd'
+                  Button, 0x1075595a0, {{312.0, 481.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x1075596c0, {{320.7, 494.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1075597e0, {{344.7, 495.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107559900, {{20.3, 550.7}, {44.0, 44.0}}, label: 'Complete Electric bill due the 15th every month', value: expires in 13 days...
+                  StaticText, 0x107559a20, {{62.7, 541.3}, {196.3, 44.0}}, label: 'Electric bill due the 15th every month', value: date repeats every...
+                  Button, 0x107559b40, {{267.7, 550.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Electric bill due the 15th every month'
+                  Button, 0x107559c60, {{310.3, 550.7}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating, every month'
+                    Image, 0x107559d80, {{319.0, 564.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107559ea0, {{343.0, 565.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x107559fc0, {{62.7, 573.7}, {111.3, 44.0}}, label: 'Change date of Electric bill due the 15th every month'
+                  Button, 0x10755a0e0, {{20.3, 629.3}, {44.0, 44.0}}, label: 'Complete Car payment on the 20th monthly', value: expires in 18 days...
+                  StaticText, 0x10755a200, {{62.7, 620.0}, {165.7, 44.0}}, label: 'Car payment on the 20th monthly', value: Sunday, date repea...
+                  Button, 0x10755a320, {{268.7, 629.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Car payment on the 20th monthly'
+                  Button, 0x10755a440, {{311.3, 629.3}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time, every month'
+                    Image, 0x10755a560, {{320.0, 642.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1072153e0, {{343.7, 642.7}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x107236770, {{62.7, 652.3}, {112.3, 44.0}}, label: 'Change date of Car payment on the 20th monthly'
+                  Image, 0x1072320a0, {{61.3, 718.0}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x107235040, {{84.7, 707.9}, {273.3, 33.0}}, label: '“Car payment on the 20th monthly” moved here, to the week of its date, Sun, Dec 20'
+                  Button, 0x107229db0, {{20.3, 735.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x1072292b0, {{334.0, 774.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Bills'
+                  Button, 0x10722e7e0, {{16.0, 833.7}, {181.0, 124.3}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x1072129f0, {{205.0, 833.7}, {181.0, 124.3}}, label: 'Open Puerto Rico Trip, no tasks yet'
+                  Button, 0x107231930, {{16.0, 966.0}, {181.0, 124.3}}, label: 'Open Groceries, no tasks yet'
+                  Button, 0x107233be0, {{205.0, 966.0}, {181.0, 124.3}}, label: 'Open Office Christmas Party, no tasks yet'
+                Other, 0x107239d70, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107239e90, {{396.0, 139.3}, {3.0, 523.3}}
+                Other, 0x107239fb0, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10723a0d0, {{396.0, 139.3}, {3.0, 523.3}}
+              ScrollView, 0x10723a1f0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10733cc40, {{402.0, 136.3}, {402.0, 837.7}}
+                Other, 0x10733d420, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10733da70, {{798.0, 139.3}, {3.0, 605.0}}
+                Other, 0x10733e930, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10733ef70, {{798.0, 139.3}, {3.0, 605.0}}
+              Other, 0x10733f090, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x107346b00, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x107346c20, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x107346d40, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x107346e60, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x107346f80, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+              Button, 0x1073470a0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x1073471c0, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x1073472e0, {{82.8, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x107347400, {{119.8, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x107347520, {{156.8, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x107347640, {{193.8, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x107347760, {{230.8, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x107347880, {{267.8, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x1073479a0, {{304.8, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x107347ac0, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x107347be0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x107347d00, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x107347e20, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x1057250f0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x105725210, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105725330, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x105725450, {{69.3, 278.7}, {263.3, 151.7}}
+                StaticText, 0x105725570, {{87.0, 313.6}, {228.0, 20.3}}, label: 'Moved to the week of Dec 14'
+                StaticText, 0x105725690, {{69.3, 343.9}, {263.3, 38.0}}, label: 'A one-time task goes into the week of its date.'
+                Button, 0x1057257b0, {{89.0, 396.0}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x1057258d0, {{148.7, 396.0}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+    Window, 0x1057259f0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105725b10, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105725c30, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10755bf40, pid: 22851, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x1073316b0, pid: 22851, label: 'Tasquel'
+  }
+)

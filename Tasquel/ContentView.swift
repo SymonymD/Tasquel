@@ -638,6 +638,11 @@ struct ContentView: View {
     /// A task tapped in the drop-down: it goes up, the task's card opens (if it isn't), and its
     /// row scrolls into view, lit (`store.revealTaskID`, `TaskRowCard`).
     private func showInCard(_ item: WeekOverview.Item) {
+        // One in another week (Coming Up): the screen goes there first.
+        if let weekStart = item.weekStart, weekStart != store.selectedWeek?.startDay {
+            showTask(item.id, categoryName: item.categoryName, weekStart: weekStart)
+            return
+        }
         closeWeekPanel()
         guard let week = store.selectedWeek,
               let key = gridEntries(for: week).first(where: { $0.category.id == item.categoryID })?.id else { return }
@@ -2299,14 +2304,32 @@ struct ContentView: View {
             }
             changeWeek(to: note.weekStart.adding(days: 3).date(in: store.calendar))
         }
-        // A past week's task that stayed there: the same pop-up, in that week.
-        .onChange(of: store.stayedNote?.token) {
-            guard let note = store.stayedNote else { return }
-            store.stayedNote = nil
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
-                movedNotice = MovedNotice(title: note.title, detail: note.detail)
-            }
-            AccessibilityNotification.Announcement("\(note.title). \(note.detail)").post()
+        // A past week's task that stayed there: the same pop-up, in that week. Not under a
+        // sheet: one from Settings (a week-start change moving tasks) waits until it's closed.
+        .onChange(of: store.stayedNote?.token) { showStayedNote() }
+        .onChange(of: isSheetPresented) { showStayedNote() }
+    }
+
+    private func showStayedNote() {
+        guard let note = store.stayedNote, !isSheetPresented else { return }
+        store.stayedNote = nil
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+            movedNotice = MovedNotice(title: note.title, detail: note.detail, show: note.show)
+        }
+        AccessibilityNotification.Announcement("\(note.title). \(note.detail)").post()
+    }
+
+    /// A task in another week (moved there, or listed in Coming Up): the screen goes to its
+    /// week, its card opens, and its row is lit (`store.revealTaskID`).
+    private func showTask(_ taskID: UUID, categoryName: String, weekStart: DayKey) {
+        closeWeekPanel()
+        if store.selectedWeek?.startDay != weekStart { changeWeek(to: weekStart.adding(days: 3).date(in: store.calendar)) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            guard let week = store.selectedWeek, week.startDay == weekStart,
+                  let card = week.categories.first(where: { $0.name.caseInsensitiveCompare(categoryName) == .orderedSame }),
+                  let key = gridEntries(for: week).first(where: { $0.category.id == card.id })?.id else { return }
+            if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
+            store.revealTaskID = taskID
         }
     }
 
@@ -2316,7 +2339,11 @@ struct ContentView: View {
     private struct MovedNotice: Equatable {
         let title: String
         let detail: String
+        /// Where Show goes: something moved out of sight (`ChecklistStore.StayedNote.show`).
+        var show: (weekStart: DayKey, categoryName: String, taskID: UUID)? = nil
         let token = UUID()
+
+        static func == (a: MovedNotice, b: MovedNotice) -> Bool { a.token == b.token }
     }
 
     /// "next week", or "the week of Dec 14", with the year when it isn't this year's ("the
@@ -2373,9 +2400,16 @@ struct ContentView: View {
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("Moved OK")
-                // Not when it already is this week: a task brought from a past week takes you
-                // along to it (the button did nothing there, 2026-11-22).
-                if !(store.selectedWeek.map { store.isCurrentWeek($0) } ?? false) {
+                if let show = notice.show {
+                    Button(retro ? "[SHOW]" : "Show") {
+                        withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
+                        showTask(show.taskID, categoryName: show.categoryName, weekStart: show.weekStart)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("Moved Show")
+                } else if !(store.selectedWeek.map { store.isCurrentWeek($0) } ?? false) {
+                    // Not when it already is this week: a task brought from a past week takes you
+                    // along to it (the button did nothing there, 2026-11-22).
                     Button(retro ? "[BACK]" : "Back to This Week") {
                         withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
                         changeWeek(to: today)

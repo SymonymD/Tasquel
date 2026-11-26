@@ -1,0 +1,64 @@
+Optional(Attributes: Application, 0x105763c50, pid: 42158, label: 'Tasquel'
+Element subtree:
+ →Application, 0x105763c50, pid: 42158, label: 'Tasquel'
+    Window (Main), 0x10574dc30, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10574d8d0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10574d550, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10574ed60, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10574e310, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x105737150, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x1057362d0, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10572c6b0, {{-402.0, 136.3}, {402.0, 408.0}}
+                Other, 0x10572b930, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10572cd80, {{-6.0, 435.0}, {3.0, 402.0}}
+                Other, 0x10572b5e0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105725e60, {{-6.0, 435.0}, {3.0, 402.0}}
+              ScrollView, 0x10572a0c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10572a410, {{0.0, 136.3}, {402.0, 424.3}}
+                  Button, 0x10572bff0, {{16.0, 144.3}, {181.0, 172.3}}, label: 'Open Habits, 0 of 5 tasks complete; Meditate, 0 of 7 days, 10m a day; Run, 0 of 3 days, 1 a day; Screen time, 0 of 7 days, at most 2h a day; Read, 0 of 7 days, 20 pages a day; No sugar, 0 of 5 days, 1 a day'
+                  Button, 0x10572c360, {{205.0, 144.3}, {181.0, 172.3}}, label: 'Open Tasks, 0 of 2 tasks complete'
+                  Button, 0x1057299d0, {{16.0, 324.7}, {181.0, 156.0}}, label: 'Open Collections, 0 of 2 tasks complete'
+                  Button, 0x105729d60, {{205.0, 324.7}, {181.0, 156.0}}, label: 'Open Future Log, 0 of 4 tasks complete'
+                Other, 0x105728bc0, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10572af20, {{396.0, 418.7}, {3.0, 418.3}}
+                Other, 0x105728f40, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10572b270, {{396.0, 418.7}, {3.0, 418.3}}
+              ScrollView, 0x105729630, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105728850, {{402.0, 136.3}, {402.0, 408.0}}
+                Other, 0x105728130, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1057284b0, {{798.0, 435.0}, {3.0, 402.0}}
+                Other, 0x105726c00, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1057279f0, {{798.0, 435.0}, {3.0, 402.0}}
+              Other, 0x105727310, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x105727d90, {{0.0, 70.0}, {221.0, 25.3}}
+              StaticText, 0x105727670, {{90.5, 70.0}, {221.0, 25.3}}, label: 'Week of Dec 20'
+              Button, 0x105726f70, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x105726530, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMarkRetro'
+                Image, 0x1057261c0, {{7.0, 57.3}, {54.0, 50.7}}, label: 'HolidaySeasonMarkRetro'
+              Button, 0x1057268a0, {{346.0, 60.7}, {44.0, 44.0}}, label: 'Open all cards'
+              Button, 0x1057249b0, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x105739860, {{83.3, 110.3}, {13.3, 13.0}}, label: '20'
+                StaticText, 0x105724d10, {{120.3, 110.3}, {13.3, 13.0}}, label: '21'
+                StaticText, 0x105725770, {{157.3, 110.3}, {13.3, 13.0}}, label: '22'
+                StaticText, 0x105725ae0, {{194.3, 110.3}, {13.3, 13.0}}, label: '23'
+                StaticText, 0x1057292c0, {{231.3, 110.3}, {13.3, 13.0}}, label: '24'
+                StaticText, 0x105725410, {{268.3, 110.3}, {13.3, 13.0}}, label: '25'
+                StaticText, 0x105721180, {{305.3, 110.3}, {13.3, 13.0}}, label: '26'
+                Image, 0x105725090, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x105715310, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'terminal', label: 'Settings'
+              Button, 0x105714f80, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x10572bc80, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105711b90, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x1057374e0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105711800, {{302.3, 788.0}, {79.7, 52.0}}, label: 'Edit'
+    Window, 0x105731330, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105714a20, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10572f750, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x105763c50, pid: 42158, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x1071163d0, pid: 42158, label: 'Tasquel'
+  }
+)

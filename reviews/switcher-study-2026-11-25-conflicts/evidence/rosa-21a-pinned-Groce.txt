@@ -1,0 +1,82 @@
+Optional(Attributes: Application, 0x103a4fb60, pid: 31847, label: 'Tasquel'
+Element subtree:
+ →Application, 0x103a4fb60, pid: 31847, label: 'Tasquel'
+    Window (Main), 0x103a501e0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103a4f440, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103a4f0f0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x103a4f7a0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x103a4fe80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x103a4ed60, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x103a4ea10, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103a4e690, {{-402.0, 158.7}, {402.0, 88.0}}
+                Other, 0x103a55060, {{-33.0, 158.7}, {30.0, 681.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103a56980, {{-6.0, 755.0}, {3.0, 82.0}}
+                Other, 0x103a55760, {{-33.0, 158.7}, {30.0, 681.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103a553f0, {{-6.0, 755.0}, {3.0, 82.0}}
+              ScrollView, 0x103a47080, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103a55af0, {{0.0, 158.7}, {402.0, 763.7}}
+                  Other, 0x103a55e80, {{16.0, 166.7}, {181.0, 139.7}}, label: 'Bills, pinned, 0 of 3 tasks complete; Dining out, 45 of at most 200 dollars'
+                  Button, 0x103a5ee30, {{171.3, 148.0}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Bills'
+                  Button, 0x103a57070, {{13.7, 267.0}, {44.0, 44.0}}, identifier: 'Pin Bills', label: 'Unpin Bills'
+                  Other, 0x103a56d10, {{205.0, 166.7}, {181.0, 139.7}}, label: 'Puerto Rico Trip, pinned, 0 of 1 tasks complete; Trip fund by June, save $150 a week, 150 of 3,000 dollars'
+                  Button, 0x103a57770, {{360.3, 148.0}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Puerto Rico Trip'
+                  Button, 0x106c39380, {{202.7, 267.0}, {44.0, 44.0}}, identifier: 'Pin Puerto Rico Trip', label: 'Unpin Puerto Rico Trip'
+                  Other, 0x106c33a10, {{16.0, 314.3}, {181.0, 123.3}}, label: 'Groceries, pinned, 0 of 2 tasks complete'
+                  Button, 0x106c39fa0, {{171.3, 295.7}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Groceries'
+                  Button, 0x106c3a0c0, {{13.7, 398.3}, {44.0, 44.0}}, identifier: 'Pin Groceries', label: 'Unpin Groceries'
+                  Other, 0x106c3a1e0, {{205.0, 314.3}, {181.0, 123.3}}, label: 'Errands, no tasks yet'
+                  Button, 0x106c3a300, {{360.3, 295.7}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Errands'
+                  Button, 0x106c3a420, {{202.7, 398.3}, {44.0, 44.0}}, identifier: 'Pin Errands', label: 'Pin Errands to the top'
+                  Other, 0x106c3a540, {{16.0, 445.7}, {181.0, 120.0}}, label: 'Work, no tasks yet'
+                  Button, 0x106c3a660, {{171.3, 427.0}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Work'
+                  Button, 0x106c3a780, {{13.7, 526.3}, {44.0, 44.0}}, identifier: 'Pin Work', label: 'Pin Work to the top'
+                  Other, 0x106c3a8a0, {{205.0, 445.7}, {181.0, 120.0}}, label: 'Fitness, no tasks yet'
+                  Button, 0x106c3a9c0, {{360.3, 427.0}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Fitness'
+                  Button, 0x103c264d0, {{202.7, 526.3}, {44.0, 44.0}}, identifier: 'Pin Fitness', label: 'Pin Fitness to the top'
+                  Other, 0x103c260b0, {{16.0, 573.7}, {181.0, 120.0}}, label: 'Study, no tasks yet'
+                  Button, 0x103a573f0, {{171.3, 555.0}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Study'
+                  Button, 0x103a44040, {{13.7, 654.3}, {44.0, 44.0}}, identifier: 'Pin Study', label: 'Pin Study to the top'
+                  Other, 0x106c3aae0, {{205.0, 573.7}, {181.0, 120.0}}, label: 'Appointments, no tasks yet'
+                  Button, 0x106c3ac00, {{360.3, 555.0}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Appointments'
+                  Button, 0x103a57b00, {{202.7, 654.3}, {44.0, 44.0}}, identifier: 'Pin Appointments', label: 'Pin Appointments to the top'
+                  Other, 0x103a581f0, {{16.0, 701.7}, {181.0, 140.7}}, label: 'Office Christmas Party, 0 of 2 tasks complete'
+                  Button, 0x106c3ad20, {{171.3, 683.0}, {44.0, 44.0}}, identifier: 'minus.circle.fill', label: 'Delete Office Christmas Party'
+                  Button, 0x106c3ae40, {{13.7, 803.0}, {44.0, 44.0}}, identifier: 'Pin Office Christmas Party', label: 'Pin Office Christmas Party to the top'
+                Other, 0x106c3b2b0, {{369.0, 158.7}, {30.0, 653.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106c3b3d0, {{396.0, 161.7}, {3.0, 591.3}}
+                Other, 0x106c3b4f0, {{369.0, 158.7}, {30.0, 653.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106c3b610, {{396.0, 161.7}, {3.0, 591.3}}
+              ScrollView, 0x103c26eb0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103c272d0, {{402.0, 158.7}, {402.0, 749.0}}
+                Other, 0x103c273f0, {{771.0, 158.7}, {30.0, 681.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x103c27510, {{798.0, 161.7}, {3.0, 629.3}}
+                Other, 0x103e48a50, {{771.0, 158.7}, {30.0, 681.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x103e497f0, {{798.0, 161.7}, {3.0, 629.3}}
+              Other, 0x103e46b40, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x103c27630, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x106b0caf0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30'
+              Button, 0x103a588c0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x106d074e0, {{43.0, 95.0}, {316.0, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 2, 2026, day 3 of 7'
+                StaticText, 0x106d07010, {{76.3, 110.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x106d08890, {{116.8, 110.3}, {7.3, 13.0}}, label: '1'
+                StaticText, 0x106d089b0, {{151.3, 108.8}, {25.3, 16.0}}, label: '2nd'
+                StaticText, 0x106d08ad0, {{203.9, 110.3}, {7.3, 13.0}}, label: '3'
+                StaticText, 0x106d08bf0, {{240.9, 110.3}, {7.3, 13.0}}, label: '4'
+                StaticText, 0x106d08d10, {{277.9, 110.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x106d08e30, {{314.9, 110.3}, {7.3, 13.0}}, label: '6'
+                Image, 0x106d08f50, {{339.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              StaticText, 0x106d09070, {{112.0, 138.3}, {178.0, 14.3}}, label: 'Hold and drag a card to move it'
+              Button, 0x106d09190, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x106d092b0, {{93.3, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x106d093d0, {{137.3, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x103c27750, {{181.3, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x106c3b730, {{246.3, 788.0}, {52.0, 52.0}}, label: 'Add Category'
+              Button, 0x106d094f0, {{304.3, 788.0}, {77.7, 52.0}}, label: 'Done Editing'
+Path to element:
+ →Application, 0x103a4fb60, pid: 31847, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x103c25d70, pid: 31847, label: 'Tasquel'
+  }
+)
