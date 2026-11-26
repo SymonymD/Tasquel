@@ -236,7 +236,7 @@ struct WeekOverviewTests {
         #expect(rollUp.backOn[roadmap] == nil)
 
         let brought = try #require(store.bringIntoCurrentWeek(categoryID: card.id, taskID: roadmap, fromWeekStarting: lastWeek,
-                                                              mode: .carryOver, droppingDate: true))
+                                                              mode: .carryOver))
         let copy = try #require(store.selectedWeek!.categories.flatMap(\.tasks).first { $0.id == brought })
         #expect(copy.expiresOn == nil && copy.dayOfWeek == nil && copy.dateRepeat == nil, "without the date that ran out")
         #expect(copy.mode == .carryOver)

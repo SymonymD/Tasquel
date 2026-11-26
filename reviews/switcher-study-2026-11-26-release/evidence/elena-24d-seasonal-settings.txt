@@ -1,0 +1,275 @@
+Optional(Attributes: Application, 0x107966e60, pid: 86029, label: 'Tasquel'
+Element subtree:
+ →Application, 0x107966e60, pid: 86029, label: 'Tasquel'
+    Window (Main), 0x107964e20, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10791e3a0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107966970, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107935da0, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x1079447e0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10793bfc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1079304a0, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x10793d320, {{0.0, 0.0}, {402.0, 874.0}}
+              ScrollView, 0x107924750, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10792bce0, {{-402.0, 136.3}, {402.0, 300.0}}
+                Other, 0x107936d70, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10792f360, {{-6.0, 543.0}, {3.0, 294.0}}
+                Other, 0x10793d8a0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107937620, {{-6.0, 543.0}, {3.0, 294.0}}
+              ScrollView, 0x1079362f0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10793dfb0, {{0.0, 136.3}, {402.0, 1090.7}}
+                  StaticText, 0x10793a710, {{32.0, 160.3}, {108.7, 29.0}}, label: 'Clients'
+                  Button, 0x10792fb40, {{306.0, 153.0}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Clients'
+                  StaticText, 0x10793b1b0, {{32.1, 197.4}, {120.7, 21.0}}, label: '0 of 6 complete'
+                  Button, 0x10792e970, {{20.3, 225.0}, {44.0, 44.0}}, label: 'Complete Acme website redesign', value: expires in 9 days,...
+                  StaticText, 0x10792c800, {{62.7, 226.7}, {190.0, 22.0}}, label: 'Acme website redesign'
+                  Button, 0x107905320, {{62.7, 237.0}, {137.3, 44.0}}, label: 'Change date of Acme website redesign'
+                  Button, 0x10791ac00, {{269.0, 225.0}, {44.0, 44.0}}, identifier: 'Fold Acme website redesign', label: 'Collapse list', value: Acme website redes...
+                  Button, 0x1079357d0, {{311.7, 225.0}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x107934d10, {{320.7, 240.7}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x10794d030, {{344.7, 239.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107965b70, {{45.7, 271.3}, {44.0, 32.0}}, label: 'Complete Wireframes'
+                  StaticText, 0x107953090, {{83.7, 277.7}, {286.0, 19.3}}, label: 'Wireframes'
+                  Button, 0x1079531b0, {{45.7, 304.7}, {44.0, 32.0}}, label: 'Complete Visual design'
+                  StaticText, 0x1079532d0, {{83.7, 311.0}, {286.0, 19.3}}, label: 'Visual design'
+                  Button, 0x1079533f0, {{45.7, 338.0}, {44.0, 32.0}}, label: 'Complete Handoff'
+                  StaticText, 0x107953510, {{83.7, 344.3}, {286.0, 19.3}}, label: 'Handoff'
+                  Button, 0x107953630, {{46.0, 362.0}, {44.0, 44.0}}, label: 'Add item to Acme website redesign'
+                  Button, 0x107953750, {{20.3, 409.3}, {44.0, 44.0}}, label: 'Complete Send Acme invoice', value: expires in 22 days...
+                  StaticText, 0x107953870, {{62.7, 411.0}, {155.0, 22.0}}, label: 'Send Acme invoice'
+                  Button, 0x107953990, {{62.7, 421.3}, {147.7, 44.0}}, label: 'Change date of Send Acme invoice'
+                  Button, 0x107953ab0, {{269.3, 409.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Send Acme invoice'
+                  Button, 0x107953bd0, {{312.0, 409.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x107953cf0, {{320.7, 422.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107953e10, {{344.7, 423.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107953f30, {{20.3, 466.7}, {44.0, 44.0}}, label: 'Complete Email Acme feedback'
+                  StaticText, 0x107954050, {{62.7, 468.3}, {175.7, 22.0}}, label: 'Email Acme feedback', value: Thursday
+                  Button, 0x107954170, {{62.7, 478.7}, {45.0, 44.0}}, label: 'Change day of Email Acme feedback'
+                  Button, 0x107954290, {{268.7, 466.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Email Acme feedback'
+                  Button, 0x1079543b0, {{311.3, 466.7}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x1079544d0, {{320.0, 480.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1079545f0, {{343.7, 480.0}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x107954710, {{20.3, 524.0}, {44.0, 44.0}}, label: 'Complete Portfolio refresh', value: until next week ends
+                  StaticText, 0x107954830, {{62.7, 525.7}, {131.0, 22.0}}, label: 'Portfolio refresh'
+                  Button, 0x107954aa0, {{62.7, 536.0}, {90.3, 44.0}}, label: 'Change date of Portfolio refresh'
+                  Button, 0x107954bc0, {{269.3, 524.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Portfolio refresh'
+                  Button, 0x107954ce0, {{312.0, 524.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x107954e00, {{320.7, 537.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107954f20, {{344.7, 538.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107955040, {{20.3, 581.7}, {44.0, 44.0}}, label: 'Complete Acme moodboard'
+                  StaticText, 0x107955160, {{62.7, 591.3}, {145.7, 22.0}}, label: 'Acme moodboard'
+                  Button, 0x107955280, {{208.0, 581.7}, {44.0, 44.0}}, identifier: 'Open link Acme moodboard', label: 'Open document, Figma'
+                  Button, 0x1079553a0, {{269.3, 581.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Acme moodboard'
+                  Button, 0x1079554c0, {{312.0, 581.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x1079555e0, {{320.7, 595.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107955700, {{344.7, 595.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107955820, {{20.3, 639.0}, {44.0, 44.0}}, label: 'Complete Type refs'
+                  StaticText, 0x107955940, {{62.7, 650.0}, {197.7, 22.0}}, label: 'Type refs'
+                  Button, 0x107955a60, {{269.0, 639.0}, {44.0, 44.0}}, identifier: 'Fold Type refs', label: 'Collapse list', value: Type refs
+                  Button, 0x107955b80, {{311.7, 639.0}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x107955ca0, {{320.7, 654.7}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x107955dc0, {{344.7, 653.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107955ee0, {{45.7, 688.3}, {44.0, 32.0}}, label: 'Complete Type one'
+                  StaticText, 0x107956000, {{83.7, 693.7}, {66.7, 19.3}}, label: 'Type one'
+                  Button, 0x107956120, {{149.0, 688.3}, {44.0, 32.0}}, identifier: 'Open link Type one', label: 'Open link, example.com'
+                  Button, 0x107956240, {{45.7, 727.7}, {44.0, 32.0}}, label: 'Complete Type two'
+                  StaticText, 0x107954950, {{83.7, 733.0}, {66.3, 19.3}}, label: 'Type two'
+                  Button, 0x107956580, {{148.7, 727.7}, {44.0, 32.0}}, identifier: 'Open link Type two', label: 'Open link, example.com'
+                  Button, 0x1079566a0, {{46.0, 754.7}, {44.0, 44.0}}, label: 'Add item to Type refs'
+                  Button, 0x1079567c0, {{20.3, 800.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x1079568e0, {{334.0, 840.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Clients'
+                  Button, 0x107956a00, {{16.0, 899.0}, {181.0, 120.0}}, label: 'Open Home, 0 of 1 tasks complete'
+                  Button, 0x107956b20, {{205.0, 899.0}, {181.0, 120.0}}, label: 'Open Health, 0 of 1 tasks complete'
+                  Button, 0x107956c40, {{16.0, 1027.0}, {181.0, 120.0}}, label: 'Open Someday, 0 of 1 tasks complete'
+                Other, 0x107956d60, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107956e80, {{396.0, 139.3}, {3.0, 464.0}}
+                Other, 0x107956fa0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1079570c0, {{396.0, 139.3}, {3.0, 464.0}}
+              ScrollView, 0x1079571e0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107957300, {{402.0, 136.3}, {402.0, 1033.3}}
+                Other, 0x107957420, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107957540, {{798.0, 139.3}, {3.0, 506.7}}
+                Other, 0x107957660, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107957780, {{798.0, 139.3}, {3.0, 506.7}}
+              Other, 0x1079578a0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1079579c0, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x107957ae0, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x107957c00, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x107957d20, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x107957e40, {{44.0, 95.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 9, 2026, day 3 of 7'
+                StaticText, 0x107957f60, {{80.9, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x107958080, {{117.9, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x1079581a0, {{152.5, 108.8}, {23.0, 16.0}}, label: '9th'
+                StaticText, 0x1079582c0, {{199.2, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x1079583e0, {{236.2, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x107958500, {{273.2, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x107958620, {{310.2, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x107958740, {{338.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x107958860, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x107958980, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x107958aa0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x107958bc0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x107958ce0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+      Other, 0x107958e00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107958f20, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x107959040, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x107959160, {{0.0, 62.0}, {402.0, 812.0}}
+            Other, 0x107959280, {{0.0, 62.0}, {402.0, 812.0}}
+              Other, 0x1079593a0, {{0.0, 62.0}, {402.0, 812.0}}
+                Other, 0x1079594c0, {{0.0, 62.0}, {402.0, 812.0}}
+                  Other, 0x1079595e0, {{0.0, 62.0}, {402.0, 812.0}}
+                    NavigationBar, 0x107959700, {{0.0, 78.0}, {402.0, 54.0}}, identifier: 'Settings'
+                      StaticText, 0x107959820, {{167.7, 89.7}, {66.7, 20.7}}, label: 'Settings'
+                      Button, 0x107959940, {{346.0, 82.0}, {36.0, 36.0}}, identifier: 'checkmark', label: 'Done'
+                    Other, 0x107959a60, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x107959b80, {{0.0, 62.0}, {402.0, 812.0}}
+                        Other, 0x107959ca0, {{0.0, 62.0}, {402.0, 812.0}}
+                          Other, 0x107959dc0, {{0.0, 62.0}, {402.0, 812.0}}
+                            CollectionView, 0x107959ee0, {{0.0, 62.0}, {402.0, 812.0}}
+                              Other, 0x10795a000, {{-16.0, -1492.0}, {434.0, 2073.7}}
+                              Other, 0x10795a120, {{0.0, 62.0}, {402.0, 812.0}}
+                                Other, 0x10795a240, {{0.0, 62.0}, {402.0, 124.8}}
+                              Other, 0x10795a360, {{0.0, 62.0}, {402.0, 812.0}}
+                              Cell, 0x10795a480, {{16.0, 132.0}, {370.0, 40.3}}
+                                Other, 0x10795a5a0, {{16.0, 132.0}, {370.0, 40.3}}
+                                Other, 0x10795a6c0, {{16.0, 132.0}, {370.0, 40.3}}
+                                  Other, 0x10795a7e0, {{16.0, 132.0}, {370.0, 40.3}}
+                                    Other, 0x10795a900, {{16.0, 132.0}, {370.0, 40.3}}
+                                      StaticText, 0x10795aa20, {{16.0, 132.0}, {370.0, 40.3}}, label: 'Appearance'
+                              Cell, 0x10795ab40, {{16.0, 172.3}, {370.0, 62.3}}
+                                Other, 0x10795ac60, {{16.0, 172.3}, {370.0, 62.3}}
+                                  Other, 0x10795ad80, {{16.0, 172.3}, {370.0, 62.3}}
+                                    Other, 0x10795aea0, {{16.0, 172.3}, {370.0, 62.3}}
+                                Other, 0x10795afc0, {{16.0, 172.3}, {370.0, 62.3}}
+                                  Other, 0x10795b0e0, {{16.0, 172.3}, {370.0, 62.3}}
+                                    Other, 0x10795b200, {{16.0, 172.3}, {370.0, 62.3}}
+                                      Button, 0x10795b320, {{16.0, 172.3}, {370.0, 62.3}}, label: 'System'
+                                        Image, 0x10795b440, {{33.3, 192.7}, {21.7, 21.7}}, identifier: 'circle.lefthalf.filled', label: 'circle.lefthalf.filled'
+                                        StaticText, 0x10795b560, {{32.0, 187.3}, {338.0, 32.3}}, label: 'System'
+                              Cell, 0x10795b680, {{16.0, 234.7}, {370.0, 62.3}}
+                                Other, 0x10795b7a0, {{16.0, 234.7}, {370.0, 62.3}}
+                                  Other, 0x10795b8c0, {{16.0, 234.7}, {370.0, 62.3}}
+                                    Other, 0x10795b9e0, {{16.0, 234.7}, {370.0, 62.3}}
+                                Other, 0x10795bb00, {{16.0, 234.7}, {370.0, 62.3}}
+                                  Other, 0x10795bc20, {{16.0, 234.7}, {370.0, 62.3}}
+                                    Other, 0x10795bd40, {{16.0, 234.7}, {370.0, 62.3}}
+                                      Button, 0x10795be60, {{16.0, 234.7}, {370.0, 62.3}}, label: 'Light'
+                                        Image, 0x10795bf80, {{32.3, 254.3}, {23.3, 23.3}}, identifier: 'sun.max', label: 'Brightness Higher'
+                                        StaticText, 0x10795c0a0, {{32.0, 249.7}, {338.0, 32.3}}, label: 'Light'
+                              Other, 0x10795c1c0, {{72.0, 233.7}, {298.0, 1.0}}
+                              Cell, 0x10795c2e0, {{16.0, 297.0}, {370.0, 62.3}}
+                                Other, 0x10795c400, {{16.0, 297.0}, {370.0, 62.3}}
+                                  Other, 0x10795c520, {{16.0, 297.0}, {370.0, 62.3}}
+                                    Other, 0x10795c640, {{16.0, 297.0}, {370.0, 62.3}}
+                                Other, 0x10795c760, {{16.0, 297.0}, {370.0, 62.3}}
+                                  Other, 0x10795c880, {{16.0, 297.0}, {370.0, 62.3}}
+                                    Other, 0x10795c9a0, {{16.0, 297.0}, {370.0, 62.3}}
+                                      Button, 0x10795cac0, {{16.0, 297.0}, {370.0, 62.3}}, label: 'Dark'
+                                        Image, 0x10795cbe0, {{33.3, 317.3}, {21.7, 21.7}}, identifier: 'moon', label: 'Do Not Disturb'
+                                        StaticText, 0x10795cd00, {{32.0, 312.0}, {338.0, 32.3}}, label: 'Dark'
+                              Other, 0x10795ce20, {{72.0, 296.0}, {298.0, 1.0}}
+                              Cell, 0x10795cf40, {{16.0, 359.3}, {370.0, 62.3}}
+                                Other, 0x10795d060, {{16.0, 359.3}, {370.0, 62.3}}
+                                  Other, 0x10795d180, {{16.0, 359.3}, {370.0, 62.3}}
+                                    Other, 0x1079671a0, {{16.0, 359.3}, {370.0, 62.3}}
+                                Other, 0x1079672c0, {{16.0, 359.3}, {370.0, 62.3}}
+                                  Other, 0x1079673e0, {{16.0, 359.3}, {370.0, 62.3}}
+                                    Other, 0x107967500, {{16.0, 359.3}, {370.0, 62.3}}
+                                      Button, 0x107967620, {{16.0, 359.3}, {370.0, 62.3}}, label: 'Seasonal, now Fall', Selected
+                                        Image, 0x107967740, {{32.7, 380.7}, {22.7, 20.0}}, identifier: 'leaf', label: 'leaf'
+                                        StaticText, 0x107967860, {{32.7, 380.3}, {108.7, 20.3}}, label: 'Seasonal'
+                                        StaticText, 0x107967980, {{149.3, 380.3}, {25.7, 20.3}}, label: 'Fall'
+                                        Image, 0x107967aa0, {{353.7, 383.3}, {14.3, 14.3}}, identifier: 'checkmark', label: 'Selected', Selected
+                              Other, 0x107967bc0, {{72.0, 358.3}, {298.0, 1.0}}
+                              Cell, 0x107967ce0, {{16.0, 421.7}, {370.0, 62.3}}
+                                Other, 0x107967e00, {{16.0, 421.7}, {370.0, 62.3}}
+                                  Other, 0x107967f20, {{16.0, 421.7}, {370.0, 62.3}}
+                                    Other, 0x107968040, {{16.0, 421.7}, {370.0, 62.3}}
+                                Other, 0x107968160, {{16.0, 421.7}, {370.0, 62.3}}
+                                  Other, 0x107968280, {{16.0, 421.7}, {370.0, 62.3}}
+                                    Other, 0x1079683a0, {{16.0, 421.7}, {370.0, 62.3}}
+                                      Button, 0x1079684c0, {{16.0, 421.7}, {370.0, 62.3}}, label: 'Retro'
+                                        Image, 0x1079685e0, {{31.3, 443.0}, {25.3, 19.7}}, identifier: 'terminal', label: 'terminal'
+                                        StaticText, 0x107968700, {{32.0, 436.7}, {338.0, 32.3}}, label: 'Retro'
+                              Other, 0x107968820, {{72.0, 420.7}, {298.0, 1.0}}
+                              Cell, 0x107968940, {{16.0, 484.0}, {370.0, 52.0}}
+                                Other, 0x107968a60, {{16.0, 484.0}, {370.0, 52.0}}
+                                  Other, 0x107968b80, {{16.0, 484.0}, {370.0, 52.0}}
+                                    Other, 0x107968ca0, {{16.0, 484.0}, {370.0, 52.0}}
+                                Other, 0x107968dc0, {{16.0, 484.0}, {370.0, 52.0}}
+                                  Other, 0x107968ee0, {{16.0, 484.0}, {370.0, 52.0}}
+                                    Other, 0x107969000, {{16.0, 484.0}, {370.0, 52.0}}
+                                      Switch, 0x107969120, {{16.0, 484.0}, {370.0, 52.0}}, label: 'Match App Icon to Theme', value: 1
+                                        StaticText, 0x107969240, {{72.0, 499.8}, {196.3, 20.3}}, label: 'Match App Icon to Theme'
+                                        Switch, 0x107969360, {{309.0, 496.0}, {63.0, 28.0}}, value: 1
+                                        Image, 0x107969480, {{34.3, 498.7}, {23.0, 23.0}}, identifier: 'app.badge', label: 'Notifications'
+                              Other, 0x1079695a0, {{72.0, 483.0}, {298.0, 1.0}}
+                              Cell, 0x1079696c0, {{16.0, 536.0}, {370.0, 45.7}}
+                                Other, 0x1079697e0, {{16.0, 536.0}, {370.0, 45.7}}
+                                Other, 0x107969900, {{16.0, 536.0}, {370.0, 45.7}}
+                                  Other, 0x107969a20, {{16.0, 536.0}, {370.0, 45.7}}
+                                    Other, 0x107969b40, {{16.0, 536.0}, {370.0, 45.7}}
+                                      StaticText, 0x107969c60, {{16.0, 536.0}, {370.0, 45.7}}, label: 'Uses the retro home-screen icon with the Retro theme. iOS confirms each icon change.'
+                              Other, 0x107969d80, {{-16.0, 581.7}, {434.0, 119.0}}
+                              Cell, 0x107969ea0, {{16.0, 581.7}, {370.0, 40.3}}
+                                Other, 0x107969fc0, {{16.0, 581.7}, {370.0, 40.3}}
+                                Other, 0x10796a0e0, {{16.0, 581.7}, {370.0, 40.3}}
+                                  Other, 0x10796a200, {{16.0, 581.7}, {370.0, 40.3}}
+                                    Other, 0x10796a320, {{16.0, 581.7}, {370.0, 40.3}}
+                                      StaticText, 0x10796a440, {{16.0, 581.7}, {370.0, 40.3}}, label: 'Week'
+                              Cell, 0x10796a560, {{16.0, 622.0}, {370.0, 61.0}}
+                                Other, 0x10796a680, {{16.0, 622.0}, {370.0, 61.0}}
+                                  Other, 0x10796a7a0, {{16.0, 622.0}, {370.0, 61.0}}
+                                    Other, 0x10796a8c0, {{16.0, 622.0}, {370.0, 61.0}}
+                                Other, 0x10796a9e0, {{16.0, 622.0}, {370.0, 61.0}}
+                                  Other, 0x10796ab00, {{16.0, 622.0}, {370.0, 61.0}}
+                                    Other, 0x10796ac20, {{16.0, 622.0}, {370.0, 61.0}}
+                                      Image, 0x10796ad40, {{31.3, 642.7}, {29.0, 19.7}}, identifier: 'calendar.day.timeline.left', label: 'calendar.day.timeline.left'
+                                      StaticText, 0x10796ae60, {{31.3, 642.3}, {159.7, 20.3}}, label: 'Week Starts On'
+                                      SegmentedControl, 0x10796af80, {{234.0, 637.0}, {136.0, 31.0}}
+                                        Button, 0x10796b0a0, {{234.0, 637.0}, {68.0, 32.0}}, label: 'Sunday'
+                                        Button, 0x10796b1c0, {{302.0, 637.0}, {68.0, 32.0}}, label: 'Monday', Selected
+                              Other, 0x10796b2e0, {{-16.0, 700.7}, {434.0, 154.0}}
+                              Cell, 0x10796b400, {{16.0, 700.7}, {370.0, 40.3}}
+                                Other, 0x10796b520, {{16.0, 700.7}, {370.0, 40.3}}
+                                Other, 0x10796b640, {{16.0, 700.7}, {370.0, 40.3}}
+                                  Other, 0x10796b760, {{16.0, 700.7}, {370.0, 40.3}}
+                                    Other, 0x10796b880, {{16.0, 700.7}, {370.0, 40.3}}
+                                      StaticText, 0x10796b9a0, {{16.0, 700.7}, {370.0, 40.3}}, label: 'Reminders'
+                              Cell, 0x10796bac0, {{16.0, 741.0}, {370.0, 52.0}}
+                                Other, 0x10796bbe0, {{16.0, 741.0}, {370.0, 52.0}}
+                                  Other, 0x10796bd00, {{16.0, 741.0}, {370.0, 52.0}}
+                                    Other, 0x10796be20, {{16.0, 741.0}, {370.0, 52.0}}
+                                Other, 0x10796bf40, {{16.0, 741.0}, {370.0, 52.0}}
+                                  Other, 0x10796c060, {{16.0, 741.0}, {370.0, 52.0}}
+                                    Other, 0x10796c180, {{16.0, 741.0}, {370.0, 52.0}}
+                                      Switch, 0x10796c2a0, {{16.0, 741.0}, {370.0, 52.0}}, label: 'Expiration Reminders', value: 1
+                                        StaticText, 0x10796c3c0, {{72.0, 756.8}, {161.0, 20.3}}, label: 'Expiration Reminders'
+                                        Switch, 0x10796c4e0, {{309.0, 753.0}, {63.0, 28.0}}, value: 1
+                                        Image, 0x10796c600, {{34.0, 755.3}, {20.7, 23.3}}, identifier: 'bell.badge', label: 'bell.badge'
+                              Cell, 0x10796c720, {{16.0, 793.0}, {370.0, 61.7}}
+                                Other, 0x10796c840, {{16.0, 793.0}, {370.0, 61.7}}
+                                Other, 0x10796c960, {{16.0, 793.0}, {370.0, 61.7}}
+                                  Other, 0x10796ca80, {{16.0, 793.0}, {370.0, 61.7}}
+                                    Other, 0x10796cba0, {{16.0, 793.0}, {370.0, 61.7}}
+                                      StaticText, 0x10796ccc0, {{16.0, 793.0}, {370.0, 61.7}}, label: 'A notification at 9 AM the day before a task's date, its last day (set with the calendar in its type and mode options, or the calendar in a card's edit mode).'
+                              Other, 0x10796cde0, {{-16.0, 854.7}, {434.0, 214.0}}
+                              Cell, 0x10796cf00, {{16.0, 854.7}, {370.0, 40.3}}
+                                Other, 0x10796d020, {{16.0, 854.7}, {370.0, 40.3}}
+                                Other, 0x10796d140, {{16.0, 854.7}, {370.0, 40.3}}
+                                  Other, 0x10796d260, {{16.0, 854.7}, {370.0, 40.3}}
+                                    Other, 0x10796d380, {{16.0, 854.7}, {370.0, 40.3}}
+                                      StaticText, 0x10796d4a0, {{16.0, 854.7}, {370.0, 40.3}}, label: 'Categories'
+                              Other, 0x10796d5c0, {{369.0, 132.0}, {30.0, 680.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                                Other, 0x10796d6e0, {{396.0, 830.0}, {3.0, 7.0}}
+                              Other, 0x10796d800, {{369.0, 132.0}, {30.0, 680.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                                Other, 0x10796d920, {{396.0, 830.0}, {3.0, 7.0}}
+                    Other, 0x10796dd90, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x10796deb0, {{0.0, 62.0}, {402.0, 812.0}}
+Path to element:
+ →Application, 0x107966e60, pid: 86029, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10796e1f0, pid: 86029, label: 'Tasquel'
+  }
+)

@@ -132,6 +132,10 @@ final class ChecklistStore {
     /// The week whose roll-up last opened by itself (1.2 step 5, `takeRollUpForNewWeek`): it
     /// opens once, on the first open in a new week. Saved in settings.json as "yyyy-MM-dd".
     var lastRollUpWeek: DayKey?
+    /// The week the roll-up last opened by itself before this one (`lastRollUpWeek` as it was):
+    /// Last Week covers the saved weeks from there (`rollUpWeeks`). Nil: the latest saved week
+    /// before this one alone. Saved in settings.json as "yyyy-MM-dd".
+    var rollUpSince: DayKey?
     /// Weeks start on Monday unless the user chooses Sunday.
     var weekStartsOnSunday = false
     var selectedCalendarIDs: [String]?
@@ -492,6 +496,7 @@ final class ChecklistStore {
         var sortsCheckedItems: Bool?
         /// "yyyy-MM-dd", a string so an odd one can't make the file unreadable.
         var lastRollUpWeek: String?
+        var rollUpSince: String?
     }
 
     func loadSettings() {
@@ -516,6 +521,7 @@ final class ChecklistStore {
             remindsBeforeExpiry = settings.remindsBeforeExpiry ?? true
             sortsCheckedItems = settings.sortsCheckedItems ?? true
             lastRollUpWeek = settings.lastRollUpWeek.flatMap(DayKey.init(saved:))
+            rollUpSince = settings.rollUpSince.flatMap(DayKey.init(saved:))
             settingsLoadError = nil
         } catch {
             settingsLoadError = "Your settings could not be opened. The file has not been changed."
@@ -539,7 +545,8 @@ final class ChecklistStore {
                 categorySort: categorySort.rawValue,
                 remindsBeforeExpiry: remindsBeforeExpiry,
                 sortsCheckedItems: sortsCheckedItems,
-                lastRollUpWeek: lastRollUpWeek?.description
+                lastRollUpWeek: lastRollUpWeek?.description,
+                rollUpSince: rollUpSince?.description
             )
             let data = try JSONEncoder().encode(settings)
             try data.write(to: settingsURL, options: .atomic)
@@ -1971,9 +1978,10 @@ final class ChecklistStore {
                             present.added(followed)
                             changed = true
                         }
-                    } else if !started || copy.taskType == .list && copy.syncMode == .repeating {
+                    } else if !started || copy.taskType == .list && copy.syncMode == .repeating && copy.checksChangedHere != true {
                         // Its source is finished with: deleted, or in another mode. (A repeating
-                        // list's checks came with it: they don't say the user started on it.)
+                        // list's checks came with it: they don't say the user started on it,
+                        // unless they were changed here.)
                         present.removed(week.categories[ci].tasks.remove(at: ti))
                         changed = true
                     } else if let task, comes(task) {
@@ -2109,8 +2117,17 @@ final class ChecklistStore {
             let sourceTitles = Set(task.subtasks.map(\.title))
             copy.subtasks.removeAll { !$0.isCompleted && !sourceTitles.contains($0.title) }
             let present = Set(copy.subtasks.map(\.title))
+            // Its checks are its source's until they're changed here (`checksChangedHere`), as
+            // a new week's copy has them (`resetRecurringTask`).
+            let follows = original.checksChangedHere != true
+            if follows {
+                let checks = Dictionary(task.subtasks.map { ($0.title, $0.isCompleted) }, uniquingKeysWith: { first, _ in first })
+                for si in copy.subtasks.indices {
+                    if let checked = checks[copy.subtasks[si].title] { copy.subtasks[si].isCompleted = checked }
+                }
+            }
             copy.subtasks += task.subtasks.filter { !present.contains($0.title) }.map {
-                SubTask(title: $0.title, keepsDuplicate: $0.keepsDuplicate, link: $0.link)
+                SubTask(title: $0.title, isCompleted: follows && $0.isCompleted, keepsDuplicate: $0.keepsDuplicate, link: $0.link)
             }
             keepDuplicates(of: task, in: &copy)
             if copy.subtasks != original.subtasks, !copy.subtasks.isEmpty {
@@ -2514,6 +2531,7 @@ final class ChecklistStore {
         for si in subtasks.indices {
             weeks[wi].categories[ci].tasks[ti].subtasks[si].isCompleted = isCompleted || (before?[subtasks[si].id] ?? false)
         }
+        if !subtasks.isEmpty { weeks[wi].categories[ci].tasks[ti].checksChangedHere = true }
         noteEdit(categoryID)
         save()
     }
@@ -2601,13 +2619,16 @@ final class ChecklistStore {
     /// - Neither this week (deleted, or This week only then): the card comes
     ///   back, as from Saved Categories, with the task in it. A This week only card here stops
     ///   being one, as when one of its tasks is given Carry Over or Repeating (`keepCategory`).
-    /// - Done (for Carry Over), or its date gone by: it stays, and a pop-up there says why
-    ///   (`stayedNote`). One-Time brings nothing and says nothing: that's what was picked.
-    /// - `droppingDate` (Bring, in Last Week, for one whose date ran out): it comes without its
-    ///   date (or the day, or the date's repeat: the next one is already in its week).
+    /// - Done (for Carry Over): it stays, and a pop-up there says why (`stayedNote`). One-Time
+    ///   brings nothing and says nothing: that's what was picked.
+    /// - Its date gone by (ran out): it comes without the date (or the day, or the date's
+    ///   repeat: the next one is already in its week), from its mode button as from Last Week's
+    ///   Bring. One rule: the mode button refused it ("Its date has gone by… so it stays in that
+    ///   week") while Bring brought it, and its note and Help said it could (Sam, the release
+    ///   study, 2026-11-26).
     @discardableResult
     func bringIntoCurrentWeek(categoryID: UUID, taskID: UUID, fromWeekStarting start: DayKey, mode: TaskMode,
-                              keepingBoth: Bool = false, droppingDate: Bool = false) -> UUID? {
+                              keepingBoth: Bool = false) -> UUID? {
         guard persistenceError == nil, let pw = storedWeekIndex(startingOn: start), isPastWeek(weeks[pw]),
               let pc = weeks[pw].categories.firstIndex(where: { $0.id == categoryID }),
               let pt = weeks[pw].categories[pc].tasks.firstIndex(where: { $0.id == taskID }) else { return nil }
@@ -2620,22 +2641,17 @@ final class ChecklistStore {
         guard mode != .oneTime else { return nil }
         guard mode == .repeating || !task.isCompleted else {
             stayedNote = StayedNote(title: "Done tasks don't carry over",
-                                    detail: "Pick Repeating to have “\(task.title)” back every week, unchecked.")
+                                    detail: "Pick Repeating to have “\(task.title)” back every week, \(task.taskType == .list ? "with its checks" : "unchecked").")
             return nil
         }
         var made = mode == .repeating ? Self.resetRecurringTask(task) : Self.carriedCopy(of: task)
-        if droppingDate {
+        if made.isExpired(before: weekStartDay(containing: currentDate)) {
             made.expiresOn = nil
             made.expirySetOn = nil
             made.expiresWithWeek = false
             made.dayOfWeek = nil
             made.dateRepeat = nil
             made.dateRepeatDay = nil
-        }
-        if made.isExpired(before: weekStartDay(containing: currentDate)), let lastDay = made.expiresOn {
-            let shown = lastDay.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
-            stayedNote = StayedNote(title: "Its date has gone by", detail: "“\(task.title)” was until \(shown), so it stays in that week.")
-            return nil
         }
         let current = ensureWeekExists(for: currentDate)
         guard let cw = weeks.firstIndex(where: { $0.id == current.id }) else { return nil }
@@ -3142,6 +3158,7 @@ final class ChecklistStore {
               let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }),
               let si = weeks[wi].categories[ci].tasks[ti].subtasks.firstIndex(where: { $0.id == subtaskID }) else { return }
         weeks[wi].categories[ci].tasks[ti].subtasks[si].isCompleted.toggle()
+        weeks[wi].categories[ci].tasks[ti].checksChangedHere = true
         subtaskChecksBeforeCheck[taskID] = nil  // unchecking the task now clears, not restores
         // Auto-complete/uncomplete parent based on subtask state
         let task = weeks[wi].categories[ci].tasks[ti]

@@ -63,7 +63,7 @@ struct SmartAddDatePhraseTests {
         #expect(TaskTextHints.weekdayNamed(text.lowercased()) == nil, "\(text)")
     }
 
-    @Test("The day's words leave the name, a part of the day with them; a time keeps the name whole", arguments: [
+    @Test("The day's words leave the name, a part of the day with them; a time after them stays (the release study, 2026-11-26)", arguments: [
         ("Pick up dry cleaning sat", "Pick up dry cleaning"),
         ("pay crew fri", "Pay crew"),
         ("Take out the recycling every Monday night", "Take out the recycling"),
@@ -71,7 +71,7 @@ struct SmartAddDatePhraseTests {
         ("fix trailer light this wknd", "Fix trailer light"),
         ("Call Mom this weekend", "Call Mom"),
         ("Call my sister the day after tomorrow", "Call my sister"),
-        ("Hair cut appointment Friday at 2", "Hair cut appointment Friday at 2"),
+        ("Hair cut appointment Friday at 2", "Hair cut appointment at 2"),
         ("Payroll every 2nd Friday", "Payroll every 2nd Friday"),
     ])
     func names(text: String, title: String) {
@@ -196,12 +196,25 @@ struct SmartAddDatePhraseTests {
 
     @Test("A misspelled day is corrected first, and so read")
     func typoDays() async {
-        let wednesday = await smartAdd("Call the plumber on wensday", calendar: calendar)
-        #expect(wednesday.parsed.day == 4)
-        #expect(wednesday.parsed.title.lowercased() == "call the plumber")
-        let stamps = await smartAdd("Buy stamps tomorow", calendar: calendar)
-        #expect(stamps.nearDay == dec(3))
-        #expect(stamps.parsed.title == "Buy stamps")
+        // The corrections are UITextChecker's guesses, which come only once the spell checker
+        // has loaded: on a simulator freshly cloned for parallel testing that can be after the
+        // test starts, and it failed now and then (2026-11-25). It waits a little; with no
+        // guesses still, the misses are a known issue, not a failure.
+        var ready = AppleIntelligenceTaskParser.correctingTypos("wensday") != "wensday"
+        for _ in 0..<30 where !ready {
+            try? await Task.sleep(for: .milliseconds(100))
+            ready = AppleIntelligenceTaskParser.correctingTypos("wensday") != "wensday"
+        }
+        await withKnownIssue("The simulator's spell checker hadn't loaded", isIntermittent: true) {
+            let wednesday = await smartAdd("Call the plumber on wensday", calendar: calendar)
+            #expect(wednesday.parsed.day == 4)
+            #expect(wednesday.parsed.title.lowercased() == "call the plumber")
+            let stamps = await smartAdd("Buy stamps tomorow", calendar: calendar)
+            #expect(stamps.nearDay == dec(3))
+            #expect(stamps.parsed.title == "Buy stamps")
+        } when: {
+            !ready
+        }
     }
 
     @Test("Shorthand isn't \"corrected\"", arguments: ["seed 5000 sqft lot 7 tues", "call donor tmrw", "fix it this wknd", "mow smith yd thurs"])

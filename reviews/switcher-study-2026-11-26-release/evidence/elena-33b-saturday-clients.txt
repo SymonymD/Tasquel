@@ -1,0 +1,123 @@
+Optional(Attributes: Application, 0x105916610, pid: 89172, label: 'Tasquel'
+Element subtree:
+ →Application, 0x105916610, pid: 89172, label: 'Tasquel'
+    Window (Main), 0x105916730, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105916af0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105916c10, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1059171b0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x105916850, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x105916970, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x105916d30, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105916e50, {{-402.0, 136.3}, {402.0, 1146.3}}
+                Other, 0x105916f70, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105917090, {{-6.0, 417.0}, {3.0, 420.0}}
+                Other, 0x1059174d0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1059175f0, {{-6.0, 417.0}, {3.0, 420.0}}
+              ScrollView, 0x105917710, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105917830, {{0.0, 136.3}, {402.0, 1091.7}}
+                  StaticText, 0x105917950, {{32.0, 160.3}, {108.7, 29.0}}, label: 'Clients'
+                  Button, 0x105917a70, {{306.0, 153.0}, {44.0, 44.0}}, label: 'Edit Clients'
+                    Image, 0x105917b90, {{318.0, 163.0}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x105917cb0, {{32.1, 197.4}, {149.3, 23.0}}, label: '0 of 8 complete, pinned'
+                  Button, 0x105917dd0, {{20.3, 235.7}, {44.0, 44.0}}, label: 'Complete Acme website redesign', value: ran out on Friday,...
+                  StaticText, 0x105d1b1c0, {{62.7, 228.3}, {198.0, 40.0}}, label: 'Acme website redesign', value: pinned
+                  Button, 0x105d099b0, {{62.7, 256.7}, {89.0, 44.0}}, label: 'Change date of Acme website redesign'
+                  Button, 0x105d1fb90, {{269.3, 235.7}, {44.0, 44.0}}, identifier: 'Fold Acme website redesign', label: 'Collapse list', value: Acme website redes...
+                  Button, 0x105d1fcb0, {{312.0, 235.7}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x105d1fdd0, {{321.0, 251.3}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x105d1fef0, {{345.0, 249.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105d20010, {{45.7, 290.7}, {44.0, 32.0}}, label: 'Complete Visual design'
+                  StaticText, 0x105d20130, {{83.7, 297.0}, {286.0, 19.3}}, label: 'Visual design'
+                  Button, 0x105d20470, {{45.7, 324.0}, {44.0, 32.0}}, label: 'Complete Handoff'
+                  StaticText, 0x105d20590, {{83.7, 330.3}, {286.0, 19.3}}, label: 'Handoff'
+                  Button, 0x105d206b0, {{46.0, 348.0}, {44.0, 44.0}}, label: 'Add item to Acme website redesign'
+                  Button, 0x105d207d0, {{20.3, 395.3}, {44.0, 44.0}}, label: 'Complete Send Acme invoice', value: expires in 12 days...
+                  StaticText, 0x105d1e200, {{62.7, 397.0}, {180.3, 22.0}}, label: 'Send Acme invoice', value: pinned
+                  Button, 0x105d1e320, {{62.7, 407.3}, {143.3, 44.0}}, label: 'Change date of Send Acme invoice'
+                  Button, 0x105d1e440, {{269.3, 395.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Send Acme invoice'
+                  Button, 0x105d21db0, {{312.0, 395.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105d21ed0, {{320.7, 408.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105d21ff0, {{344.7, 409.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105d22110, {{20.3, 452.7}, {44.0, 44.0}}, label: 'Complete Portfolio refresh', value: until this week ends
+                  StaticText, 0x105d22230, {{62.7, 454.3}, {131.0, 22.0}}, label: 'Portfolio refresh'
+                  Button, 0x105d22350, {{62.7, 464.7}, {87.7, 44.0}}, label: 'Change date of Portfolio refresh'
+                  Button, 0x105d22470, {{269.3, 452.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Portfolio refresh'
+                  Button, 0x105d22590, {{312.0, 452.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105d226b0, {{320.7, 466.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105d227d0, {{344.7, 466.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105d228f0, {{20.3, 510.0}, {44.0, 44.0}}, label: 'Complete Acme moodboard'
+                  StaticText, 0x105d22a10, {{62.7, 519.7}, {145.7, 22.0}}, label: 'Acme moodboard'
+                  Button, 0x105d22b30, {{208.0, 510.0}, {44.0, 44.0}}, identifier: 'Open link Acme moodboard', label: 'Open document, Figma'
+                  Button, 0x105d22c50, {{269.3, 510.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Acme moodboard'
+                  Button, 0x105d22ec0, {{312.0, 510.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105d22fe0, {{320.7, 523.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105d23100, {{344.7, 524.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105d23220, {{20.3, 567.7}, {44.0, 44.0}}, label: 'Complete Type refs'
+                  StaticText, 0x105d23340, {{62.7, 578.7}, {197.7, 22.0}}, label: 'Type refs', value: 0 of 2 items checked
+                  Button, 0x105d23460, {{269.0, 567.7}, {44.0, 44.0}}, identifier: 'Fold Type refs', label: 'Expand list', value: Type refs
+                  Button, 0x105d23580, {{311.7, 567.7}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x105d236a0, {{320.7, 583.3}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x105d237c0, {{344.7, 581.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105d238e0, {{20.3, 625.0}, {44.0, 44.0}}, label: 'Complete Beta Co logo revisions'
+                  StaticText, 0x105d23a00, {{62.7, 636.0}, {198.0, 22.0}}, label: 'Beta Co logo revisions'
+                  Button, 0x105d23b20, {{269.3, 625.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Beta Co logo revisions'
+                  Button, 0x105d23c40, {{312.0, 625.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105d23d60, {{320.7, 638.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105d23e80, {{344.7, 639.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105d23fa0, {{20.3, 683.7}, {44.0, 44.0}}, label: 'Complete Call Gamma Studio about the brochure'
+                  StaticText, 0x105d240c0, {{62.7, 683.7}, {198.0, 44.0}}, label: 'Call Gamma Studio about the brochure'
+                  Button, 0x105d241e0, {{269.3, 683.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Call Gamma Studio about the brochure'
+                  Button, 0x105d24300, {{312.0, 683.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105d24420, {{320.7, 697.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105d24540, {{344.7, 697.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105d24660, {{20.3, 742.3}, {44.0, 44.0}}, label: 'Complete Email Acme feedback'
+                  StaticText, 0x105d24780, {{62.7, 744.0}, {175.7, 22.0}}, label: 'Email Acme feedback', value: Thursday, late
+                  Button, 0x105d248a0, {{62.7, 754.3}, {80.0, 44.0}}, label: 'Change day of Email Acme feedback'
+                  Button, 0x105d22d70, {{269.3, 742.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Email Acme feedback'
+                  Button, 0x105d24be0, {{312.0, 742.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105d24d00, {{320.7, 755.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105d24e20, {{344.7, 756.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105d24f40, {{20.3, 798.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x105d25060, {{334.0, 838.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Clients'
+                  Button, 0x105d25250, {{16.0, 897.3}, {181.0, 122.7}}, label: 'Open Home, 0 of 2 tasks complete'
+                  Button, 0x105d25370, {{205.0, 897.3}, {181.0, 122.7}}, label: 'Open Health, 0 of 2 tasks complete'
+                  Button, 0x105d25490, {{16.0, 1028.0}, {181.0, 120.0}}, label: 'Open Someday, 0 of 1 tasks complete'
+                Other, 0x105d255b0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105d257b0, {{396.0, 433.3}, {3.0, 375.7}}
+                Other, 0x105d258d0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105d259f0, {{396.0, 433.3}, {3.0, 375.7}}
+              ScrollView, 0x105d25b10, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105d25c30, {{402.0, 136.3}, {402.0, 866.0}}
+                Other, 0x105d25d50, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105d25e70, {{798.0, 433.3}, {3.0, 403.7}}
+                Other, 0x105d25f90, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105d260b0, {{798.0, 433.3}, {3.0, 403.7}}
+              Other, 0x105d261d0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x105d262f0, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x105d26410, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x105d26530, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x105d26650, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x105d26770, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+              Button, 0x105d26890, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x105d269b0, {{40.7, 95.0}, {320.7, 43.7}}, identifier: 'Week days', label: 'Today, Saturday, December 19, 2026, day 6 of 7'
+                StaticText, 0x105d26ad0, {{74.1, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x105d26bf0, {{111.1, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x105d26d10, {{148.1, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x105d26e30, {{185.1, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x105d26f50, {{222.1, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x105d27070, {{260.2, 108.8}, {29.7, 16.0}}, label: '19th'
+                StaticText, 0x105d27190, {{313.6, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x105d272b0, {{341.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x105d273d0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x105d274f0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105d27610, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x105d27730, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105d27850, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x105916610, pid: 89172, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x105e1ba40, pid: 89172, label: 'Tasquel'
+  }
+)

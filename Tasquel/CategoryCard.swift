@@ -614,7 +614,9 @@ private struct CollapsedCategoryContent: View {
                             Text(task.goalShownFraction(today: today, calendar: store.calendar))
                                 .font(Theme.isRetro(theme) ? .system(.caption2, design: .monospaced) : .caption2.weight(.semibold))
                                 .monospacedDigit()
-                                .foregroundStyle(task.goalIsComplete || (today.map { task.isDayGoal && task.goalIsMet(onWeekday: store.calendar.component(.weekday, from: $0.date(in: store.calendar))) } ?? false)
+                                // Orange once a limit's gone over, as on the open card.
+                                .foregroundStyle(task.goalShownIsOver(today: today, calendar: store.calendar) ? Theme.late(theme)
+                                                 : task.goalIsComplete || (today.map { task.isDayGoal && task.goalIsMet(onWeekday: store.calendar.component(.weekday, from: $0.date(in: store.calendar))) } ?? false)
                                                  ? Theme.dotComplete(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
                                 .lineLimit(1)
                                 .fixedSize()

@@ -407,6 +407,13 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// conflicts study, 2026-11-25: a bill that "ran out" was a dealbreaker). Set when its next
     /// one is placed (`ChecklistStore.placeNextDates`); a new date takes it away. Copies take it.
     var isPastDue: Bool? = nil
+    /// Its items were checked or unchecked in its own week. A repeating list comes back with
+    /// its checks (d4016f8; the user, 2026-11-26: "make sure it comes back checked", a standing
+    /// grocery list unchecked item by item for what's needed), and a later week's untouched
+    /// copy keeps taking its source's checks (`followingRepeating`) until its own are changed:
+    /// a week saved ahead came back as it was saved, unticked, while a new week came back
+    /// ticked (Riley, the release study, 2026-11-26). Copies don't take it. Nil: not changed.
+    var checksChangedHere: Bool? = nil
     /// A date Smart Add found in the words, offered on the task's line until it's set or
     /// dismissed (`OfferedDate`). Not an edit. Nil: none.
     var offeredDate: OfferedDate? = nil
@@ -445,10 +452,16 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
 
     /// A Day goal's amount on `weekday` (today's, in the current week): "1/2 today", "20m /
     /// 30m today", "1h / 2h max today". A closed card said "0/5 days" with today half done, so
-    /// a pill logged "didn't save" (Walt, the conflicts study, 2026-11-25).
+    /// a pill logged "didn't save" (Walt, the conflicts study, 2026-11-25). A limit gone over
+    /// says by how much, "30m over today", and a day off its plan with nothing logged, "off
+    /// today", as the open card does: they said "2h 30m / 2h max today" in grey and "0/1
+    /// today" on a rest day (Dev, the release study, 2026-11-26).
     func goalTodayFraction(weekday: Int) -> String {
-        let logged = goalKind.format(goalProgress(onWeekday: weekday))
-        let target = goalKind.format(goalTarget ?? 0) + (isLimitGoal ? " max" : "")
+        let amount = goalProgress(onWeekday: weekday), most = goalTarget ?? 0
+        if goalIsOver(onWeekday: weekday) { return "\(goalKind.format(amount - most)) over today" }
+        if amount == 0, !goalPlans(weekday: weekday) { return "off today" }
+        let logged = goalKind.format(amount)
+        let target = goalKind.format(most) + (isLimitGoal ? " max" : "")
         return (goalKind == .time ? "\(logged) / \(target)" : "\(logged)/\(target)") + " today"
     }
 
@@ -458,6 +471,15 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     func goalShownFraction(today: DayKey?, calendar: Calendar) -> String {
         guard isDayGoal, let today else { return goalFraction }
         return goalTodayFraction(weekday: calendar.component(.weekday, from: today.date(in: calendar)))
+    }
+
+    /// A limit gone over in what `goalShownFraction` says, shown orange (`Theme.late`): a Week
+    /// limit's total, or a Day limit's today in the current week.
+    func goalShownIsOver(today: DayKey?, calendar: Calendar) -> Bool {
+        guard isLimitGoal else { return false }
+        guard isDayGoal else { return goalIsOver }
+        guard let today else { return false }
+        return goalIsOver(onWeekday: calendar.component(.weekday, from: today.date(in: calendar)))
     }
 
     var goalFraction: String {
@@ -759,6 +781,7 @@ extension ChecklistTask {
         dateRepeat = (try? container.decodeIfPresent(DateRepeat.self, forKey: .dateRepeat)) ?? nil
         dateRepeatDay = (try? container.decodeIfPresent(Int.self, forKey: .dateRepeatDay)).flatMap { (1...31).contains($0) ? $0 : nil }
         isPastDue = (try? container.decodeIfPresent(Bool.self, forKey: .isPastDue)).flatMap { $0 == true ? true : nil }
+        checksChangedHere = (try? container.decodeIfPresent(Bool.self, forKey: .checksChangedHere)).flatMap { $0 == true ? true : nil }
         offeredDate = (try? container.decodeIfPresent(OfferedDate.self, forKey: .offeredDate)) ?? nil
     }
 

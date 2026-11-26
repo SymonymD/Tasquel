@@ -217,7 +217,8 @@ enum TaskTextHints {
         // "max 2300"): the goal is a limit, and the words come out before the amount is read
         // (Amara's and Jamal's limits were a 4h target and checkboxes, 2026-11-24).
         let isLimit = lower.range(of: limitWords + #"\s+\$?\d"#, options: .regularExpression) != nil
-        let amounts = withoutLabelNumbers(isLimit ? lower.replacingOccurrences(of: limitWords + #"(?=\s+\$?\d)"#, with: " ", options: .regularExpression) : lower)
+        // A time of day isn't an amount either ("at 7 AM", `withoutTimesOfDay`).
+        let amounts = withoutTimesOfDay(withoutLabelNumbers(isLimit ? lower.replacingOccurrences(of: limitWords + #"(?=\s+\$?\d)"#, with: " ", options: .regularExpression) : lower))
         // "Call Mom on Friday", "Gym every Monday": the task is for that day.
         if task.day == nil { task.day = weekdayNamed(lower) }
         var matched = true
@@ -714,6 +715,22 @@ enum TaskTextHints {
         text.replacingOccurrences(of: labelNumber, with: " ", options: [.regularExpression, .caseInsensitive])
     }
 
+    /// A time of day: "10am", "3:30pm", "7 AM", "7 a.m.", "at 4", "at 7:30", "@ 6". Not "at 24
+    /// hour…" or "at 5 km": a unit after it is an amount's.
+    private static let timeOfDay = #"(?:(?:\bat|@)\s*\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?|\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.))(?![a-z0-9])(?!\s*(?:x\b|times\b|min|mins\b|minutes?\b|hours?\b|hrs?\b|h\b|secs?\b|seconds?\b|%|pages?\b|miles?\b|mi\b|km\b|k\b|reps?\b|sets?\b|laps?\b|glass|cups?\b))"#
+
+    /// Where words that end the text may still have a time after them ("Call mom Sunday",
+    /// "Dentist Thursday 3 PM", "Stretch daily at 6:30am"): only the words go from the name,
+    /// the time stays, as there's no time field (Marcus, Sam and Jordan, the release study,
+    /// 2026-11-26: "Staff meeting Friday 3:30pm" kept its day).
+    private static let endOrTime = #"(?=(?:\s+"# + timeOfDay + #")?\s*$)"#
+
+    /// The words without times of day, for finding amounts: "Meditate every day at 7 AM" was
+    /// 7 a week, the 7 a count (Dev, the release study, 2026-11-26).
+    static func withoutTimesOfDay(_ text: String) -> String {
+        text.replacingOccurrences(of: timeOfDay, with: " ", options: [.regularExpression, .caseInsensitive])
+    }
+
     /// Whether the words say a mode besides a date's repeat: with a date that repeats, "monthly"
     /// and "every month" are the date's, not a mode's (`TypedDate.repeats`). "Car payment on the
     /// 20th monthly" was One-Time and "every month" Carry Over (Rosa, the conflicts study,
@@ -880,14 +897,14 @@ enum TaskTextHints {
     /// night": the name kept "night", 2026-11-23).
     private static let partOfDay = #"(?:\s+(?:night|morning|evening|afternoon))?"#
     /// After a day's name ending the words: a part of the day, or a time ("sat 8am", "mon
-    /// am", "Friday at 2"), for finding the day; a time keeps the words in the name.
+    /// am", "Friday at 2"), for finding the day; the name keeps the time, not the day (`endOrTime`).
     private static let dayTail = #"(?:\s+(?:night|morning|evening|afternoon|am|pm)|\s+at\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?|\s+\d{1,2}(?::\d{2})?\s*(?:am|pm))?"#
     /// A short day's name ending the words: "sat" and "sun" not after "for" or "the" ("Study
     /// for SAT", "in the sun").
     private static let shortEndingDay = #"(?:(?<!\bfor\s)(?<!\bthe\s)\b(?:sun|sat)|\b(?:mon|tues|tue|wed|thurs|thur|thu|fri))\.?"#
     /// A day alone at the end of the words (or a short one: "pay crew fri"), maybe with a part
     /// of the day; not after "other", "to", "2nd" or "second" (every second week).
-    private static let bareEndingDay = #"(?<!\bother\s)(?<!\bto\s)(?<!\b2nd\s)(?<!\bsecond\s)(?:\b"# + oneWeekday + "|" + shortEndingDay + ")" + partOfDay + #"\s*$"#
+    private static let bareEndingDay = #"(?<!\bother\s)(?<!\bto\s)(?<!\b2nd\s)(?<!\bsecond\s)(?:\b"# + oneWeekday + "|" + shortEndingDay + ")" + partOfDay + endOrTime
     /// Today, tomorrow and their short forms, and the day after tomorrow.
     private static let nearDay = #"(?:(?:the\s+)?day\s+after\s+(?:tomorrow|tmrw)|today|tonight|tonite|tomorrow|tmrw|tmrow|tmr)"#
 
@@ -1032,13 +1049,14 @@ enum TaskTextHints {
         ] + weekdayListPatterns + [
             "\\b(every|each)\\s+(\(days))s?(?:\\s+(?:night|morning|evening|afternoon)s?)?\\b",
             "\\bon\\s+(\(namedDays))s\\b",
-            #"\b(weekly|daily|nightly|each day|every day)\s*$"#,
-            #"\b(on\s+)?weekdays\s*$"#,
-            #"\bweekends\s*$"#,
+            #"\b(weekly|daily|nightly|each day|every day)"# + endOrTime,
+            #"\b(on\s+)?weekdays"# + endOrTime,
+            #"\bweekends"# + endOrTime,
             #"\b(no\s+rush|sometime|someday|eventually|when(ever)?\s+i\s+(can|get\s+a\s+chance)|whenever)\s*$"#,
-            // A day ending the words, bare too ("Call mom Sunday", "Grade essays by Thursday"):
-            // only at the end, so "Friday team lunch" keeps its name (testers, 2026-11-14).
-            #"\b((by|before|until|till|til|for|due)\s+)?("# + nearDay + partOfDay + #"|(?:this|the)\s+(?:weekend|wknd)|(this|on)\s+(?:"# + oneWeekday + "|" + shortWeekday + ")" + partOfDay + "|" + bareEndingDay + #")\s*$"#,
+            // A day ending the words, bare too ("Call mom Sunday", "Grade essays by Thursday"),
+            // or before a time ("Dentist Thursday 3 PM" is "Dentist 3 PM"): only at the end, so
+            // "Friday team lunch" keeps its name (testers, 2026-11-14).
+            #"\b((by|before|until|till|til|for|due)\s+)?("# + nearDay + partOfDay + #"|(?:this|the)\s+(?:weekend|wknd)|(this|on)\s+(?:"# + oneWeekday + "|" + shortWeekday + ")" + partOfDay + "|" + bareEndingDay + ")" + endOrTime,
             untilDone,
         ] + oneTimePatterns
         for pattern in removals {

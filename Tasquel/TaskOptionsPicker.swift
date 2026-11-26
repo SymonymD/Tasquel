@@ -54,6 +54,9 @@ struct TaskOptionsPicker: View {
     var dateIsWeek = false
     /// The date's Every Month / Every Year (1.2 step 4).
     var dateRepeat: DateRepeat? = nil
+    /// An unpaid bill's date gone by (`ChecklistTask.isOverdue`): it carries over, late, until
+    /// it's done, and the hint and calendar say so (`lateHint`), not "until…" or "left behind".
+    var lateSince: DayKey? = nil
     var earliestDate: DayKey? = nil
     var today: DayKey? = nil
     var taskTitle = ""
@@ -101,7 +104,7 @@ struct TaskOptionsPicker: View {
                 // The date's calendar, in place of the options until Set or Cancel.
                 ExpiryPicker(
                     taskTitle: taskTitle.isEmpty ? "New task" : taskTitle, current: date, currentIsWeek: dateIsWeek,
-                    currentRepeat: dateRepeat, offersRepeat: !isThisWeekOnlyCategory,
+                    currentRepeat: dateRepeat, offersRepeat: !isThisWeekOnlyCategory, lateSince: lateSince,
                     earliest: earliestDate, today: today, firstWeekday: firstWeekday, theme: theme, rc: rc,
                     onSet: { day, week, repeats in
                         onSelectDate(day, week, repeats)
@@ -213,10 +216,12 @@ struct TaskOptionsPicker: View {
     /// What the mode does. In a "This week only" card, a mode that comes back next week
     /// says the card will too, in one line like the others: with the keyboard up, even one
     /// more line pushed Add Task out of the popover.
-    private var hint: String {
+    var hint: String {
         if let pastWeekNote { return pastWeekNote }
         // One line, like the others: with the keyboard up, a second pushed Add Task out.
         if let date, onSelectDate != nil {
+            // A late bill: it stays until it's done (its repeat went on to the next one).
+            if date == lateSince { return Self.lateHint(since: date) }
             let until = Self.dateText(date)
             // Every Month / Every Year: One-Time, in the week of each date.
             if let dateRepeat, !dateIsWeek { return "\(until), then \(dateRepeat.words)" }
@@ -274,6 +279,14 @@ struct TaskOptionsPicker: View {
     /// picked, and picking a day (or Any) takes the date away. A repeating task's day and
     /// date go together (every Monday, until its date).
     private var dateIsTheDay: Bool { date != nil && mode != .repeating && onSelectDate != nil }
+
+    /// A late bill's: "Late since Tue, Dec 15 · carries over until it's done". Its options said
+    /// "Carries over until Tue, Dec 15", its calendar "…then it's left behind · Repeat: Never":
+    /// "I thought my monthly bill had been switched off" (Riley; Marcus and Sam too, the release
+    /// study, 2026-11-26).
+    static func lateHint(since day: DayKey) -> String {
+        "Late since \(dateText(day)) · carries over until it's done"
+    }
 
     /// "Thu, Dec 3".
     private static func dateText(_ day: DayKey) -> String {

@@ -1,0 +1,72 @@
+Optional(Attributes: Application, 0x10723d0d0, pid: 53275, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10723d0d0, pid: 53275, label: 'Tasquel'
+    Window (Main), 0x10723c650, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10723c890, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10723ee50, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1072373e0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10723ccb0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10723ef70, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10374beb0, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10374af30, {{-402.0, 136.3}, {402.0, 300.0}}
+                Other, 0x10723f090, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10723f1b0, {{-6.0, 543.0}, {3.0, 294.0}}
+                Other, 0x10723f2d0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10723f3f0, {{-6.0, 543.0}, {3.0, 294.0}}
+              ScrollView, 0x10723f510, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10723f630, {{0.0, 136.3}, {402.0, 752.0}}
+                  Button, 0x103c57370, {{16.0, 144.3}, {181.0, 139.0}}, label: 'Open Errands, 0 of 1 tasks complete'
+                  Button, 0x103c57490, {{205.0, 144.3}, {181.0, 139.0}}, label: 'Open Work, 0 of 3 tasks complete'
+                  Button, 0x103c575b0, {{16.0, 291.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x103c576d0, {{205.0, 291.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x103c577f0, {{16.0, 419.3}, {181.0, 139.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x10723f750, {{205.0, 419.3}, {181.0, 139.0}}, label: 'Open Home, 0 of 3 tasks complete'
+                  StaticText, 0x10723f870, {{32.0, 582.3}, {80.7, 27.7}}, label: 'Bills'
+                  Button, 0x10723f990, {{306.0, 574.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Bills'
+                  StaticText, 0x10723fab0, {{32.1, 618.1}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x10723fbd0, {{20.3, 653.7}, {44.0, 44.0}}, label: 'Complete Water bill', value: expires in 19 days...
+                  StaticText, 0x10723fcf0, {{62.7, 647.0}, {198.0, 57.0}}, label: 'Water bill', value: date repeats every...
+                  Button, 0x10374e3f0, {{62.7, 665.7}, {153.3, 44.0}}, label: 'Change date of Water bill'
+                  Button, 0x10374ee70, {{269.3, 653.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Water bill'
+                  Button, 0x10374ef90, {{312.0, 653.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x10374f0b0, {{320.7, 667.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10374f1d0, {{344.7, 667.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10374f2f0, {{20.3, 717.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10374f410, {{334.0, 757.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Bills'
+                Other, 0x10374f530, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10374f650, {{396.0, 139.3}, {3.0, 611.0}}
+                Other, 0x10711ebc0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10723fe10, {{396.0, 139.3}, {3.0, 611.0}}
+              ScrollView, 0x10374f770, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10374f890, {{402.0, 136.3}, {402.0, 735.7}}
+                Other, 0x10374f9b0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10374fad0, {{798.0, 229.3}, {3.0, 607.7}}
+                Other, 0x10374fbf0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10374fd10, {{798.0, 229.3}, {3.0, 607.7}}
+              Other, 0x10374fe30, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10374ff50, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x103750070, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x103750190, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x1037502b0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x1037503d0, {{44.0, 95.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 9, 2026, day 3 of 7'
+                StaticText, 0x1037504f0, {{80.9, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x103750610, {{117.9, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x103a1a910, {{152.5, 108.8}, {23.0, 16.0}}, label: '9th'
+                StaticText, 0x103a1b060, {{199.2, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x103a1b180, {{236.2, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x103a1b2a0, {{273.2, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x103a1a2d0, {{310.2, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x103a1a3f0, {{338.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x103a1a510, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x103a1b790, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x103a1b8b0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x103a1b9d0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x103a1baf0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x10723d0d0, pid: 53275, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10722d680, pid: 53275, label: 'Tasquel'
+  }
+)

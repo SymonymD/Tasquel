@@ -1,0 +1,136 @@
+Optional(Attributes: Application, 0x10355aab0, pid: 60844, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10355aab0, pid: 60844, label: 'Tasquel'
+    Window (Main), 0x10355b730, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10355c010, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10355c130, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10355bd70, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+          Other, 0x10355be90, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10355c250, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10355c370, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10355c490, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10355c5b0, {{-402.0, 136.3}, {402.0, 643.7}}
+                Other, 0x10355c6d0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10355c7f0, {{-6.0, 199.3}, {3.0, 637.7}}
+                Other, 0x10355c910, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10355ca30, {{-6.0, 199.3}, {3.0, 637.7}}
+              ScrollView, 0x10355cb50, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10355cc70, {{0.0, 136.3}, {402.0, 660.0}}
+                  Button, 0x10355cd90, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, 0 of 1 tasks complete'
+                  Button, 0x10355ceb0, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, 0 of 1 tasks complete'
+                  Button, 0x10355cfd0, {{16.0, 272.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x10355d0f0, {{205.0, 272.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x10355d210, {{16.0, 400.3}, {181.0, 188.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x10355d330, {{205.0, 400.3}, {181.0, 188.0}}, label: 'Open Home, 0 of 6 tasks complete'
+                  Button, 0x10355d450, {{16.0, 596.3}, {181.0, 120.0}}, label: 'Open Bills, 0 of 1 tasks complete'
+                Other, 0x10355d570, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10355d690, {{396.0, 183.0}, {3.0, 626.0}}
+                Other, 0x10355d7b0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10355d8d0, {{396.0, 183.0}, {3.0, 626.0}}
+              ScrollView, 0x10355d9f0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10355db10, {{402.0, 136.3}, {402.0, 660.0}}
+                Other, 0x10355dc30, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10355dd50, {{798.0, 183.0}, {3.0, 654.0}}
+                Other, 0x10355de70, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10355df90, {{798.0, 183.0}, {3.0, 654.0}}
+              Other, 0x10355e0b0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10355e1d0, {{0.0, 70.0}, {154.0, 25.3}}
+              StaticText, 0x10355e2f0, {{124.0, 70.0}, {154.0, 25.3}}, label: 'Week of Dec 28'
+              Button, 0x10355e410, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x10355e530, {{8.7, 56.3}, {50.7, 52.7}}, label: 'NewYearMarkBehind'
+                Image, 0x10355e650, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x10355e770, {{8.7, 56.3}, {50.7, 52.7}}, label: 'NewYearMarkFront'
+              Button, 0x10355e890, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x10355e9b0, {{40.0, 95.0}, {322.0, 43.7}}, identifier: 'Week days', label: 'Today, Tuesday, December 29, 2026, day 2 of 7'
+                StaticText, 0x10355ead0, {{73.3, 110.3}, {14.3, 13.0}}, label: '28'
+                StaticText, 0x10355ebf0, {{111.3, 108.8}, {31.3, 16.0}}, label: '29th'
+                StaticText, 0x10355ed10, {{166.4, 110.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x10355ee30, {{203.4, 110.3}, {14.3, 13.0}}, label: '31'
+                StaticText, 0x10355ef50, {{243.9, 110.3}, {7.3, 13.0}}, label: '1'
+                StaticText, 0x10355f070, {{280.9, 110.3}, {7.3, 13.0}}, label: '2'
+                StaticText, 0x105811cb0, {{317.9, 110.3}, {7.3, 13.0}}, label: '3'
+                Image, 0x10580c900, {{342.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x105826b40, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1058164d0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105816f30, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x105813f20, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105816b10, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+      Other, 0x1058266e0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105825a80, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+        Other, 0x105825ea0, {{8.0, 415.0}, {386.0, 451.0}}
+          Button, 0x105823890, {{164.5, 410.2}, {73.0, 24.0}}, label: 'Sheet Grabber', value: Half screen
+          Other, 0x105823cb0, {{8.0, 415.0}, {386.0, 451.0}}
+            Other, 0x105808360, {{8.0, 415.0}, {386.0, 451.0}}
+              Other, 0x105808480, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x105818210, {{8.0, 415.0}, {386.0, 451.0}}
+                  Other, 0x105818330, {{8.0, 415.0}, {386.0, 451.0}}
+                    NavigationBar, 0x105818450, {{8.0, 430.4}, {386.0, 51.9}}, identifier: 'Last Week'
+                      StaticText, 0x105818570, {{161.3, 441.6}, {79.1, 19.8}}, label: 'Last Week'
+                      Button, 0x105818690, {{340.2, 434.2}, {34.6, 34.6}}, identifier: 'checkmark', label: 'Close'
+                    Other, 0x1058187b0, {{8.0, 415.0}, {386.0, 451.0}}
+                      Other, 0x1058188d0, {{8.0, 415.0}, {386.0, 451.0}}
+                        Other, 0x1058189f0, {{8.0, 415.0}, {386.0, 451.0}}
+                          Other, 0x105818b10, {{8.0, 415.0}, {386.0, 451.0}}
+                            CollectionView, 0x105818c30, {{8.0, 415.0}, {386.0, 451.0}}
+                              Other, 0x105818d50, {{-7.4, -419.7}, {416.7, 1005.3}}
+                              Other, 0x105818e70, {{8.0, 415.0}, {386.0, 451.0}}
+                                Other, 0x105818f90, {{8.0, 415.0}, {386.0, 119.8}}
+                              Other, 0x1058190b0, {{8.0, 415.0}, {386.0, 451.0}}
+                              Cell, 0x1058191d0, {{23.4, 482.2}, {355.3, 36.5}}
+                                Other, 0x1058192f0, {{23.4, 482.2}, {355.3, 36.5}}
+                                Other, 0x105819410, {{23.4, 482.2}, {355.3, 36.5}}
+                                  Other, 0x105819530, {{23.4, 482.2}, {355.3, 36.5}}
+                                    Other, 0x105819650, {{23.4, 482.2}, {355.3, 36.5}}
+                                      StaticText, 0x105819770, {{23.4, 482.2}, {355.3, 36.5}}, label: 'Last Week · Week of Dec 14'
+                              Cell, 0x105819890, {{23.4, 518.7}, {355.3, 49.9}}
+                                Other, 0x1058199b0, {{23.4, 518.7}, {355.3, 49.9}}
+                                  Other, 0x105819ad0, {{23.4, 518.7}, {355.3, 49.9}}
+                                    Other, 0x105819bf0, {{23.4, 518.7}, {355.3, 49.9}}
+                                Other, 0x105819d10, {{23.4, 518.7}, {355.3, 49.9}}
+                                  Other, 0x105819e30, {{23.4, 518.7}, {355.3, 49.9}}
+                                    Other, 0x105819f50, {{23.4, 518.7}, {355.3, 49.9}}
+                                      StaticText, 0x10581a070, {{23.4, 518.7}, {355.3, 49.9}}, label: '0 done · 7 carried over'
+                              Other, 0x10581a190, {{-7.4, 585.6}, {416.7, 83.5}}
+                              Cell, 0x10581a2b0, {{23.4, 602.3}, {355.3, 49.9}}
+                                Other, 0x10581a3d0, {{23.4, 602.3}, {355.3, 49.9}}
+                                  Other, 0x10581a4f0, {{23.4, 602.3}, {355.3, 49.9}}
+                                    Other, 0x10581a610, {{23.4, 602.3}, {355.3, 49.9}}
+                                Other, 0x10581a730, {{23.4, 602.3}, {355.3, 49.9}}
+                                  Other, 0x10581a850, {{23.4, 602.3}, {355.3, 49.9}}
+                                    Other, 0x10581a970, {{23.4, 602.3}, {355.3, 49.9}}
+                                      SegmentedControl, 0x10581aa90, {{23.4, 604.2}, {355.3, 46.1}}, identifier: 'Last week group'
+                                        Button, 0x10581abb0, {{23.4, 604.2}, {88.3, 47.0}}, label: 'Done', Selected
+                                        Button, 0x10581acd0, {{111.7, 604.2}, {89.3, 47.0}}, label: 'Goals'
+                                        Button, 0x10581adf0, {{201.0, 604.2}, {88.3, 47.0}}, label: 'Carried Over'
+                                        Button, 0x10581af10, {{289.3, 604.2}, {89.3, 47.0}}, label: 'Left Behind'
+                              Other, 0x10581b030, {{-7.4, 669.2}, {416.7, 968.8}}
+                              Cell, 0x10581b150, {{23.4, 685.8}, {355.3, 49.9}}
+                                Other, 0x10581b270, {{23.4, 685.8}, {355.3, 49.9}}
+                                  Other, 0x10581b390, {{23.4, 685.8}, {355.3, 49.9}}
+                                    Other, 0x10596d0b0, {{23.4, 685.8}, {355.3, 49.9}}
+                                Other, 0x10592b950, {{23.4, 685.8}, {355.3, 49.9}}
+                                  Other, 0x10591c330, {{23.4, 685.8}, {355.3, 49.9}}
+                                    Other, 0x105911ff0, {{23.4, 685.8}, {355.3, 49.9}}
+                                      StaticText, 0x10590d200, {{23.4, 685.8}, {355.3, 49.9}}, label: 'Nothing checked off last week'
+                              Other, 0x105912cb0, {{362.3, 482.2}, {28.8, 329.8}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                Other, 0x1059085d0, {{388.2, 485.1}, {2.9, 172.2}}
+                              Other, 0x1059208e0, {{362.3, 482.2}, {28.8, 329.8}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                Other, 0x105925970, {{388.2, 485.1}, {2.9, 172.2}}
+                    Other, 0x105925ef0, {{8.0, 415.0}, {386.0, 451.0}}
+                      Other, 0x105910e50, {{8.0, 415.0}, {386.0, 451.0}}
+          Other, 0x10590de70, {{8.0, 415.0}, {386.0, 451.0}}
+            Other, 0x105910000, {{8.0, 415.0}, {386.0, 451.0}}
+              Other, 0x10590ee70, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x105916530, {{8.0, 415.0}, {386.0, 451.0}}
+                  Other, 0x105918940, {{8.0, 415.0}, {386.0, 451.0}}
+                    Other, 0x10591b4f0, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x105908d10, {{8.0, 415.0}, {386.0, 451.0}}
+                  Other, 0x10590db00, {{8.0, 415.0}, {386.0, 451.0}}
+Path to element:
+ →Application, 0x10355aab0, pid: 60844, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10591f520, pid: 60844, label: 'Tasquel'
+  }
+)

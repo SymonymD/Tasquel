@@ -734,7 +734,8 @@ struct TaskRowCard: View {
                     }
                 },
                 onDone: onDone,
-                pastWeekNote: task.isCompleted ? "Repeating brings it into this week, unchecked"
+                // (A list comes with its checks, `resetRecurringTask`.)
+                pastWeekNote: task.isCompleted ? "Repeating brings it into this week, \(task.taskType == .list ? "checks kept" : "unchecked")"
                                                : "Carry Over or Repeating brings it into this week"
             )
         }
@@ -757,6 +758,7 @@ struct TaskRowCard: View {
                 },
                 firstWeekday: store.firstWeekday,
                 date: task.expiresOn, dateIsWeek: task.expiresWithWeek, dateRepeat: task.dateRepeat,
+                lateSince: task.isOverdue(today: store.currentDay) ? task.expiresOn : nil,
                 earliestDate: store.earliestDate(for: task), today: store.currentDay, taskTitle: task.title,
                 weekStart: store.selectedWeek?.startDay,
                 onSelectDate: { day, week, repeats in
@@ -1396,6 +1398,7 @@ struct TaskRowCard: View {
                 taskTitle: task.title, current: task.expiresOn, currentIsWeek: task.expiresWithWeek,
                 currentRepeat: task.dateRepeat,
                 offersRepeat: store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly != true,
+                lateSince: task.isOverdue(today: store.currentDay) ? task.expiresOn : nil,
                 earliest: store.earliestDate(for: task), today: store.currentDay,
                 firstWeekday: store.weekStartsOnSunday ? 1 : 2, theme: theme, rc: rc,
                 onSet: { day, week, repeats in
@@ -1450,10 +1453,17 @@ struct TaskRowCard: View {
         AccessibilityNotification.Announcement("\(task.title) repeats every week until \(day.date(in: Calendar.weekDates()).formatted(.dateTime.month(.wide).day().locale(.gregorian)))").post()
     }
 
+    /// A late bill's date to VoiceOver: "late, due Friday, January 1" (it said "ran out on…";
+    /// Sam, the release study, 2026-11-26).
+    static func lateDescription(due: DayKey) -> String {
+        "late, due " + due.date(in: Calendar.weekDates()).formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.gregorian))
+    }
+
     /// "expires today", "expires tomorrow", "expires in 3 days, on Thursday, December 25",
     /// "ran out on Thursday, December 3" once it's gone by; empty without an expiration.
     private var expiryDescription: String {
         guard let end = task.expiresOn else { return "" }
+        if task.isOverdue(today: store.currentDay) { return Self.lateDescription(due: end) }
         if task.expiresWithWeek, let week = weekName(of: end) { return "until \(week.prefix(1).lowercased() + week.dropFirst()) ends" }
         let days = store.currentDay.days(to: end)
         let date = end.date(in: Calendar.weekDates()).formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.gregorian))

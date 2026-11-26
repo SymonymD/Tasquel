@@ -85,8 +85,17 @@ struct WeekOverview: Equatable {
 /// week is the latest saved week before this one, so a week the app wasn't opened in doesn't
 /// skip it (no sheet on Dec 21 after a skipped Dec 14; the days study, 2026-11-22).
 struct WeekRollUp: Equatable {
-    /// Last week's first day.
+    /// The first day of the first week it covers: the week the app was last opened in before
+    /// this one (`ChecklistStore.rollUpWeeks`). After a break it covers every saved week from
+    /// there: Sam paged ahead to the week of Dec 21 to add Report cards, and back on Jan 4,
+    /// Last Week was that week alone, the week he'd used (Dec 14) and its loose ends never
+    /// listed (the release study, 2026-11-26).
     let weekStart: DayKey
+    /// The first day of the last week it covers, the latest saved week before this one:
+    /// `weekStart` when it covers one week. Each item says its own week (`Item.weekStart`).
+    var throughWeek: DayKey
+    /// More than one week: "Since the week of Dec 14", each row saying its week.
+    var coversWeeks: Bool { throughWeek != weekStart }
     /// Checked off (or met, for a goal) last week.
     var done: [WeekOverview.Item] = []
     /// This week's copies of last week's unfinished carry-over tasks: Drop deletes them here.
@@ -226,45 +235,63 @@ extension ChecklistStore {
             .map(\.element.item)
     }
 
-    /// Last week as it ended, beside this week (see `WeekRollUp`): the latest saved week before
-    /// the current one. Nil without one, or with nothing in it to say.
+    /// The saved weeks Last Week covers, oldest first: every one from the week the app was last
+    /// opened in before this one (`lastRollUpWeek`, or once this week's roll-up is taken,
+    /// `rollUpSince`) to the latest before this one; without that record (from 1.1, or never
+    /// taken), or with no saved week there, the latest saved week before this one alone.
+    func rollUpWeeks() -> [Week] {
+        let currentStart = weekStartDay(containing: currentDate)
+        let before = weeks.filter { $0.startDay < currentStart }.sorted { $0.startDay < $1.startDay }
+        guard let latest = before.last else { return [] }
+        let since = lastRollUpWeek == currentStart ? rollUpSince : lastRollUpWeek
+        let covered = since.map { from in before.filter { $0.startDay >= from } } ?? []
+        return covered.isEmpty ? [latest] : covered
+    }
+
+    /// Last week as it ended, beside this week (see `WeekRollUp`): the weeks since the app was
+    /// last opened (`rollUpWeeks`), usually the week before. Nil without one, or with nothing
+    /// in it to say.
     func weekRollUp() -> WeekRollUp? {
         let currentStart = weekStartDay(containing: currentDate)
-        guard let last = weeks.filter({ $0.startDay < currentStart }).max(by: { $0.startDay < $1.startDay }),
+        let covered = rollUpWeeks()
+        guard let first = covered.first, let last = covered.last,
               let current = weeks.first(where: { $0.startDay == currentStart }) else { return nil }
-        var rollUp = WeekRollUp(weekStart: last.startDay)
-        let lastIDs = Set(last.categories.flatMap { $0.tasks.map(\.id) })
-        // This week's tasks by their source, to tell what came along, and the ones added here by
-        // hand by card and name (typed again this week). Only those: a carried "Budget review"
-        // hid last week's unfinished One-Time "Budget review · Thu" (Dana, the conflicts
-        // study, 2026-11-25).
-        let sources = Set(current.categories.flatMap { $0.tasks.compactMap { $0.carriedFrom ?? $0.repeatsFrom } })
+        var rollUp = WeekRollUp(weekStart: first.startDay, throughWeek: last.startDay)
+        let coveredIDs = Set(covered.flatMap { $0.categories.flatMap { $0.tasks.map(\.id) } })
+        // This week's tasks (and the later covered weeks') by their source, to tell what came
+        // along, and the ones added here by hand by card and name (typed again this week). Only
+        // those: a carried "Budget review" hid last week's unfinished One-Time "Budget review ·
+        // Thu" (Dana, the conflicts study, 2026-11-25).
+        let sources = Set(([current] + covered).flatMap { $0.categories.flatMap { $0.tasks.compactMap { $0.carriedFrom ?? $0.repeatsFrom } } })
         let namesHere = Set(current.categories.flatMap { card in
             card.tasks.filter { $0.carriedFrom == nil && $0.repeatsFrom == nil }
                 .map { "\(card.name.lowercased())|\($0.title.lowercased())" }
         })
-        for card in sortedCategories(last.categories) {
-            for task in card.orderedTasks(firstWeekday: firstWeekday) {
-                let item = WeekOverview.Item(categoryID: card.id, categoryName: card.name, symbol: card.symbol, task: task)
-                // (An unpaid bill doesn't run out: it carried over, `isPastDue`.)
-                let ranOut = task.isPastDue != true && task.expiresOn.map { $0 < currentStart } == true
-                if task.taskType == .goal, (task.goalTarget ?? 0) > 0 { rollUp.goals.append(item) }
-                if task.isCompleted || (task.taskType == .goal && task.goalWasMet) {
-                    rollUp.done.append(item)
-                } else if task.syncMode == .oneTime || ranOut,
-                          !sources.contains(task.id),
-                          !namesHere.contains("\(card.name.lowercased())|\(task.title.lowercased())") {
-                    rollUp.leftBehind.append(item)
-                    if ranOut, let date = task.expiresOn {
-                        rollUp.ranOut.insert(task.id)
-                        rollUp.backOn[task.id] = nextDate(of: task, after: date, inCardNamed: card.name)
+        for week in covered {
+            for card in sortedCategories(week.categories) {
+                for task in card.orderedTasks(firstWeekday: firstWeekday) {
+                    let item = WeekOverview.Item(categoryID: card.id, categoryName: card.name, symbol: card.symbol, task: task,
+                                                 weekStart: week.startDay)
+                    // (An unpaid bill doesn't run out: it carried over, `isPastDue`.)
+                    let ranOut = task.isPastDue != true && task.expiresOn.map { $0 < currentStart } == true
+                    if task.taskType == .goal, (task.goalTarget ?? 0) > 0 { rollUp.goals.append(item) }
+                    if task.isCompleted || (task.taskType == .goal && task.goalWasMet) {
+                        rollUp.done.append(item)
+                    } else if task.syncMode == .oneTime || ranOut,
+                              !sources.contains(task.id),
+                              !namesHere.contains("\(card.name.lowercased())|\(task.title.lowercased())") {
+                        rollUp.leftBehind.append(item)
+                        if ranOut, let date = task.expiresOn {
+                            rollUp.ranOut.insert(task.id)
+                            rollUp.backOn[task.id] = nextDate(of: task, after: date, inCardNamed: card.name)
+                        }
                     }
                 }
             }
         }
         for card in sortedCategories(current.categories) {
             for task in card.orderedTasks(firstWeekday: firstWeekday)
-            where !task.isCompleted && task.mode == .carryOver && task.carriedFrom.map(lastIDs.contains) == true {
+            where !task.isCompleted && task.mode == .carryOver && task.carriedFrom.map(coveredIDs.contains) == true {
                 rollUp.carriedOver.append(WeekOverview.Item(categoryID: card.id, categoryName: card.name, symbol: card.symbol, task: task))
             }
         }
@@ -288,10 +315,12 @@ extension ChecklistStore {
     }
 
     /// Whether the roll-up should open by itself: the first time the app is opened in this
-    /// week (`lastRollUpWeek`, settings), with something to say. Marks it as shown.
+    /// week (`lastRollUpWeek`, settings), with something to say. Marks it as shown, and keeps
+    /// the week it was last shown in (`rollUpSince`), where this week's starts.
     func takeRollUpForNewWeek() -> WeekRollUp? {
         let currentStart = weekStartDay(containing: currentDate)
         guard lastRollUpWeek != currentStart else { return nil }
+        rollUpSince = lastRollUpWeek.flatMap { $0 < currentStart ? $0 : nil }
         lastRollUpWeek = currentStart
         saveSettings()
         return weekRollUp()

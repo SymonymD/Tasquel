@@ -5529,8 +5529,8 @@ struct PastWeekModeTests {
         #expect(tasquel(store).tasks.first { $0.title == "Gym" }?.mode == .repeating, "its other tasks get their modes back")
     }
 
-    @Test("A task whose date has gone by stays, and a pop-up says why")
-    func dateGoneByStays() throws {
+    @Test("A task whose date has gone by comes without it, as from Last Week's Bring (the release study, 2026-11-26)")
+    func dateGoneByComesWithoutIt() throws {
         let store = makeIsolatedStore(clock: clock)
         store.addCategory(name: "Tasquel", symbol: "star")
         let card = tasquel(store).id
@@ -5540,11 +5540,11 @@ struct PastWeekModeTests {
         clock.now = clock.weeks(1, from: clock.now)
         store.navigateToDate(clock.now)
 
-        #expect(store.bringIntoCurrentWeek(categoryID: card, taskID: task, fromWeekStarting: lastWeek, mode: .carryOver) == nil)
-        #expect(!tasquel(store).tasks.contains { $0.title == "Return books" })
-        #expect(store.stayedNote?.title == "Its date has gone by")
-        #expect(store.stayedNote?.detail.contains("“Return books” was until Thu, Mar 5") == true)
-        #expect(store.addedElsewhere == nil, "the screen stays in that week")
+        let copy = try #require(store.bringIntoCurrentWeek(categoryID: card, taskID: task, fromWeekStarting: lastWeek, mode: .carryOver))
+        let brought = try #require(tasquel(store).tasks.first { $0.id == copy })
+        #expect(brought.title == "Return books" && brought.expiresOn == nil && brought.mode == .carryOver)
+        #expect(store.stayedNote == nil)
+        #expect(store.addedElsewhere?.title == "Brought to this week", "the screen goes there, as for any task brought")
     }
 }
 

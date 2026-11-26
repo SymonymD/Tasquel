@@ -1,0 +1,78 @@
+Optional(Attributes: Application, 0x105720940, pid: 77122, label: 'Tasquel'
+Element subtree:
+ →Application, 0x105720940, pid: 77122, label: 'Tasquel'
+    Window (Main), 0x1057215a0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1057336d0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1057337f0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x105733430, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x105733550, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x105733910, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x105733a30, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105733b50, {{-402.0, 136.3}, {402.0, 300.0}}
+                Other, 0x105733c70, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105733d90, {{-6.0, 543.0}, {3.0, 294.0}}
+                Other, 0x105733eb0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105733fd0, {{-6.0, 543.0}, {3.0, 294.0}}
+              ScrollView, 0x1057340f0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105734210, {{0.0, 136.3}, {402.0, 570.3}}
+                  StaticText, 0x105734330, {{32.0, 160.3}, {108.7, 29.0}}, label: 'Clients'
+                  Button, 0x105734450, {{306.0, 153.0}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Clients'
+                  StaticText, 0x105734570, {{32.1, 197.4}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x105734690, {{20.3, 225.0}, {44.0, 44.0}}, label: 'Complete Acme website redesign', value: expires in 9 days,...
+                  StaticText, 0x1057347b0, {{62.7, 226.7}, {197.7, 40.7}}, label: 'Acme website redesign'
+                  Button, 0x1057348d0, {{62.7, 237.0}, {137.3, 44.0}}, label: 'Change date of Acme website redesign'
+                  Button, 0x1057349f0, {{269.0, 225.0}, {44.0, 44.0}}, identifier: 'Fold Acme website redesign', label: 'Collapse list', value: Acme website redes...
+                  Button, 0x105734b10, {{311.7, 225.0}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x105734c30, {{320.7, 240.7}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x105734d50, {{344.7, 239.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105734e70, {{45.7, 271.3}, {44.0, 32.0}}, label: 'Complete Wireframes'
+                  StaticText, 0x105734f90, {{83.7, 277.7}, {286.0, 19.3}}, label: 'Wireframes'
+                  Button, 0x1057350b0, {{45.7, 304.7}, {44.0, 32.0}}, label: 'Complete Visual design'
+                  StaticText, 0x1057351d0, {{83.7, 311.0}, {286.0, 19.3}}, label: 'Visual design'
+                  Button, 0x1057352f0, {{45.7, 338.0}, {44.0, 32.0}}, label: 'Complete Handoff'
+                  StaticText, 0x105735410, {{83.7, 344.3}, {286.0, 19.3}}, label: 'Handoff'
+                  Button, 0x105735530, {{46.0, 362.0}, {44.0, 44.0}}, label: 'Add item to Acme website redesign'
+                  Button, 0x105735650, {{20.3, 408.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x105735770, {{334.0, 447.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Clients'
+                  Button, 0x105735890, {{16.0, 506.7}, {181.0, 120.0}}, label: 'Open Home, no tasks yet'
+                  Button, 0x1057359b0, {{205.0, 506.7}, {181.0, 120.0}}, label: 'Open Health, no tasks yet'
+                Other, 0x105735ad0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105735bf0, {{396.0, 272.7}, {3.0, 536.3}}
+                Other, 0x105735d10, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105735e30, {{396.0, 272.7}, {3.0, 536.3}}
+              ScrollView, 0x105735f50, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105736070, {{402.0, 136.3}, {402.0, 570.3}}
+                Other, 0x105736190, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1057362b0, {{798.0, 507.0}, {3.0, 330.0}}
+                Other, 0x1057363d0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1057364f0, {{798.0, 507.0}, {3.0, 330.0}}
+              Other, 0x105736610, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x105736730, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x105736850, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x105736970, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x105736a90, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x105736bb0, {{44.0, 95.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 9, 2026, day 3 of 7'
+                StaticText, 0x105736cd0, {{80.9, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x105736df0, {{117.9, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x105736f10, {{152.5, 108.8}, {23.0, 16.0}}, label: '9th'
+                StaticText, 0x105737030, {{199.2, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x105737150, {{236.2, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x105737270, {{273.2, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x105737390, {{310.2, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x1057374b0, {{338.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x1057375d0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1057376f0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105737810, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x105737930, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105737a50, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x105737b70, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105737c90, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105737db0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x105720940, pid: 77122, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x11011db70, pid: 77122, label: 'Tasquel'
+  }
+)

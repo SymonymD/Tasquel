@@ -36,8 +36,8 @@ private final class Scenario {
 
     /// What 1.2 added to the saved files (1.1.1, 62bd333, had none of them): a task's or item's
     /// link and Keep Both, a date's repeat; the roll-up's week and Sort Checked Items in settings.
-    static let newIn12: Set<String> = ["keepsDuplicate", "link", "dateRepeat", "dateRepeatDay"]
-    static let settingsNewIn12: Set<String> = ["lastRollUpWeek", "sortsCheckedItems"]
+    static let newIn12: Set<String> = ["keepsDuplicate", "link", "dateRepeat", "dateRepeatDay", "checksChangedHere"]
+    static let settingsNewIn12: Set<String> = ["lastRollUpWeek", "rollUpSince", "sortsCheckedItems"]
 
     /// Updated from 1.1.1: the files as that version wrote them (1.2's fields taken out), and
     /// the app launched again on them.

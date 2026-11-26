@@ -130,7 +130,7 @@ struct OnboardingSheet: View {
                 }
             case .modes:
                 featureText("You Decide What Happens Next",
-                            "When the week ends, one-time tasks stay behind, carry-over tasks move on if they're unfinished, and repeating tasks come back unchecked. New tasks carry over until they're done; tap the icons at the end of a task to choose.")
+                            "When the week ends, one-time tasks stay behind, carry-over tasks move on if they're unfinished, and repeating tasks come back unchecked (a list with its checks). New tasks carry over until they're done; tap the icons at the end of a task to choose.")
             case .categories:
                 featureText("Organized by Category",
                             "Your tasks live in category cards. Tap a card to open it, and Add Task to add one. Hold and drag a closed card to move it. Tap Edit at the bottom to add or delete categories. Deleted something by mistake? Tap Undo.")

@@ -1,0 +1,125 @@
+Optional(Attributes: Application, 0x106f06e00, pid: 31954, label: 'Tasquel'
+Element subtree:
+ →Application, 0x106f06e00, pid: 31954, label: 'Tasquel'
+    Window (Main), 0x1031697a0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103151390, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103145ae0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10313a610, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x103158880, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10315f5f0, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x10313e7b0, {{0.0, 0.0}, {402.0, 874.0}}
+              ScrollView, 0x10313c4b0, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10313f5e0, {{-402.0, 136.3}, {402.0, 1353.7}}
+                Other, 0x10315e410, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x103157890, {{-6.0, 139.3}, {3.0, 400.0}}
+                Other, 0x103147060, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x103159f20, {{-6.0, 139.3}, {3.0, 400.0}}
+              ScrollView, 0x103156f40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10315fb20, {{0.0, -423.0}, {402.0, 1263.0}}
+                  StaticText, 0x1031502b0, {{32.0, -399.0}, {182.7, 27.7}}, label: 'Appointments'
+                  StaticText, 0x1031630a0, {{32.1, -363.2}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x103149650, {{20.3, -335.7}, {44.0, 44.0}}, label: 'Complete Dentist', value: ran out on Thursda...
+                  StaticText, 0x10315d950, {{62.7, -324.7}, {238.7, 22.0}}, label: 'Dentist', value: Thursday
+                  StaticText, 0x10313ab30, {{129.3, -320.3}, {46.7, 16.7}}, label: ' Thu'
+                  Button, 0x103147e00, {{311.3, -335.7}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x103162990, {{320.0, -322.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1031602c0, {{343.7, -322.3}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x10315b240, {{334.0, -285.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Appointments'
+                  StaticText, 0x103154670, {{32.0, -210.7}, {109.3, 27.7}}, label: 'School'
+                  StaticText, 0x103138230, {{32.1, -174.9}, {120.3, 21.0}}, label: '0 of 3 complete'
+                  Button, 0x10316c740, {{20.3, -147.3}, {44.0, 44.0}}, label: 'Complete Volcano demo'
+                  StaticText, 0x10316c320, {{62.7, -137.7}, {116.7, 22.0}}, label: 'Volcano demo'
+                  Button, 0x103140ea0, {{179.0, -147.3}, {44.0, 44.0}}, identifier: 'Open link Volcano demo', label: 'Open video, YouTube'
+                  Button, 0x103169f20, {{312.0, -147.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x103160630, {{320.7, -134.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x103150630, {{344.7, -133.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10316cd80, {{20.3, -89.7}, {44.0, 44.0}}, label: 'Complete Grade essays'
+                  StaticText, 0x10316cea0, {{62.7, -78.7}, {239.3, 22.0}}, label: 'Grade essays'
+                  Button, 0x10316cfc0, {{312.0, -89.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10316d0e0, {{320.7, -76.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10316d200, {{344.7, -75.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10316d320, {{20.3, -32.3}, {44.0, 44.0}}, label: 'Complete Science fair permission slips', value: ran out on Friday,...
+                  StaticText, 0x10316d440, {{62.7, -30.7}, {239.3, 40.7}}, label: 'Science fair permission slips', value: Friday
+                  StaticText, 0x10316d560, {{62.7, -6.7}, {38.3, 16.7}}, label: ' Fri'
+                  Button, 0x10316d680, {{312.0, -32.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10316d7a0, {{320.7, -19.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10316d8c0, {{344.7, -18.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10316d9e0, {{334.0, 17.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close School'
+                  StaticText, 0x10316db00, {{32.0, 92.3}, {101.7, 27.7}}, label: 'Home'
+                  StaticText, 0x10316dc20, {{32.1, 128.1}, {120.3, 21.0}}, label: '0 of 3 complete'
+                  Button, 0x10316dd40, {{20.3, 155.7}, {44.0, 44.0}}, label: 'Complete Pay rent', value: ran out on Friday,...
+                  StaticText, 0x10316de60, {{62.7, 166.7}, {239.3, 22.0}}, label: 'Pay rent'
+                  StaticText, 0x10316df80, {{137.3, 171.0}, {55.3, 16.7}}, label: ' Jan 1'
+                  Button, 0x10316e0a0, {{312.0, 155.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10316e1c0, {{320.7, 169.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10316e2e0, {{344.7, 169.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10316e550, {{20.3, 213.3}, {44.0, 44.0}}, label: 'Complete Laundry'
+                  StaticText, 0x10316e670, {{62.7, 224.3}, {237.3, 22.0}}, label: 'Laundry'
+                  Button, 0x106f07900, {{310.0, 213.3}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x106f067c0, {{318.7, 226.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x106f05ef0, {{342.7, 228.0}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x106f05490, {{20.3, 270.7}, {44.0, 44.0}}, label: 'Complete Groceries'
+                  StaticText, 0x106f09670, {{62.7, 281.7}, {239.0, 22.0}}, label: 'Groceries'
+                  Button, 0x106f09790, {{311.7, 270.7}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x106f098b0, {{320.7, 286.7}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x106f099d0, {{344.7, 284.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x106f09af0, {{45.7, 317.0}, {44.0, 32.0}}, label: 'Complete bread', Disabled
+                  StaticText, 0x106f09c10, {{83.7, 323.3}, {286.0, 19.3}}, label: 'bread'
+                  Button, 0x10316e790, {{45.7, 350.3}, {44.0, 32.0}}, label: 'Complete cheese', Disabled
+                  StaticText, 0x10316e8b0, {{83.7, 356.7}, {286.0, 19.3}}, label: 'cheese'
+                  Button, 0x10316e9d0, {{45.7, 383.7}, {44.0, 32.0}}, label: 'Complete bananas', Disabled
+                  StaticText, 0x10316eaf0, {{83.7, 390.0}, {286.0, 19.3}}, label: 'bananas'
+                  Button, 0x10316ec10, {{334.0, 420.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Home'
+                  StaticText, 0x10316ed30, {{32.0, 495.7}, {75.7, 27.7}}, label: 'Self'
+                  StaticText, 0x10316ee50, {{32.1, 531.4}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x10316ef70, {{20.3, 559.0}, {44.0, 44.0}}, label: 'Complete Books to read'
+                  StaticText, 0x10316e400, {{62.7, 570.0}, {239.0, 22.0}}, label: 'Books to read'
+                  Button, 0x10316f2b0, {{311.7, 559.0}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x10316f3d0, {{320.7, 575.0}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x10316f4f0, {{344.7, 573.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10316f610, {{45.7, 605.3}, {44.0, 32.0}}, label: 'Complete Klara and the Sun', Disabled
+                  StaticText, 0x10316f730, {{83.7, 611.7}, {286.0, 19.3}}, label: 'Klara and the Sun'
+                  Button, 0x10316f850, {{45.7, 638.7}, {44.0, 32.0}}, label: 'Complete Project Hail Mary', Disabled
+                  StaticText, 0x10316f970, {{83.7, 645.0}, {286.0, 19.3}}, label: 'Project Hail Mary'
+                  Button, 0x10316fa90, {{45.7, 672.0}, {44.0, 32.0}}, label: 'Complete The Overstory', Disabled
+                  StaticText, 0x10316fbb0, {{83.7, 678.3}, {286.0, 19.3}}, label: 'The Overstory'
+                  Button, 0x10316fcd0, {{334.0, 709.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Self'
+                Other, 0x10316fdf0, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 2 pages', value: 100%
+                  Other, 0x10316ff10, {{396.0, 403.0}, {3.0, 412.0}}
+                Other, 0x103170030, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 2 pages', value: 100%
+                  Other, 0x103170150, {{396.0, 403.0}, {3.0, 412.0}}
+              ScrollView, 0x103170270, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103170390, {{402.0, 136.3}, {402.0, 1205.7}}
+                Other, 0x1031704b0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1031705d0, {{798.0, 139.3}, {3.0, 429.0}}
+                Other, 0x1031706f0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x103170810, {{798.0, 139.3}, {3.0, 429.0}}
+              Other, 0x103170930, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x103170a50, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x103170b70, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14', value: Past week, view only
+              Button, 0x103170c90, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x103170db0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x103170ed0, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+              Button, 0x103170ff0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x103171110, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week is over'
+                StaticText, 0x103171230, {{82.8, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x103171350, {{119.8, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x103171470, {{156.8, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x103171590, {{193.8, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x1031716b0, {{230.8, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x1031717d0, {{267.8, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x1031718f0, {{304.8, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x103171a10, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x103171b30, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x103171c50, {{330.0, 788.0}, {52.0, 52.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x103171d70, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x103171e90, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar.and.person', label: 'Calendar and events'
+              Button, 0x103171fb0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+Path to element:
+ →Application, 0x106f06e00, pid: 31954, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x107b2afd0, pid: 31954, label: 'Tasquel'
+  }
+)

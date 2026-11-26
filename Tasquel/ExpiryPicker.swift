@@ -15,6 +15,10 @@ struct ExpiryPicker: View {
     let currentRepeat: DateRepeat?
     /// Whether Repeat is offered (not in a This week only card, which has no later weeks).
     let offersRepeat: Bool
+    /// A late bill's date (`TaskOptionsPicker.lateSince`): while it's the one picked, the
+    /// summary says it's late and carries over until done, and Repeat isn't shown (its repeat
+    /// went on to the next one: "Never" read as switched off).
+    let lateSince: DayKey?
     /// The first day that can be picked: today, or a later week's first day.
     let earliest: DayKey
     let today: DayKey
@@ -42,7 +46,7 @@ struct ExpiryPicker: View {
     @State private var month: Date
 
     init(taskTitle: String, current: DayKey?, currentIsWeek: Bool, currentRepeat: DateRepeat? = nil,
-         offersRepeat: Bool = true, earliest: DayKey, today: DayKey,
+         offersRepeat: Bool = true, lateSince: DayKey? = nil, earliest: DayKey, today: DayKey,
          firstWeekday: Int, theme: AppearanceMode, rc: RetroColor,
          onSet: @escaping (_ lastDay: DayKey, _ wholeWeek: Bool, _ repeats: DateRepeat?) -> Void,
          onRemove: @escaping () -> Void, onCancel: @escaping () -> Void, title: String = "Expires",
@@ -57,6 +61,7 @@ struct ExpiryPicker: View {
         self.currentIsWeek = currentIsWeek
         self.currentRepeat = currentRepeat
         self.offersRepeat = offersRepeat
+        self.lateSince = lateSince
         self.earliest = earliest
         self.today = today
         self.firstWeekday = firstWeekday
@@ -139,7 +144,7 @@ struct ExpiryPicker: View {
                 .font(.system(.subheadline, design: design).weight(.semibold))
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 .fixedSize(horizontal: false, vertical: true)
-            if offersRepeat && !wholeWeek { repeatRow }
+            if offersRepeat && !wholeWeek && !(lateSince != nil && picked == lateSince) { repeatRow }
             // (No note for a repeat: the summary says it, and one more line pushed the month
             // into scrolling, its last week cut off.)
             if let picked, repeats == nil, let note = noteFor?(picked) {
@@ -349,7 +354,13 @@ struct ExpiryPicker: View {
     /// repeating, "Thu, Dec 25, then every year" (in the week of each date, as One-Time; the
     /// options' mode shows it).
     private var summary: String {
+        Self.summary(picked: picked, wholeWeek: wholeWeek, repeats: repeats, lateSince: lateSince, calendar: calendar)
+    }
+
+    /// The summary for `picked`; a late bill's own date (`lateSince`), `TaskOptionsPicker.lateHint`.
+    static func summary(picked: DayKey?, wholeWeek: Bool, repeats: DateRepeat?, lateSince: DayKey?, calendar: Calendar) -> String {
         guard let picked else { return wholeWeek ? "Pick the task's last week" : "Pick the task's last day" }
+        if !wholeWeek, picked == lateSince { return TaskOptionsPicker.lateHint(since: picked) }
         let last = picked.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
         if !wholeWeek, let repeats { return "\(last), then \(repeats.words)" }
         guard wholeWeek else { return "Until \(last), then it's left behind" }

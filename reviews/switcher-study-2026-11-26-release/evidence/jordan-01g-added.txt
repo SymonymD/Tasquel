@@ -1,0 +1,84 @@
+Optional(Attributes: Application, 0x10373ca30, pid: 63959, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10373ca30, pid: 63959, label: 'Tasquel'
+    Window (Main), 0x10373ce50, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10372fba0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10372fcc0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10372f900, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10372fa20, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10372fde0, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x10372ff00, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103730020, {{-402.0, 136.3}, {402.0, 512.7}}
+                Other, 0x103730140, {{-33.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103730260, {{-6.0, 330.3}, {3.0, 478.7}}
+                Other, 0x103730380, {{-33.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1037304a0, {{-6.0, 330.3}, {3.0, 478.7}}
+              ScrollView, 0x1037305c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1037306e0, {{0.0, 136.3}, {402.0, 609.3}}
+                  StaticText, 0x103730800, {{32.0, 160.3}, {118.7, 27.7}}, label: 'Errands'
+                  Button, 0x103730920, {{306.0, 152.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Errands'
+                  StaticText, 0x103730a40, {{32.1, 196.1}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x103730b60, {{20.3, 223.7}, {44.0, 44.0}}, label: 'Complete Take out the trash'
+                  StaticText, 0x103730c80, {{62.7, 225.3}, {146.7, 22.0}}, label: 'Take out the trash', value: Tuesday
+                  Button, 0x103730da0, {{62.7, 235.7}, {44.3, 44.0}}, label: 'Change day of Take out the trash'
+                  Button, 0x103730ec0, {{267.3, 223.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Take out the trash'
+                  Button, 0x103730fe0, {{310.0, 223.7}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x103731100, {{318.7, 237.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x103731220, {{342.7, 238.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Image, 0x103731340, {{61.3, 302.0}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x103731460, {{84.7, 291.7}, {222.7, 33.0}}, label: 'Tuesday had already gone by, so “Take out the trash” is here, in next week'
+                  Button, 0x103731580, {{330.0, 286.3}, {44.0, 44.0}}, label: 'Undo adding Take out the trash'
+                  Button, 0x1037316a0, {{20.3, 319.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x1037317c0, {{334.0, 358.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Errands'
+                  Button, 0x1037318e0, {{16.0, 417.7}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x103731a00, {{205.0, 417.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x103731b20, {{16.0, 545.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x103731c40, {{205.0, 545.7}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x103731d60, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103731e80, {{396.0, 238.7}, {3.0, 576.3}}
+                Other, 0x103731fa0, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1037320c0, {{396.0, 238.7}, {3.0, 576.3}}
+              ScrollView, 0x1037321e0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103732300, {{402.0, 136.3}, {402.0, 570.3}}
+                Other, 0x103732420, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103732540, {{798.0, 272.7}, {3.0, 564.3}}
+                Other, 0x103732660, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103732780, {{798.0, 272.7}, {3.0, 564.3}}
+              Other, 0x1037328a0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1037329c0, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x103732ae0, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x103732c00, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x103732d20, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x103732e40, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+              Button, 0x103732f60, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x103733080, {{49.7, 94.7}, {303.0, 44.0}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x1037331a0, {{82.8, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x1037332c0, {{119.8, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x1037333e0, {{156.8, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x103733500, {{193.8, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x103733620, {{230.8, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x103733740, {{267.8, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x103733860, {{304.8, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x103733980, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x103733aa0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x103733bc0, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x103733ce0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x103733e00, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x103733f20, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x103734040, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x103734160, {{64.5, 285.3}, {273.0, 131.7}}
+                StaticText, 0x103734280, {{122.5, 320.2}, {157.0, 20.3}}, label: 'Added to next week'
+                StaticText, 0x1037343a0, {{64.5, 350.6}, {273.0, 18.0}}, label: 'Tuesday had already gone by this week.'
+                Button, 0x1037344c0, {{89.0, 382.7}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x1037345e0, {{148.7, 382.7}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+    Window, 0x103734700, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103734820, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103734940, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10373ca30, pid: 63959, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10372e8c0, pid: 63959, label: 'Tasquel'
+  }
+)

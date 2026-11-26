@@ -1,0 +1,124 @@
+Optional(Attributes: Application, 0x1056192a0, pid: 12673, label: 'Tasquel'
+Element subtree:
+ →Application, 0x1056192a0, pid: 12673, label: 'Tasquel'
+    Window (Main), 0x10560c580, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10561f9e0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10561a170, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x105613190, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1056178c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x105620460, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x105620580, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1056206a0, {{-402.0, 44.3}, {402.0, 1023.0}}
+                Other, 0x1056207c0, {{-33.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 29%
+                  Other, 0x1056208e0, {{-6.0, 191.0}, {3.0, 490.3}}
+                Other, 0x105620a00, {{-33.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 29%
+                  Other, 0x105620b20, {{-6.0, 191.0}, {3.0, 490.3}}
+              ScrollView, 0x105620c40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105620d60, {{0.0, 136.3}, {402.0, 911.0}}
+                  StaticText, 0x105620e80, {{32.0, 160.3}, {93.0, 27.7}}, label: 'Work'
+                  Button, 0x105620fa0, {{306.0, 152.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Work'
+                  StaticText, 0x1056210c0, {{32.1, 196.1}, {119.3, 21.0}}, label: '0 of 7 complete'
+                  Button, 0x1056211e0, {{20.3, 223.7}, {44.0, 44.0}}, label: 'Complete Gym 3x this week'
+                  StaticText, 0x105621300, {{62.7, 234.7}, {198.0, 22.0}}, label: 'Gym 3x this week'
+                  Button, 0x105621420, {{269.3, 223.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Gym 3x this week'
+                  Button, 0x105621540, {{312.0, 223.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105621660, {{320.7, 237.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105621780, {{344.7, 237.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1056218a0, {{20.3, 282.7}, {44.0, 44.0}}, label: 'Complete Pay Amex on the 15th every month'
+                  StaticText, 0x1056219c0, {{62.7, 282.7}, {198.0, 44.0}}, label: 'Pay Amex on the 15th every month'
+                  Button, 0x105621ae0, {{269.3, 282.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pay Amex on the 15th every month'
+                  Button, 0x105621c00, {{312.0, 282.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105621d20, {{320.7, 296.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105621e40, {{344.7, 296.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Image, 0x10561ed90, {{64.3, 334.3}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x10561eeb0, {{87.7, 332.7}, {168.7, 16.7}}, label: 'Tue, Dec 15, every month?'
+                  Button, 0x10561efd0, {{62.7, 353.3}, {77.0, 24.7}}, label: 'Set date to Tuesday, December 15, every month'
+                  Button, 0x10561f0f0, {{133.0, 343.7}, {44.0, 44.0}}, identifier: 'xmark', label: 'No date'
+                  Button, 0x10561f210, {{20.3, 392.7}, {44.0, 44.0}}, label: 'Complete Ship pricing page', value: expires in 14 days...
+                  StaticText, 0x10561f330, {{62.7, 394.3}, {142.3, 22.0}}, label: 'Ship pricing page'
+                  Button, 0x10561f450, {{62.7, 404.7}, {149.0, 44.0}}, label: 'Change date of Ship pricing page'
+                  Button, 0x10561f570, {{269.3, 392.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Ship pricing page'
+                  Button, 0x10561f690, {{312.0, 392.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10561b9c0, {{320.7, 406.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10561bae0, {{344.7, 406.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10561bc00, {{20.3, 452.3}, {44.0, 44.0}}, label: 'Complete Read the config recap'
+                  StaticText, 0x10561bd20, {{62.7, 453.0}, {102.0, 44.0}}, label: 'Read the config recap'
+                  Button, 0x105622050, {{164.3, 443.0}, {44.0, 44.0}}, identifier: 'Open link Read the config recap', label: 'Open link, example.com'
+                  Button, 0x105622170, {{269.3, 452.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Read the config recap'
+                  Button, 0x105622290, {{312.0, 452.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x1056223b0, {{320.7, 465.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1056224d0, {{344.7, 466.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1056225f0, {{20.3, 513.3}, {44.0, 44.0}}, label: 'Complete Review PRD with design p1'
+                  StaticText, 0x105622710, {{62.7, 513.3}, {198.0, 44.0}}, label: 'Review PRD with design p1'
+                  Button, 0x105622980, {{269.3, 513.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Review PRD with design p1'
+                  Button, 0x105622aa0, {{312.0, 513.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105622bc0, {{320.7, 526.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105622ce0, {{344.7, 527.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105622e00, {{20.3, 573.3}, {44.0, 44.0}}, label: 'Complete Book flights home #Personal'
+                  StaticText, 0x105622f20, {{62.7, 573.3}, {198.0, 44.0}}, label: 'Book flights home #Personal'
+                  Button, 0x105623040, {{269.3, 573.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Book flights home #Personal'
+                  Button, 0x105623160, {{312.0, 573.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x105623280, {{320.7, 586.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1056233a0, {{344.7, 587.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1056234c0, {{20.3, 642.7}, {44.0, 44.0}}, label: 'Complete Prep sprint demo Monday 10am'
+                  StaticText, 0x1056235e0, {{62.7, 633.3}, {145.3, 44.0}}, label: 'Prep sprint demo Monday 10am', value: Monday
+                  Button, 0x105623700, {{268.7, 642.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Prep sprint demo Monday 10am'
+                  Button, 0x105623820, {{311.3, 642.7}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x105623940, {{320.0, 656.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x105623a60, {{343.7, 656.0}, {17.3, 17.3}}, identifier: '1.circle', label: '1.circle'
+                  Button, 0x105623b80, {{62.7, 665.7}, {48.3, 44.0}}, label: 'Change day of Prep sprint demo Monday 10am'
+                  Image, 0x105623ca0, {{61.3, 731.7}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x105623dc0, {{84.7, 721.3}, {224.0, 33.0}}, label: 'Added Prep sprint demo Monday 10am · one-time · here, as Monday had gone by'
+                  Button, 0x105623ee0, {{330.0, 716.0}, {44.0, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x105624000, {{20.3, 748.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x105624120, {{334.0, 788.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Work'
+                  Button, 0x105622830, {{16.0, 847.3}, {181.0, 120.0}}, label: 'Open Personal, no tasks yet'
+                  Button, 0x105624460, {{205.0, 847.3}, {181.0, 120.0}}, label: 'Open Side Project, no tasks yet'
+                Other, 0x105624780, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1056248a0, {{396.0, 139.3}, {3.0, 566.7}}
+                Other, 0x1056249c0, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105624ae0, {{396.0, 139.3}, {3.0, 566.7}}
+              ScrollView, 0x105624c00, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105624d20, {{402.0, 136.3}, {402.0, 780.0}}
+                Other, 0x105624e40, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x105624f60, {{798.0, 139.3}, {3.0, 641.7}}
+                Other, 0x105625080, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1056251a0, {{798.0, 139.3}, {3.0, 641.7}}
+              Other, 0x1056252c0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1056253e0, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x105625500, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x105625620, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x105625740, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+                Image, 0x105625860, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+              Button, 0x105625980, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x105625aa0, {{49.7, 94.7}, {303.0, 44.0}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x105625bc0, {{82.8, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x105625ce0, {{119.8, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x105625e00, {{156.8, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x105625f20, {{193.8, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x105626040, {{230.8, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x105626160, {{267.8, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x105626280, {{304.8, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x1056263a0, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x1056264c0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1056265e0, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x105626700, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105626820, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x105626940, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x105626a60, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x105626b80, {{65.8, 285.3}, {270.3, 131.7}}
+                StaticText, 0x105626ca0, {{122.5, 320.2}, {157.0, 20.3}}, label: 'Added to next week'
+                StaticText, 0x105626dc0, {{65.8, 350.6}, {270.3, 18.0}}, label: 'Monday had already gone by this week.'
+                Button, 0x105626ee0, {{89.0, 382.7}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x105627000, {{148.7, 382.7}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+    Window, 0x105627120, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105627240, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105627360, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x1056192a0, pid: 12673, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x105549ee0, pid: 12673, label: 'Tasquel'
+  }
+)

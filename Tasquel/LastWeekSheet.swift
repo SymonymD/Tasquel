@@ -68,7 +68,9 @@ struct LastWeekSheet: View {
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 .listRowBackground(rowFill)
         } header: {
-            heading(retro ? "LAST_WEEK (\(from.uppercased()))" : "Last Week · Week of \(from)")
+            // After a break, every week since the app was last opened (`WeekRollUp.coversWeeks`).
+            heading(rollUp.coversWeeks ? (retro ? "SINCE (\(from.uppercased()))" : "Since the Week of \(from)")
+                    : retro ? "LAST_WEEK (\(from.uppercased()))" : "Last Week · Week of \(from)")
         }
         Section {
             GroupSlicer(options: RollUpGroup.allCases, selection: Binding(get: { shown }, set: { group = $0 }),
@@ -91,7 +93,7 @@ struct LastWeekSheet: View {
                      : "Nothing checked off; Goals has how far each one got", footer: nil) { item in
             HStack(spacing: 12) {
                 checkbox.accessibilityHidden(true)
-                names(item, detail: item.task.taskType == .goal ? (item.task.isLimitGoal ? "kept under" : "goal met") : nil)
+                names(item, detail: inWeek(item, rollUp, item.task.taskType == .goal ? (item.task.isLimitGoal ? "kept under" : "goal met") : nil))
             }
             .accessibilityElement(children: .combine)
         }
@@ -102,7 +104,7 @@ struct LastWeekSheet: View {
         cardSections(rollUp.goals, empty: "No goals last week", footer: "How far each goal got last week.") { item in
             HStack(spacing: 12) {
                 goalRing(item.task).accessibilityHidden(true)
-                names(item, detail: Self.howFar(item.task))
+                names(item, detail: inWeek(item, rollUp, Self.howFar(item.task)))
             }
             .accessibilityElement(children: .combine)
         }
@@ -192,8 +194,8 @@ struct LastWeekSheet: View {
                     .foregroundStyle(ranOut ? Theme.textSecondary(theme, rc: rc) : Theme.taskMode(.oneTime, theme, rc: rc))
                     .frame(width: 22)
                     .accessibilityHidden(true)
-                names(item, detail: ranOut ? ranOutText(item, backOn: rollUp.backOn[item.id]) : nil)
-                Button { bring(item, from: rollUp.weekStart, droppingDate: ranOut) } label: {
+                names(item, detail: inWeek(item, rollUp, ranOut ? ranOutText(item, backOn: rollUp.backOn[item.id]) : nil))
+                Button { bring(item, from: item.weekStart ?? rollUp.weekStart) } label: {
                     Text(retro ? "[BRING]" : "Bring").font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.bordered)
@@ -326,6 +328,14 @@ struct LastWeekSheet: View {
         return parts.joined(separator: " · ")
     }
 
+    /// `detail`, and when Last Week covers more than one week, the item's: "2 of 3 · week of
+    /// Dec 21" (a goal is there once a week).
+    private func inWeek(_ item: WeekOverview.Item, _ rollUp: WeekRollUp, _ detail: String?) -> String? {
+        guard rollUp.coversWeeks, let start = item.weekStart else { return detail }
+        let week = "week of " + start.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+        return detail.map { "\($0) · \(week)" } ?? week
+    }
+
     /// "ran out Dec 2", and for one that repeats by its date, "back Jan 15".
     private func ranOutText(_ item: WeekOverview.Item, backOn: DayKey?) -> String {
         func shown(_ day: DayKey) -> String {
@@ -338,10 +348,9 @@ struct LastWeekSheet: View {
     /// Brings a task left behind into this week, carrying over (`bringIntoCurrentWeek`, as the
     /// past week's mode popup does), one whose date ran out without it. The sheet shows it
     /// moving to Carried Over, so the screen's own pop-up for it isn't needed.
-    private func bring(_ item: WeekOverview.Item, from start: DayKey, droppingDate: Bool) {
+    private func bring(_ item: WeekOverview.Item, from start: DayKey) {
         withAnimation(.snappy(duration: 0.2)) {
-            _ = store.bringIntoCurrentWeek(categoryID: item.categoryID, taskID: item.id, fromWeekStarting: start, mode: .carryOver,
-                                           droppingDate: droppingDate)
+            _ = store.bringIntoCurrentWeek(categoryID: item.categoryID, taskID: item.id, fromWeekStarting: start, mode: .carryOver)
             store.addedElsewhere = nil
         }
         AccessibilityNotification.Announcement("\(item.task.title) is in this week, carrying over").post()

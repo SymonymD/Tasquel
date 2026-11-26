@@ -1,0 +1,98 @@
+Optional(Attributes: Application, 0x104f30f50, pid: 54334, label: 'Tasquel'
+Element subtree:
+ →Application, 0x104f30f50, pid: 54334, label: 'Tasquel'
+    Window (Main), 0x10495e7b0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x104f31620, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10499dc40, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x104883b80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x104883ca0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x111207a80, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x1112074d0, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111205e40, {{-402.0, 136.3}, {402.0, 300.0}}
+                Other, 0x111206e90, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111209c10, {{-6.0, 543.0}, {3.0, 294.0}}
+                Other, 0x111209d30, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111209e50, {{-6.0, 543.0}, {3.0, 294.0}}
+              ScrollView, 0x111209f70, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11120a090, {{0.0, 136.3}, {402.0, 486.0}}
+                  Button, 0x11120a1b0, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x11120a2d0, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x11120a3f0, {{16.0, 272.3}, {181.0, 123.0}}, label: 'Open Fitness, 0 of 2 tasks complete; Run, 1 of 3; Gym, 1 of 2 days, 1 a day'
+                  Button, 0x11120a510, {{205.0, 272.3}, {181.0, 123.0}}, label: 'Open Study, 0 of 1 tasks complete; Read, 4 of 5 days, 20m a day'
+                  Button, 0x11120a630, {{16.0, 403.3}, {181.0, 139.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x11120a750, {{205.0, 403.3}, {181.0, 139.0}}, label: 'Open Habits, 0 of 3 tasks complete; Water, 2 of 5 days, 8 glasses a day; Meditate, 2 of 5 days, 1 a day; Screen time, 1 of 5 days, at most 2h a day'
+                Other, 0x11120a870, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104f31cf0, {{396.0, 153.7}, {3.0, 655.3}}
+                Other, 0x104f312c0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104a2fe10, {{396.0, 153.7}, {3.0, 655.3}}
+              ScrollView, 0x104883dc0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x104e06060, {{402.0, 136.3}, {402.0, 486.0}}
+                Other, 0x104e09ed0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104e07240, {{798.0, 139.3}, {3.0, 502.0}}
+                Other, 0x104e07660, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104e0be90, {{798.0, 139.3}, {3.0, 502.0}}
+              Other, 0x104e0bfb0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x104e0c0d0, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x104e0c1f0, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x104e0c310, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x104e0c430, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Button, 0x104e0c550, {{42.0, 95.0}, {318.0, 43.7}}, identifier: 'Week days', label: 'Today, Friday, December 11, 2026, day 5 of 7', value: Open
+                StaticText, 0x104e0c670, {{78.8, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x104e0c790, {{115.8, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x104e0c8b0, {{152.8, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x104e0c9d0, {{186.3, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x104e0caf0, {{224.3, 108.8}, {27.3, 16.0}}, label: '11th'
+                StaticText, 0x104e0cc10, {{275.4, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x104e0cd30, {{312.4, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x11120a990, {{340.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x11120aab0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x11120abd0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x11120acf0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x11120ae10, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x11120af30, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+              Other, 0x11120b050, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11120b170, {{0.0, 136.3}, {402.0, 737.7}}
+              Other, 0x104e0ce50, {{16.0, 142.3}, {370.0, 426.0}}, identifier: 'Week panel'
+                SegmentedControl, 0x104883ee0, {{28.0, 154.3}, {346.0, 48.0}}, identifier: 'Week group'
+                  Button, 0x104884000, {{28.0, 154.3}, {69.0, 49.0}}, label: 'Dates'
+                  Button, 0x11120b290, {{97.0, 154.3}, {69.0, 49.0}}, label: 'Goals', Selected
+                  Button, 0x11120b3b0, {{166.0, 154.3}, {69.0, 49.0}}, label: 'One-Time'
+                  Button, 0x1049b7ca0, {{235.0, 154.3}, {69.0, 49.0}}, label: 'Carry Over'
+                  Button, 0x11120b4d0, {{304.0, 154.3}, {70.0, 49.0}}, label: 'Later'
+                StaticText, 0x11120b5f0, {{32.0, 212.3}, {121.3, 15.7}}, identifier: 'Week group caption', label: '6 goals not met yet'
+                Button, 0x11120b710, {{64.0, 234.0}, {308.0, 44.0}}, identifier: 'Show Run', label: 'Run', value: Fitness, 1/3
+                  StaticText, 0x11120b830, {{64.0, 237.7}, {29.7, 20.3}}, label: 'Run'
+                  Image, 0x11120b950, {{65.0, 262.0}, {8.0, 10.3}}, identifier: 'figure.run', label: 'Running'
+                  StaticText, 0x11120ba70, {{78.0, 260.0}, {67.7, 14.3}}, label: 'Fitness · 1/3'
+                Button, 0x11120bb90, {{64.0, 282.0}, {308.0, 44.0}}, identifier: 'Show Gym', label: 'Gym', value: Fitness, 1/1 today
+                  StaticText, 0x1049b0a90, {{64.0, 285.7}, {35.7, 20.3}}, label: 'Gym'
+                  Image, 0x1049b8b60, {{65.0, 310.0}, {8.0, 10.3}}, identifier: 'figure.run', label: 'Running'
+                  StaticText, 0x10499fe20, {{78.0, 308.0}, {100.7, 14.3}}, label: 'Fitness · 1/1 today'
+                Button, 0x104f319a0, {{64.0, 330.0}, {308.0, 44.0}}, identifier: 'Show Read', label: 'Read', value: Study, 20m / 20m t...
+                  StaticText, 0x104f32060, {{64.0, 333.7}, {38.7, 20.3}}, label: 'Read'
+                  Image, 0x104f32700, {{65.3, 358.7}, {10.3, 9.0}}, identifier: 'book', label: 'Bookmark'
+                  StaticText, 0x104f323b0, {{81.0, 356.0}, {139.3, 14.3}}, label: 'Study · 20m / 20m today'
+                Button, 0x104f32a90, {{64.0, 378.0}, {308.0, 44.0}}, identifier: 'Show Water', label: 'Water', value: Habits, 8/8 today
+                  StaticText, 0x10499ff40, {{64.0, 381.7}, {45.3, 20.3}}, label: 'Water'
+                  Image, 0x104d1ede0, {{65.3, 407.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x104d21710, {{81.3, 404.0}, {101.0, 14.3}}, label: 'Habits · 8/8 today'
+                Button, 0x104d21b30, {{64.0, 426.0}, {308.0, 44.0}}, identifier: 'Show Meditate', label: 'Meditate', value: Habits, 1/1 today
+                  StaticText, 0x104d21c50, {{64.0, 429.7}, {67.3, 20.3}}, label: 'Meditate'
+                  Image, 0x104d21d70, {{65.3, 455.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x104d21e90, {{81.3, 452.0}, {96.7, 14.3}}, label: 'Habits · 1/1 today'
+                Button, 0x104d21fb0, {{64.0, 474.0}, {308.0, 44.0}}, identifier: 'Show Screen time', label: 'Screen time', value: Habits, 2h 30m / 2...
+                  StaticText, 0x104d220d0, {{64.0, 477.7}, {91.0, 20.3}}, label: 'Screen time'
+                  Image, 0x104d221f0, {{65.3, 503.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x104d22310, {{81.3, 500.0}, {176.7, 14.3}}, label: 'Habits · 2h 30m / 2h max today'
+                StaticText, 0x104d22430, {{32.0, 526.0}, {338.0, 30.3}}, label: 'Checking one off here checks it off in its card. Tap a task to see it there.'
+    Window, 0x104d22550, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x104d22670, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x104d22790, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x104f30f50, pid: 54334, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x104e0cf70, pid: 54334, label: 'Tasquel'
+  }
+)

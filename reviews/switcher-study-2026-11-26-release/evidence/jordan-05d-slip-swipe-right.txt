@@ -1,0 +1,58 @@
+Optional(Attributes: Application, 0x105c32f30, pid: 74835, label: 'Tasquel'
+Element subtree:
+ →Application, 0x105c32f30, pid: 74835, label: 'Tasquel'
+    Window (Main), 0x105c36ec0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105c510a0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105c45bd0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x105c3b350, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x105c309a0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x105c49d70, {{0.0, 62.0}, {402.0, 778.0}}
+              ScrollView, 0x105c33920, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105c64100, {{-402.0, 136.3}, {402.0, 300.0}}
+                Other, 0x105c2a880, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105c47a70, {{-6.0, 543.0}, {3.0, 294.0}}
+                Other, 0x105c53a90, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105c49830, {{-6.0, 543.0}, {3.0, 294.0}}
+              ScrollView, 0x105c60e20, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105c61e20, {{0.0, 136.3}, {402.0, 300.0}}
+                  StaticText, 0x105c06510, {{127.8, 211.7}, {146.3, 87.7}}, label: 'No Categories'
+                  StaticText, 0x105c4aba0, {{92.7, 302.3}, {216.7, 18.0}}, label: 'Nothing was planned this week.'
+                Other, 0x105c3c2e0, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105c6baf0, {{396.0, 543.0}, {3.0, 294.0}}
+                Other, 0x105c3b870, {{369.0, 136.3}, {30.0, 681.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x105c647e0, {{396.0, 543.0}, {3.0, 294.0}}
+              ScrollView, 0x105c6cc40, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x105c5fe60, {{402.0, 110.0}, {402.0, 970.7}}
+                Other, 0x105c3f6a0, {{771.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 10%
+                  Other, 0x105c28900, {{798.0, 154.7}, {3.0, 513.0}}
+                Other, 0x105c702f0, {{771.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 10%
+                  Other, 0x105c69760, {{798.0, 154.7}, {3.0, 513.0}}
+              Other, 0x105c54500, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x105c4d4f0, {{0.0, 70.0}, {154.3, 25.3}}
+              StaticText, 0x105c31cd0, {{123.8, 70.0}, {154.3, 25.3}}, label: 'Week of Nov 30', value: Past week, view only
+              Button, 0x105c4cf70, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x105c6d1b0, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week is over'
+                StaticText, 0x105c62f50, {{82.8, 110.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x105c65b40, {{123.3, 110.3}, {7.3, 13.0}}, label: '1'
+                StaticText, 0x105c58cc0, {{160.3, 110.3}, {7.3, 13.0}}, label: '2'
+                StaticText, 0x105c3cd80, {{197.3, 110.3}, {7.3, 13.0}}, label: '3'
+                StaticText, 0x105c57b80, {{234.3, 110.3}, {7.3, 13.0}}, label: '4'
+                StaticText, 0x105c44430, {{271.3, 110.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x105c5eb10, {{308.3, 110.3}, {7.3, 13.0}}, label: '6'
+                Image, 0x105c5f590, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              Button, 0x105c460f0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x105c35030, {{330.0, 788.0}, {52.0, 52.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x105d3dc30, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x105d3ed10, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x105d321c0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+    Window, 0x105d3ca90, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105d3f130, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105d3f550, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x105c32f30, pid: 74835, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x105e556b0, pid: 74835, label: 'Tasquel'
+  }
+)
