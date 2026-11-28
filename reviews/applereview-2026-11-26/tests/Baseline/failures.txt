@@ -1,0 +1,45 @@
+ReviewAccessExploreUITests.testExploreDefaultSize: Failed to failed to compute hit point for Button, {{487.0, 152.0}, {69.7, 44.0}}, label: 'Dates': Activation point invalid and no suggested hit points based on element frame. (Underlying Error: Activation point invalid and no suggested hit points based on elem
+ReviewAccessExploreUITests.testExploreXXXL: Failed to failed to compute hit point for Button, {{576.0, 152.0}, {84.0, 44.0}}, label: 'Dates': Activation point invalid and no suggested hit points based on element frame. (Underlying Error: Activation point invalid and no suggested hit points based on elem
+ReviewAccessFindingsUITests.testAuditMainScreenHasNoContrastOrLabelIssues: XCTAssertTrue failed - main screen audit: ["1 Contrast nearly passed [9]", "1 Contrast nearly passed [10]", "1 Contrast nearly passed [11th]", "1 Contrast nearly passed [12]", "1 Contrast nearly passed [13]", "1 Contrast nearly passed [14]", "1 Contrast nearly
+ReviewAccessFindingsUITests.testDayPillsReadAndSelectCorrectly: XCTAssertTrue failed
+ReviewAccessFindingsUITests.testDayPillTapTargetsAre44ptWide: XCTAssertTrue failed
+ReviewAccessFindingsUITests.testSeasonalTodayPillTextContrast: XCTAssertTrue failed
+ReviewEdgeDatesTests.testDecember31MovesIntoAWeekAcrossTheNewYear: Failed to get matching snapshot: No matches found for Elements matching predicate '"Day Thursday" IN identifiers' from input {(
+ReviewEdgeFarDateTests.testDateTwoYearsAwayMovesAndStaysQuick: XCTAssertTrue failed - it moves to its date's week
+ReviewEdgeLongNameTests.testLongNameBesideDayOrDateMarkIsNotSqueezed: XCTAssertLessThanOrEqual failed: ("84.33333333333334") is greater than ("68.0") - “Pick up the dry cleaning from the shop across town” beside its mark takes at most one line more than a plain name (84.33333333333334pt vs 44.0pt)
+ReviewEdgeSmallScreenTests.testAddCategoryWithKeyboardUpOnSE: XCTAssertTrue failed - Add Category can be tapped with the keyboard up
+ReviewEdgeSmallScreenTests.testTwentyFourCategoriesWithTwoPinned: XCTAssertFalse failed - two pins at most
+ReviewEdgeTimeZoneTests.testFarZonesShowTheirOwnToday: XCTAssertTrue failed - Pacific/Pago_Pago: Thursday's pill
+ReviewEverydayCardsTests.testPinTwoCardsAndTwoTasksThenUnpin: XCTAssertFalse failed
+ReviewEverydayDatesTests.testClockDateThisWeekAndNextWeek: XCTAssertTrue failed
+ReviewEverydayDatesTests.testOneTimeDateNextWeekWhileAdding: XCTAssertTrue failed - a pop-up
+ReviewEverydayDaysTests.testDayGoneByJourneyBackAndRelaunch: XCTAssertEqual failed: ("Optional("Add Task for Thu")") is not equal to ("Optional("Add Task for Next Thu")")
+ReviewEverydayDaysTests.testExistingTaskGivenPastDayStaysNotLate: Failed to tap "Day Sunday" Button: No matches found for Elements matching predicate '"Day Sunday" IN identifiers' from input {(
+ReviewEverydayDaysTests.testFilterOnPastDayThenAdd: Failed to tap "Day Thursday" Button: No matches found for Elements matching predicate '"Day Thursday" IN identifiers' from input {(
+ReviewEverydayDaysTests.testSundayStartKeepsLaterDaysThisWeek: XCTAssertEqual failed: ("nil") is not equal to ("Optional("Day Sunday")") - Sunday first
+ReviewEverydayFindingsTests.testAddCategoryDoneWithTakenName: XCTAssertFalse failed - Done closes the sheet
+ReviewEverydayFindingsTests.testPopupAddForPastDayLeavesNoKeyboard: XCTAssertTrue failed
+ReviewEverydayFindingsTests.testPopupAddToNextWeekLeavesNoKeyboard: XCTAssertTrue failed
+ReviewEverydayFindingsTests.testReturnAddForPastDayClosesKeyboard: XCTAssertTrue failed
+ReviewEverydayFindingsTests.testStrayKeyboardWaysOut: XCTAssertTrue failed
+ReviewEverydayFindingsTests.testUndoOutlastsTheMovedPopUp: XCTAssertTrue failed
+ReviewEverydayFindingsTests.testWeekStartSwitchKeepsNextWeeksDayTask: XCTAssertTrue failed
+ReviewEverydayLifecycleTests.testOptionsOpenAcrossBackground: XCTAssertEqual failed: ("Optional("Complete Alpha")") is not equal to ("Optional("Complete Bravo")") - today's task first once the popup closes
+ReviewEverydaySmartAddTests.testSmartAddDaysOnSunday: XCTAssertEqual failed: ("Optional("Sunday")") is not equal to ("Optional("today")")
+ReviewEverydaySmartAddTests.testSmartAddWrittenDates: XCTAssertTrue failed
+ReviewFixesUITests.testSeasonalScreenFollowsTheDarkSwitch: XCTAssertLessThan failed: ("0.9581699346405229") is not less than ("0.35") - the cards went dark with the phone
+ReviewFixesUITests.testSeasonalSettingsRowsFollowTheDarkSwitch: XCTAssertLessThan failed: ("0.9699346405228758") is not less than ("0.35") - the rows went dark with the phone
+ReviewRegressionTests.testCheckingAfterDeleteStillEndsUndo: XCTAssertTrue failed
+ReviewRegressionTests.testGoalStepEndsUndoRenameKeepsIt: XCTAssertTrue failed
+ReviewRegressionTests.testJourneyFoldReorderRenameRelaunch: Failed to tap "Edit Errands" Button: No matches found for Elements matching predicate '"Edit Errands" IN identifiers' from input {(
+ReviewRegressionTests.testRenameSavedByWeekSwipeAndEditButton: XCTAssertNotEqual failed: ("Week of Nov 23") is equal to ("Week of Nov 23") - the swipe went to next week
+ReviewRegressionTests.testRepeatingGoalStepWhileThisWeekOnlyStillFollowsItsTask: XCTAssertTrue failed
+ReviewRegressionTests.testRowsAtAccessibilityXXXL: XCTAssertTrue failed
+ReviewRegressionTests.testThisWeekOnlyRenameSurvivesOffAndRelaunch: XCTAssertTrue failed
+ReviewRegressionTests.testUntouchedCopyFollowsAfterThisWeekOnlyOnOff: XCTAssertTrue failed
+ReviewRegressionUITests.testDuplicateNameWithADayPutsTheMarkUnderWhenItWraps: XCTAssertTrue failed - flagged as a duplicate
+ReviewRegressionUITests.testSettingsSavedCategoriesShowWholeNamesAtLargestText: XCTAssertGreaterThanOrEqual failed: ("298.0") is less than ("316.83544921875") - the whole name shows (it reads Appointme…)
+ReviewRegressionUITests.testWeekSwitchOnSundayBringsNextWeeksDayTaskHere: XCTAssertTrue failed - Gym class is in this week now
+ReviewSettingsTests.testSeasonalPickedInOpenSettingsFollowsDarkSwitch: XCTAssertLessThan failed: ("0.9699346405228758") is not less than ("0.35") - the rows went dark with the phone (light words on a cream row can't be read)
+ReviewSettingsTests.testSeasonalSettingsRowsFollowDarkSwitch: XCTAssertLessThan failed: ("0.9699346405228758") is not less than ("0.35") - the rows went dark with the phone (light words on a cream row can't be read)
+ReviewSettingsTests.testSystemDarkModeSwitchWhileSettingsIsOpen: XCTAssertLessThan failed: ("0.9555555555555556") is not less than ("0.35") - System: Settings went dark with the phone
