@@ -61,7 +61,7 @@ There are **two clones on the T7**: this one (`/Volumes/T7/Design/JB Portfolio/S
 
 | File | Lines | Purpose |
 |------|-------|---------|
-| `Tasquel/TasquelApp.swift` | 22 | `@main` App struct; owns the one `ChecklistStore` and `CalendarService` (shared by iPad windows) |
+| `Tasquel/TasquelApp.swift` | 22 | `@main` App struct; owns the one `ChecklistStore` and `CalendarService`; one window only since 1.2 (`Info.plist`, `UIApplicationSupportsMultipleScenes` NO) |
 | `Tasquel/Models.swift` | 576 | Data models and enums, lenient task decoding, `DayKey`, `GoalNumber` |
 | `Tasquel/ChecklistStore.swift` | 1761 | `@Observable` store: persistence, rollover, previews and sync, skipped-week final sync, undo, sorting, validation, load/save errors |
 | `Tasquel/Theme.swift` | 201 | Theme colors/fonts, `cardField`, `ScanlineOverlay` |
@@ -633,7 +633,7 @@ H4. **FeedbackSheet**: Standard + retro dual-layout sheet. POSTs `{"name": ..., 
   - Turning This week only on and straight off can move next week's own tasks among the copies (15's order part; also in 1.0.2).
   - Smart Add rules alone leave stray words ("Gym , each", "Study for"). Check with Apple Intelligence on a device.
   - Smart Add's highlight fade changes the store inside `withAnimation` after an await (`TaskRowCard`), against the rule in CLAUDE.md.
-  - iPad, two windows side by side: does one window's keyboard change the other's bottom bar?
+  - iPad, two windows side by side: answered by turning multiple windows off in 1.2 (the 2026-11-26 review's finding 20: they shared the week shown, the keyboard's Done and more).
   - **Flaky UI tests** (test-side): `GoalUITests.testReorderTasksByHandle` (drag timing) and `testEditGoalFieldsFocusOnFirstTap`.
 - **Planned for 1.1**: drag a task by its handle into another card (tabled 2026-11-09). The user also keeps a Tasquel category in the app for 1.1 ideas.
 - **Branch housekeeping** (only with the user's approval): merge the release branches into `main` and tag the releases; delete the old merged branches.

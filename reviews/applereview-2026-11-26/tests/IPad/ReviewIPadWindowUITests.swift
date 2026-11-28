@@ -34,8 +34,26 @@ final class ReviewIPadWindowUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
     }
 
+    /// Settings ▸ Multitasking & Gestures ▸ Windowed Apps (the screenshot script leaves Full Screen Apps).
+    @MainActor
+    private func useWindowedApps() {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        let multitasking = settings.staticTexts["Multitasking & Gestures"]
+        for _ in 0..<6 where !multitasking.waitForExistence(timeout: 1) || !multitasking.isHittable {
+            settings.tables.firstMatch.exists ? settings.tables.firstMatch.swipeUp() : settings.collectionViews.firstMatch.swipeUp()
+        }
+        multitasking.tap()
+        let windowed = settings.staticTexts["Windowed Apps"]
+        XCTAssertTrue(windowed.waitForExistence(timeout: 3), settings.debugDescription)
+        windowed.tap()
+        Thread.sleep(forTimeInterval: 1)
+        settings.terminate()
+    }
+
     @MainActor
     func testNarrowWindow() throws {
+        useWindowedApps()
         let app = XCUIApplication()
         app.launchArguments = ["-demoData", "-demoToday", "2026-11-26"]
         app.launch()
@@ -105,6 +123,8 @@ final class ReviewIPadWindowUITests: XCTestCase {
     /// an earlier run (13-inch coordinates).
     @MainActor
     func testTwoWindowsKeepTheirOwnWeek() throws {
+        try XCTSkipIf(true, "1.2 turns multiple windows off (UIApplicationSupportsMultipleScenes NO, the 2026-11-26 review's finding 20): there is no second window to open.")
+
         let app = XCUIApplication()
         app.launchArguments = ["-demoData", "-demoToday", "2026-11-26"]
         app.launch()

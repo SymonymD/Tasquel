@@ -25,6 +25,8 @@ final class ReviewIPadWindowsTests: ReviewIPadBase {
 
     @MainActor
     func testSecondWindowKeyboardLeavesOtherWindowsBar() throws {
+        try XCTSkipIf(true, "1.2 turns multiple windows off (UIApplicationSupportsMultipleScenes NO, the 2026-11-26 review's finding 20): there is no second window to open.")
+
         reviewSetWindowedApps(true)
         let arguments = ["-demoData", "-demoFirstCard", "Errands"]
         launch(arguments, orientation: .landscapeLeft)

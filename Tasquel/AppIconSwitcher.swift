@@ -5,8 +5,7 @@ import UIKit
 /// The home-screen icon can follow the theme (Settings ▸ Appearance ▸ Match App Icon to
 /// Theme, on by default): the retro icon (`AppIconRetro`, phosphor green on black) while
 /// Retro is chosen, the standard icon otherwise. iOS confirms each change with its own
-/// short alert; that can't be hidden. Called only from Settings, so two iPad windows never
-/// switch it at once.
+/// short alert; that can't be hidden. Called only from Settings.
 enum AppIconSwitcher {
     static let retroIconName = "AppIconRetro"
     /// UserDefaults key for the Settings switch.

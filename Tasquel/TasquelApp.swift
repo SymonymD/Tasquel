@@ -9,8 +9,8 @@ import SwiftUI
 
 @main
 struct TasquelApp: App {
-    // One store for every window (an iPad can open several), so windows never save
-    // over each other's changes.
+    // The app's one store. One window only (Info.plist: UIApplicationSupportsMultipleScenes
+    // NO, 1.2): two iPad windows shared this store's week shown, keyboard and open trash.
     @State private var store = ChecklistStore.makeDefault()
     @State private var calendarService = CalendarService.makeDefault()
     @Environment(\.scenePhase) private var scenePhase

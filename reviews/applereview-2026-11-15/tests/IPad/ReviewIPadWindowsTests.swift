@@ -19,6 +19,8 @@ final class ReviewIPadWindowsTests: XCTestCase {
     /// side by side, checks a task off in one and looks for it in the other.
     @MainActor
     func testTwoWindowsStayInSync() throws {
+        try XCTSkipIf(true, "1.2 turns multiple windows off (UIApplicationSupportsMultipleScenes NO, the 2026-11-26 review's finding 20): there is no second window to open.")
+
         let app = L.launchDemo(["-isolatedDataID", "twowin-\(UUID().uuidString)"], orientation: .landscapeLeft)
         L.resizeWindow(app, toWidth: 680)
         XCUIDevice.shared.press(.home)
