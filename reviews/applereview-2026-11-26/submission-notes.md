@@ -49,4 +49,4 @@ Smart Add (the sparkles button) uses Apple Intelligence on the device and is hid
 
 Network use:
 - Settings ▸ Feature Ideas sends an anonymous survey only when the user taps Send (as in 1.1).
-- New in 1.2: when a task is a link with no words of its own, Tasquel asks that link's own website for the page's name, once, to name the task (for Spotify, YouTube, Vimeo and SoundCloud links, their public oEmbed address). Nothing about the user is sent: no account, cookies or other data, only the request for that page. Users can rename the task.
+- New in 1.2: when a task is a link with no words of its own, Tasquel asks that link's own website (or the site the link redirects to, as a browser would follow it) for the page's name, once, to name the task (for Spotify, YouTube, Vimeo and SoundCloud links, their public oEmbed address). Nothing about the user is sent: no account, cookies or other data, only the request for that page. Users can rename the task.
