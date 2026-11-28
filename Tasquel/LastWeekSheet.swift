@@ -63,7 +63,7 @@ struct LastWeekSheet: View {
         let from = rollUp.weekStart.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
         let shown = group ?? RollUpGroup.opening(rollUp)
         Section {
-            Text(summary(rollUp))
+            Text(Self.summary(rollUp))
                 .font(.subheadline)
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 .listRowBackground(rowFill)
@@ -74,7 +74,8 @@ struct LastWeekSheet: View {
         }
         Section {
             GroupSlicer(options: RollUpGroup.allCases, selection: Binding(get: { shown }, set: { group = $0 }),
-                        title: \.title, retroTitle: \.retroTitle, theme: theme, rc: rc, identifier: "Last week group")
+                        title: \.title, shortTitle: \.shortTitle, retroTitle: \.retroTitle, theme: theme, rc: rc,
+                        identifier: "Last week group")
                 // Retro's outlines in from the row's rounded edge, which clipped the first one.
                 .padding(retro ? 8 : 0)
                 .listRowBackground(Color.clear)
@@ -88,9 +89,15 @@ struct LastWeekSheet: View {
         }
     }
 
+    /// Done's words when nothing was checked off: Goals has more to say when the summary has a
+    /// goal partway, or a limit partly kept or over (its groups, so the two can't disagree).
+    static func doneEmptyText(_ rollUp: WeekRollUp) -> String {
+        rollUp.goalsPartway.isEmpty && rollUp.limitsPartway.isEmpty && rollUp.limitsOver.isEmpty
+            ? "Nothing checked off last week" : "Nothing checked off; Goals has how far each one got"
+    }
+
     private func doneSection(_ rollUp: WeekRollUp) -> some View {
-        cardSections(rollUp.done, empty: rollUp.goalsPartway.isEmpty ? "Nothing checked off last week"
-                     : "Nothing checked off; Goals has how far each one got", footer: nil) { item in
+        cardSections(rollUp.done, empty: Self.doneEmptyText(rollUp), footer: nil) { item in
             HStack(spacing: 12) {
                 checkbox.accessibilityHidden(true)
                 names(item, detail: inWeek(item, rollUp, item.task.taskType == .goal ? (item.task.isLimitGoal ? "kept under" : "goal met") : nil))
@@ -124,8 +131,7 @@ struct LastWeekSheet: View {
             : "\(kind.format(task.goalProgress ?? 0)) of \(kind.format(task.goalTarget ?? 0))\(unit)\(max)"
         if task.isLimitGoal {
             if task.goalIsKept { return "kept under · \(amount)" }
-            let wentOver = task.isDayGoal ? (1...7).contains { task.goalIsOver(onWeekday: $0) } : task.goalIsOver
-            if wentOver { return "over · \(amount)" }
+            if task.goalWentOver { return "over · \(amount)" }
             return (task.goalProgress ?? 0) > 0 ? "kept under on \(amount)" : "nothing logged · \(amount)"
         }
         return task.goalIsComplete ? "met · \(amount)" : amount
@@ -308,20 +314,30 @@ struct LastWeekSheet: View {
     }
 
     /// "5 done, 2 goals met · 1 carried over · 2 left behind".
-    /// What got done first: goals met and partway, the days hit, then tasks done (none of them
-    /// left out, but "0 done" never leads: after a week of effort on goals it read as failure
-    /// to five testers, the goals studies, 2026-11-23 and 24).
-    private func summary(_ rollUp: WeekRollUp) -> String {
+    /// What got done first: goals met and partway, the days hit, limits kept and gone over,
+    /// then tasks done (none of them left out, but "0 done" never leads: after a week of effort
+    /// on goals it read as failure to five testers, the goals studies, 2026-11-23 and 24).
+    /// Limits are counted as limits: one over was "1 goal partway", its days "days hit" (the
+    /// 2026-11-26 review).
+    static func summary(_ rollUp: WeekRollUp) -> String {
         var parts: [String] = []
         let met = rollUp.goalsMet.count, partway = rollUp.goalsPartway.count
+        let kept = rollUp.limitsKept.count, over = rollUp.limitsOver.count
         if met > 0 { parts.append("\(met) \(met == 1 ? "goal" : "goals") met") }
         if partway > 0 { parts.append("\(partway) \(partway == 1 ? "goal" : "goals") partway") }
-        let dayGoals = rollUp.goals.map(\.task).filter(\.isDayGoal)
+        let dayGoals = rollUp.goals.map(\.task).filter { $0.isDayGoal && !$0.isLimitGoal }
         if !dayGoals.isEmpty {
             let hit = dayGoals.map(\.goalDaysMet).reduce(0, +), needed = dayGoals.map(\.goalDaysNeeded).reduce(0, +)
             parts.append("\(hit) of \(needed) days hit")
         }
-        let tasksDone = rollUp.done.count - met
+        if kept > 0 { parts.append("\(kept) \(kept == 1 ? "limit" : "limits") kept") }
+        let partly = rollUp.limitsPartway.map(\.task)
+        if !partly.isEmpty {
+            let keptDays = partly.map(\.goalDaysMet).reduce(0, +), needed = partly.map(\.goalDaysNeeded).reduce(0, +)
+            parts.append("\(partly.count) \(partly.count == 1 ? "limit" : "limits") kept on \(keptDays) of \(needed) days")
+        }
+        if over > 0 { parts.append("\(over) \(over == 1 ? "limit" : "limits") over") }
+        let tasksDone = rollUp.done.count - met - kept
         if tasksDone > 0 || parts.isEmpty { parts.append("\(tasksDone) done") }
         if !rollUp.carriedOver.isEmpty { parts.append("\(rollUp.carriedOver.count) carried over") }
         if !rollUp.leftBehind.isEmpty { parts.append("\(rollUp.leftBehind.count) left behind") }
@@ -372,6 +388,15 @@ enum RollUpGroup: String, CaseIterable, Identifiable {
         case .goals: "Goals"
         case .carriedOver: "Carried Over"
         case .leftBehind: "Left Behind"
+        }
+    }
+
+    /// Where the titles don't all fit side by side (`GroupSlicer`).
+    var shortTitle: String {
+        switch self {
+        case .carriedOver: "Carried"
+        case .leftBehind: "Left"
+        default: title
         }
     }
 

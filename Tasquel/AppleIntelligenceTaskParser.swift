@@ -102,6 +102,16 @@ final class AppleIntelligenceTaskParser: TaskTextParser {
         return task
     }
 
+    /// A typo is a letter off ("pishups", "tomorow"), or two from a day or date word ("wensday").
+    /// Two from any word changed what was meant: a street typed in lowercase, "copeland", was
+    /// "cropland" (the user, on the phone, 2026-11-28).
+    private static let dateWords: Set<String> = [
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+        "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december",
+        "today", "tonight", "tomorrow", "weekend", "every", "month", "monthly", "week", "weekly", "year", "yearly", "daily",
+        "annually",
+    ]
+
     /// Shorthand that's never a typo: days, "tmrw", and the like.
     private static let shorthand: Set<String> = ["tues", "thur", "thurs", "weds", "tmrw", "tmrow", "wknd", "sept"]
 
@@ -116,9 +126,18 @@ final class AppleIntelligenceTaskParser: TaskTextParser {
         let range = NSRange(location: 0, length: (letters as NSString).length)
         let miss = checker.rangeOfMisspelledWord(in: letters, range: range, startingAt: 0, wrap: false, language: language)
         guard miss.location != NSNotFound,
-              let guess = checker.guesses(forWordRange: miss, in: letters, language: language)?.first,
-              !guess.contains(" "), guess.lowercased().first == letters.lowercased().first,
-              editDistance(guess.lowercased(), letters.lowercased()) <= 2 else { return word }
+              let guesses = checker.guesses(forWordRange: miss, in: letters, language: language) else { return word }
+        // A word, not a split ("cope-land", "wens-day": the checker's first guess on some
+        // simulators, so "wensday" stayed one now and then) or a name ("Copland" for a street
+        // typed "copeland"), starting as typed; a date word first (days and months are names
+        // too), else the first that's a letter off.
+        let words = guesses.filter {
+            $0.allSatisfy(\.isLetter) && $0.lowercased().first == lower.first
+                && ($0.first?.isLowercase == true || dateWords.contains($0.lowercased()))
+        }
+        let distance = { (guess: String) in editDistance(guess.lowercased(), lower) }
+        guard let guess = words.first(where: { dateWords.contains($0.lowercased()) && distance($0) <= 2 })
+                ?? words.first(where: { distance($0) <= 1 }) else { return word }
         // Keep the typed capitalisation of the first letter.
         let fixed = letters.first?.isUppercase == true ? guess.prefix(1).uppercased() + guess.dropFirst() : guess
         return word.replacingOccurrences(of: letters, with: fixed)

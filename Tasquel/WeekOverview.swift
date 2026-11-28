@@ -34,11 +34,21 @@ enum WeekGroup: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Where the titles don't all fit side by side (`GroupSlicer`).
+    var shortTitle: String {
+        switch self {
+        case .oneTime: "Once"
+        case .carryOver: "Carry"
+        default: title
+        }
+    }
+
     var retroTitle: String {
         switch self {
         case .dates: "DATES"
         case .goals: "GOALS"
-        case .oneTime: "ONE-TIME"
+        // (ONE-TIME shrank smaller than its neighbors to fit: the regression review.)
+        case .oneTime: "ONCE"
         case .carryOver: "CARRY"
         case .comingUp: "LATER"
         }
@@ -115,11 +125,21 @@ struct WeekRollUp: Equatable {
     /// study, 2026-11-23: "felt like a slap").
     var goals: [WeekOverview.Item] = []
 
-    /// The goals among `done`.
-    var goalsMet: [WeekOverview.Item] { done.filter { $0.task.taskType == .goal } }
-    /// Goals not met that got somewhere.
+    /// The goals to reach among `done` (limits kept are `limitsKept`).
+    var goalsMet: [WeekOverview.Item] { done.filter { $0.task.taskType == .goal && !$0.task.isLimitGoal } }
+    /// Goals to reach not met that got somewhere. Not limits: one gone over isn't on its way
+    /// to anything (the 2026-11-26 review: "1 goal partway" for screen time over its 2 hours).
     var goalsPartway: [WeekOverview.Item] {
-        goals.filter { !$0.task.goalWasMet && ($0.task.goalProgress ?? 0) > 0 }
+        goals.filter { !$0.task.isLimitGoal && !$0.task.goalWasMet && ($0.task.goalProgress ?? 0) > 0 }
+    }
+    /// Limits kept under.
+    var limitsKept: [WeekOverview.Item] { done.filter(\.task.isLimitGoal) }
+    /// Limits gone over (a day, or the week).
+    var limitsOver: [WeekOverview.Item] { goals.filter { $0.task.isLimitGoal && !$0.task.goalWasMet && $0.task.goalWentOver } }
+    /// Day limits kept on some of their days, never over: "kept under on 1 of 7 days" (a limit
+    /// like that was in none of the summary's counts, which said "0 done": the regression review).
+    var limitsPartway: [WeekOverview.Item] {
+        goals.filter { $0.task.isLimitGoal && $0.task.isDayGoal && !$0.task.goalWasMet && !$0.task.goalWentOver && $0.task.goalDaysMet > 0 }
     }
     var isEmpty: Bool { done.isEmpty && carriedOver.isEmpty && leftBehind.isEmpty && goals.isEmpty }
 }
@@ -316,10 +336,14 @@ extension ChecklistStore {
 
     /// Whether the roll-up should open by itself: the first time the app is opened in this
     /// week (`lastRollUpWeek`, settings), with something to say. Marks it as shown, and keeps
-    /// the week it was last shown in (`rollUpSince`), where this week's starts.
+    /// the week it was last shown in (`rollUpSince`), where this week's starts. Only for a
+    /// later week than that one: flown west across Monday midnight, it's the week before
+    /// there, already looked back on (the 2026-11-26 review: it opened again, and again back
+    /// east). A week further back than that was a clock set ahead and back: it opens then
+    /// (kept for the later week, it didn't open for weeks: the code review).
     func takeRollUpForNewWeek() -> WeekRollUp? {
         let currentStart = weekStartDay(containing: currentDate)
-        guard lastRollUpWeek != currentStart else { return nil }
+        guard lastRollUpWeek.map({ currentStart > $0 || currentStart < $0.adding(days: -7) }) ?? true else { return nil }
         rollUpSince = lastRollUpWeek.flatMap { $0 < currentStart ? $0 : nil }
         lastRollUpWeek = currentStart
         saveSettings()

@@ -216,6 +216,10 @@ struct TaskRowCard: View {
     /// A Day goal's day picked by a tap on its dot (1 Sunday … 7 Saturday): +, − and a typed
     /// amount count for it. Nil: today.
     @State private var pickedDay: Int?
+    /// "This week hasn't started yet" under a Day goal's dots, for a few seconds after a tap
+    /// on +, a dot or the typed amount's + in a week to come (`showsWeekNotStartedIfDayGoal`).
+    @State private var showsWeekNotStarted = false
+    @State private var weekNotStartedShownAt = Date.distantPast
     /// The goal row's room and its parts' own widths, for where its amount goes
     /// (`goalAmountPlacement`).
     @State private var goalRowWidths = GoalRowWidths()
@@ -448,7 +452,17 @@ struct TaskRowCard: View {
                     if isEditingTitle { Spacer(minLength: 0) }
                 }
 
-                if !isPastWeek { rowIcons } else if !isForeseen { pastWeekIcons }
+                if !isPastWeek {
+                    // While the name is renamed, ✓ in the icons' place, which stay laid out (hidden)
+                    // so the name's field doesn't change width under the typing.
+                    rowIcons
+                        .opacity(isEditingTitle ? 0 : 1)
+                        .allowsHitTesting(!isEditingTitle)
+                        .accessibilityHidden(isEditingTitle)
+                        .overlay(alignment: .trailing) {
+                            if isEditingTitle { RenameSaveButton(theme: theme, rc: rc) { commitTitle() } }
+                        }
+                } else if !isForeseen { pastWeekIcons }
             }
             .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: stacksIcons)
             // A swipe left shows Delete (2026-11-24): not in a past week, the card's edit mode
@@ -1580,6 +1594,16 @@ struct TaskRowCard: View {
                                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                            if showsWeekNotStarted {
+                                // Centered under the dots, as the steps under it (the user, 2026-11-28).
+                                Text("This week hasn't started yet")
+                                    .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
+                                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity)
+                                    .transition(.opacity)
+                            }
                         } else {
                             ProgressView(value: min((task.goalProgress ?? 0) / target, 1.0))
                                 .progressViewStyle(GoalBarStyle(
@@ -1589,7 +1613,10 @@ struct TaskRowCard: View {
                                 ))
                                 .alignmentGuide(.goalBar) { $0[VerticalAlignment.center] }
                         }
-                        if stacksAmount { goalAmount(stacked: false) }
+                        // At accessibility sizes its unit goes under it, and the number shrinks to
+                        // fit: "0m / 4h max" and "0/300 pages" ran off the card there, and a goal
+                        // with a unit took its editor (and Save Goal) off the screen with it.
+                        if stacksAmount { goalAmount(stacked: dynamicTypeSize.isAccessibilitySize) }
                         if !isPastWeek && !isEditingGoal {
                             goalSteps
                                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
@@ -1650,6 +1677,33 @@ struct TaskRowCard: View {
     /// showed a dialog with Mark Done, Type an Amount and Clear; the user: "a little
     /// obnoxious", the steps already do those.) Days before the goal was set up that week, or
     /// off its plan, are faint; later days and other weeks only show.
+    /// The weekday a Day goal's + and − count for: the day picked from its dots, or today, in
+    /// the current week; nil in any other week.
+    private var goalCountedWeekday: Int? {
+        let start = weekStart ?? store.selectedWeek?.startDay ?? store.currentDay
+        let today = store.currentDay
+        guard start <= today, today < start.adding(days: 7) else { return nil }
+        return pickedDay ?? store.calendar.component(.weekday, from: today.date(in: store.calendar))
+    }
+
+    /// A Day goal in a week that hasn't started counts nothing yet (`ChecklistStore.logGoal`):
+    /// a tap on +, a dot or the typed amount's + says so under its dots for a few seconds. The
+    /// user tapped + in next week, where the screen had gone with a new task, and nothing
+    /// happened (on the phone, 2026-11-28). Returns whether it did.
+    private func showsWeekNotStartedIfDayGoal() -> Bool {
+        let start = weekStart ?? store.selectedWeek?.startDay ?? store.currentDay
+        guard task.isDayGoal, start > store.currentDay else { return false }
+        let shownAt = Date()
+        weekNotStartedShownAt = shownAt
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { showsWeekNotStarted = true }
+        AccessibilityNotification.Announcement("This week hasn't started yet").post()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            guard weekNotStartedShownAt == shownAt else { return }
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showsWeekNotStarted = false }
+        }
+        return true
+    }
+
     private func goalDots(target: Double) -> some View {
         let calendar = store.calendar
         let start = weekStart ?? store.selectedWeek?.startDay ?? store.currentDay
@@ -1669,12 +1723,12 @@ struct TaskRowCard: View {
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        guard canTap else { return }
+                        guard canTap else { _ = showsWeekNotStartedIfDayGoal(); return }
                         withAnimation(.snappy(duration: 0.15)) { pickedDay = isToday || pickedDay == weekday ? nil : weekday }
                     }
                     .accessibilityElement()
                     .accessibilityLabel(Weekday.name(weekday, short: false))
-                    .accessibilityValue(goalDotValue(weekday: weekday, target: target, isToday: isToday))
+                    .accessibilityValue(Self.goalDotValue(task, weekday: weekday, isToday: isToday, isLater: day > today))
                     .accessibilityAddTraits(canTap ? .isButton : [])
                     .accessibilityAddTraits(pickedDay == weekday || (pickedDay == nil && isToday) ? .isSelected : [])
                     .accessibilityHint(canTap && !isToday ? "Picks the day: plus and minus count for it" : "")
@@ -1759,12 +1813,26 @@ struct TaskRowCard: View {
         .opacity(isLater ? 0.55 : 1)
     }
 
-    /// "done", "5 of 7", "not done", with "today".
-    private func goalDotValue(weekday: Int, target: Double, isToday: Bool) -> String {
+    /// A dot's value to VoiceOver: "done", "5 of 7", "not done", with "today". A limit's says
+    /// what its dot and the Today line show: today "750 of 2,300 max, 1,550 left", a day over
+    /// "over by 1,450", a day gone by kept under "kept under, 1,800 of 2,300 max" or "nothing
+    /// logged", a later day "not yet". It said "today, done" under the most and never "over"
+    /// (the 2026-11-26 review: `goalIsMet` is a limit kept, the day not over yet).
+    static func goalDotValue(_ task: ChecklistTask, weekday: Int, isToday: Bool, isLater: Bool) -> String {
         let kind = task.goalKind
+        let target = task.goalTarget ?? 0
         let logged = task.goalProgress(onWeekday: weekday)
-        let state = task.goalIsMet(onWeekday: weekday) ? "done"
-            : logged > 0 ? "\(kind.format(logged)) of \(kind.format(target))" : "not done"
+        let state: String
+        if task.isLimitGoal {
+            let ofMost = "\(kind.format(logged)) of \(kind.format(target)) max"
+            state = task.goalIsOver(onWeekday: weekday) ? "\(kind.format(logged)), over by \(kind.format(logged - target))"
+                : isToday ? "\(ofMost), \(kind.format(target - logged)) left"
+                : isLater ? "not yet"
+                : logged > 0 ? "kept under, \(ofMost)" : "nothing logged"
+        } else {
+            state = task.goalIsMet(onWeekday: weekday) ? "done"
+                : logged > 0 ? "\(kind.format(logged)) of \(kind.format(target))" : "not done"
+        }
         return isToday ? "today, \(state)" : state
     }
 
@@ -1804,17 +1872,27 @@ struct TaskRowCard: View {
     /// tapping, changing it back). The small + beside the steps (the user's design,
     /// 2026-11-23), or a tap on the count, turns the steps into this, in their place: ✕ where
     /// − was, the field and its unit where +N was, ✓ where the small + was. ✓ adds it (as the
-    /// keyboard's Done does), ✕ closes it.
+    /// keyboard's Done does), ✕ closes it. At accessibility text sizes the fields take a line
+    /// of their own, ✕ and ✓ under them (`goalSteps`): in one row ✓ was off the screen, and the
+    /// minutes field too narrow for "30" (the 2026-11-26 review).
     @ViewBuilder
     private var amountEntry: some View {
-        let kind = task.goalKind
-        let canAdd = amountInput.positiveValue(for: kind) != nil
+        cancelAmountButton
+        amountFields
+        addAmountButton
+    }
+
+    private var cancelAmountButton: some View {
         Button(action: closeAmount) {
             stepTapArea(stepCircle("xmark", filled: false), toward: [.leading])
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Cancel amount")
-        HStack(spacing: 6) {
+    }
+
+    private var amountFields: some View {
+        let kind = task.goalKind
+        return HStack(spacing: 6) {
             if let day = pickedDay {
                 Text(Weekday.name(day, short: true))
                     .font(goalFieldFont)
@@ -1831,7 +1909,11 @@ struct TaskRowCard: View {
             }
         }
         .transition(reduceMotion ? .opacity : .scale(scale: 0.5, anchor: .trailing).combined(with: .opacity))
-        Button(action: addTypedAmount) {
+    }
+
+    private var addAmountButton: some View {
+        let canAdd = amountInput.positiveValue(for: task.goalKind) != nil
+        return Button(action: addTypedAmount) {
             stepTapArea(stepCircle("checkmark", filled: true), toward: [.trailing])
         }
         .buttonStyle(.plain)
@@ -1857,6 +1939,7 @@ struct TaskRowCard: View {
 
     private func openAmount() {
         guard !isPastWeek, !isEditingGoal else { return }
+        guard !showsWeekNotStartedIfDayGoal() else { return }
         amountInput = GoalAmountInput()
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { isTypingAmount = true }
         // Hours first for a goal that steps by an hour or more ("2" meant hours; Amara and
@@ -1885,10 +1968,16 @@ struct TaskRowCard: View {
     }
 
     private var goalAmountNumber: some View {
-        Text(task.goalFraction)
+        let shrinks = dynamicTypeSize.isAccessibilitySize
+        return Text(task.goalFraction)
             .font(Theme.isRetro(theme) ? .expandedCard(.caption1, weight: .bold, design: .monospaced) : .expandedCard(.caption1, weight: .bold).monospacedDigit())
             .foregroundStyle(task.goalIsOver ? Theme.late(theme) : task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
-            .fixedSize()
+            // Never broken; at accessibility sizes, under the bar, it shrinks to fit instead, as
+            // far as it takes for six-digit amounts on an SE (at half, "125,000/999,999" lost
+            // its last digits to "…": the code review).
+            .lineLimit(1)
+            .minimumScaleFactor(shrinks ? 0.3 : 1)
+            .fixedSize(horizontal: !shrinks, vertical: true)
     }
 
     @ViewBuilder
@@ -2260,7 +2349,8 @@ struct TaskRowCard: View {
                 .accessibilityRemoveTraits(.isSelected)
             }
             .frame(maxWidth: stacked ? .infinity : nil, alignment: .trailing)
-            .accessibilityElement(children: .contain)
+            // Not grouped for VoiceOver: at the largest text size, grouped, a touch on a button
+            // found the row instead, so the three couldn't be found by touch (2026-11-27).
     }
 
     /// Quantity, Time, or Custom. Switching carries a typed amount across (hours ↔ number).
@@ -2331,7 +2421,7 @@ struct TaskRowCard: View {
             .foregroundStyle(Theme.textPrimary(theme, rc: rc))
             .keyboardType(keyboard)
             .cardField(theme, rc: rc)
-            .frame(width: width * expandedCardScale)
+            .frame(width: width * expandedCardScale * goalFieldGrowth)
             .focused($focusedGoalField, equals: focus)
             // iPad and hardware keyboards have Return (the iPhone's number pad doesn't).
             .onSubmit { submitGoalField(focus.field) }
@@ -2380,6 +2470,16 @@ struct TaskRowCard: View {
             .background(Theme.accent(theme, rc: rc), in: Capsule())
             // Retro's accent is a bright phosphor color: dark text stays readable on it.
             .foregroundStyle(Theme.onAccent(theme))
+    }
+
+    /// How much wider the goal's number fields are than at the default text size: as their
+    /// font grows, at accessibility sizes (where the editor's rows stack), up to twice. At
+    /// AccessibilityXXXL the minutes field showed "0" of "30" (the 2026-11-26 review).
+    private var goalFieldGrowth: CGFloat {
+        guard dynamicTypeSize.isAccessibilitySize else { return 1 }
+        let standard = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
+        let size = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: TextSizeSetting.shared.traits).pointSize
+        return min(max(size / standard, 1), 2)
     }
 
     private var goalFieldFont: Font {
@@ -2634,7 +2734,8 @@ struct TaskRowCard: View {
            case var carried = GoalUnitKind.converted(progress, from: oldKind, to: goalKindSelection) {
             if wasMet, !task.isDayGoal, let oldTarget = task.goalTarget, progress >= oldTarget - 1e-9 { carried = max(carried, target) }
             let days = task.goalDayProgress?.map { GoalUnitKind.converted($0, from: oldKind, to: goalKindSelection) }
-            store.updateGoalProgress(categoryID: categoryID, taskID: task.id, progress: carried, days: days)
+            let offWeek = task.goalOffWeekProgress?.mapValues { GoalUnitKind.converted($0, from: oldKind, to: goalKindSelection) }
+            store.updateGoalProgress(categoryID: categoryID, taskID: task.id, progress: carried, days: days, offWeek: offWeek)
         }
         store.setGoalStep(categoryID: categoryID, taskID: task.id, step: goalStepInput.positiveValue(for: goalKindSelection),
                           days: goalPeriodSelection == .day && !goalCountsUntilDone ? goalDaysSelection : nil,
@@ -2646,6 +2747,7 @@ struct TaskRowCard: View {
 
     /// One step forward (+) or back (−); never below zero.
     private func addQuickProgress(sign: Double) {
+        guard !showsWeekNotStartedIfDayGoal() else { return }
         let wasComplete = task.goalIsComplete
         withAnimation(.snappy(duration: 0.2)) {
             store.logGoal(categoryID: categoryID, taskID: task.id, amount: sign * quickStep, onWeekday: pickedDay)
@@ -2663,11 +2765,36 @@ struct TaskRowCard: View {
     /// and at −'s size now (56pt, so a tap meant for it doesn't land on +) a second tap where
     /// + had been would have taken the first back.
     private var goalSteps: some View {
-        let hasProgress = (task.goalProgress ?? 0) > 0
+        // A Day goal's − is for its day (today, or the one picked): dimmed while that day has
+        // nothing (`ChecklistTask.logGoal`); a Week goal's, while the week has nothing.
+        let hasProgress = task.isDayGoal ? goalCountedWeekday.map { task.goalProgress(onWeekday: $0) > 0 } ?? false
+            : (task.goalProgress ?? 0) > 0
         let canAdd = (task.goalProgress ?? 0) < GoalUnitKind.maxValue
-        return HStack(spacing: Self.goalStepSpacing) {
+        // Each typed-amount layout behind an AnyView: built at once with the steps, the row's
+        // type was nested so deep that working it out overflowed the main thread's stack on a
+        // phone (1 MB; a simulator's is 8 MB) as a card with a goal opened (2026-11-27).
+        return Group {
+            if isTypingAmount, dynamicTypeSize.isAccessibilitySize {
+                AnyView(VStack(spacing: 8) {
+                    amountFields
+                    HStack(spacing: Self.goalStepSpacing) {
+                        cancelAmountButton
+                        addAmountButton
+                    }
+                })
+            } else {
+                HStack(spacing: Self.goalStepSpacing) { stepsRow(hasProgress: hasProgress, canAdd: canAdd) }
+            }
+        }
+        // While typing, scrolled clear of the keyboard and the bar (`keepGoalEditorInView`).
+        .background(alignment: .top) { if isTypingAmount { goalEditorEnd } }
+    }
+
+    /// The steps, or while typing an amount, `amountEntry` in their place.
+    @ViewBuilder
+    private func stepsRow(hasProgress: Bool, canAdd: Bool) -> some View {
             if isTypingAmount {
-                amountEntry
+                AnyView(amountEntry)
             } else {
                 Button { addQuickProgress(sign: -1) } label: {
                     stepTapArea(stepPill("−", filled: false), toward: [.leading])
@@ -2697,9 +2824,6 @@ struct TaskRowCard: View {
                 .accessibilityLabel("Type an amount")
                 .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
             }
-        }
-        // While typing, scrolled clear of the keyboard and the bar (`keepGoalEditorInView`).
-        .background(alignment: .top) { if isTypingAmount { goalEditorEnd } }
     }
 
     /// The gap between − and +, and each one's least width: − twice its old 28pt, + as wide
@@ -2808,6 +2932,32 @@ private struct PlusOpener<Icon: View>: View {
 /// A closed + row's words ("Add Task", "Add Item"): light like the field's placeholder and
 /// where it will be, so the field opens around them. A tap on them opens it too; VoiceOver
 /// has the + button for that.
+/// ✓ beside a name being renamed, which saves it. Return, the keyboard's Done and a tap
+/// elsewhere save it too, but nothing on the line said so: a moment of "what do I do now?"
+/// after typing (the user, on the phone, 2026-11-28). As a goal's ✓ (`stepCircle`): filled
+/// with the accent, square in Retro.
+private struct RenameSaveButton: View {
+    let theme: AppearanceMode
+    let rc: RetroColor
+    let action: () -> Void
+
+    var body: some View {
+        let retro = Theme.isRetro(theme)
+        let shape = retro ? AnyShape(Rectangle()) : AnyShape(Circle())
+        Button(action: action) {
+            Image(systemName: "checkmark")
+                .font(.expandedCard(.caption2, weight: .bold))
+                .foregroundStyle(retro ? Color.black : Color.white)
+                .frame(width: expandedCardControl(24), height: expandedCardControl(24))
+                .background(shape.fill(Theme.accent(theme, rc: rc)))
+                .touchTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Save Name")
+        .transition(.opacity.combined(with: .scale(scale: 0.6)))
+    }
+}
+
 /// A name that one tap renames tells VoiceOver so: a hint, and Rename in its actions
 /// (double-tapping already taps it). It stays text: a default action, or the button
 /// trait, would make it a button, and the UI tests find names as text.
@@ -3268,6 +3418,8 @@ struct SubTaskRowCard: View {
                         }
                         // Closing the keyboard (Done, or scrolling) also saves the name.
                         .onChange(of: isTitleFocused) { _, _ in renameFocusChanged() }
+                    // ✓ saves it, as on a task's line.
+                    RenameSaveButton(theme: theme, rc: rc) { commitTitle() }
                 } else {
                     // One tap renames, like a task's name: the whole width, not just the letters;
                     // the link after the name is its own button.
@@ -4112,11 +4264,7 @@ struct AddTaskRowCard: View {
                 addNote = nil
                 // Back to this week: a day said from today ("tomorrow") while a later week showed.
                 let isEarlier = outcome.weekStart.map { nextWeek < $0 } ?? false
-                let why = parsed.lastDay != nil ? "the week of its date"
-                    : isEarlier ? parsed.day.map { "as \(Weekday.name($0, short: false)) is in this week" } ?? "in this week"
-                    : parsed.day.map { $0 == tomorrowWeekday ? "as tomorrow is in next week" : "as \(Weekday.name($0, short: false)) had gone by" }
-                    ?? "another week"
-                handOver(added, to: nextWeek, text: outcome.text, message: "Added \(summary) · here, \(why)", isSmartAdd: true,
+                handOver(added, to: nextWeek, text: outcome.text, message: Self.handOverMessage(summary, week: nextWeek), isSmartAdd: true,
                          detail: isEarlier ? parsed.day.map { "\(Weekday.name($0, short: false)) is in this week." } ?? ""
                             : Self.handOverDetail(lastDay: parsed.lastDay, day: parsed.day, tomorrow: parsed.day == tomorrowWeekday))
             } else {
@@ -4157,24 +4305,11 @@ struct AddTaskRowCard: View {
         AccessibilityNotification.Announcement("Added \(Self.describe(parsed))\(nextWeekSaid)\(isDuplicate ? ", already in this card" : ""). Undo is above.\(dateQuestion)\(opensGoal && nextWeek == nil ? " Its goal settings are open below it." : "")").post()
     }
 
-    /// "Thursday had already gone by, so “Call dentist” is here, in next week", said in next
-    /// week's card, where the screen has gone with it.
-    private static func nextWeekMessage(_ title: String, day: Int, tomorrow: Bool) -> String {
-        tomorrow ? "Tomorrow is in next week, so “\(title)” is here"
-            : "\(Weekday.name(day, short: false)) had already gone by, so “\(title)” is here, in next week"
-    }
-
     /// Tomorrow's weekday: on the week's last day, a task for it goes into next week, and is
     /// said to be for tomorrow, not for a day gone by (the 2026-11-15 review: "Call mom
     /// tomorrow" on a Sunday said Monday "had already gone by").
     private var tomorrowWeekday: Int {
         store.calendar.component(.weekday, from: store.currentDay.adding(days: 1).date(in: store.calendar))
-    }
-
-    /// "“Zoo trip” is here, in the week of its date, Mon, Dec 14", said in that week's card.
-    private static func datesWeekMessage(_ title: String, lastDay: DayKey, calendar: Calendar) -> String {
-        let shown = lastDay.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
-        return "“\(title)” is here, in the week of its date, \(shown)"
     }
 
     /// A task that went into next week (its day had gone by): the screen goes there
@@ -4184,6 +4319,14 @@ struct AddTaskRowCard: View {
         guard let name = store.selectedWeek?.categories.first(where: { $0.id == categoryID })?.name else { return }
         store.addedElsewhere = .init(taskID: taskID, categoryName: name, weekStart: week, text: text,
                                      message: message, isSmartAdd: isSmartAdd, detail: detail)
+    }
+
+    /// The note under a task gone into another week, in that week's card: what was added and
+    /// the week it's in, "Added Clean sink · one-time · Week of Nov 30". Why it went there is
+    /// the pop-up's (`handOverDetail`). "· here, as Monday had gone by" read as a puzzle (the
+    /// user, on the phone, 2026-11-28).
+    static func handOverMessage(_ summary: String, week: DayKey, now: Date = Date(), locale: Locale = .current) -> String {
+        "Added \(summary) · \(Week(startDay: week).displayTitle(now: now, locale: locale))"
     }
 
     /// Why a new task went into another week, for the pop-up as the screen follows it.
@@ -4335,9 +4478,8 @@ struct AddTaskRowCard: View {
                 if let nextWeek {
                     // The screen goes there, and the note with it (`handOver`).
                     addNote = nil
-                    let message = task.lastDay.map { Self.datesWeekMessage(title, lastDay: $0, calendar: store.calendar) }
-                        ?? task.day.map { Self.nextWeekMessage(title, day: $0, tomorrow: $0 == tomorrowWeekday) } ?? "“\(title)” is here"
-                    handOver(added, to: nextWeek, text: title, message: message, isSmartAdd: false,
+                    handOver(added, to: nextWeek, text: title, message: Self.handOverMessage(Self.describe(task, separator: " · "), week: nextWeek),
+                             isSmartAdd: false,
                              detail: Self.handOverDetail(lastDay: task.lastDay, day: task.day, tomorrow: task.day == tomorrowWeekday))
                 } else {
                     addNote = isDuplicateInCard(added)

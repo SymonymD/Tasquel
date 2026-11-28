@@ -339,6 +339,11 @@ enum TaskTextHints {
             task.title = matched ? cleanTitle(list.title, fallback: list.title) : list.title
             task.items = list.items
         }
+        // A bill is never a goal, by the rules either ("Pay $150 electric bill" isn't $150 to
+        // reach; `dropInvented` for the model's): the name as typed.
+        if task.type == .goal, TypedDate.isBill(lower) {
+            task = notAGoal(task, title: cleanTitle(text, fallback: text))
+        }
         // "Remind me to call the plumber": the reminding is the app's job (a tester's task
         // kept the words, 2026-11-14). Whether or not a rule matched.
         let withoutAsk = task.title.replacingOccurrences(of: #"^\s*(please\s+)?remind\s+me\s+to\s+"#, with: "",
@@ -569,6 +574,22 @@ enum TaskTextHints {
     private static let describing: Set<String> = ["new", "more", "extra", "long", "short", "big", "small", "easy",
                                                   "hard", "full", "fresh", "different", "old", "good", "quick", "slow"]
 
+    /// `task` as a plain task named `title`: everything of a goal cleared, the rest kept.
+    private static func notAGoal(_ task: ParsedTask, title: String) -> ParsedTask {
+        var task = task
+        task.type = .checkbox
+        task.title = title
+        task.goalTarget = nil
+        task.goalKind = .quantity
+        task.goalUnit = ""
+        task.goalStep = nil
+        task.goalDays = nil
+        task.goalPeriod = nil
+        task.goalWeekdays = nil
+        task.goalLimit = nil
+        return task
+    }
+
     /// Takes out what a model made up: a goal amount when the words hold no number at all,
     /// in digits or words, and no frequency ("Rhythm" isn't a 10-minute goal; it's a plain
     /// task), a mode when nothing in the words gives one (gibberish came back repeating),
@@ -583,6 +604,12 @@ enum TaskTextHints {
             task.goalStep = nil
             task.goalDays = nil
             task.type = .checkbox
+        }
+        // A bill is paid, not counted up to: a task with its date (`TypedDate.isBill`), never
+        // a goal. The model made "Pay rent 310 copeland" a goal of 310, the street's number (the
+        // user, on the phone, 2026-11-28). The name keeps every word.
+        if task.type == .goal, TypedDate.isBill(lower) {
+            task = notAGoal(task, title: text.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         // "Exam 3", "chapter 4", "week 2": a number that names the thing, not an amount to
         // reach (the model made "Exam 3" a goal of 3 named "Exam", and "exam 1" and "exam 2"

@@ -202,8 +202,8 @@ struct WeekPanel: View {
 
     /// The four groups, one shown at a time (`GroupSlicer`).
     private var slicer: some View {
-        GroupSlicer(options: WeekGroup.allCases, selection: $group, title: \.title, retroTitle: \.retroTitle,
-                    theme: theme, rc: rc, identifier: "Week group")
+        GroupSlicer(options: WeekGroup.allCases, selection: $group, title: \.title, shortTitle: \.shortTitle,
+                    retroTitle: \.retroTitle, theme: theme, rc: rc, identifier: "Week group")
     }
 
 }

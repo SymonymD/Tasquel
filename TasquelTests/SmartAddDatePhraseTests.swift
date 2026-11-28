@@ -185,6 +185,17 @@ struct SmartAddDatePhraseTests {
         #expect(rent.day == DayKey(year: 2027, month: 1, day: 1) && rent.repeats == .monthly)
     }
 
+    /// The user, on the phone, 2026-11-28: a carry-over goal of 310.
+    @Test("An address's number isn't an amount: \"Pay rent 310 copeland first of every month\" is a monthly bill")
+    func addressNumberInABill() async throws {
+        let rent = await smartAdd("Pay rent 310 copeland first of every month", calendar: calendar)
+        #expect(rent.parsed.type == .checkbox)
+        #expect(rent.parsed.goalTarget == nil)
+        let date = try #require(rent.typed, "its date is read")
+        #expect(date.day == DayKey(year: 2027, month: 1, day: 1) && date.repeats == .monthly)
+        #expect(date.titleWithoutDate.lowercased() == "pay rent 310 copeland")
+    }
+
     @Test("The 31st in a month without one is the next month that has it")
     func thirtyFirst() throws {
         let november = DayKey(year: 2026, month: 11, day: 5)

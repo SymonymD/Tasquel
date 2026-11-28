@@ -346,6 +346,12 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// week's total and can hold more than these: progress with no day (from before days were
     /// kept, carried from another week, or logged in a week that isn't the current one).
     var goalDayProgress: [Double]? = nil
+    /// Amounts logged on days no longer in the task's week, by date ("yyyy-MM-dd"): a
+    /// week-start change moved the week off them (`ChecklistStore.keepGoalDaysAfterWeekShift`).
+    /// Counted in `goalProgress`, on no day; one whose date is in the week again after another
+    /// change goes back onto its day, so switching back restores every day (the user, 2026-11-27:
+    /// amounts keep their dates). Never copied to another week's task. Nil: none.
+    var goalOffWeekProgress: [String: Double]? = nil
     /// For a task carried over from the week before: the task it was copied from.
     var carriedFrom: UUID? = nil
     /// For a repeating task's copy in a later week: the task it repeats, so renames and
@@ -433,6 +439,11 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// follows (or leaves with) its source by the mode it had, and stays deleted like one.
     var syncMode: TaskMode { modeBeforeThisWeekOnly?.mode ?? mode }
 
+    /// A bill: an Every Month date on a checkbox task that isn't Repeating. Unpaid, it stays
+    /// past its date, late (`markUnpaidBills`), so its reminder says it's due. Any other date
+    /// runs out on its day.
+    var staysUntilPaid: Bool { dateRepeat == .monthly && syncMode != .repeating && taskType != .goal }
+
     /// The goal's unit kind. Older goals count a quantity, or a custom unit if one was typed.
     var goalKind: GoalUnitKind {
         goalUnitKind ?? ((goalUnit ?? "").isEmpty ? .quantity : .custom)
@@ -514,6 +525,9 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
         guard isLimitGoal, !isDayGoal, let target = goalTarget, target > 0 else { return false }
         return (goalProgress ?? 0) > target + 1e-9
     }
+
+    /// A limit gone over at all: a Week limit's total, or a Day limit's day.
+    var goalWentOver: Bool { isDayGoal ? (1...7).contains { goalIsOver(onWeekday: $0) } : goalIsOver }
 
     func goalIsOver(onWeekday weekday: Int) -> Bool {
         guard isLimitGoal, let target = goalTarget, target > 0 else { return false }
@@ -599,7 +613,13 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
             goalProgress = GoalUnitKind.cleaned(total + added)
             if let weekday, (1...7).contains(weekday) { days[weekday - 1] = GoalUnitKind.cleaned(days[weekday - 1] + added) }
         } else {
-            var left = min(-amount, total)
+            // A Day goal's − is for its day (today, or the one picked from its dot): it takes
+            // back that day's amount and stops at its zero. It took from the days before, then
+            // the latest, so a − past a picked day's zero emptied the next day (the user, on the
+            // phone, 2026-11-28). A Week goal's − takes back from the week's total.
+            let dayHas = isDayGoal ? weekday.flatMap { (1...7).contains($0) ? days[$0 - 1] : nil } : nil
+            var left = min(-amount, total, dayHas ?? .infinity)
+            guard left > 0 else { return }
             let newTotal = GoalUnitKind.cleaned(total - left)
             goalProgress = newTotal
             if let weekday, let at = order.firstIndex(of: weekday) {
@@ -618,6 +638,24 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
             }
         }
         goalDayProgress = days.allSatisfy({ $0 == 0 }) ? nil : days
+        keepOffWeekWithinTotal()
+    }
+
+    /// Keeps the amounts off the week (`goalOffWeekProgress`) within what has no day, the
+    /// total less the days', taking from the latest dates first: − takes back from the days,
+    /// then from what has no day, so a later week-start change never brings back more than
+    /// the total holds.
+    mutating func keepOffWeekWithinTotal() {
+        guard var off = goalOffWeekProgress, !off.isEmpty else { return }
+        let offTotal: Double = off.values.reduce(0, +)
+        let daysTotal: Double = goalDayProgress?.reduce(0, +) ?? 0
+        var excess: Double = offTotal + daysTotal - (goalProgress ?? 0)
+        for key in off.keys.sorted(by: >) where excess > 1e-9 {
+            let amount = off[key] ?? 0, taken = min(amount, excess)
+            off[key] = amount - taken > 1e-9 ? GoalUnitKind.cleaned(amount - taken) : nil
+            excess -= taken
+        }
+        goalOffWeekProgress = off.isEmpty ? nil : off
     }
 
     /// A Day goal's day marked done (its amount, at least) or not (nothing), from its dot.
@@ -631,6 +669,7 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
             days[weekday - 1] = 0
             goalProgress = GoalUnitKind.cleaned(max(0, (goalProgress ?? 0) - now))
             goalDayProgress = days.allSatisfy({ $0 == 0 }) ? nil : days
+            keepOffWeekWithinTotal()
         }
     }
 
@@ -764,6 +803,9 @@ extension ChecklistTask {
         goalLimit = (try? container.decodeIfPresent(Bool.self, forKey: .goalLimit)) ?? nil
         goalDayProgress = (try? container.decodeIfPresent([Double].self, forKey: .goalDayProgress))
             .flatMap { $0.count == 7 && $0.allSatisfy { $0.isFinite && $0 >= 0 } ? $0 : nil }
+        goalOffWeekProgress = (try? container.decodeIfPresent([String: Double].self, forKey: .goalOffWeekProgress))
+            .map { $0.filter { DayKey(saved: $0.key) != nil && $0.value.isFinite && $0.value > 0 } }
+            .flatMap { $0.isEmpty ? nil : $0 }
         carriedFrom = try container.decodeIfPresent(UUID.self, forKey: .carriedFrom)
         repeatsFrom = try container.decodeIfPresent(UUID.self, forKey: .repeatsFrom)
         isUserEdited = try container.decodeIfPresent(Bool.self, forKey: .isUserEdited) ?? false
@@ -783,6 +825,18 @@ extension ChecklistTask {
         isPastDue = (try? container.decodeIfPresent(Bool.self, forKey: .isPastDue)).flatMap { $0 == true ? true : nil }
         checksChangedHere = (try? container.decodeIfPresent(Bool.self, forKey: .checksChangedHere)).flatMap { $0 == true ? true : nil }
         offeredDate = (try? container.decodeIfPresent(OfferedDate.self, forKey: .offeredDate)) ?? nil
+        // A Week goal saved before 1.2 with Days (1.1's Days 5 | 7) and Step on Auto: its step
+        // was the target ÷ those days, rounded up to a whole number (1.1's Auto), which 1.2's
+        // Auto (÷ 7, friendly) doesn't read. It keeps the step it had, typed in as its Step,
+        // and the days go: 1.1.1's "Read 300 pages, 5 days" stepped +60, then +50 after the
+        // update (the 2026-11-26 review; 1.2's friendly steps would make it +75). 1.2 never
+        // saves days on a Week goal.
+        if taskType == .goal, goalPeriod != .day, goalStep == nil, let days = goalDays, days < 7 {
+            if let target = goalTarget, target.isFinite, target > 0 {
+                goalStep = max(1, (target / Double(days) - 1e-9).rounded(.up))
+            }
+            goalDays = nil
+        }
     }
 
     /// Keys a file may hold that the task no longer has.
@@ -900,9 +954,9 @@ struct ExpiryReminder: Equatable {
     static let hour = 9
     /// The same for a task and its date in every week, so rescheduling replaces it.
     let id: String
-    /// "Gifts expires tomorrow"
+    /// "Gifts expires tomorrow"; for a bill (`staysUntilPaid`), "Rent is due tomorrow"
     let title: String
-    /// "Thursday, December 25 is its last day in Errands."
+    /// "Thursday, December 25 is its last day in Errands."; "It's due Tuesday, December 1, in Bills."
     let body: String
     /// The day it comes.
     let day: DayKey

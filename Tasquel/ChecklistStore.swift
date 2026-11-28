@@ -205,8 +205,61 @@ final class ChecklistStore {
         }
         // Read before loading sets it: every launch since 1.0 left it, a new install hasn't.
         let launchedBefore = defaults.object(forKey: "didMigrateStarters_v1") != nil
+        updatedFromBefore12 = (defaults.string(forKey: Self.lastLaunchedVersionKey) ?? (launchedBefore ? "1.0" : nil))
+            .map { WhatsNew.isVersion($0, olderThan: "1.2") } ?? false
         loadAndPrepare()
         noteLaunchForWhatsNew(appVersion: appVersion, launchedBefore: launchedBefore)
+    }
+
+    /// This launch is the first since an update from a version before 1.2, until what that
+    /// version showed is kept (`keepWhatBefore12Showed`).
+    @ObservationIgnored private var updatedFromBefore12 = false
+
+    /// The version launching, recorded once its data has loaded (`noteLaunchForWhatsNew`): a
+    /// launch that couldn't load it hasn't kept what 1.1 showed yet, and recorded, the next
+    /// launch took it as done (the code review).
+    @ObservationIgnored private var versionToRecord: String?
+
+    /// The first launch after an update from before 1.2, once: what that version showed stays.
+    /// - Each card's tasks are saved in the order it showed them, those with a day first in
+    ///   the week's order of days (pinned ones first either way, as now), since 1.2 shows them
+    ///   as saved (a day moves nothing, the user, 2026-11-22). Left as saved, "Trash out ·
+    ///   Today" went from first to third after the update, with no word (the 2026-11-26 review).
+    /// - A Week goal with Step on Auto keeps its step, the target ÷ 7 rounded up (or ÷ its Days,
+    ///   `ChecklistTask.init(from:)`), as a typed Step where 1.2's easy step differs: "Read 300
+    ///   pages" went by +43, then +50 (the code review; the user, 2026-11-28: updaters keep it).
+    private func keepWhatBefore12Showed() {
+        guard updatedFromBefore12 else { return }
+        updatedFromBefore12 = false
+        let first = firstWeekday
+        var changed = false
+        for wi in weeks.indices {
+            for ci in weeks[wi].categories.indices {
+                for ti in weeks[wi].categories[ci].tasks.indices {
+                    let task = weeks[wi].categories[ci].tasks[ti]
+                    guard task.taskType == .goal, !task.isDayGoal, task.goalStep == nil,
+                          let target = task.goalTarget, target.isFinite, target > 0 else { continue }
+                    let shown = max(1, (target / 7 - 1e-9).rounded(.up))
+                    guard shown != task.goalStepOrAutomatic else { continue }
+                    weeks[wi].categories[ci].tasks[ti].goalStep = shown
+                    changed = true
+                }
+            }
+        }
+        for wi in weeks.indices {
+            for ci in weeks[wi].categories.indices {
+                let tasks = weeks[wi].categories[ci].tasks
+                let shown = tasks.enumerated().sorted {
+                    let a = $0.element.dayOfWeek.map { Weekday.offset($0, firstWeekday: first) } ?? 7
+                    let b = $1.element.dayOfWeek.map { Weekday.offset($0, firstWeekday: first) } ?? 7
+                    return (a, $0.offset) < (b, $1.offset)
+                }.map(\.element)
+                guard shown.map(\.id) != tasks.map(\.id) else { continue }
+                weeks[wi].categories[ci].tasks = shown
+                changed = true
+            }
+        }
+        if changed { save() }
     }
 
     // MARK: - What's New
@@ -240,7 +293,11 @@ final class ChecklistStore {
             defaults.set(WhatsNew.version, forKey: Self.whatsNewPendingKey)
             defaults.set(0, forKey: Self.whatsNewOpensKey)
         }
-        defaults.set(appVersion, forKey: Self.lastLaunchedVersionKey)
+        if settingsLoadError == nil, weekLoadError == nil {
+            defaults.set(appVersion, forKey: Self.lastLaunchedVersionKey)
+        } else {
+            versionToRecord = appVersion
+        }
         showsWhatsNewButton = defaults.string(forKey: Self.whatsNewPendingKey) == WhatsNew.version
             && defaults.integer(forKey: Self.whatsNewOpensKey) < WhatsNew.buttonOpens
     }
@@ -313,6 +370,11 @@ final class ChecklistStore {
         load()
         guard weekLoadError == nil else { return }
         inferWeekStartFromSavedWeeks()
+        keepWhatBefore12Showed()
+        if let version = versionToRecord {
+            defaults.set(version, forKey: Self.lastLaunchedVersionKey)
+            versionToRecord = nil
+        }
         // The current week, in the middle (see `midweek`); also after Retry or Start Fresh
         // on another day than the app was opened on.
         selectedDate = midweek(weekStartDay(containing: now()))
@@ -642,8 +704,10 @@ final class ChecklistStore {
     /// Changes the week start day. Every saved week moves by the same number of days, so
     /// its tasks stay with it, the selected week stays selected, and the week containing
     /// today stays the current week: usually one day (Monday ↔ the Sunday before it), but
-    /// six on a Sunday, which ends a Monday week and starts a Sunday one. One-time tasks
-    /// with a date or a day keep their real date (`keepDatesAfterWeekShift`).
+    /// six on a Sunday, which ends a Monday week and starts a Sunday one. One-time and
+    /// carry-over tasks with a date or a day keep their real date (`keepDatesAfterWeekShift`),
+    /// as do Day goals' amounts (`keepGoalDaysAfterWeekShift`), and Last Week's record of the
+    /// week it last opened in moves with the weeks.
     func setWeekStartsOnSunday(_ sunday: Bool) {
         guard sunday != weekStartsOnSunday, persistenceError == nil else { return }
         let oldFirstWeekday = firstWeekday
@@ -659,6 +723,11 @@ final class ChecklistStore {
             return moved
         }
         weekStartsOnSunday = sunday
+        keepGoalDaysAfterWeekShift(shift: shift)
+        // The week Last Week last opened by itself in is the same week, under its new first
+        // day: unmoved, it opened again that week (the 2026-11-26 review).
+        lastRollUpWeek = lastRollUpWeek?.adding(days: shift)
+        rollUpSince = rollUpSince?.adding(days: shift)
         // Previews were for the old days: one kept could hand its ID to a saved week's day.
         previewCache.removeAll()
         lastPreviews.removeAll()
@@ -668,8 +737,31 @@ final class ChecklistStore {
         ensureWeekExists(for: now())
         keepGoalStartsAfterWeekShift(shift: shift, oldFirstWeekday: oldFirstWeekday)
         keepDatesAfterWeekShift(shift: shift, oldFirstWeekday: oldFirstWeekday)
+        decideDayGoalsAfterWeekShift()
         // A saved future week may have just become current.
         syncWithPreviousWeek(for: now())
+    }
+
+    /// After a week-start change, last: whether a Day goal is met follows its days and open
+    /// days, in this week and later ones (a goal done on Sunday and Thursday stayed checked off
+    /// at 1 of 2 days: the regression review; decided before its open days were, one met on
+    /// 4 of 4 stayed unchecked: the code review). A past week keeps what it finished (the user,
+    /// 2026-11-28): re-decided, last week's goal finished on Sunday and Thursday was carried
+    /// into this week, and stayed there after switching back.
+    private func decideDayGoalsAfterWeekShift() {
+        let current = weekStartDay(containing: now())
+        var changed = false
+        for wi in weeks.indices where weeks[wi].startDay >= current {
+            for ci in weeks[wi].categories.indices {
+                for ti in weeks[wi].categories[ci].tasks.indices {
+                    let task = weeks[wi].categories[ci].tasks[ti]
+                    guard task.taskType == .goal, task.isDayGoal, task.isCompleted != task.goalIsComplete else { continue }
+                    weeks[wi].categories[ci].tasks[ti].isCompleted = task.goalIsComplete
+                    changed = true
+                }
+            }
+        }
+        if changed { save() }
     }
 
     /// After a week-start change: a Day goal set up partway through its week still counts from
@@ -695,31 +787,101 @@ final class ChecklistStore {
         }
     }
 
+    /// After a week-start change (`shift`, the days each week moved): a goal's amounts keep
+    /// their dates. Kept by weekday, left as they were they landed on the new week's day of that
+    /// name: a glass logged on Sunday showed on the coming Sunday, and after a switch on a
+    /// Sunday, Monday–Saturday's on next week's, done ahead (the 2026-11-26 review). An amount
+    /// whose date is no longer in its task's week is kept off the week (`goalOffWeekProgress`),
+    /// still in the total; one whose date is in the week again goes back onto its day, so
+    /// switching back restores every day. Nothing moves between weeks (the user, 2026-11-27:
+    /// moving them to the copy in the week holding the date lost the days of a goal's first
+    /// week, which has none before it). Whether it's met is decided last
+    /// (`decideDayGoalsAfterWeekShift`).
+    private func keepGoalDaysAfterWeekShift(shift: Int) {
+        guard shift != 0 else { return }
+        for wi in weeks.indices {
+            let start = weeks[wi].startDay
+            for ci in weeks[wi].categories.indices {
+                for ti in weeks[wi].categories[ci].tasks.indices {
+                    layOutGoalDays(&weeks[wi].categories[ci].tasks[ti], from: start.adding(days: -shift), to: start)
+                }
+            }
+        }
+    }
+
+    /// A goal's amounts, each on its date, laid out for the week starting `start`: that week's
+    /// days by weekday, the rest off the week (`goalOffWeekProgress`). `oldStart` is the first
+    /// day of the week its days were for.
+    private func layOutGoalDays(_ task: inout ChecklistTask, from oldStart: DayKey, to start: DayKey) {
+        guard task.taskType == .goal, task.goalDayProgress != nil || task.goalOffWeekProgress != nil else { return }
+        // Every amount with its date: the old week's days, and those already off it.
+        var dated: [DayKey: Double] = [:]
+        if let days = task.goalDayProgress, days.count == 7 {
+            for offset in 0..<7 {
+                let date = oldStart.adding(days: offset)
+                let amount = days[calendar.component(.weekday, from: date.date(in: calendar)) - 1]
+                if amount > 0 { dated[date, default: 0] += amount }
+            }
+        }
+        for (key, amount) in task.goalOffWeekProgress ?? [:] {
+            if let date = DayKey(saved: key) { dated[date, default: 0] += amount }
+        }
+        var days = Array(repeating: 0.0, count: 7)
+        var off: [String: Double] = [:]
+        for (date, amount) in dated {
+            if date >= start, date <= start.adding(days: 6) {
+                let weekday = calendar.component(.weekday, from: date.date(in: calendar))
+                days[weekday - 1] = GoalUnitKind.cleaned(days[weekday - 1] + amount)
+            } else {
+                off[date.description] = GoalUnitKind.cleaned(amount)
+            }
+        }
+        task.goalDayProgress = days.allSatisfy { $0 == 0 } ? nil : days
+        task.goalOffWeekProgress = off.isEmpty ? nil : off
+    }
+
     /// After a week-start change: a one-time task in a current or later week keeps its real
     /// date, its date or the day it was for in its old week. Where that date isn't in the
     /// task's week any more, the task goes into the week that holds it, into the card of the
     /// same name, unpinned as a task moved to its date's week is (that card may have its
     /// two) (the 2026-11-15 review: a task dated next Thursday was left in a week after its
     /// date and expired, and a day task moved a week late). Dates gone by are left as they
-    /// are. Carry-over and repeating copies already span the weeks; sync and expiry sort them
-    /// out. A Just this week card holding such a task stops being just this week (as a date
+    /// are. So does a carry-over task of the user's own (not a carried or repeating copy, which
+    /// stays in its week), unless the week that holds its date already has a task of its line: a day,
+    /// or a date now before its week (one after it is where it carries over until then). New
+    /// tasks carry over in 1.2, and one for a day gone by, put in next week, stayed a week late
+    /// when weeks then started on Sunday (the 2026-11-26 review). Repeating tasks and copies
+    /// already span the weeks; sync and expiry sort them out. A Just this week card holding
+    /// such a task stops being just this week (as a date
     /// after its week does in `setTaskDate`), so the later week gets the card back and the
     /// task goes there too, like a regular card's. Where it still can't (a date now before
     /// its week), it stays where it is, not late, without a date that would expire it.
     private func keepDatesAfterWeekShift(shift: Int, oldFirstWeekday: Int) {
         guard shift != 0 else { return }
         var moves: [(task: ChecklistTask, name: String, from: DayKey, to: DayKey, real: DayKey)] = []
+        // Each saved week's lines, for a carry-over task whose date's week already has it.
+        let lines = TaskLines(weeks)
+        var linesIn: [DayKey: Set<UUID>] = [:]
+        for week in weeks { linesIn[week.startDay] = Set(week.categories.flatMap(\.tasks).map { lines.first(of: $0.id) }) }
         for wi in weeks.indices {
             let start = weeks[wi].startDay, oldStart = start.adding(days: -shift)
             guard max(start, oldStart).adding(days: 6) >= today else { continue }
             for ci in weeks[wi].categories.indices {
                 let name = weeks[wi].categories[ci].name
                 weeks[wi].categories[ci].tasks.removeAll { task in
-                    guard task.mode == .oneTime,
+                    // Never a carried or repeating copy, even one given a day: moved, its line's
+                    // source was carried in again behind it, twice (the code review).
+                    let ownCarryOver = task.mode == .carryOver && task.copiedFrom == nil
+                    guard task.mode == .oneTime || ownCarryOver,
                           let real = task.expiresOn ?? task.dayOfWeek.map({
                               oldStart.adding(days: Weekday.offset($0, firstWeekday: oldFirstWeekday)) }),
                           real >= today, real < start || real > start.adding(days: 6) else { return false }
-                    moves.append((task, name, start, weekOfDate(real), real))
+                    let to = weekOfDate(real)
+                    if task.mode == .carryOver {
+                        guard real < start || task.expiresOn == nil,
+                              linesIn[to]?.contains(lines.first(of: task.id)) != true else { return false }
+                    }
+                    moves.append((task, name, start, to, real))
                     return true
                 }
             }
@@ -732,6 +894,9 @@ final class ChecklistStore {
         for move in moves {
             var task = move.task
             task.isPinned = false
+            // Its amounts keep their dates in the week it goes to: by weekday, last week's
+            // Monday showed as next week's, done ahead (the code review).
+            layOutGoalDays(&task, from: move.from, to: move.to)
             if addTask(task, toWeekStarting: move.to, categoryNamed: move.name, isEdit: false) != nil {
                 if move.from == shownStart { movedAway.append((task, move.name, move.to, move.real)) }
                 continue
@@ -1524,6 +1689,7 @@ final class ChecklistStore {
             if task.taskType == .goal {
                 task.goalProgress = 0
                 task.goalDayProgress = nil
+                task.goalOffWeekProgress = nil
                 task.goalOpenWeekdays = nil
             }
             task.mode = mode
@@ -1562,7 +1728,7 @@ final class ChecklistStore {
         for (line, latest) in due {
             let task = latest.task
             // (A goal isn't a bill: a month's goal not met runs out, as before.)
-            guard task.dateRepeat == .monthly, task.syncMode != .repeating, task.taskType != .goal, !task.isCompleted else { continue }
+            guard task.staysUntilPaid, !task.isCompleted else { continue }
             var inThisWeek = false
             for wi in weeks.indices where weeks[wi].startDay >= min(latest.week, thisWeek) && !isPastWeek(weeks[wi]) {
                 for ci in weeks[wi].categories.indices {
@@ -1659,6 +1825,7 @@ final class ChecklistStore {
                 if copy.taskType == .goal {
                     copy.goalProgress = 0
                     copy.goalDayProgress = nil
+                    copy.goalOffWeekProgress = nil
                     copy.goalOpenWeekdays = nil
                 }
                 copy.mode = mode
@@ -1817,6 +1984,13 @@ final class ChecklistStore {
             guard let found = copy(of: item.line, lastDay: item.last, inWeekContaining: startsLater ? item.last : day),
                   !found.task.isCompleted else { return nil }
             let date = item.last.date(in: calendar).formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.gregorian))
+            // A bill that stays until paid is due, not on its last day: a monthly bill
+            // "expires tomorrow" (the 2026-11-26 review), though it stays, late, unpaid. Any
+            // other date, repeating too (a yearly gift, a month's goal), still runs out then.
+            if found.task.staysUntilPaid {
+                return ExpiryReminder(id: key, title: "\(found.task.title) is due tomorrow",
+                                      body: "It's due \(date), in \(found.category).", day: day)
+            }
             return ExpiryReminder(id: key, title: "\(found.task.title) expires tomorrow",
                                   body: "\(date) is its last day in \(found.category).", day: day)
         }
@@ -2066,6 +2240,7 @@ final class ChecklistStore {
         // As `carriedCopy`: a Week goal's total with no days, a Day goal from none.
         copy.goalProgress = task.isDayGoal ? (task.goalProgress == nil ? nil : 0) : task.goalProgress
         copy.goalDayProgress = nil
+        copy.goalOffWeekProgress = nil
         copy.goalUnit = task.goalUnit
         copy.goalUnitKind = task.goalUnitKind
         copy.goalStep = task.goalStep
@@ -2099,6 +2274,7 @@ final class ChecklistStore {
         if let progress = copy.goalProgress, original.goalKind != task.goalKind {
             copy.goalProgress = GoalUnitKind.converted(progress, from: original.goalKind, to: task.goalKind)
             copy.goalDayProgress = copy.goalDayProgress?.map { GoalUnitKind.converted($0, from: original.goalKind, to: task.goalKind) }
+            copy.goalOffWeekProgress = copy.goalOffWeekProgress?.mapValues { GoalUnitKind.converted($0, from: original.goalKind, to: task.goalKind) }
         }
         copy.goalUnit = task.goalUnit
         copy.goalUnitKind = task.goalUnitKind
@@ -2112,6 +2288,7 @@ final class ChecklistStore {
         if task.taskType != .goal {
             copy.goalProgress = nil
             copy.goalDayProgress = nil
+            copy.goalOffWeekProgress = nil
         }
         if task.taskType == .list {
             let sourceTitles = Set(task.subtasks.map(\.title))
@@ -2989,6 +3166,7 @@ final class ChecklistStore {
             weeks[wi].categories[ci].tasks[ti].goalDays = nil
             weeks[wi].categories[ci].tasks[ti].goalPeriod = nil
             weeks[wi].categories[ci].tasks[ti].goalDayProgress = nil
+            weeks[wi].categories[ci].tasks[ti].goalOffWeekProgress = nil
             weeks[wi].categories[ci].tasks[ti].goalOpenWeekdays = nil
             weeks[wi].categories[ci].tasks[ti].goalWeekdays = nil
             weeks[wi].categories[ci].tasks[ti].goalLimit = nil
@@ -3070,6 +3248,10 @@ final class ChecklistStore {
     /// `onWeekday`: a day gone by in the current week, from its dot ("Type an Amount" for
     /// Wednesday: Ken's 11,300 steps went in on Thursday, the goals study, 2026-11-24).
     func logGoal(categoryID: UUID, taskID: UUID, amount: Double, onWeekday day: Int? = nil) {
+        // A Day goal counts by day, and a week that hasn't started has none yet: an amount there
+        // went in with no day, so no dot showed it (the user, on the phone, 2026-11-28; its row
+        // says the week hasn't started instead).
+        if let week = selectedWeek, isFutureWeek(week), viewedTask(categoryID, taskID)?.isDayGoal == true { return }
         guard amount.isFinite, amount != 0, let wi = editableSelectedWeekIndex(),
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
               let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
@@ -3107,13 +3289,21 @@ final class ChecklistStore {
 
     /// Sets the goal's total (a unit switch carrying it over); `days`, the days' amounts with
     /// it (converted the same way), else the days are kept as far as the total holds them.
-    func updateGoalProgress(categoryID: UUID, taskID: UUID, progress: Double, days: [Double]? = nil) {
+    func updateGoalProgress(categoryID: UUID, taskID: UUID, progress: Double, days: [Double]? = nil,
+                            offWeek: [String: Double]? = nil) {
         guard progress.isFinite, progress >= 0 else { return }
         let progress = GoalUnitKind.cleaned(min(progress, GoalUnitKind.maxValue))
         guard let wi = editableSelectedWeekIndex(),
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
               let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
-        if let days, days.count == 7 { weeks[wi].categories[ci].tasks[ti].goalDayProgress = days }
+        if let days, days.count == 7 {
+            weeks[wi].categories[ci].tasks[ti].goalDayProgress = days
+        }
+        // A unit switch: amounts off the week, converted with it, keep their dates (dropped,
+        // a switch of weeks back couldn't put them on their days: the code review).
+        if let offWeek {
+            weeks[wi].categories[ci].tasks[ti].goalOffWeekProgress = offWeek.isEmpty ? nil : offWeek
+        }
         let before = weeks[wi].categories[ci].tasks[ti].goalProgress ?? 0
         weeks[wi].categories[ci].tasks[ti].goalProgress = before
         if progress < before {

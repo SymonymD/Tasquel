@@ -404,7 +404,7 @@ struct SettingsSheet: View {
     }
 
     private var expiryRemindersFooter: String {
-        let what = "A notification at 9 AM the day before a task's date, its last day (set with the calendar in its type and mode options, or the calendar in a card's edit mode)."
+        let what = "A notification at 9 AM the day before a task's date (set with the calendar in its type and mode options, or the calendar in a card's edit mode): its last day, or for a bill that repeats every month, the day it's due."
         return notificationsDenied && store.remindsBeforeExpiry
             ? what + " Notifications are off for Tasquel: turn them on in the Settings app." : what
     }

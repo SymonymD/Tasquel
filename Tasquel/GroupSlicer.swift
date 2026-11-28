@@ -6,10 +6,14 @@ import SwiftUI
 /// Week (`LastWeekSheet`), whose every group at once was too much (the user, 2026-11-22 and
 /// 2026-11-23). A segmented control, and in Retro outlined words (no gray system fills
 /// there). Tall enough to hit easily: "the slicer contact areas are too thin" (2026-11-23).
+/// Where the names don't all fit, the short ones (`shortTitle`: "Once", "Carry"): five names
+/// side by side were cut on every iPhone, "One-Ti…" and "Carry O…" (the 2026-11-26 review).
+/// VoiceOver always hears the full name.
 struct GroupSlicer<Option: Hashable & Identifiable>: View {
     let options: [Option]
     @Binding var selection: Option
     let title: (Option) -> String
+    var shortTitle: ((Option) -> String)? = nil
     let retroTitle: (Option) -> String
     let theme: AppearanceMode
     let rc: RetroColor
@@ -43,13 +47,22 @@ struct GroupSlicer<Option: Hashable & Identifiable>: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(identifier)
-        } else {
-            Picker("Show", selection: $selection) {
-                ForEach(options) { Text(title($0)).tag($0) }
+        } else if let shortTitle {
+            ViewThatFits(in: .horizontal) {
+                picker(title)
+                picker(shortTitle)
             }
-            .pickerStyle(.segmented)
-            .controlSize(.extraLarge)
-            .accessibilityIdentifier(identifier)
+        } else {
+            picker(title)
         }
+    }
+
+    private func picker(_ name: @escaping (Option) -> String) -> some View {
+        Picker("Show", selection: $selection) {
+            ForEach(options) { Text(name($0)).accessibilityLabel(title($0)).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.extraLarge)
+        .accessibilityIdentifier(identifier)
     }
 }

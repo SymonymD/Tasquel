@@ -39,6 +39,12 @@ struct SwipeToDelete: ViewModifier {
     /// Its full width: a fifth of the window's (set as a swipe begins).
     @State private var fullWidth: CGFloat = 80
     @State private var touch = SwipeTouch()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How far past its full width the trash stretches, then springs back from: a swipe on to
+    /// the end stretches it, and one let go short of it shoots past and settles (the user,
+    /// 2026-11-28: its opening was "too linear"; "a bounce-back, expanding an additional 15%").
+    static let stretch: CGFloat = 1.15
 
     func body(content: Content) -> some View {
         content
@@ -83,14 +89,33 @@ struct SwipeToDelete: ViewModifier {
     }
 
     private func changed(_ dx: CGFloat) {
-        reveal = min(max(startReveal - dx, 0), fullWidth)
+        let pulled = max(startReveal - dx, 0)
+        guard pulled > fullWidth, !reduceMotion else { return reveal = min(pulled, fullWidth) }
+        // Past its width it stretches, ever more slowly, to 15% more at most.
+        let room = fullWidth * (Self.stretch - 1)
+        reveal = fullWidth + room * (1 - exp(-(pulled - fullWidth) / room))
     }
 
     private func ended(_ dx: CGFloat, _ velocity: CGFloat) {
         if velocity < -300 || (velocity <= 300 && reveal > fullWidth / 2) {
-            withAnimation(.snappy(duration: 0.25)) { reveal = fullWidth }
+            open()
         } else {
             close()
+        }
+    }
+
+    /// Out to its width with a bounce: short of the stretch it shoots out to it first; from a
+    /// stretch it springs back. Reduce Motion: straight to its width.
+    private func open() {
+        guard !reduceMotion else { return withAnimation(.easeOut(duration: 0.2)) { reveal = fullWidth } }
+        let settle = Animation.spring(duration: 0.35, bounce: 0.45)
+        if reveal < fullWidth * Self.stretch - 1 {
+            withAnimation(.easeOut(duration: 0.12)) { reveal = fullWidth * Self.stretch } completion: {
+                guard reveal > 0 else { return }
+                withAnimation(settle) { reveal = fullWidth }
+            }
+        } else {
+            withAnimation(settle) { reveal = fullWidth }
         }
     }
 

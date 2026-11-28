@@ -35,15 +35,47 @@ struct TypedDate: Equatable {
             found.titleWithoutDate = withoutRepeatWords(found.titleWithoutDate) ?? found.titleWithoutDate
             return found
         }
-        guard repeats == .monthly,
-              let range = text.range(of: #"(?i)\b(?:on\s+)?(?:the\s+)?([1-9]|[12]\d|3[01])(?:st|nd|rd|th)\b"#, options: .regularExpression),
-              let number = Int(text[range].filter(\.isNumber)) else { return nil }
+        guard repeats == .monthly, let (range, number) = monthlyDay(in: text) else { return nil }
         var day = DateRepeat.clamped(year: today.year, month: today.month, day: number)
         if day < earliest { day = DateRepeat.monthly.next(after: day, day: number, onOrAfter: earliest) }
         guard let title = title(text, without: range).flatMap(withoutRepeatWords) else { return nil }
         return TypedDate(day: day, phrase: String(text[range]).trimmingCharacters(in: .whitespaces),
                          titleWithoutDate: title, repeats: .monthly)
     }
+
+    /// A day of the month with "every month": "the 1st", or in words before "of every month"
+    /// or "of the month" ("first of every month", "the fifteenth day of each month"; the user,
+    /// on the phone, 2026-11-28: "first" wasn't read). A word alone isn't one ("First aid kit").
+    private static func monthlyDay(in text: String) -> (Range<String.Index>, Int)? {
+        if let range = text.range(of: #"(?i)\b(?:on\s+)?(?:the\s+)?([1-9]|[12]\d|3[01])(?:st|nd|rd|th)\b"#, options: .regularExpression),
+           let number = Int(text[range].filter(\.isNumber)) {
+            return (range, number)
+        }
+        // Longest first, so "twenty first" isn't read as "first"; a hyphen or spaces between.
+        let words = ordinalDays.keys.sorted { $0.count > $1.count }
+            .map { $0.replacingOccurrences(of: " ", with: #"[\s-]+"#) }.joined(separator: "|")
+        let pattern = #"\b(?:on\s+)?(?:the\s+)?("# + words + #")(?:\s+day)?(?=\s+of\s+(?:every|each|the)\s+month\b)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range, in: text), let word = Range(match.range(at: 1), in: text),
+              let number = ordinalDays[text[word].lowercased().replacingOccurrences(of: #"[\s-]+"#, with: " ", options: .regularExpression)]
+        else { return nil }
+        return (range, number)
+    }
+
+    /// The days of a month in words, "first" to "thirty first" (a hyphen reads as a space).
+    private static let ordinalDays: [String: Int] = {
+        let ones = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"]
+        let teens = ["tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth",
+                     "seventeenth", "eighteenth", "nineteenth"]
+        var days: [String: Int] = [:]
+        for (i, word) in ones.enumerated() { days[word] = i + 1; days["twenty " + word] = 21 + i }
+        for (i, word) in teens.enumerated() { days[word] = 10 + i }
+        days["twentieth"] = 20
+        days["thirtieth"] = 30
+        days["thirty first"] = 31
+        return days
+    }()
 
     /// Every Month for "every month", "each month", "monthly", "of every month"; Every Year
     /// for "every year", "yearly", "annually", "annual", or a birthday or anniversary (not its

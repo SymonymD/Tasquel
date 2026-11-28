@@ -753,13 +753,13 @@ final class GoalUITests: XCTestCase {
         field.typeText("Call dentist\n")
         // The screen goes with it to next week, where its note is (2026-11-15: left behind
         // on this week, it seemed to vanish).
-        // On a Sunday, Monday is tomorrow, and it's said so (the 2026-11-15 review).
-        let isSunday = Calendar(identifier: .gregorian).component(.weekday, from: Date()) == 1
-        let note = app.staticTexts[isSunday ? "Tomorrow is in next week, so “Call dentist” is here"
-                                            : "Monday had already gone by, so “Call dentist” is here, in next week"]
-        XCTAssertTrue(note.waitForExistence(timeout: 5), "next week's card says where it is")
-        XCTAssertNotEqual(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch.label,
-                          thisWeek, "next week is on screen")
+        // The note says what was added and the week it's in (the user, on the phone, 2026-11-28:
+        // "here, as Monday had gone by" was confusing); the pop-up says why.
+        let nextWeekTitle = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
+        XCTAssertTrue(nextWeekTitle.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(nextWeekTitle.label, thisWeek, "next week is on screen")
+        let note = app.staticTexts["Added Call dentist · carry over · \(nextWeekTitle.label)"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "next week's card says what was added, and its week")
         let dentist = app.staticTexts["Call dentist"]
         XCTAssertTrue(dentist.exists, "the task is there")
         XCTAssertEqual(dentist.value as? String, "Monday", "on Monday, and not late")
@@ -767,7 +767,9 @@ final class GoalUITests: XCTestCase {
         let house = app.buttons.matching(NSPredicate(format: "identifier == %@", "Bar Back to This Week")).firstMatch
         XCTAssertTrue(house.waitForExistence(timeout: 3), "the way back to this week is there")
 
-        // A pop-up says so, where it can't be missed; OK closes it.
+        // A pop-up says so, where it can't be missed; OK closes it. On a Sunday, Monday is
+        // tomorrow, and it's said so (the 2026-11-15 review).
+        let isSunday = Calendar(identifier: .gregorian).component(.weekday, from: Date()) == 1
         XCTAssertTrue(app.staticTexts["Added to next week"].exists, "the pop-up says where the screen went")
         XCTAssertTrue(app.staticTexts[isSunday ? "Tomorrow is the first day of next week." : "Monday had already gone by this week."].exists)
         app.buttons["Moved OK"].tap()
