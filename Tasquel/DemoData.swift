@@ -51,12 +51,91 @@ extension ChecklistStore {
         if arguments.contains("-demoPromo") {
             for ci in weeks[wi].categories.indices { weeks[wi].categories[ci].tasks = [] }
         }
+        // `-demoGoalsAndLinks` (1.2's screenshots): a Day goal shown as dots, and links.
+        if arguments.contains("-demoGoalsAndLinks") { addDemoGoalsAndLinks(in: wi) }
         // `-demoFirstCard <name>` puts that card first, so it opens at the top.
         if let index = arguments.firstIndex(of: "-demoFirstCard"), arguments.indices.contains(index + 1),
            let ci = weeks[wi].categories.firstIndex(where: { $0.name == arguments[index + 1] }) {
             weeks[wi].categories.insert(weeks[wi].categories.remove(at: ci), at: 0)
         }
+        // `-demoLastWeek` (1.2's screenshots, with `-demoRollUp`): a week before this one, for
+        // Last Week. Added last, so the week above stays as built.
+        if arguments.contains("-demoLastWeek") { addDemoLastWeek(before: wi) }
         save()
+    }
+
+    /// Fitness gets "Water", 8 glasses a day: the days before today met, today 5. Study gets a
+    /// playlist and a lecture as links, Errands a recipe.
+    private func addDemoGoalsAndLinks(in wi: Int) {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = .current
+        let start = weeks[wi].startDay
+        var days = [Double](repeating: 0, count: 7)
+        var day = start
+        while day <= currentDay {
+            let weekday = gregorian.component(.weekday, from: day.date(in: gregorian))
+            days[weekday - 1] = day == currentDay ? 5 : 8
+            day = day.adding(days: 1)
+        }
+        var water = ChecklistTask(title: "Water", mode: .repeating, taskType: .goal,
+                                  goalTarget: 8, goalUnit: "glasses", goalUnitKind: .custom)
+        water.goalPeriod = .day
+        water.goalDayProgress = days
+        water.goalProgress = days.reduce(0, +)
+        let links: [String: (title: String, url: String)] = [
+            "Study": ("Focus playlist", "https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ"),
+            "Errands": ("Banana bread recipe", "https://www.allrecipes.com/recipe/20144/banana-banana-bread/"),
+        ]
+        for ci in weeks[wi].categories.indices {
+            let name = weeks[wi].categories[ci].name
+            if name == "Fitness" { weeks[wi].categories[ci].tasks.insert(water, at: 1) }
+            if name == "Study" {
+                var lecture = ChecklistTask(title: "Lecture 4: Cell biology", mode: .carryOver)
+                lecture.link = URL(string: "https://www.youtube.com/watch?v=URUJD5NEXC8")
+                weeks[wi].categories[ci].tasks.insert(lecture, at: 1)
+            }
+            if let link = links[name], let url = URL(string: link.url) {
+                var task = ChecklistTask(title: link.title, mode: .carryOver)
+                task.link = url
+                weeks[wi].categories[ci].tasks.insert(task, at: min(2, weeks[wi].categories[ci].tasks.count))
+            }
+        }
+    }
+
+    /// Last week, from this week's cards: most of it done, two goals partway, two tasks carried
+    /// into this week (linked, as a new week's copies are) and two One-Time tasks left behind.
+    private func addDemoLastWeek(before wi: Int) {
+        let done: Set<String> = ["Pick up dry cleaning", "Expense report", "Weekly 1:1 notes", "Meal prep",
+                                 "Spanish lessons", "Book a dentist cleaning", "Groceries"]
+        let partway: [String: Double] = ["Yoga": 75, "Read": 85, "Run": 3, "Drop off donations": 1]
+        let carried: Set<String> = ["Plan Mom's birthday", "Q4 planning deck"]
+        let leftBehind: [String: String] = ["Errands": "Return library books", "Appointments": "Renew passport"]
+        var last = Week(startDay: weeks[wi].startDay.adding(days: -7))
+        last.didFinalSync = true
+        for ci in weeks[wi].categories.indices {
+            var card = weeks[wi].categories[ci]
+            card.id = UUID()
+            card.tasks = card.tasks.compactMap { task in
+                guard task.link == nil, task.goalPeriod != .day else { return nil }
+                var old = task
+                old.id = UUID()
+                old.goalDayProgress = nil
+                old.isCompleted = done.contains(task.title)
+                old.subtasks = old.subtasks.map { var item = $0; item.isCompleted = old.isCompleted || item.isCompleted; return item }
+                if old.taskType == .goal {
+                    old.goalProgress = done.contains(task.title) ? old.goalTarget : partway[task.title] ?? 0
+                    old.isCompleted = (old.goalProgress ?? 0) >= (old.goalTarget ?? 1)
+                }
+                if carried.contains(task.title), let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == task.id }) {
+                    old.isCompleted = false
+                    weeks[wi].categories[ci].tasks[ti].carriedFrom = old.id
+                }
+                return old
+            }
+            if let title = leftBehind[card.name] { card.tasks.append(ChecklistTask(title: title, mode: .oneTime)) }
+            last.categories.append(card)
+        }
+        weeks.insert(last, at: wi)
     }
 
     /// Days on a few tasks (one today, one late, one ahead, one done), Errands and Fitness

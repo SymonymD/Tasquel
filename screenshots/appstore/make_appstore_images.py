@@ -22,18 +22,24 @@ BEZEL_EDGE = (150, 152, 172)
 
 # "\n" marks the iPhone line breaks; iPad, being wider, joins them into one line.
 SHOTS = [
+    # 1.2's ten (scripts/app-store-screenshots.sh … main).
     ("01-week", "Plan one week\nat a time", "Sort tasks into cards. Each new\nweek builds itself from the last."),
-    ("02-smart-add", "Write it like\nyou’d say it", "Smart Add, with Apple Intelligence,\nsets the goal and schedule."),
-    ("03-card-open", "Lists, sub-tasks\nand goals", "Tick off items, steps and progress,\nall in one card."),
-    ("04-type-and-mode", "Unfinished?\nIt carries over.", "Choose what happens to each\ntask when the week ends."),
-    ("05-calendar-events", "Your calendar,\nalongside", "See the week’s events without\nleaving your tasks."),
-    ("06-retro", "Go retro", "A terminal theme in six phosphor\ncolors, with a matching icon."),
-    ("07-dark", "Easy on the eyes", "Light, Dark, or\nfollow your device."),
-    # Seasonal (scripts/app-store-screenshots.sh … seasonal): one 1.1 feature a season.
-    ("08-spring-days", "A day for\nevery task", "Today’s tasks say Today, and\nmissed ones are marked late."),
-    ("09-summer-dates", "Give it a date", "It stays until its date, and a\nreminder comes the day before."),
-    ("10-fall-pins", "Pin what\nmatters", "Keep two cards first, with\nrings that fill as you go."),
-    ("11-winter-smart-add", "Type a date,\nit’s set", "Smart Add spots the date\nand offers to set it."),
+    ("02-week-glance", "Your week\nat a glance", "Tap the days for what’s dated,\ngoals to go and what’s later."),
+    ("03-last-week", "See how last\nweek went", "What got done, and bring back\nwhat was left behind."),
+    ("04-goals", "Goals by the\nweek or the day", "A total for the week, or a daily\namount shown as dots."),
+    ("05-links", "Links that open\nin their app", "Paste a song, video or page,\nand it’s named for you."),
+    ("06-smart-add", "Write it like\nyou’d say it", "Smart Add, with Apple Intelligence,\nsets the goal and schedule."),
+    ("07-card-open", "Lists, sub-tasks\nand goals", "Tick off items, steps and progress,\nall in one card."),
+    ("08-type-and-mode", "Unfinished?\nIt carries over.", "Choose what happens to each\ntask when the week ends."),
+    ("09-calendar-events", "Your calendar,\nalongside", "See the week’s events without\nleaving your tasks."),
+    ("10-retro", "Go retro", "A terminal theme in six phosphor\ncolors, with a matching icon."),
+]
+# 1.1's Seasonal four (… seasonal), not in 1.2's ten: framed only with `seasonal` as a third argument.
+SEASONAL = [
+    ("seasonal-1-spring-days", "A day for\nevery task", "Today’s tasks say Today, and\nmissed ones are marked late."),
+    ("seasonal-2-summer-dates", "Give it a date", "It stays until its date, and a\nreminder comes the day before."),
+    ("seasonal-3-fall-pins", "Pin what\nmatters", "Keep cards first, with\nrings that fill as you go."),
+    ("seasonal-4-winter-smart-add", "Type a date,\nit’s set", "Smart Add spots the date\nand offers to set it."),
 ]
 
 DEVICES = {
@@ -135,6 +141,7 @@ def compose(device, name, headline, subhead):
 
 
 if __name__ == "__main__":
+    shots = SEASONAL if sys.argv[3:] == ["seasonal"] else SHOTS
     for device in DEVICES:
-        for name, headline, subhead in SHOTS:
+        for name, headline, subhead in shots:
             print(compose(device, name, headline, subhead))

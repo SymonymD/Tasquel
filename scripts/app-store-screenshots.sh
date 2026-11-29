@@ -4,8 +4,9 @@
 # `xcrun simctl io <device> screenshot` when the test asks (see ScreenshotTests.swift).
 # Saves to screenshots/iphone/ and screenshots/ipad/ and checks the sizes.
 # Usage: scripts/app-store-screenshots.sh [iphone|ipad|both] [main|seasonal]
-#   main (default): the seven shots, 01-07. seasonal: four in the Seasonal look, 08-11, one
-#   1.1 feature a season (testSeasonalScreenshots), which asks the host to switch light/dark.
+#   main (default): 1.2's ten shots, 01-10. seasonal: four in the Seasonal look, seasonal-1
+#   to 4, one 1.1 feature a season (testSeasonalScreenshots), which asks the host to switch
+#   light/dark; not in 1.2's ten (the App Store takes ten a device).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

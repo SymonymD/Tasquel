@@ -16,15 +16,42 @@ final class ScreenshotTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// 1.2's ten: the week, the week at a glance, Last Week, goals by the week or the day,
+    /// links, Smart Add, an open card, the type and mode picker, calendar events, Retro.
     @MainActor
     func testAppStoreScreenshots() throws {
         if UIDevice.current.userInterfaceIdiom == .pad { useFullScreenApps() }
+        // A Day goal (Water, in Fitness) and links (Study, Errands).
+        let new = ["-demoGoalsAndLinks"]
 
         // 1. The week, cards closed.
-        var app = launch()
+        var app = launch(extra: new)
         snap("01-week")
 
-        // 2. Smart Add: a sentence becomes a repeating goal. (`-smartAddRules`: the same
+        // 2. The week at a glance: the day strip's drop-down, on Dates (days on a few tasks).
+        app = launch(extra: new + ["-demoDaysAndPins"])
+        let strip = app.buttons["Week days"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 3))
+        strip.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Week panel"].waitForExistence(timeout: 3))
+        snap("02-week-glance")
+
+        // 3. Last Week, as it opens by itself in a new week.
+        app = launch(extra: new + ["-demoLastWeek", "-demoRollUp"])
+        XCTAssertTrue(app.navigationBars["Last Week"].waitForExistence(timeout: 8))
+        snap("03-last-week")
+
+        // 4. Goals by the week or the day: Fitness, Run's bar and Water's dots.
+        app = launch(extra: new + ["-demoFirstCard", "Fitness"])
+        open("Fitness", in: app)
+        snap("04-goals")
+
+        // 5. Links: Study, with a playlist and a lecture.
+        app = launch(extra: new + ["-demoFirstCard", "Study"])
+        open("Study", in: app)
+        snap("05-links")
+
+        // 6. Smart Add: a sentence becomes a repeating goal. (`-smartAddRules`: the same
         // rules Smart Add applies after the model, since a simulator has no model.)
         app = launch(extra: ["-smartAddRules", "-demoFirstCard", "Fitness"])
         open("Fitness", in: app)
@@ -39,45 +66,40 @@ final class ScreenshotTests: XCTestCase {
         let keyboardDone = app.buttons["keyboard.chevron.compact.down"]
         if keyboardDone.exists { keyboardDone.tap() }
         XCTAssertTrue(app.buttons["Undo Smart Add"].exists)
-        snap("02-smart-add")
+        snap("06-smart-add")
 
-        // 3. A card open: a list, sub-tasks and a goal.
-        app = launch()
+        // 7. A card open: a list, sub-tasks, a goal and a link.
+        app = launch(extra: new)
         open("Errands", in: app)
-        snap("03-card-open")
+        snap("07-card-open")
 
-        // 4. The type and mode picker, in Dark.
-        app = launch(appearance: "dark")
+        // 8. The type and mode picker, in Dark.
+        app = launch(appearance: "dark", extra: new)
         open("Errands", in: app)
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options:")).element(boundBy: 1)
         XCTAssertTrue(options.waitForExistence(timeout: 3))
         options.tap()
         XCTAssertTrue(app.buttons["Carry Over"].waitForExistence(timeout: 3))
-        snap("04-type-and-mode")
+        snap("08-type-and-mode")
 
-        // 5. Dark: the week's calendar events (the week selector's calendar sheet) over an
+        // 9. Dark: the week's calendar events (the week selector's calendar sheet) over an
         // open card of goals.
-        app = launch(appearance: "dark", extra: ["-demoFirstCard", "Fitness"])
+        app = launch(appearance: "dark", extra: new + ["-demoFirstCard", "Fitness"])
         open("Fitness", in: app)
         let showEvents = app.buttons["Calendar and events"]
         XCTAssertTrue(showEvents.waitForExistence(timeout: 5))
         showEvents.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Dentist")).firstMatch
             .waitForExistence(timeout: 5))
-        snap("05-calendar-events")
+        snap("09-calendar-events")
 
-        // 6. Retro, with goals showing.
-        app = launch(appearance: "retro")
+        // 10. Retro, with goals showing.
+        app = launch(appearance: "retro", extra: new)
         open("Fitness", in: app)
-        snap("06-retro")
-
-        // 7. Dark.
-        app = launch(appearance: "dark")
-        open("Work", in: app)
-        snap("07-dark")
+        snap("10-retro")
     }
 
-    /// Seasonal, one 1.1 feature a season, each on a Wednesday of that season (holiday marks
+    /// Seasonal (`seasonal-1` … `4`, not in 1.2's ten), one 1.1 feature a season, each on a Wednesday of that season (holiday marks
     /// follow the demo's today; the season's colors come from `-demoSeason`). Spring and summer
     /// light, fall and winter dark: Seasonal follows the device's setting, which the host switches.
     @MainActor
@@ -85,13 +107,13 @@ final class ScreenshotTests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad { useFullScreenApps() }
         let seasonal = ["-demoDaysAndPins", "-demoSeason"]
 
-        // 8. Spring: days for tasks ("Today", "Tue · late", the day strip's dates).
+        // 1. Spring: days for tasks ("Today", "Tue · late", the day strip's dates).
         systemAppearance("light")
         var app = launch(appearance: "seasonal", today: "2026-04-15", extra: seasonal + ["spring"])
         open("Appointments", in: app)
-        snap("08-spring-days")
+        snap("seasonal-1-spring-days")
 
-        // 9. Summer: a task's date, in its calendar.
+        // 2. Summer: a task's date, in its calendar.
         app = launch(appearance: "seasonal", today: "2026-07-15", extra: seasonal + ["summer"])
         open("Errands", in: app)
         optionsButton(for: "Plan Mom's birthday", in: app).tap()
@@ -99,14 +121,14 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(date.waitForExistence(timeout: 3))
         date.tap()
         XCTAssertTrue(app.buttons["Set"].waitForExistence(timeout: 3))
-        snap("09-summer-dates")
+        snap("seasonal-2-summer-dates")
 
-        // 10. Fall, in Thanksgiving week (the feathered mark): pinned cards and their rings.
+        // 3. Fall, in Thanksgiving week (the feathered mark): pinned cards and their rings.
         systemAppearance("dark")
         app = launch(appearance: "seasonal", today: "2026-11-25", extra: seasonal + ["fall"])
-        snap("10-fall-pins")
+        snap("seasonal-3-fall-pins")
 
-        // 11. Winter, under the holiday lights: Smart Add reads a date and offers to set it.
+        // 4. Winter, under the holiday lights: Smart Add reads a date and offers to set it.
         app = launch(appearance: "seasonal", today: "2026-12-16", extra: seasonal + ["winter", "-smartAddRules"])
         open("Appointments", in: app)
         let field = app.addTaskField
@@ -119,7 +141,7 @@ final class ScreenshotTests: XCTestCase {
         if keyboardDone.exists { keyboardDone.tap() }
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Set date to")).firstMatch
             .waitForExistence(timeout: 3))
-        snap("11-winter-smart-add")
+        snap("seasonal-4-winter-smart-add")
 
         systemAppearance("light")
     }
