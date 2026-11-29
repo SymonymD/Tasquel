@@ -125,7 +125,7 @@ final class ChecklistStore {
     var calendarEventsEnabled = false
     /// Settings ▸ Expiration Reminders: a notification the day before a task's last day.
     var remindsBeforeExpiry = true
-    /// Settings ▸ Categories ▸ Sort Checked Items: a list's checked items (and a task's checked
+    /// Settings ▸ Sort Checked Items (below Categories): a list's checked items (and a task's checked
     /// sub-tasks) shown after the unchecked ones, as Notes does (the user asked, 2026-11-18).
     /// Only how they're shown: `subtasks` keeps its order. Default on.
     var sortsCheckedItems = true

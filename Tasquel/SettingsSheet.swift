@@ -127,11 +127,19 @@ struct SettingsSheet: View {
                     Label("Saved Categories", systemImage: "square.stack")
                 }
                 sortPicker
-                checkedItemsToggle
             } header: {
                 Text("Categories")
             } footer: {
-                Text("Manual: hold and drag cards to move them. Sorted cards rearrange only when you open the app, change week, or close every card, never while you're using them. \(Self.checkedItemsFooter)")
+                Text("Manual: hold and drag cards to move them. Sorted cards rearrange only when you open the app, change week, or close every card, never while you're using them.")
+            }
+            .listRowBackground(rowBackground)
+            // Its own section: in Categories, beside the sort menu, this switch made Help, What's
+            // New and the tour crash as they opened from here on the 11-inch iPad held upright
+            // (a UIKit focus assertion, `parentEnvironment != nil`; found Nov 28).
+            Section {
+                checkedItemsToggle
+            } footer: {
+                Text(Self.checkedItemsFooter)
             }
             .listRowBackground(rowBackground)
             // Hidden entirely while calendar integration is turned off.
@@ -525,7 +533,7 @@ struct SettingsSheet: View {
         .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
     }
 
-    private static let checkedItemsFooter = "Sort Checked Items: checked items in lists and sub-tasks move below the rest."
+    private static let checkedItemsFooter = "Checked items in lists and sub-tasks move below the rest."
 
     /// Sunday or Monday. Changing it moves saved weeks by a day so tasks stay with their week.
     private var weekStartRow: some View {

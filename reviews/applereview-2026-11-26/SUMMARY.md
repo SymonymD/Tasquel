@@ -198,6 +198,12 @@ Your pick. Tasquel now has one window: `Tasquel/Info.plist` sets `UIApplicationS
 - **New, found by this run (not from the one-window change): Help and What's New crash from Settings on the 11-inch iPad.** In portrait, opening How to Use Tasquel or What's New in 1.2 from Settings ends the app: a UIKit focus assertion, `parentEnvironment != nil` (`_UIFocusContainerGuideFallbackItemsContainer`). It also crashes on turning to portrait with Help open, on any date, in a Release build, and on a fresh simulator. The 13-inch is fine. It's new in 1.2: 1.1.1 opens both on the same simulator. Bisected to 778b1e8, the first 1.2 code commit; the cause within it is still being narrowed. Waiting on your call before any fix.
 - **The two-window review tests** (Nov 10, Nov 15, and `testTwoWindowsKeepTheirOwnWeek` from this review) now skip, saying why.
 
+### The 11-inch iPad crash (Nov 28 evening): fixed
+Your pick: move the switch.
+- **Cause:** the Sort Checked Items switch, added in 778b1e8, sat in Settings ▸ Categories beside the sort menu. Taking it out stopped the crash. Turning off its keyboard focus (`.focusable(false)`) didn't help; its own section did.
+- **Fix:** Sort Checked Items now has its own section just below Categories, with its explanation ("Checked items in lists and sub-tasks move below the rest.") as that section's footer. Categories' footer no longer mentions it. Retro's Settings, a different layout, is unchanged and opens Help fine.
+- **Tests:** `SettingsSheetsUITests` opens How to Use Tasquel, What's New and the Welcome Tour from Settings, turns the iPad upright with Help open, and opens Help from Retro's Settings. The first four fail on the 11-inch before the fix (the app ends) and pass after it, on the 11-inch and 13-inch, with no crash reports. The Retro one, added with the fix as a guard, passes on the 11-inch. The older Help and What's New tests pass on both iPads too. Full suites with the fix: unit tests 623 of 623 pass. The iPhone UI suite (iPhone 17 Pro) has no failures. On the 11-inch iPad, the 18 that fail all failed before the fix too (the iPhone-layout ones above); the older Help and What's New tests now pass there. One test froze per device under load (Choose Emoji after a rename on the iPhone, fast typing after Return on the iPad), and each passes twice when run alone.
+
 ### Still open
 - 9, 11, 12, 14–19, 21 and 23 from the review.
 - F3.
