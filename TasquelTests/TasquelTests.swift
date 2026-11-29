@@ -78,6 +78,8 @@ func featureAnimationTimelines() {
         #expect(abs(typesRest[keyPath: path] - typesDone[keyPath: path]) < 0.05)
     }
 
+    #expect(typesRest.plusTap < 0.01 && typesDone.plusTap == 0)
+
     let modes = KeyframeTimeline(initialValue: TaskModesAnimation.Values()) { TaskModesAnimation.timeline }
     #expect(abs(modes.duration - 6) < 0.001)
     let modesRest = modes.value(time: 5.0), modesDone = TaskModesAnimation.Values.finished
@@ -100,6 +102,26 @@ func featureAnimationTimelines() {
     for path in [\CalendarEventsAnimation.Values.tap, \.open, \.event1, \.event2, \.event3] {
         #expect(abs(eventsRest[keyPath: path] - eventsDone[keyPath: path]) < 0.05)
     }
+}
+
+/// The tour's Three Kinds of Task page shows a goal as 1.2 draws one (the user, 2026-11-28: its
+/// ring and "50/50" didn't read as a goal): + tapped three times steps it by 10 from 20 to 50
+/// push-ups, the amount always a whole step, and then it checks itself off.
+@Test("The task types page's goal steps by +10 from 20 to 50, then checks itself off")
+func taskTypesGoalSteps() {
+    let types = KeyframeTimeline(initialValue: TaskTypesAnimation.Values()) { TaskTypesAnimation.timeline }
+    let shown = [0.5, 1.4, 1.9, 2.6].map { TaskTypesAnimation.goalAmount(types.value(time: $0).goal) }
+    #expect(shown == [20, 30, 40, 50])
+    var taps = 0, last = 0.0
+    for time in stride(from: 0.0, through: 6.0, by: 0.01) {
+        let tap = types.value(time: time).plusTap
+        if last == 0, tap > 0 { taps += 1 }
+        last = tap
+    }
+    #expect(taps == 3)
+    #expect(types.value(time: 2.3).goalCheck < 0.01)
+    #expect(types.value(time: 3.0).goalCheck > 0.95)
+    #expect(TaskTypesAnimation.goalAmount(TaskTypesAnimation.Values.finished.goal) == 50)
 }
 
 // MARK: - Category Grid Layout

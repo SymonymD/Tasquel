@@ -47,6 +47,29 @@ enum Illustration {
     static func icon(_ symbol: String) -> some View {
         Image(systemName: symbol).font(.system(size: 8, weight: .bold))
     }
+
+    /// A goal's bar as in the app: tinted while on its way, green once met.
+    static func goalBar(width: CGFloat, progress: Double, met: Bool) -> some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(Color.primary.opacity(0.12))
+            Capsule().fill(met ? doneColor : Color.accentColor)
+                .frame(width: width * min(1, max(0, progress)))
+        }
+        .frame(width: width, height: 6)
+    }
+
+    /// A goal's − or +N step, filled for +N.
+    static func stepPill(_ title: String, filled: Bool) -> some View {
+        Text(verbatim: title)
+            .font(.system(size: 7.5, weight: .bold))
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: 8)
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .foregroundStyle(filled ? Color.white : Color.accentColor)
+            .background { if filled { Capsule().fill(Color.accentColor) } }
+            .overlay { if !filled { Capsule().stroke(Color.accentColor.opacity(0.6), lineWidth: 0.75) } }
+    }
 }
 
 /// A task's check: a gray ring that `pending` turns orange and `progress` fills like a
@@ -81,8 +104,10 @@ struct IllustrationCheck: View {
 
 // MARK: - Task Types Animation
 //
-// One card with the three kinds of task: a checkbox gets ticked, a goal ring fills to
-// 50/50 and checks itself off, and a list checks itself off once both its items are done.
+// One card with the three kinds of task: a checkbox gets ticked; a goal of 50 push-ups,
+// drawn as 1.2 draws one (its sliders, the bar with − and +10 under it, the amount), goes
+// from 20 to 50 by three taps on +10 and checks itself off (the user, 2026-11-28: a ring and
+// "50/50" didn't read as a goal); and a list checks itself off once both its items are done.
 
 struct TaskTypesAnimation: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -102,7 +127,8 @@ struct TaskTypesAnimation: View {
     struct Values {
         var opacity = 0.0
         var check = 0.0
-        var goal = 0.0             // goal progress, 0...1
+        var goal = 0.4             // goal progress, 0...1: 20 of 50 to start
+        var plusTap = 0.0          // touch ripple on +10, 0...1
         var goalCheck = 0.0
         var item1 = 0.0
         var item2 = 0.0
@@ -110,8 +136,13 @@ struct TaskTypesAnimation: View {
         var glow = 0.0
 
         static let finished = Values(
-            opacity: 1, check: 1, goal: 1, goalCheck: 1, item1: 1, item2: 1, listCheck: 1, glow: 0.4
+            opacity: 1, check: 1, goal: 1, plusTap: 0, goalCheck: 1, item1: 1, item2: 1, listCheck: 1, glow: 0.4
         )
+    }
+
+    /// The goal's amount shown, a whole step of 10 out of 50.
+    static func goalAmount(_ progress: Double) -> Int {
+        Int((min(1, max(0, progress)) * 5).rounded()) * 10
     }
 
     // One loop is 6 seconds. Every track sums to the same length so they stay aligned.
@@ -128,15 +159,32 @@ struct TaskTypesAnimation: View {
             SpringKeyframe(1, duration: 0.35, spring: .bouncy)
             LinearKeyframe(1, duration: 5.05)
         }
+        // +10 tapped at 0.95, 1.45 and 1.95; each step lands 0.1s after its tap.
+        KeyframeTrack(\.plusTap) {
+            LinearKeyframe(0, duration: 0.95)
+            LinearKeyframe(1, duration: 0.35)
+            LinearKeyframe(0, duration: 0.01)
+            LinearKeyframe(0, duration: 0.14)
+            LinearKeyframe(1, duration: 0.35)
+            LinearKeyframe(0, duration: 0.01)
+            LinearKeyframe(0, duration: 0.14)
+            LinearKeyframe(1, duration: 0.35)
+            LinearKeyframe(0, duration: 0.01)
+            LinearKeyframe(0, duration: 3.69)
+        }
         KeyframeTrack(\.goal) {
-            LinearKeyframe(0, duration: 1.2)
-            CubicKeyframe(1, duration: 1.0)
-            LinearKeyframe(1, duration: 3.8)
+            LinearKeyframe(0.4, duration: 1.05)
+            SpringKeyframe(0.6, duration: 0.3, spring: .snappy)
+            LinearKeyframe(0.6, duration: 0.2)
+            SpringKeyframe(0.8, duration: 0.3, spring: .snappy)
+            LinearKeyframe(0.8, duration: 0.2)
+            SpringKeyframe(1, duration: 0.3, spring: .snappy)
+            LinearKeyframe(1, duration: 3.65)
         }
         KeyframeTrack(\.goalCheck) {
-            LinearKeyframe(0, duration: 2.25)
+            LinearKeyframe(0, duration: 2.4)
             SpringKeyframe(1, duration: 0.35, spring: .bouncy)
-            LinearKeyframe(1, duration: 3.4)
+            LinearKeyframe(1, duration: 3.25)
         }
         KeyframeTrack(\.item1) {
             LinearKeyframe(0, duration: 2.9)
@@ -169,7 +217,7 @@ struct TaskTypesAnimation: View {
                 .blur(radius: 18)
                 .opacity(v.glow)
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 5) {
                 Illustration.label("THIS WEEK")
                 row(icon: "checkmark.circle") {
                     IllustrationCheck(check: v.check)
@@ -178,10 +226,8 @@ struct TaskTypesAnimation: View {
                 row(icon: "target") {
                     IllustrationCheck(check: v.goalCheck, progress: v.goal)
                     Illustration.bar(width: 44, check: v.goalCheck)
-                    Text(verbatim: "\(Int((v.goal * 50).rounded()))/50")
-                        .font(.system(size: 7.5, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(.secondary)
                 }
+                goalSteps(v)
                 row(icon: "list.bullet") {
                     IllustrationCheck(check: v.listCheck)
                     Illustration.bar(width: 58, check: v.listCheck)
@@ -189,8 +235,9 @@ struct TaskTypesAnimation: View {
                 listItem(check: v.item1, width: 46)
                 listItem(check: v.item2, width: 34)
             }
-            .padding(12)
-            .frame(width: 176, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(width: 186, alignment: .leading)
             .background(Illustration.cardBackground())
         }
         .frame(width: 240, height: 160)
@@ -207,13 +254,38 @@ struct TaskTypesAnimation: View {
         .frame(height: 16)
     }
 
+    /// The goal's line, as in the app: its sliders, the bar with − and +10 centered under it,
+    /// and the amount.
+    private func goalSteps(_ v: Values) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 7, weight: .medium))
+                .foregroundStyle(.secondary)
+            VStack(spacing: 4) {
+                Illustration.goalBar(width: 50, progress: v.goal, met: v.goalCheck > 0.5)
+                HStack(spacing: 3) {
+                    Illustration.stepPill("−", filled: false)
+                    // Still there at 50: a goal can be beaten.
+                    Illustration.stepPill("+10", filled: true).overlay { Illustration.ripple(v.plusTap) }
+                }
+            }
+            .alignmentGuide(VerticalAlignment.center) { $0[.top] + 3 }
+            Text(verbatim: "\(Self.goalAmount(v.goal))/50")
+                .font(.system(size: 7.5, weight: .bold).monospacedDigit())
+            Text(verbatim: "push-ups").font(.system(size: 7)).foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.leading, 23)
+    }
+
     private func listItem(check: Double, width: CGFloat) -> some View {
         HStack(spacing: 7) {
             IllustrationCheck(check: check, size: 11)
             Illustration.bar(width: width, check: check)
         }
         .padding(.leading, 23)
-        .frame(height: 14)
+        .frame(height: 13)
     }
 }
 

@@ -402,16 +402,11 @@ struct GoalStepsAnimation: View {
                 HStack(spacing: 6) {
                     Image(systemName: "slider.horizontal.3").font(.system(size: 7, weight: .medium)).foregroundStyle(.secondary)
                     VStack(spacing: 5) {
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.primary.opacity(0.12))
-                            Capsule().fill(v.check > 0.5 ? Illustration.doneColor : Color.accentColor)
-                                .frame(width: Self.barWidth * v.progress)
-                        }
-                        .frame(width: Self.barWidth, height: 6)
+                        Illustration.goalBar(width: Self.barWidth, progress: v.progress, met: v.check > 0.5)
                         HStack(spacing: 3) {
-                            pill("−", filled: false).overlay { Illustration.ripple(v.minusTap) }
+                            Illustration.stepPill("−", filled: false).overlay { Illustration.ripple(v.minusTap) }
                             // Still there at the target: a goal can be beaten.
-                            pill("+20", filled: true).overlay { Illustration.ripple(v.plusTap) }
+                            Illustration.stepPill("+20", filled: true).overlay { Illustration.ripple(v.plusTap) }
                         }
                     }
                     .alignmentGuide(VerticalAlignment.center) { $0[.top] + 3 }
@@ -441,18 +436,6 @@ struct GoalStepsAnimation: View {
     }
 
     private static let barWidth: CGFloat = 62
-
-    private func pill(_ title: String, filled: Bool) -> some View {
-        Text(verbatim: title)
-            .font(.system(size: 7.5, weight: .bold))
-            .lineLimit(1)
-            .fixedSize()
-            .frame(minWidth: 8)
-            .padding(.horizontal, 6).padding(.vertical, 3)
-            .foregroundStyle(filled ? Color.white : Color.accentColor)
-            .background { if filled { Capsule().fill(Color.accentColor) } }
-            .overlay { if !filled { Capsule().stroke(Color.accentColor.opacity(0.6), lineWidth: 0.75) } }
-    }
 }
 
 #Preview("Smart Add") {
