@@ -116,7 +116,7 @@ struct TypedDate: Equatable {
 
     /// The words without "every month", "monthly", "every year", "yearly", "annually" (not
     /// "annual": "Annual review" is a name). Nil when nothing's left.
-    static func withoutRepeatWords(_ text: String) -> String? {
+    nonisolated static func withoutRepeatWords(_ text: String) -> String? {
         let cleaned = text
             .replacingOccurrences(of: #"(?i)\s*\b(?:of\s+)?(?:every|each)\s+(?:month|year)\b|\s*\bof\s+the\s+month\b|\s*\b(?:monthly|yearly|annually)\b"#,
                                   with: "", options: .regularExpression)

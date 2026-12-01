@@ -1533,6 +1533,8 @@ struct ContentView: View {
                 editLabel(editing: true).hidden()
                 if !shownWeekIsPast {
                     // With Add Category's +, whose glass grows out of Done's (`addCategoryPlus`).
+                    // (On iOS 27 Done's accessibility frame takes in the +'s glass too, out of
+                    // the same container: taps still go to each, 1.3 step 1.)
                     GlassEffectContainer(spacing: plusAttached && !reduceMotion ? Self.houseBlend : 0) {
                     Button {
                         withAnimation(.snappy(duration: 0.25)) { isEditing.toggle() }
@@ -1880,8 +1882,14 @@ struct ContentView: View {
 
     /// The Tasquel mark's distance from the leading edge: 12pt, or more in an iPad window
     /// whose controls sit in that corner (they covered it, and a tap there opened the window
-    /// menu instead of going back to this week).
-    private var markLeadingInset: CGFloat { max(12, windowControlsInset) }
+    /// menu instead of going back to this week), and 10pt more there while a holiday's look
+    /// reaches past the mark's left (the turkey's feathers sat under them: the 1.2 review's 23).
+    private var markLeadingInset: CGFloat {
+        guard windowControlsInset > 0 else { return 12 }
+        let holiday = HolidayMark.of(shownWeek?.startDay ?? DayKey(today, in: store.calendar), firstWeekday: store.firstWeekday,
+                                     calendar: store.calendar)
+        return max(12, windowControlsInset + (holiday == nil ? 0 : 10))
+    }
 
     /// The viewed week, between the Tasquel mark (back to this week) and Open/Close All.
     private var weekTitleRow: some View {
@@ -2189,7 +2197,8 @@ struct ContentView: View {
 
     /// Weeks create new category IDs, so layout state follows a category's name.
     /// The occurrence distinguishes categories with the same name in one week.
-    fileprivate struct CategoryLayoutKey: Hashable {
+    /// Nonisolated (a plain value): `onGeometryChange` compares keys off the main actor.
+    fileprivate nonisolated struct CategoryLayoutKey: Hashable {
         let name: String
         let occurrence: Int
 

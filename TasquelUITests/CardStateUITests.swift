@@ -197,10 +197,11 @@ final class CardStateUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Another category is already named Work."].exists, "and the message stays")
     }
 
-    /// A type picked for one task stays picked for the card's next task; the Add task field
-    /// says so, so Return holds no surprise.
+    /// A type picked is for the task being typed: once it's added the field says Add Task again
+    /// (a card of lists said "Add List" for every new task, the user, 2026-11-29). A mode picked
+    /// stays for the card's next tasks, and the field says so, so Return holds no surprise.
     @MainActor
-    func testAddFieldSaysPickedType() throws {
+    func testAddFieldTypeResetsModeStays() throws {
         card("Fitness").tap()
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
@@ -209,13 +210,14 @@ final class CardStateUITests: XCTestCase {
         field.typeText("Run")
         app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["Goal"].tap()
+        app.buttons["Repeating"].firstMatch.tap()
         let dismiss = app.otherElements["PopoverDismissRegion"]
         if dismiss.exists { dismiss.tap() }
         field.tap()
         field.typeText("\n")
-        XCTAssertTrue(app.buttons["Task options: Goal, Carry Over"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Task options: Goal, Repeating"].waitForExistence(timeout: 3))
         // The new goal took the keyboard for its target, so the empty field folded to its +.
-        XCTAssertEqual(app.addTaskField.placeholderValue, "Add Goal", "the next task will be a goal, and the field says so")
+        XCTAssertEqual(app.addTaskField.placeholderValue, "Add Repeating Task", "a checkbox next, still Repeating, and the field says so")
     }
 
     /// Return adds each task and keeps the keyboard for the next; typing straight on after

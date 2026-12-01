@@ -13,9 +13,9 @@ nonisolated protocol LinkNaming: Sendable {
 /// Only for a link whose address doesn't name it (`TaskLink.addressName`). The one request
 /// Tasquel makes besides the Feature Ideas survey, and it goes only to the link's own site,
 /// as opening the link would: no cookies, nothing cached, nothing of the task's but its
-/// address. The privacy policy says the survey is the only thing Tasquel sends, so it must
-/// say this too before 1.2 is submitted (the user, 2026-11-19; it's in the 1.2 plan's
-/// release steps).
+/// address, and no redirect to another site is followed (a short link's: the 1.2 review's
+/// 21). The privacy policy says so (updated for 1.2, 2026-11-29); any other request would need
+/// it updated first.
 nonisolated struct WebPageLinkNamer: LinkNaming {
     /// YouTube's `og:title` is ~670 KB into its page (when its summary can't be had).
     static let maxBytes = 2_000_000
@@ -50,7 +50,7 @@ nonisolated struct WebPageLinkNamer: LinkNaming {
         var request = URLRequest(url: url)
         request.setValue(type == "json" ? "application/json" : "text/html", forHTTPHeaderField: "Accept")
         do {
-            let (bytes, response) = try await session.bytes(for: request)
+            let (bytes, response) = try await session.bytes(for: request, delegate: SameSiteRedirects(site: TaskLink.siteName(url)))
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
                   http.mimeType?.lowercased().contains(type) == true else { return nil }
             var data = Data()
@@ -63,6 +63,21 @@ nonisolated struct WebPageLinkNamer: LinkNaming {
         } catch {
             return nil
         }
+    }
+}
+
+/// Follows a redirect only within the site asked: one to another site (a short link's, a
+/// sign-in page's) ends the request there, unread.
+nonisolated final class SameSiteRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    let site: String
+
+    init(site: String) { self.site = site }
+
+    // (The completion handler's form: the async one crashed Xcode 27.2's compiler.)
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        let sameSite = request.url.map { TaskLink.siteName($0) == site } ?? false
+        completionHandler(sameSite ? request : nil)
     }
 }
 

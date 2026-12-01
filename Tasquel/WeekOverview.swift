@@ -287,6 +287,20 @@ extension ChecklistStore {
             card.tasks.filter { $0.carriedFrom == nil && $0.repeatsFrom == nil }
                 .map { "\(card.name.lowercased())|\($0.title.lowercased())" }
         })
+        // After a break, goals are counted as they were used (the 1.2 logic test's 6: "2 goals
+        // partway · 2 limits kept" for one of each). A carry-over goal is one total across
+        // weeks: counted once, at its latest copy. And the weeks after the first weren't opened
+        // (`rollUpWeeks` starts at the week the app was last opened in; later ones were saved
+        // ahead): a goal with nothing logged there isn't counted, nor a limit "kept".
+        let lines = TaskLines(weeks)
+        var latestCarriedGoal: [UUID: UUID] = [:]
+        for week in covered {
+            for card in week.categories {
+                for task in card.tasks where task.taskType == .goal && task.syncMode == .carryOver {
+                    latestCarriedGoal[lines.first(of: task.id)] = task.id
+                }
+            }
+        }
         for week in covered {
             for card in sortedCategories(week.categories) {
                 for task in card.orderedTasks(firstWeekday: firstWeekday) {
@@ -294,9 +308,13 @@ extension ChecklistStore {
                                                  weekStart: week.startDay)
                     // (An unpaid bill doesn't run out: it carried over, `isPastDue`.)
                     let ranOut = task.isPastDue != true && task.expiresOn.map { $0 < currentStart } == true
-                    if task.taskType == .goal, (task.goalTarget ?? 0) > 0 { rollUp.goals.append(item) }
-                    if task.isCompleted || (task.taskType == .goal && task.goalWasMet) {
-                        rollUp.done.append(item)
+                    let isGoal = task.taskType == .goal
+                    let counts = !isGoal
+                        || (latestCarriedGoal[lines.first(of: task.id)].map { $0 == task.id } ?? true)
+                        && (week.startDay == first.startDay || (task.goalProgress ?? 0) > 0)
+                    if isGoal, counts, (task.goalTarget ?? 0) > 0 { rollUp.goals.append(item) }
+                    if task.isCompleted || (isGoal && task.goalWasMet) {
+                        if counts { rollUp.done.append(item) }
                     } else if task.syncMode == .oneTime || ranOut,
                               !sources.contains(task.id),
                               !namesHere.contains("\(card.name.lowercased())|\(task.title.lowercased())") {

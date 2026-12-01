@@ -48,9 +48,11 @@ struct SettingsSheet: View {
                     }
                 }
                 // A growing Feature Ideas comment stays above the keyboard, its newest line
-                // (and the caret) included.
+                // (and the caret) included: in the list's middle, which is clear of the keyboard
+                // on every iOS (at the bottom, iOS 27 put its last lines under the keyboard,
+                // as its list's bottom is behind it; 1.3 step 1).
                 .onChange(of: FeatureIdeasDraft.shared.comment) {
-                    proxy.scrollTo(FeatureIdeasSurvey.commentID, anchor: .bottom)
+                    proxy.scrollTo(FeatureIdeasSurvey.commentID, anchor: .center)
                 }
             }
             .navigationTitle(retro ? "> SETTINGS_" : "Settings")

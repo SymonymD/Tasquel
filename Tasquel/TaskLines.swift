@@ -16,12 +16,16 @@ extension ChecklistTask {
     /// isn't a copy.
     var copiedFrom: UUID? { carriedFrom ?? repeatsFrom }
 
-    /// The second half of the rule (`Week.copy(of:comingAs:card:from:lines:)`): the same name as
-    /// the Duplicate mark compares names (capitals and extra spaces aside), the same day, and
-    /// `mode` as the mode sync goes by (`syncMode`).
+    /// The second half of the rule (`Week.copy(of:comingAs:card:from:lines:)`): what the
+    /// Duplicate mark counts as the same task (`Category.duplicateTaskIDs`: the name, capitals
+    /// and extra spaces aside, the day and the link, or both none), and `mode` as the mode sync
+    /// goes by (`syncMode`). (Without the link, two Google Docs pasted alone, both named
+    /// "Google Docs", were one task, and a later week's took this week's place: the 1.2 logic
+    /// test's 2.)
     func isNamesake(of task: ChecklistTask, as mode: TaskMode) -> Bool {
         let name = DuplicateNames.key(title)
-        return syncMode == mode && dayOfWeek == task.dayOfWeek && !name.isEmpty && name == DuplicateNames.key(task.title)
+        return syncMode == mode && dayOfWeek == task.dayOfWeek && link?.absoluteString == task.link?.absoluteString
+            && !name.isEmpty && name == DuplicateNames.key(task.title)
     }
 }
 

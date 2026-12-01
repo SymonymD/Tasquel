@@ -160,7 +160,7 @@ struct DateRepeatTests {
         #expect(rents.count == 1)
     }
 
-    @Test("A week that came and went unopened keeps its task as history, no longer repeating; the next is the first date not past")
+    @Test("A week that came and went unopened keeps its task as history, no longer repeating; a paid bill's first missed date comes back late; the next is the first date not past")
     func pastWeekKeepsHistory() throws {
         let clock = TestClock(2099, 3, 4)
         let store = makeIsolatedStore(clock: clock)
@@ -172,7 +172,7 @@ struct DateRepeatTests {
         let item = try #require(store.viewedTask(card.id, bills)?.subtasks.first)
         store.toggleSubtask(categoryID: card.id, taskID: bills, subtaskID: item.id)
 
-        // Away until mid-May: April's date went by too.
+        // Away until mid-May: April's and May's dates went by too.
         clock.now = clock.calendar.date(from: DateComponents(year: 2099, month: 5, day: 12, hour: 12))!
         store.navigateToDate(clock.now)
 
@@ -180,9 +180,16 @@ struct DateRepeatTests {
             .categories.first { $0.name == card.name }?.tasks.first { $0.id == bills })
         #expect(old.dateRepeat == nil, "history: it stays, and doesn't repeat again")
         let all = store.weeks.flatMap { $0.categories.flatMap(\.tasks) }.filter { $0.title == "Bills" }
-        #expect(all.count == 2, "no April one: that date had gone by")
-        let next = try #require(all.first { $0.id != bills })
+        // (The late one carries over, so later saved weeks have copies of it too.)
+        #expect(Set(all.compactMap(\.expiresOn)) == [day(2099, 3, 6), day(2099, 4, 6), day(2099, 6, 6)],
+                "March's, April's late, and June's (May's is skipped)")
+        // A bill paid, then a month away: its next one comes back, late (1.3, the 1.2 logic test's 1).
+        let late = try #require(store.selectedWeek?.categories.first { $0.name == card.name }?.tasks.first { $0.title == "Bills" })
+        #expect(late.expiresOn == day(2099, 4, 6) && late.isPastDue == true && late.mode == .carryOver, "April's, late, carrying over")
+        #expect(late.dateRepeat == nil, "the late one doesn't repeat: the next one does")
+        let next = try #require(all.first { $0.expiresOn == day(2099, 6, 6) })
         #expect(next.expiresOn == day(2099, 6, 6))
+        #expect(next.dateRepeat == .monthly)
         #expect(next.subtasks.allSatisfy { !$0.isCompleted }, "next month's items are all to do")
     }
 

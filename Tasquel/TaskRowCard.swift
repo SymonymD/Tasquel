@@ -41,8 +41,14 @@ extension Font {
     /// text size, so a `.dynamicTypeSize` cap around them has no effect.)
     static func expandedCardControl(_ style: UIFont.TextStyle) -> Font {
         let standard = UIFont.preferredFont(forTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
+        return .system(size: standard * min(textSizeRatio(style), 1.6) * expandedCardScale)
+    }
+
+    /// How much larger `style` is at the user's text size than at the default (Large).
+    static func textSizeRatio(_ style: UIFont.TextStyle) -> CGFloat {
+        let standard = UIFont.preferredFont(forTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
         let size = UIFont.preferredFont(forTextStyle: style, compatibleWith: TextSizeSetting.shared.traits).pointSize
-        return .system(size: min(size, standard * 1.6) * expandedCardScale)
+        return size / standard
     }
 
     static func expandedCardControl(size: CGFloat) -> Font {
@@ -140,6 +146,17 @@ extension View {
         }
     }
 
+    /// A tap area at least `height` tall, as wide as the view, without moving anything: for a
+    /// button drawn smaller (the 1.2 review's 12: Set Date 25pt, Last Week's Go, Drop and Bring
+    /// 31pt). `alignment` .top reaches down only.
+    func touchHeight(_ height: CGFloat = 44, alignment: Alignment = .center) -> some View {
+        background(alignment: alignment) {
+            Color.clear
+                .frame(height: height)
+                .contentShape(Rectangle())
+        }
+    }
+
     func expandedCardFont(_ style: UIFont.TextStyle, weight: Font.Weight = .regular, design: Font.Design = .default) -> some View {
         font(.expandedCard(style, weight: weight, design: design))
     }
@@ -166,6 +183,9 @@ struct TaskRowCard: View {
 
     @State private var isEditingTitle = false
     @State private var editedTitle = ""
+    /// The name the rename started with: ended with it unchanged, nothing is renamed, so a
+    /// link's page name that came meanwhile stays (the 1.2 review's 9).
+    @State private var titleAtRenameStart = ""
     @FocusState private var isTitleFocused: Bool
     /// The link's line under the rename field: its address as edited, nil when there's none
     /// (the task has no link, or the line's ✕ took it away). `TaskLink.edited` reads both.
@@ -357,9 +377,13 @@ struct TaskRowCard: View {
                                 .touchTarget()
                             }
                             .buttonStyle(CheckboxButtonStyle())
-                            .accessibilityLabel(TaskAccessibility.checkboxLabel(task.title, isCompleted: task.isCompleted))
-                            .accessibilityHint(isPastWeek ? "View only" : "")
-                            .accessibilityValue(expiryDescription)
+                            // A date's next one shown ahead isn't there to check off yet: its name, and
+                            // when it comes, as a tap says ("Complete …, View only" before, the 1.2
+                            // review's 15).
+                            .accessibilityLabel(isForeseen ? task.title : TaskAccessibility.checkboxLabel(task.title, isCompleted: task.isCompleted))
+                            .accessibilityHint(isPastWeek && !isForeseen ? "View only" : "")
+                            .accessibilityValue(isForeseen ? task.expiresOn.map { "Not here yet, for \(Self.spokenDay($0, calendar: store.calendar))" } ?? "Not here yet"
+                                                : expiryDescription)
                             .accessibilityAddTraits(task.isCompleted ? .isSelected : [])
                             .accessibilityActions { moveActions }
                         }
@@ -467,7 +491,7 @@ struct TaskRowCard: View {
             .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: stacksIcons)
             // A swipe left shows Delete (2026-11-24): not in a past week, the card's edit mode
             // (its trash is there) or while the name or goal is being edited.
-            .modifier(SwipeToDelete(id: task.id,
+            .modifier(SwipeToDelete(id: task.id, name: task.title,
                                     isEnabled: !isPastWeek && !isEditing && !isEditingTitle && !isEditingGoal && !isTypingAmount,
                                     store: store, theme: theme, onDelete: deleteTask))
 
@@ -1225,6 +1249,7 @@ struct TaskRowCard: View {
                 }
                 .fixedSize()
                 .contentShape(Rectangle())
+                .touchHeight()
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Set date to \(Self.spokenDay(offer.day, calendar: store.calendar))\(offer.repeats.map { ", \($0.words)" } ?? "")")
@@ -1722,6 +1747,12 @@ struct TaskRowCard: View {
                     .opacity(isBefore && pickedDay != weekday ? 0.4 : 1)
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
+                    // 44pt to tap, reaching down over the day's line under the dots (the 1.2
+                    // review's 12; not up, where the name is, nor in other weeks, where the steps
+                    // are right under them).
+                    .background(alignment: .top) {
+                        if canTap { Color.clear.frame(height: 44).contentShape(Rectangle()) }
+                    }
                     .onTapGesture {
                         guard canTap else { _ = showsWeekNotStartedIfDayGoal(); return }
                         withAnimation(.snappy(duration: 0.15)) { pickedDay = isToday || pickedDay == weekday ? nil : weekday }
@@ -1807,7 +1838,11 @@ struct TaskRowCard: View {
             }
             Text(letter)
                 .font(.expandedCardControl(size: 10).weight(isCounted ? .bold : .semibold))
-                .foregroundStyle(isMet || task.goalIsOver(onWeekday: weekday) ? (retro ? Color.black : Color.white) : Theme.textSecondary(theme, rc: rc))
+                // On the accent, its own words' color (`onAccent`: white on Seasonal's pale accents
+                // at night was 1.8:1, the 1.2 review's 11).
+                .foregroundStyle(isMet || task.goalIsOver(onWeekday: weekday)
+                                 ? (retro ? Color.black : !task.goalIsOver(onWeekday: weekday) && !task.goalIsComplete ? Theme.onAccent(theme) : Color.white)
+                                 : Theme.textSecondary(theme, rc: rc))
         }
         .frame(width: size, height: size)
         .opacity(isLater ? 0.55 : 1)
@@ -1931,7 +1966,7 @@ struct TaskRowCard: View {
         let size = stepPillHeight
         return Image(systemName: symbol)
             .font(.expandedCard(.caption2, weight: .bold))
-            .foregroundStyle(filled ? (Theme.isRetro(theme) ? Color.black : Color.white) : accent)
+            .foregroundStyle(filled ? Theme.onAccent(theme) : accent)
             .frame(width: size, height: size)
             .background { if filled { shape.fill(accent) } }
             .overlay { if !filled { shape.stroke(accent.opacity(0.6), lineWidth: 1) } }
@@ -2235,7 +2270,7 @@ struct TaskRowCard: View {
                 } label: {
                     Text(String(Weekday.name(day, short: true).prefix(1)))
                         .font(.expandedCardControl(size: 12).weight(.semibold))
-                        .foregroundStyle(on ? (Theme.isRetro(theme) ? Color.black : Color.white) : Theme.textSecondary(theme, rc: rc))
+                        .foregroundStyle(on ? Theme.onAccent(theme) : Theme.textSecondary(theme, rc: rc))
                         .frame(width: expandedCardControl(28), height: expandedCardControl(28))
                         .background { if on { Circle().fill(Theme.accent(theme, rc: rc)) } }
                         .overlay { if !on { Circle().stroke(Theme.textTertiary(theme, rc: rc), lineWidth: 1) } }
@@ -2319,36 +2354,44 @@ struct TaskRowCard: View {
             : "Target ÷ 7 days, rounded up: \(goalKindSelection.format(step)) a step"
     }
 
-    /// Delete Task, Cancel and Save Goal: in a row, or one above another (Save on top)
-    /// when a row doesn't fit.
+    /// Delete Task, Cancel and Save Goal: in a row, or one above another, each the editor's
+    /// width, when a row doesn't fit (at the largest text sizes Delete Task and Cancel ran off
+    /// the card's edge: the 1.2 review's 16).
     private func editGoalButtons(stacked: Bool) -> some View {
         let layout = stacked
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 10))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 12))
+        let width: CGFloat? = stacked ? .infinity : nil
         return layout {
                 // Deleting removes the whole task, so it's small and kept apart from Save.
                 Button(role: .destructive, action: deleteTask) {
                     Text("Delete Task")
                         .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
                         .foregroundStyle(Theme.destructive(theme))
+                        .fixedSize(horizontal: false, vertical: true)
                         .touchTarget()
                 }
                 .buttonStyle(.plain)
+                .frame(maxWidth: width, alignment: .leading)
                 .accessibilityLabel("Delete task")
                 if !stacked { Spacer(minLength: 0) }
-                Button("Cancel", action: closeGoalEditing)
-                    .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
-                    .accessibilityLabel("Cancel editing goal")
+                Button(action: closeGoalEditing) {
+                    Text("Cancel").fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.expandedCard(.caption1, design: Theme.isRetro(theme) ? .monospaced : .default))
+                .frame(maxWidth: width, alignment: .leading)
+                .accessibilityLabel("Cancel editing goal")
                 Button(action: saveEditedGoal) {
                     OptionButtonLabel(title: "Save Goal", symbol: "checkmark", color: Theme.dotComplete(theme, rc: rc), isHighlighted: true,
                                       theme: theme, rc: rc, isEnabled: canSaveEditedGoal)
                 }
                 .buttonStyle(.plain)
+                .frame(maxWidth: width)
                 .disabled(!canSaveEditedGoal)
                 .accessibilityLabel("Save Goal")
                 .accessibilityRemoveTraits(.isSelected)
             }
-            .frame(maxWidth: stacked ? .infinity : nil, alignment: .trailing)
+            .frame(maxWidth: width, alignment: .trailing)
             // Not grouped for VoiceOver: at the largest text size, grouped, a touch on a button
             // found the row instead, so the three couldn't be found by touch (2026-11-27).
     }
@@ -2477,9 +2520,7 @@ struct TaskRowCard: View {
     /// AccessibilityXXXL the minutes field showed "0" of "30" (the 2026-11-26 review).
     private var goalFieldGrowth: CGFloat {
         guard dynamicTypeSize.isAccessibilitySize else { return 1 }
-        let standard = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
-        let size = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: TextSizeSetting.shared.traits).pointSize
-        return min(max(size / standard, 1), 2)
+        return min(max(Font.textSizeRatio(.subheadline), 1), 2)
     }
 
     private var goalFieldFont: Font {
@@ -2563,14 +2604,19 @@ struct TaskRowCard: View {
 
     /// "⧉ “Milk” is already in Groceries   Undo", above the Add Item field.
     private func duplicateItemMessage(_ note: DuplicateItemNote) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "square.on.square").foregroundStyle(Theme.duplicate(theme))
-            Text("“\(note.title)” is already in \(task.title)")
-                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-                .lineLimit(2)
-                // Both lines: beside the Undo it was laid out one line tall ("is already i…").
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
+        // At accessibility sizes the Undo goes under the words, as Smart Add's note does.
+        let stacks = dynamicTypeSize.isAccessibilitySize
+        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "square.on.square").foregroundStyle(Theme.duplicate(theme))
+                Text("“\(note.title)” is already in \(task.title)")
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    .lineLimit(stacks ? nil : 2)
+                    // Both lines: beside the Undo it was laid out one line tall ("is already i…").
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !stacks { Spacer(minLength: 4) }
             Button("Undo") {
                 withAnimation(.snappy(duration: 0.2)) {
                     store.deleteSubtask(categoryID: categoryID, taskID: task.id, subtaskID: note.subtaskID, undoable: false)
@@ -2580,6 +2626,7 @@ struct TaskRowCard: View {
             .buttonStyle(.plain)
             .fontWeight(.semibold)
             .foregroundStyle(Theme.accent(theme, rc: rc))
+            .fixedSize()
             .touchTarget()
             .accessibilityLabel("Undo adding \(note.title)")
         }
@@ -2630,6 +2677,7 @@ struct TaskRowCard: View {
     private func startEditingTitle(focusingLink: Bool) {
         guard !isPastWeek else { return }
         editedTitle = task.title
+        titleAtRenameStart = task.title
         editedLink = task.link.map(TaskLink.shown)
         focusesLinkFirst = focusingLink && task.link != nil
         if isEditingTitle, focusesLinkFirst {
@@ -2662,7 +2710,7 @@ struct TaskRowCard: View {
             withAnimation(.snappy(duration: 0.2)) { store.deleteTask(categoryID: categoryID, taskID: task.id) }
             return
         }
-        if !edited.title.isEmpty {
+        if !edited.title.isEmpty, edited.title != titleAtRenameStart {
             store.renameTask(categoryID: categoryID, taskID: task.id, newTitle: edited.title)
         }
         if edited.link != task.link {
@@ -2843,13 +2891,17 @@ struct TaskRowCard: View {
         let accent = Theme.accent(theme, rc: rc)
         return Text(title)
             .font(.expandedCard(.caption1, weight: .bold, design: Theme.isRetro(theme) ? .monospaced : .default))
-            // Never wraps ("+15 / m" in retro's wider monospaced font).
+            // Never wraps ("+15 / m" in retro's wider monospaced font). Squeezed, the words
+            // shrink rather than run past the capsule: at the largest text sizes the bar's
+            // column is narrower than the steps, and the capsule cut "+50" at both ends (a
+            // fixed-size pill pushed the typed amount's + off the card instead).
             .lineLimit(1)
-            .fixedSize()
+            .minimumScaleFactor(0.5)
             .padding(.horizontal, 8).padding(.vertical, 5)
-            .frame(minWidth: Self.goalStepMinWidth)
-            // Retro's accent is a bright phosphor color: dark text stays readable on it.
-            .foregroundStyle(filled ? (Theme.isRetro(theme) ? Color.black : Color.white) : accent)
+            .frame(minWidth: Self.goalStepMinWidth, minHeight: stepPillHeight)
+            // The accent's own words' color (`onAccent`): dark on Retro's bright phosphor and on
+            // Seasonal's pale accents at night (white there was 1.8:1, the 1.2 review's 11).
+            .foregroundStyle(filled ? Theme.onAccent(theme) : accent)
             .background(filled ? accent : Color.clear, in: Capsule())
             .overlay { if !filled { Capsule().stroke(accent.opacity(0.6), lineWidth: 1) } }
     }
@@ -2947,7 +2999,7 @@ private struct RenameSaveButton: View {
         Button(action: action) {
             Image(systemName: "checkmark")
                 .font(.expandedCard(.caption2, weight: .bold))
-                .foregroundStyle(retro ? Color.black : Color.white)
+                .foregroundStyle(Theme.onAccent(theme))
                 .frame(width: expandedCardControl(24), height: expandedCardControl(24))
                 .background(shape.fill(Theme.accent(theme, rc: rc)))
                 .touchTarget()
@@ -3281,6 +3333,9 @@ struct SubTaskRowCard: View {
 
     @State private var isEditingTitle = false
     @State private var editedTitle = ""
+    /// The name the rename started with: ended with it unchanged, nothing is renamed, so a
+    /// link's page name that came meanwhile stays (the 1.2 review's 9).
+    @State private var titleAtRenameStart = ""
     @FocusState private var isTitleFocused: Bool
     /// The link's line under the rename field, as a task's (`TaskRowCard.editedLink`).
     @State private var editedLink: String?
@@ -3299,6 +3354,7 @@ struct SubTaskRowCard: View {
     private func startEditing(focusingLink: Bool = false) {
         guard !isPastWeek else { return }
         editedTitle = subtask.title
+        titleAtRenameStart = subtask.title
         editedLink = subtask.link.map(TaskLink.shown)
         focusesLinkFirst = focusingLink && subtask.link != nil
         if isEditingTitle, focusesLinkFirst {
@@ -3331,7 +3387,7 @@ struct SubTaskRowCard: View {
             }
             return
         }
-        if !edited.title.isEmpty {
+        if !edited.title.isEmpty, edited.title != titleAtRenameStart {
             store.renameSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id, newTitle: edited.title)
         }
         if edited.link != subtask.link {
@@ -3464,7 +3520,7 @@ struct SubTaskRowCard: View {
                 }
             }
             // A swipe left shows Delete, for the item alone (2026-11-24).
-            .modifier(SwipeToDelete(id: subtask.id, isEnabled: !isPastWeek && !isEditing && !isEditingTitle,
+            .modifier(SwipeToDelete(id: subtask.id, name: subtask.title, isEnabled: !isPastWeek && !isEditing && !isEditingTitle,
                                     store: store, theme: theme) {
                 withAnimation(.snappy(duration: 0.2)) {
                     store.deleteSubtask(categoryID: categoryID, taskID: taskID, subtaskID: subtask.id)
@@ -3534,6 +3590,7 @@ struct SubTaskRowCard: View {
 // MARK: - Add Task Row (Card)
 
 struct AddTaskRowCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let categoryID: UUID
     let store: ChecklistStore
     /// The card is in its own edit mode. The row shows nothing then (the This week only
@@ -3549,8 +3606,10 @@ struct AddTaskRowCard: View {
     private var cardKey: String {
         (store.selectedWeek?.categories.first { $0.id == categoryID }?.name ?? categoryID.uuidString).lowercased()
     }
-    /// The type picked in the picker, kept for the tasks after it, in this card's copies in
-    /// other weeks too, while the app is open.
+    /// The type picked in the picker for the task being typed (in this card's copies in other
+    /// weeks too, so a page built again keeps it), back to Checkbox once it's added: kept for
+    /// the tasks after it, the field said "Add List" for every new task of a card of lists (the
+    /// user, 2026-11-29). The mode picked is kept (`chosenMode`).
     private var newType: TaskType {
         get { store.newTaskTypes[cardKey] ?? .checkbox }
         nonmutating set { store.newTaskTypes[cardKey] = newValue }
@@ -3582,6 +3641,9 @@ struct AddTaskRowCard: View {
     /// The options are about to open on iPad, after the keyboard closes: the field losing
     /// focus meanwhile mustn't add the words (they're what the options are for).
     @State private var isOpeningOptions = false
+    /// The options popup took the keyboard (iPad): it goes back to the field once the popup
+    /// closes (the field folded away behind its + after a pick: the 1.2 review's 18).
+    @State private var returnsKeyboardAfterOptions = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @FocusState private var isFocused: Bool
     /// Working out a task from the typed words (Smart Add).
@@ -3785,7 +3847,13 @@ struct AddTaskRowCard: View {
                     }
                     // Closing the options with nothing typed, and no keyboard, closes the field.
                     .onChange(of: showOptions) { _, shown in
-                        if !shown { closeFieldIfIdle() }
+                        guard !shown else { return }
+                        if returnsKeyboardAfterOptions {
+                            returnsKeyboardAfterOptions = false
+                            isFocused = true
+                        } else {
+                            closeFieldIfIdle()
+                        }
                     }
             }
         }
@@ -3794,6 +3862,7 @@ struct AddTaskRowCard: View {
         // keyboard goes. A Smart Add still working adds its own task when it's done.
         .onChange(of: isEditing) { _, editing in
             guard editing else { return }
+            returnsKeyboardAfterOptions = false
             showOptions = false
             if !isParsing, newTitle.trimmingCharacters(in: .whitespaces).count > 1 {
                 addTask(keepTyping: false)
@@ -3955,6 +4024,7 @@ struct AddTaskRowCard: View {
                             // keyboard is down (opening as it went cancelled it).
                             if horizontalSizeClass == .regular && isFocused {
                                 isOpeningOptions = true
+                                returnsKeyboardAfterOptions = true
                                 isFocused = false
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                                     showOptions = true
@@ -3982,6 +4052,8 @@ struct AddTaskRowCard: View {
                                 },
                                 onSelectMode: { chosenMode = $0; pickedMode = true },
                                 onAdd: newTitle.trimmingCharacters(in: .whitespaces).isEmpty ? nil : {
+                                    // The add decides where the keyboard goes.
+                                    returnsKeyboardAfterOptions = false
                                     showOptions = false
                                     // Once the popup has closed: it hands the keyboard back to
                                     // this field as it goes, and a task for another week takes
@@ -4036,20 +4108,27 @@ struct AddTaskRowCard: View {
     }
 
     private func addNoteLine(_ result: AddNote) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: result.nextWeek != nil ? "calendar" : result.isSmartAdd ? "sparkles" : "square.on.square")
-                .foregroundStyle(result.isSmartAdd || result.nextWeek != nil ? Theme.accent(theme, rc: rc) : Theme.duplicate(theme))
-            Text(result.message)
-                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-                .lineLimit(2)
-                // Both lines: beside the Undo it was laid out one line tall ("is already i…").
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
+        // At accessibility sizes the Undo goes under the words: beside them both broke mid-word
+        // ("Adde / d W…", "Und / o": the 1.2 review's 16).
+        let stacks = dynamicTypeSize.isAccessibilitySize
+        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: result.nextWeek != nil ? "calendar" : result.isSmartAdd ? "sparkles" : "square.on.square")
+                    .foregroundStyle(result.isSmartAdd || result.nextWeek != nil ? Theme.accent(theme, rc: rc) : Theme.duplicate(theme))
+                Text(result.message)
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    .lineLimit(stacks ? nil : 2)
+                    // Both lines: beside the Undo it was laid out one line tall ("is already i…").
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !stacks { Spacer(minLength: 4) }
             if result.canUndo {
                 Button("Undo") { undoAdd(result) }
                     .buttonStyle(.plain)
                     .fontWeight(.semibold)
                     .foregroundStyle(Theme.accent(theme, rc: rc))
+                    .fixedSize()
                     .touchTarget()
                     .accessibilityLabel(result.isSmartAdd ? "Undo Smart Add" : "Undo adding \(result.text)")
             }
@@ -4112,14 +4191,15 @@ struct AddTaskRowCard: View {
         // With the repeat the words say ("Mom's birthday March 14" is every year; "rent on the
         // 1st of every month", 1.2 step 4), the repeat words out of what's worked out.
         // "Next Thursday", "week after next", "last Thursday of December": the task's date at
-        // once (`RelativeDate`), not offered, as a day is; not before the viewed week.
+        // once (`RelativeDate`), not offered, as a day is. Dates from today on, also before a
+        // later week on screen: the task then goes into its date's week (`ParsedTask.dateWeek`).
         let relativeDate = newDate == nil
             ? RelativeDate.find(in: text, today: store.currentDay, firstWeekday: store.firstWeekday, calendar: store.calendar)
-                .flatMap { $0.day >= store.earliestExpiry ? $0 : nil }
+                .flatMap { $0.day >= store.currentDay ? $0 : nil }
             : nil
         let typedDate = newDate == nil && relativeDate == nil
-            ? TypedDate.withRepeat(TypedDate.find(in: text, earliest: store.earliestExpiry, today: store.currentDay, calendar: store.calendar),
-                                   in: text, earliest: store.earliestExpiry, today: store.currentDay)
+            ? TypedDate.withRepeat(TypedDate.find(in: text, earliest: store.currentDay, today: store.currentDay, calendar: store.calendar),
+                                   in: text, earliest: store.currentDay, today: store.currentDay)
             : nil
         let words = relativeDate?.titleWithoutDate ?? typedDate?.titleWithoutDate ?? text
         isParsing = true
@@ -4158,6 +4238,11 @@ struct AddTaskRowCard: View {
         if pickedMode {
             parsed.mode = newMode
             parsed.keepsMode = true
+        } else if isThisWeekOnlyCard {
+            // In a Just this week card the words don't set the mode, the add row does (One-Time
+            // unless one was picked), so the card stays just this week's: "Meditate 10 min
+            // daily" made a repeating goal there and turned it off (the 1.2 logic test's 5).
+            parsed.mode = newMode
         } else if chosenMode == nil, parsed.mode == .oneTime,
                   !TaskTextHints.saysMode(outcome.text, dateRepeats: outcome.typedDate?.repeats != nil) {
             // Words that don't say a mode: the default, Carry Over, as for a task added with
@@ -4191,6 +4276,10 @@ struct AddTaskRowCard: View {
             parsed.lastDayIsWeek = relative.isWholeWeek
             parsed.dateRepeat = relative.repeats
             if !pickedMode, parsed.mode == .oneTime, !TaskTextHints.saysMode(relative.titleWithoutDate) { parsed.mode = newMode }
+        }
+        // A date before the week on screen (typed on a later week's page): into its date's week.
+        if let date = outcome.relativeDate?.day ?? outcome.typedDate?.day, let start = outcome.weekStart, date < start {
+            parsed.dateWeek = store.weekOfDate(date)
         }
         if pickedType && parsed.type != newType {
             parsed.type = newType
@@ -4264,9 +4353,11 @@ struct AddTaskRowCard: View {
                 addNote = nil
                 // Back to this week: a day said from today ("tomorrow") while a later week showed.
                 let isEarlier = outcome.weekStart.map { nextWeek < $0 } ?? false
+                let earlierDate = parsed.dateWeek == nil ? nil : (outcome.relativeDate?.day ?? outcome.typedDate?.day)
                 handOver(added, to: nextWeek, text: outcome.text, message: Self.handOverMessage(summary, week: nextWeek), isSmartAdd: true,
-                         detail: isEarlier ? parsed.day.map { "\(Weekday.name($0, short: false)) is in this week." } ?? ""
-                            : Self.handOverDetail(lastDay: parsed.lastDay, day: parsed.day, tomorrow: parsed.day == tomorrowWeekday))
+                         detail: earlierDate.map { "\($0.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))) is in that week." }
+                            ?? (isEarlier ? parsed.day.map { "\(Weekday.name($0, short: false)) is in this week." } ?? ""
+                                : Self.handOverDetail(lastDay: parsed.lastDay, day: parsed.day, tomorrow: parsed.day == tomorrowWeekday)))
             } else {
                 addNote = AddNote(taskID: added, text: outcome.text,
                                   message: "Added \(summary)" + (isDuplicate ? " · already in this card" : ""),
@@ -4291,6 +4382,7 @@ struct AddTaskRowCard: View {
         if nextWeek != nil || opensGoal { isFocused = false } else if !awaitsTarget { keepFieldInView() }
         if opensGoal && nextWeek == nil { showNoteAboveBar() }
         smartAddCount += 1
+        newType = .checkbox
         pickedType = false
         pickedMode = false
         newDate = nil
@@ -4405,7 +4497,7 @@ struct AddTaskRowCard: View {
         // lines are still added as typed.
         if typed.lines.count == 1, typed.rest.isEmpty, !isParsing, let line = typed.lines.first,
            TaskTextHints.holdsDayOrDate(AppleIntelligenceTaskParser.correctingTypos(line), today: store.currentDay,
-                                        earliest: store.earliestExpiry, firstWeekday: store.firstWeekday, calendar: store.calendar) {
+                                        earliest: store.currentDay, firstWeekday: store.firstWeekday, calendar: store.calendar) {
             newTitle = line
             smartAdd()
             return
@@ -4496,6 +4588,7 @@ struct AddTaskRowCard: View {
             AccessibilityNotification.Announcement("\(addNote?.message ?? title). Undo is above.").post()
         }
         if typed == nil { newTitle = "" }
+        newType = .checkbox
         pickedType = false
         pickedMode = false
         newDate = nil

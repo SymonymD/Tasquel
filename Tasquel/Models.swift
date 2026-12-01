@@ -277,8 +277,18 @@ struct SubTask: Codable, Identifiable, Equatable {
     /// every item of that name is kept. Copies take it. (`ChecklistTask.keepsDuplicate`)
     var keepsDuplicate = false
     /// Its link (`TaskLink`), as a task's: a Spotify Tracks list of links (the user,
-    /// 2026-11-19). Copies keep it; an untouched copy's item of its name follows a new one.
+    /// 2026-11-19). Copies keep it; an untouched copy's item follows a new one
+    /// (`ChecklistStore.itemPairs`).
     var link: URL? = nil
+
+    /// A following copy's item, taking its source item's link and Keep Both (the Duplicate
+    /// mark's); its own ID, name and check stay.
+    func following(_ source: SubTask) -> SubTask {
+        var item = self
+        item.link = source.link
+        item.keepsDuplicate = source.keepsDuplicate
+        return item
+    }
 
     /// Items as shown (Settings ▸ Sort Checked Items, the user's ask, 2026-11-18, as Notes
     /// does): with `checkedLast`, the unchecked ones first and then the checked, each in their
@@ -1075,15 +1085,46 @@ enum DuplicateNames {
 }
 
 extension Category {
-    /// Tasks with the same name as another task in this card for the same day (or both with
-    /// none) and the same link (or both with none). "Gym" on Monday and "Gym" on Wednesday is
-    /// a plan, not a slip: a tester's Mon/Wed/Fri gym days were all marked Duplicate
-    /// (2026-11-14); two songs both named "Spotify" while their names are found (or offline)
-    /// are two songs (2026-11-19).
+    /// Tasks another task in this card is a duplicate of (`ChecklistTask.isDuplicate(of:)`),
+    /// unless both were kept beside each other (Keep Both); one that wasn't marks them again.
     var duplicateTaskIDs: Set<UUID> {
-        Dictionary(grouping: tasks, by: { "\($0.dayOfWeek ?? 0) \($0.link?.absoluteString ?? "")" }).values.reduce(into: Set<UUID>()) { found, alike in
-            found.formUnion(DuplicateNames.duplicated(alike, name: \.title, kept: \.keepsDuplicate))
+        var found = Set<UUID>()
+        let named = Dictionary(grouping: tasks.filter { !DuplicateNames.key($0.title).isEmpty }, by: { DuplicateNames.key($0.title) })
+        for alike in named.values where alike.count > 1 {
+            for task in alike where alike.contains(where: { other in
+                other.id != task.id && other.isDuplicate(of: task) && !(other.keepsDuplicate && task.keepsDuplicate)
+            }) {
+                found.insert(task.id)
+            }
         }
+        return found
+    }
+}
+
+extension ChecklistTask {
+    /// What the Duplicate mark counts as the same task (and the one rule for copies,
+    /// `isNamesake`, besides the day): the same name, capitals and extra spaces aside, the same
+    /// link (or both none), and the same day:
+    /// - the same day, or both none: "Gym" on Monday and "Gym" on Wednesday is a plan, not a
+    ///   slip (a tester's Mon/Wed/Fri gym days were all marked, 2026-11-14);
+    /// - or one with no day dated on the other's: a bill carried into its date's week has no
+    ///   day, and one typed with that date has its weekday (the 1.2 logic test's 9).
+    /// Two songs both named "Spotify" while their names are found (or offline) are two songs
+    /// (2026-11-19).
+    func isDuplicate(of other: ChecklistTask) -> Bool {
+        let name = DuplicateNames.key(title)
+        guard !name.isEmpty, name == DuplicateNames.key(other.title),
+              link?.absoluteString == other.link?.absoluteString else { return false }
+        return dayOfWeek == other.dayOfWeek
+            || (dayOfWeek == nil && weekdayOfDate.map { $0 == other.dayOfWeek } == true)
+            || (other.dayOfWeek == nil && other.weekdayOfDate.map { $0 == dayOfWeek } == true)
+    }
+
+    /// The weekday of its date, when it has one (not a whole week's).
+    var weekdayOfDate: Int? {
+        guard let expiresOn, !expiresWithWeek else { return nil }
+        let calendar = Calendar.weekDates()
+        return calendar.component(.weekday, from: expiresOn.date(in: calendar))
     }
 }
 
@@ -1116,8 +1157,9 @@ extension Category {
 extension Calendar {
     /// The calendar for week dates: always Gregorian, in `timeZone` (the user's by
     /// default), whatever calendar the device is set to. Saved days ("2026-10-19") and
-    /// week starts are Gregorian year/month/day numbers.
-    static func weekDates(in timeZone: TimeZone = .current) -> Calendar {
+    /// week starts are Gregorian year/month/day numbers. Nonisolated, like `DayKey`: plain date
+    /// math, usable off the main actor.
+    nonisolated static func weekDates(in timeZone: TimeZone = .current) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         return calendar
@@ -1141,7 +1183,9 @@ extension Locale {
 /// A calendar date with no time of day or time zone, saved as "2026-10-19". Weeks are
 /// identified by the day they start, so changing time zones can't move a week onto
 /// another day (an exact midnight in New York is still Sunday evening in California).
-struct DayKey: Hashable, Comparable, Codable, CustomStringConvertible {
+/// Nonisolated (a plain value), so a dictionary of days can be built off the main actor
+/// (Swift 6 makes that an error otherwise).
+nonisolated struct DayKey: Hashable, Comparable, Codable, CustomStringConvertible {
     let year: Int
     let month: Int
     let day: Int
@@ -1254,6 +1298,11 @@ struct Week: Codable, Identifiable, Equatable {
     /// Categories whose tasks the user reordered in this week; syncing with the week
     /// before then leaves their order alone.
     var userOrderedCategories: [String]? = nil
+    /// Names given here to untouched copies (`hasOwnTitle`) that left with their source (checked
+    /// off, deleted, another mode), by their line (its first task's ID, `TaskLines`): if the
+    /// task comes again (unchecked), its copy comes back with that name
+    /// (`ChecklistStore.syncTasks`; the 1.2 logic test's 7, a mis-tap).
+    var ownNames: [String: String]? = nil
 
     init(id: UUID = UUID(), startDay: DayKey, categories: [Category] = []) {
         self.id = id
@@ -1289,7 +1338,7 @@ struct Week: Codable, Identifiable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case id, startDay, startDate, categories, dismissedCarryOvers, dismissedRepeating, dismissedCategories, didFinalSync
-        case userOrderedCategories
+        case userOrderedCategories, ownNames
     }
 
     /// Weeks saved before `startDay` existed only have `startDate`, a moment; their day
@@ -1309,6 +1358,7 @@ struct Week: Codable, Identifiable, Equatable {
         dismissedCategories = try container.decodeIfPresent([String].self, forKey: .dismissedCategories)
         didFinalSync = try container.decodeIfPresent(Bool.self, forKey: .didFinalSync)
         userOrderedCategories = try? container.decodeIfPresent([String].self, forKey: .userOrderedCategories)
+        ownNames = try? container.decodeIfPresent([String: String].self, forKey: .ownNames)
     }
 
     /// Also writes `startDate`, so an older build of the app can still open the file.
@@ -1323,6 +1373,7 @@ struct Week: Codable, Identifiable, Equatable {
         try container.encodeIfPresent(dismissedCategories, forKey: .dismissedCategories)
         try container.encodeIfPresent(didFinalSync, forKey: .didFinalSync)
         try container.encodeIfPresent(userOrderedCategories, forKey: .userOrderedCategories)
+        try container.encodeIfPresent(ownNames, forKey: .ownNames)
     }
 
     // Whether a week is past, current or future depends on today, so the store answers

@@ -136,8 +136,9 @@ struct AddCategorySheet: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
-                    // Retro's tint is a bright phosphor color; white text on it can't be read.
-                    .foregroundStyle(Theme.isRetro(store.appearanceMode) ? Color.black : Color.white)
+                    // The tint's own words' color: Retro's bright phosphor and Seasonal's pale
+                    // accents at night can't be read in white.
+                    .foregroundStyle(Theme.onAccent(store.appearanceMode))
                     .disabled(ChecklistStore.cleanName(newName).isEmpty || isNewNameTaken)
                 }
                 .font(.subheadline)

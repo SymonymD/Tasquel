@@ -122,7 +122,8 @@ final class BottomBarUITests: XCTestCase {
         XCTAssertLessThan(app.buttons["Go to week"].frame.midX, middle, "moved over for the +")
         XCTAssertLessThanOrEqual(app.buttons["Settings"].frame.maxX, previous.frame.minX + 1, "clear of Settings")
         XCTAssertLessThanOrEqual(next.frame.maxX, plus.frame.minX + 1, "clear of the +")
-        XCTAssertLessThanOrEqual(plus.frame.maxX, done.frame.minX + 1, "the + beside Done")
+        // Left of Done's own capsule (on iOS 27 Done's frame takes in the +'s glass too).
+        XCTAssertLessThanOrEqual(plus.frame.maxX, done.frame.maxX - 44, "the + beside Done")
         XCTAssertLessThanOrEqual(done.frame.maxX, window.maxX, "on the screen")
         for arrow in [previous, next] {
             XCTAssertGreaterThanOrEqual(arrow.frame.width, 36, "\(arrow.label) while editing")

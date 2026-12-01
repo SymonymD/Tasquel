@@ -6,8 +6,8 @@ import UIKit
 /// away; testers in four studies had swiped a row to delete it, and changed the week).
 ///
 /// - The line stays where it is: the trash grows in from its right end, over the line's icons,
-///   to a fifth of the window's width at most (sliding the line pushed its checkbox and name
-///   off the screen, the user, 2026-11-24).
+///   to a fifth of the window's width at most, and 96pt (sliding the line pushed its checkbox
+///   and name off the screen, the user, 2026-11-24).
 /// - It never deletes by itself: past halfway (or a flick left) it stays showing until it's
 ///   tapped (the usual "Deleted … · Undo"), swiped back to the right, the line is tapped, or
 ///   another line opens (`openSwipeRowID`, one at a time). No full swipe to delete (the user:
@@ -28,6 +28,8 @@ import UIKit
 /// - A hold of 0.4s before moving is a card's drag, not a swipe.
 struct SwipeToDelete: ViewModifier {
     let id: UUID
+    /// The task's or item's name, for VoiceOver ("Delete Milk").
+    let name: String
     let isEnabled: Bool
     let store: ChecklistStore
     let theme: AppearanceMode
@@ -36,7 +38,8 @@ struct SwipeToDelete: ViewModifier {
     /// How much of the trash shows.
     @State private var reveal: CGFloat = 0
     @State private var startReveal: CGFloat = 0
-    /// Its full width: a fifth of the window's (set as a swipe begins).
+    /// Its full width: a fifth of the window's, at most 96pt (set as a swipe begins; on an
+    /// iPad a fifth of the window covered half a name in a half-width lane: the 1.2 review's 19).
     @State private var fullWidth: CGFloat = 80
     @State private var touch = SwipeTouch()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -65,9 +68,13 @@ struct SwipeToDelete: ViewModifier {
                                 .background(Theme.destructive(theme), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Delete")
+                        .accessibilityLabel("Delete \(name)")
                     }
                 }
+            }
+            // VoiceOver can't swipe a line: Delete is an action on it (the 1.2 review's 17).
+            .accessibilityActions {
+                if isEnabled { Button("Delete") { onDelete() } }
             }
             .gesture(RowTouchTracker(touch: touch, isEnabled: isEnabled) { touching in
                 store.swipeRowTouch = !touching ? .none : reveal > 0 ? .open : .closed
@@ -83,7 +90,7 @@ struct SwipeToDelete: ViewModifier {
     }
 
     private func began(_ windowWidth: CGFloat) {
-        fullWidth = max(60, (windowWidth > 0 ? windowWidth : 400) / 5)
+        fullWidth = min(max(60, (windowWidth > 0 ? windowWidth : 400) / 5), 96)
         startReveal = reveal
         store.openSwipeRowID = id
     }

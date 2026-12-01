@@ -46,6 +46,10 @@ struct ParsedTask: Equatable {
     /// not from the week on screen: typed while next week was showing, "tomorrow" went to
     /// next week's Thursday (the dates study, 2026-11-23). Nil: the week it's added in.
     var dayWeek: DayKey?
+    /// The week of a date the words give that's before the week on screen: the task goes
+    /// there ("Order gifts by Dec 15" typed on January's page went into January with no date:
+    /// the 1.2 logic test's 8). Nil: the week it's added in.
+    var dateWeek: DayKey?
     /// A date picked in the type and mode popup: the task's last day (`expiresOn`), a whole
     /// week's with `lastDayIsWeek`.
     var lastDay: DayKey?
@@ -117,6 +121,10 @@ extension ChecklistStore {
         var task = ChecklistTask(title: title, mode: parsed.mode, taskType: parsed.type)
         task.link = parsed.link
         task.dayOfWeek = parsed.day.flatMap { (1...7).contains($0) ? $0 : nil }
+        // A date before the week on screen: the task goes into its date's week, so its rules
+        // are that week's.
+        let earlierWeek = parsed.dateWeek.flatMap { week in selectedWeek.map { week < $0.startDay } == true ? week : nil }
+        let start = earlierWeek ?? selectedWeek?.startDay
         // A one-time task dated after this week goes into the week of its date (as
         // `setTaskDate`), unless that week has no card of this one's name.
         var datesWeek: DayKey?
@@ -130,11 +138,11 @@ extension ChecklistStore {
                 task.dateRepeat = repeats
                 task.dateRepeatDay = lastDay.day
             }
-            if task.mode == .oneTime, let start = selectedWeek?.startDay, lastDay > start.adding(days: 6) {
+            if task.mode == .oneTime, let start, lastDay > start.adding(days: 6) {
                 let week = weekOfDate(lastDay)
                 datesWeek = week
                 task.dayOfWeek = ChecklistTask.dateWeekday(lastDay, wholeWeek: parsed.lastDayIsWeek, weekStart: week, calendar: calendar)
-            } else if let start = selectedWeek?.startDay {
+            } else if let start {
                 // A date's rules, here for every way a task is added with one (the add row,
                 // Smart Add): a date inside the week is its day (as `setTaskDate`).
                 if !parsed.keepsMode { task.mode = ChecklistTask.dateMode(task.mode, lastDay: lastDay, weekStart: start) }
@@ -185,6 +193,9 @@ extension ChecklistStore {
             task.dayOfWeek = nil
             task.dateRepeat = nil
             task.dateRepeatDay = nil
+        } else if let earlierWeek, let name = selectedWeek?.categories.first(where: { $0.id == categoryID })?.name,
+                  let id = addTask(task, toWeekStarting: earlierWeek, categoryNamed: name) {
+            return (id, earlierWeek)
         } else if let dayWeek = parsed.dayWeek, task.dayOfWeek != nil, let week = selectedWeek, dayWeek != week.startDay,
                   let name = week.categories.first(where: { $0.id == categoryID })?.name,
                   let id = addTask(task, toWeekStarting: dayWeek, categoryNamed: name) {

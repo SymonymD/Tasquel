@@ -37,7 +37,7 @@ final class AppleIntelligenceTaskParser: TaskTextParser {
             let response = try await session.respond(
                 to: "Note: \(text)",
                 generating: TaskDraft.self,
-                options: GenerationOptions(sampling: .greedy)
+                options: GenerationOptions(samplingMode: .greedy)
             )
             return response.content.parsedTask(fallbackTitle: text)
         }

@@ -133,5 +133,13 @@ final class AppleReview12FixUITests: XCTestCase {
         let amount = app.staticTexts["0/300"].firstMatch
         XCTAssertTrue(amount.exists)
         XCTAssertLessThanOrEqual(amount.frame.maxX, screen.maxX + 0.5, "the amount on the card: \(amount.frame)")
+        // Squeezed, "+50"'s words shrink inside its capsule (1.3; they ran past it): the steps
+        // stay on the screen, − and the typed amount's + included, and nothing overlaps.
+        let minus = app.buttons["Remove 50"], plus = app.buttons["Add 50"], typed = app.buttons["Type an amount"]
+        XCTAssertTrue(minus.exists && plus.exists && typed.exists)
+        XCTAssertGreaterThanOrEqual(minus.frame.minX, screen.minX, "− on the screen: \(minus.frame)")
+        XCTAssertLessThanOrEqual(typed.frame.maxX, screen.maxX, "the typed amount's + on the screen: \(typed.frame)")
+        XCTAssertLessThanOrEqual(minus.frame.maxX, plus.frame.minX, "− clear of +50")
+        XCTAssertLessThanOrEqual(plus.frame.maxX, typed.frame.minX, "+50 clear of the typed amount's +")
     }
 }

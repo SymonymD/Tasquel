@@ -126,7 +126,9 @@ final class TasquelUITests: XCTestCase {
         sleep(1)  // the + settles beside Done
         let done = app.buttons["Done Editing"]
         XCTAssertEqual(add.frame.midY, done.frame.midY, accuracy: 2, "in the bottom bar")
-        XCTAssertLessThanOrEqual(add.frame.maxX, done.frame.minX + 1, "left of Done")
+        // Left of Done's own capsule, at least 44pt wide at Done's right end: on iOS 27 Done's
+        // frame takes in the +'s glass too, out of the same container (1.3 step 1).
+        XCTAssertLessThanOrEqual(add.frame.maxX, done.frame.maxX - 44, "left of Done")
         add.tap()
         XCTAssertTrue(app.navigationBars["Add Category"].waitForExistence(timeout: 3), "it opens Add Category")
         XCTAssertTrue(app.buttons["Edit Saved Categories"].exists, "with Edit beside Saved Categories")

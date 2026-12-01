@@ -160,7 +160,7 @@ struct LastWeekSheet: View {
                 names(item, detail: nil)
                 if let onShow {
                     Button { onShow(item) } label: {
-                        Text(retro ? "[GO]" : "Go").font(.subheadline.weight(.semibold))
+                        Text(retro ? "[GO]" : "Go").font(.subheadline.weight(.semibold)).touchHeight()
                     }
                     .buttonStyle(.bordered)
                     // Its own tint: without one it showed no capsule beside Drop's.
@@ -169,7 +169,7 @@ struct LastWeekSheet: View {
                     .accessibilityHint("Shows it in \(item.categoryName)")
                 }
                 Button(role: .destructive) { dropping = item } label: {
-                    Text(retro ? "[DROP]" : "Drop").font(.subheadline.weight(.semibold))
+                    Text(retro ? "[DROP]" : "Drop").font(.subheadline.weight(.semibold)).touchHeight()
                 }
                 .buttonStyle(.bordered)
                 .tint(Theme.destructive(theme))
@@ -202,7 +202,7 @@ struct LastWeekSheet: View {
                     .accessibilityHidden(true)
                 names(item, detail: inWeek(item, rollUp, ranOut ? ranOutText(item, backOn: rollUp.backOn[item.id]) : nil))
                 Button { bring(item, from: item.weekStart ?? rollUp.weekStart) } label: {
-                    Text(retro ? "[BRING]" : "Bring").font(.subheadline.weight(.semibold))
+                    Text(retro ? "[BRING]" : "Bring").font(.subheadline.weight(.semibold)).touchHeight()
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel("Bring \(item.task.title) to this week")

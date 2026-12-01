@@ -608,7 +608,10 @@ final class GoalUITests: XCTestCase {
         func addList(_ title: String, items: [String]) {
             let addTask = app.addTaskField
             XCTAssertTrue(addTask.waitForExistence(timeout: 3))
-            addTask.tap()
+            // `addTaskField` gives it the keyboard; a second tap on iOS 27 showed the field's
+            // AutoFill menu, the keyboard went down as the title was typed, and the tap meant
+            // for the options landed on the bar's Edit behind the row.
+            if !app.keyboards.firstMatch.exists { addTask.tap() }
             addTask.typeText(title)
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
             app.buttons["List"].firstMatch.tap()

@@ -38,7 +38,8 @@ final class SwipeToDeleteUITests: XCTestCase {
         // A flick shows Delete; nothing's deleted, and the week stays.
         let alpha = app.staticTexts["Alpha"]
         alpha.swipeLeft()
-        let delete = app.buttons["Delete"].firstMatch
+        // The trash says what it deletes (the 1.2 review's 17).
+        let delete = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Delete ")).firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 3), "Delete shows")
         XCTAssertTrue(alpha.exists, "a flick doesn't delete")
         XCTAssertEqual(title.label, week, "a swipe on a line isn't the week's")

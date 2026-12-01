@@ -89,6 +89,10 @@ struct WeekPanel: View {
         .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
         .animation(.snappy(duration: 0.25), value: group)
         .accessibilityElement(children: .contain)
+        // VoiceOver stays in it, as a sighted person's taps do (the cards and the bar behind it
+        // were reachable, and a double-tap there only closed it: the 1.2 review's 14). Escape
+        // (two fingers, a Z) and the Close action put it away.
+        .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("Week panel")
         .accessibilityAction(.escape) { onClose() }
         .accessibilityAction(named: "Close") { onClose() }

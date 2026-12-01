@@ -53,6 +53,8 @@ struct CategoryGridCard: View {
     @State private var keepsOpenContent = false
     @State private var isOpenNow = false
     @State private var openContentHolds = 0
+    /// `holdOpenContent`, handed to the rows (`EnvironmentAction`).
+    @State private var holdOpenContentAction = EnvironmentAction<Bool>()
     @State private var openContentReleases = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -140,7 +142,7 @@ struct CategoryGridCard: View {
                         isPastWeek: isPastWeek, onCollapse: onCollapse
                     )
                     .environment(\.isCardOpen, isExpanded)
-                    .environment(\.holdsOpenContent, holdOpenContent)
+                    .environment(\.holdsOpenContent, holdOpenContentAction.calling(holdOpenContent))
                     .modifier(CardContentCrossFade(isHidden: !isExpanded, width: openContentWidth))
                     // Built as the card opens: it fades in as it always did from hidden.
                     .transition(.opacity)
@@ -757,6 +759,8 @@ private struct ExpandedCategoryContent: View {
     /// 2026-11-14). Since 2026-11-22 a day moves nothing (`Category.orderedTasks`); the hold
     /// stays for whatever else might move a row while it's being chosen.
     @State private var frozenOrder: [UUID]?
+    /// `freezeOrder`, handed to the rows (`EnvironmentAction`).
+    @State private var freezeOrderAction = EnvironmentAction<Bool>()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Holds the order (or lets it go, the tasks moving into place) for a row whose options
@@ -810,7 +814,7 @@ private struct ExpandedCategoryContent: View {
                 // Last, so the stack sees it: before the measuring, the rows it passed while the
                 // grid scrolled were drawn over it.
                 .zIndex(isLifted ? 1 : 0)
-                .environment(\.freezesTaskOrder, freezeOrder)
+                .environment(\.freezesTaskOrder, freezeOrderAction.calling(freezeOrder))
             }
 
             // Adding is off while the card is in edit mode. Just this week's note takes the
@@ -823,7 +827,7 @@ private struct ExpandedCategoryContent: View {
                     AddTaskRowCard(categoryID: category.id, store: store, isEditing: isEditing)
                         // New tasks stay just above the field, by their note, while it's in use
                         // ("Call mom Sunday" went to the top, its note left by the field, 2026-11-15).
-                        .environment(\.freezesTaskOrder, freezeOrder)
+                        .environment(\.freezesTaskOrder, freezeOrderAction.calling(freezeOrder))
                     if isEditing {
                         // What Just this week (beside Completed, up top) does, where it says more.
                         ThisWeekOnlyNote(category: category, store: store)
@@ -1093,18 +1097,42 @@ private struct HiddenContentLayout: Layout {
     }
 }
 
+/// A closure handed down through the environment: equal to itself only, so the views reading
+/// it aren't redrawn each time their card hands down a new closure (closures can't be
+/// compared: Xcode 27's warning on `@Entry`, 1.3 step 1). The card keeps one (`@State`) and
+/// gives it its latest closure on each redraw (`calling`), so a call always runs that one:
+/// a closure kept from before would see the card as it was then.
+final class EnvironmentAction<Value>: Equatable, @unchecked Sendable {
+    private var action: (Value) -> Void
+
+    init(_ action: @escaping (Value) -> Void = { _ in }) { self.action = action }
+
+    /// This, now calling `action`.
+    func calling(_ action: @escaping (Value) -> Void) -> EnvironmentAction {
+        self.action = action
+        return self
+    }
+
+    func callAsFunction(_ value: Value) { action(value) }
+
+    static func == (lhs: EnvironmentAction, rhs: EnvironmentAction) -> Bool { lhs === rhs }
+}
+
+/// The environment's default: one instance, not a new one each time it's read.
+private let noBoolAction = EnvironmentAction<Bool>()
+
 extension EnvironmentValues {
     /// Whether the card holding a view is open. An open card's contents stay in place
     /// (hidden) a moment after it's closed, so a field there mustn't take the keyboard then.
     @Entry var isCardOpen = true
     /// Tells the card that a row needs its open contents kept (true) while closed, or no
     /// longer does (false): a Smart Add still working (`CategoryGridCard.keepsOpenContent`).
-    @Entry var holdsOpenContent: (Bool) -> Void = { _ in }
+    @Entry var holdsOpenContent = noBoolAction
     /// The width of the week's grid of cards (an open card's width), once measured.
     @Entry var cardGridWidth: CGFloat? = nil
     /// Told when a task's options or date calendar open (true) and close (false): its card
     /// keeps its order meanwhile (see `ExpandedCategoryContent.frozenOrder`).
-    @Entry var freezesTaskOrder: (Bool) -> Void = { _ in }
+    @Entry var freezesTaskOrder = noBoolAction
     /// The day picked in the week's day strip (1 Sunday … 7 Saturday): cards show that day's
     /// tasks and the ones with no day, and tasks added get that day. Nil: every task.
     @Entry var taskDayFilter: Int? = nil
