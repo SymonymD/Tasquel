@@ -2,6 +2,21 @@ import XCTest
 
 /// Goal setup with a unit, the goal row and its steps, closing the keyboard, and list tasks, using
 /// throwaway app data (`-isolatedData`).
+extension XCUIElement {
+    /// Waits (up to `timeout`) until the element is hittable and its frame hasn't moved for
+    /// 0.3 s: an editor or sheet still animating in takes a tap meant for its button elsewhere.
+    func waitUntilStill(timeout: TimeInterval = 3) {
+        let deadline = Date().addingTimeInterval(timeout)
+        var last = frame
+        while Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = frame
+            if now == last && isHittable { return }
+            last = now
+        }
+    }
+}
+
 final class GoalUITests: XCTestCase {
     /// Launches with throwaway data and skips onboarding.
     @MainActor
@@ -1757,7 +1772,11 @@ final class GoalUITests: XCTestCase {
         app.buttons["Smart Add"].tap()
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons["Days"].value as? String, "Mon, Wed, Fri", "its days, not any 3")
+        // Once the editor has stopped opening: tapped while it still slid open, Save missed,
+        // the editor stayed, and "Add 1" was never there (a flake since 2026-12-01).
+        save.waitUntilStill()
         save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3), "saved: the editor closed")
         // Monday's dot picks Monday: + counts for it (the user, 2026-11-24: no dialog, "select
         // a dot to then change the amount in the existing −/+N/+").
         let monday = app.descendants(matching: .any)["Monday"].firstMatch
