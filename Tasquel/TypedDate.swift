@@ -153,6 +153,10 @@ struct TypedDate: Equatable {
                     while end < text.endIndex, text[end].isLetter { end = text.index(after: end) }
                     range = range.lowerBound..<end
                 }
+                // A time read with the date stays in the name, as one after a day does
+                // ("Dentist 3 PM"): there's no time field. "Cardiologist Thursday Jan 21 at 10:30"
+                // was "Cardiologist" after Set Date (Linda, the 2026-12-01 study).
+                range = withoutTime(range, in: text)
                 // "until 12/15" is read as from now until then: the date is its end.
                 let date = match.duration > 0 ? start.addingTimeInterval(match.duration) : start
                 found.append((range, DayKey(date, in: calendar), hasYear(String(text[range]))))
@@ -315,12 +319,34 @@ struct TypedDate: Equatable {
         phrase.range(of: #"\d{4}|[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2}\b"#, options: .regularExpression) != nil
     }
 
+    /// The date's range without a time of day at its end or start ("Jan 21 at 10:30", "Dec 3
+    /// 3pm", "at 9am on Jan 4"): one with a colon, am or pm, or "at". A year stays the date's.
+    private static func withoutTime(_ range: Range<String.Index>, in text: String) -> Range<String.Index> {
+        let meridiem = #"(?:am|pm|a\.m\.|p\.m\.)"#
+        let time = #"(?:(?:at|@)\s*\d{1,2}(?::\d{2})?(?:\s*"# + meridiem + #")?|\d{1,2}:\d{2}(?:\s*"# + meridiem + #")?|\d{1,2}\s*"# + meridiem + ")"
+        let phrase = text[range]
+        if let end = phrase.range(of: #"[\s,]+"# + time + #"\s*$"#, options: [.regularExpression, .caseInsensitive]),
+           end.lowerBound > phrase.startIndex {
+            return range.lowerBound..<end.lowerBound
+        }
+        if let start = phrase.range(of: "^" + time + #"[\s,]+(?:on\s+)?"#, options: [.regularExpression, .caseInsensitive]),
+           start.upperBound < phrase.endIndex {
+            return start.upperBound..<range.upperBound
+        }
+        return range
+    }
+
     /// The words around the date, the date and a joining word before it taken out.
     private static func title(_ text: String, without range: Range<String.Index>) -> String? {
         var before = String(text[..<range.lowerBound])
         let after = String(text[range.upperBound...])
         before = before.replacingOccurrences(of: #"(?i)\s*\b(on|by|due|until|for)\s*$"#, with: "", options: .regularExpression)
-        let joined = (before + " " + after)
+        // Punctuation after the date goes with the word before it: "Bake sale, bring 2 pies"
+        // (it was "Bake sale , bring", Linda, the 2026-12-01 study).
+        if let first = after.first, ",.;:!?)".contains(first) {
+            before = before.replacingOccurrences(of: #"\s+$"#, with: "", options: .regularExpression)
+        }
+        let joined = (before + (after.first.map { ",.;:!?)".contains($0) } == true ? "" : " ") + after)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-–—,:")))
         return joined.isEmpty ? nil : joined

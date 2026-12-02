@@ -753,15 +753,71 @@ enum TaskTextHints {
         text.replacingOccurrences(of: labelNumber, with: " ", options: [.regularExpression, .caseInsensitive])
     }
 
-    /// A time of day: "10am", "3:30pm", "7 AM", "7 a.m.", "at 4", "at 7:30", "@ 6". Not "at 24
-    /// hour…" or "at 5 km": a unit after it is an amount's.
-    private static let timeOfDay = #"(?:(?:\bat|@)\s*\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?|\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.))(?![a-z0-9])(?!\s*(?:x\b|times\b|min|mins\b|minutes?\b|hours?\b|hrs?\b|h\b|secs?\b|seconds?\b|%|pages?\b|miles?\b|mi\b|km\b|k\b|reps?\b|sets?\b|laps?\b|glass|cups?\b))"#
+    /// A time of day: "10am", "3:30pm", "7 AM", "7 a.m.", "at 4", "at 7:30", "@ 6", "7p", and
+    /// a range with am or pm at either end: "7p-7a", "9-5pm", "7:30a-3:30p" (Tom's shifts, the
+    /// 2026-12-01 study: "Shift Wed 7p-7a" got no day). Not "at 24 hour…" or "at 5 km": a unit
+    /// after it is an amount's; not "3-5" alone, which may be pages or chapters.
+    private static let timeOfDay = #"(?:\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)?|\b\d{1,2}(?::\d{2})?\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)|(?:\bat|@)\s*\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?|\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}(?::\d{2})?[ap])(?![a-z0-9])(?!\s*(?:x\b|times\b|min|mins\b|minutes?\b|hours?\b|hrs?\b|h\b|secs?\b|seconds?\b|%|pages?\b|miles?\b|mi\b|km\b|k\b|reps?\b|sets?\b|laps?\b|glass|cups?\b))"#
 
     /// Where words that end the text may still have a time after them ("Call mom Sunday",
     /// "Dentist Thursday 3 PM", "Stretch daily at 6:30am"): only the words go from the name,
     /// the time stays, as there's no time field (Marcus, Sam and Jordan, the release study,
     /// 2026-11-26: "Staff meeting Friday 3:30pm" kept its day).
     private static let endOrTime = #"(?=(?:\s+"# + timeOfDay + #")?\s*$)"#
+
+    /// Whether the words hold a time of day ("9am", "at 10:30", "7p-7a").
+    static func holdsTimeOfDay(_ text: String) -> Bool {
+        text.range(of: timeOfDay, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// Words that say how often or over what period: "a day", "per week", "each", "every",
+    /// "this week", "daily", "weekly", "3x", "twice". An amount with them is a goal.
+    static func saysHowOften(_ text: String) -> Bool {
+        text.range(of: #"\b(?:a|an|per|each|every|this)\s+(?:day|night|morning|evening|week|wk|month|weekday|weekend)\b|\b(?:daily|nightly|weekly|monthly|twice|thrice)\b|\b\d+\s*x\b|\b\d+\s+times\b|\bevery\b"#,
+                   options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// A deadline's word before a day or a date: "by Saturday", "due Friday", "until the 20th",
+    /// "before Dec 5", "by tmrw".
+    static func saysDeadline(_ text: String) -> Bool {
+        let when = #"(?:the\s+|this\s+|next\s+)?(?:\d|sun|mon|tue|wed|thu|fri|sat|today|tonight|tomorrow|tmrw|tmr|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|end\b)"#
+        return text.range(of: #"\b(?:by|due|until|till|til|before)\s+"# + when, options: [.regularExpression, .caseInsensitive]) != nil
+            || text.range(of: #"\bdeadline\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// A goal's amount, by when the words set it (the user, 2026-12-01: "Diaz 40 cupcakes
+    /// Saturday 9am" is an order to deliver, not a goal of 40 with a step of 6). How often keeps
+    /// a goal that repeats ("a day", "every Monday", "3x per week"). Otherwise:
+    /// - no day, date or time: a goal that carries over until it's met ("Read 90 pages");
+    /// - a deadline ("by Saturday", "due Friday"): a one-time goal until then ("Read 90 pages
+    ///   by Saturday"); a date in a later week carries it over until then (`dateMode`), so it
+    ///   doesn't wait in that week;
+    /// - any other day, date or time: a one-time checkbox, the amount and the time staying in
+    ///   its name ("Read 90 pages Saturday", "Diaz 40 cupcakes 9am"). A date read apart from the
+    ///   words ("next Thursday", "Feb 20") keeps its own mode: "next Thursday" carries over until
+    ///   then, staying in this week (the user, 2026-11-23).
+    /// `words`: what the name is made from (the words without a date found apart from them).
+    /// `setsWhen`: the words hold a day, a date or a time; `datedApart`: a date was read apart
+    /// from them. A type or mode picked wins (the caller).
+    static func goalByWhen(_ parsed: ParsedTask, text: String, words: String, setsWhen: Bool, datedApart: Bool) -> ParsedTask {
+        guard parsed.type == .goal, parsed.mode != .repeating, setsWhen, !saysHowOften(text) else { return parsed }
+        var task = parsed
+        if saysDeadline(text) {
+            task.mode = .oneTime
+            return task
+        }
+        task.type = .checkbox
+        if !datedApart { task.mode = .oneTime }
+        task.goalTarget = nil
+        task.goalStep = nil
+        task.goalDays = nil
+        task.goalPeriod = nil
+        task.goalWeekdays = nil
+        task.goalLimit = nil
+        task.goalUnit = ""
+        task.title = cleanTitle(words, fallback: words)
+        return task
+    }
 
     /// The words without times of day, for finding amounts: "Meditate every day at 7 AM" was
     /// 7 a week, the 7 a count (Dev, the release study, 2026-11-26).
@@ -936,7 +992,7 @@ enum TaskTextHints {
     private static let partOfDay = #"(?:\s+(?:night|morning|evening|afternoon))?"#
     /// After a day's name ending the words: a part of the day, or a time ("sat 8am", "mon
     /// am", "Friday at 2"), for finding the day; the name keeps the time, not the day (`endOrTime`).
-    private static let dayTail = #"(?:\s+(?:night|morning|evening|afternoon|am|pm)|\s+at\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?|\s+\d{1,2}(?::\d{2})?\s*(?:am|pm))?"#
+    private static let dayTail = #"(?:\s+(?:night|morning|evening|afternoon|am|pm)|\s+"# + timeOfDay + ")?"
     /// A short day's name ending the words: "sat" and "sun" not after "for" or "the" ("Study
     /// for SAT", "in the sun").
     private static let shortEndingDay = #"(?:(?<!\bfor\s)(?<!\bthe\s)\b(?:sun|sat)|\b(?:mon|tues|tue|wed|thurs|thur|thu|fri))\.?"#

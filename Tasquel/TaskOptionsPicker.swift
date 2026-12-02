@@ -139,7 +139,10 @@ struct TaskOptionsPicker: View {
         // A keyboard that's up (typing a new task) mustn't push the options out of the
         // popover: in landscape on iPad it pushed the first rows off the top.
         .ignoresSafeArea(.keyboard)
-        .presentationCompactAdaptation(.popover)
+        // At accessibility sizes a sheet, the screen's width: above a task a popover was
+        // narrower still, its calendar's day numbers broken over two lines and "Re-/peat" (Linda,
+        // the 2026-12-01 study, at Accessibility L).
+        .presentationCompactAdaptation(dynamicTypeSize.isAccessibilitySize ? .sheet : .popover)
         .modifier(RetroPopoverBackground(theme: theme))
         .confirmationDialog("Change to \(pendingType?.label ?? "")?", isPresented: Binding(
             get: { pendingType != nil },

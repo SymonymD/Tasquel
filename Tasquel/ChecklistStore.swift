@@ -1164,7 +1164,7 @@ final class ChecklistStore {
     /// it as caught up, and builds an unsaved week from the latest of those. The current
     /// week and earlier ones are as saved. Read only: for reminders (2026-11-14). `lines`
     /// learns each week built (one `TaskLines` for every call with the same `memo`).
-    private func weekAsItWillBe(startingOn monday: DayKey, _ memo: inout [DayKey: Week], lines: TaskLines) -> Week {
+    func weekAsItWillBe(startingOn monday: DayKey, _ memo: inout [DayKey: Week], lines: TaskLines) -> Week {
         if let week = memo[monday] { return week }
         let stored = storedWeekIndex(startingOn: monday).map { weeks[$0] }
         let week: Week
@@ -2884,6 +2884,17 @@ final class ChecklistStore {
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
               let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
         weeks[wi].categories[ci].tasks[ti].mode = mode
+        // A day and a date are one choice for a task that isn't Repeating (`setTaskDate`):
+        // leaving Repeating, it takes its date's day, or none for a date in a later week. It
+        // kept the day it repeated on: "BIO 340 exam Sun" beside its Friday date (Zoe, the
+        // 2026-12-01 study).
+        if task.mode == .repeating, let date = task.expiresOn {
+            let weekday = ChecklistTask.dateWeekday(date, wholeWeek: task.expiresWithWeek, weekStart: weeks[wi].startDay, calendar: calendar)
+            if weeks[wi].categories[ci].tasks[ti].dayOfWeek != weekday {
+                weeks[wi].categories[ci].tasks[ti].dayOfWeek = weekday
+                weeks[wi].categories[ci].tasks[ti].daySetOn = weekday == nil ? nil : today
+            }
+        }
         markEdited(wi, ci, ti)
         // The user picked this mode: it isn't put back to the one from before This week only.
         weeks[wi].categories[ci].tasks[ti].modeBeforeThisWeekOnly = nil

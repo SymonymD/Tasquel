@@ -85,6 +85,7 @@ struct ExpiryPicker: View {
         return calendar
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var calendar: Calendar { Self.calendar(firstWeekday) }
     private var accent: Color { Theme.accent(theme, rc: rc) }
     private var design: Font.Design { Theme.isRetro(theme) ? .monospaced : .default }
@@ -102,7 +103,8 @@ struct ExpiryPicker: View {
         }
         .padding(14)
         .frame(minWidth: 300, maxWidth: 360)
-        .presentationCompactAdaptation(.popover)
+        // At accessibility sizes a sheet, as the options are (`TaskOptionsPicker`).
+        .presentationCompactAdaptation(dynamicTypeSize.isAccessibilitySize ? .sheet : .popover)
         .modifier(RetroPopoverBackground(theme: theme))
         .onChange(of: wholeWeek) { _, week in
             // A week is picked by its last day.

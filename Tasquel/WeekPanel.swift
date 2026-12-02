@@ -216,14 +216,14 @@ struct WeekPanel: View {
 
 /// One week's page in the drop-down (`WeekPanel`): the group's caption, its tasks, and what
 /// checking and tapping do. Its own view so the week beside it can slide in with a swipe.
-private struct WeekPanelPage: View {
+struct WeekPanelPage: View {
     let store: ChecklistStore
     let week: Week
     let group: WeekGroup
     @Binding var kept: Set<UUID>
     let maxListHeight: CGFloat
     let onShow: (WeekOverview.Item) -> Void
-    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
+    @ScaledMetric(relativeTo: .body) var rowHeight: CGFloat = 44
 
     private var theme: AppearanceMode { store.appearanceMode }
     private var rc: RetroColor { store.retroColor }
@@ -428,7 +428,7 @@ private struct WeekPanelPage: View {
     /// day ("today", "tomorrow", "Friday", "Tuesday · late", "Thursday · ran out": a day or a date in this week, as
     /// the cards say it, no date), or a later date ("until Fri, Dec 25"), and "every year";
     /// a list's count.
-    private func detail(_ item: WeekOverview.Item) -> [String] {
+    func detail(_ item: WeekOverview.Item) -> [String] {
         let task = item.task
         if kept.contains(task.id) && task.isCompleted { return ["checked off"] }
         if group == .comingUp, let date = task.expiresOn {
@@ -459,6 +459,10 @@ private struct WeekPanelPage: View {
             if let date = task.expiresOn, date != day {
                 parts.append(task.expiresWithWeek ? "until the week's end" : "until \(dateText(date))")
             }
+        } else if let date = task.expiresOn, task.isOverdue(today: store.currentDay) {
+            // An unpaid bill whose date has gone by: late, as its card says, not "until" a day
+            // gone by (Marcus and Linda, the 2026-12-01 study; its own screens said so already).
+            parts += [dateText(date), "late"]
         } else if let date = task.expiresOn {
             parts.append(task.expiresWithWeek ? weekText(date) : "until \(dateText(date))")
         }

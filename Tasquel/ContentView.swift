@@ -376,7 +376,9 @@ struct ContentView: View {
                 showLastWeek = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showInCard(item) }
             })
-                .presentationDetents(horizontalSizeClass == .regular ? [.large] : [.medium, .large])
+                // Tall at accessibility sizes: at half height only its heading and tabs showed
+                // (Linda, the 2026-12-01 study).
+                .presentationDetents(horizontalSizeClass == .regular || dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
                 .preferredColorScheme(store.colorScheme)
         }
         .sheet(isPresented: $showSettings) {
@@ -421,6 +423,14 @@ struct ContentView: View {
                 wiggleCardsWithTodaysTasks()
                 openRollUpIfNewWeek()
             }
+            #if DEBUG
+            // `-demoOpenCards`: every card open at launch, so a check on a phone needs no tap. A
+            // card with a goal overflowed a phone's 1 MB main-thread stack as it opened, where a
+            // simulator's 8 MB hid it (2026-11-27, 2026-12-01).
+            if ProcessInfo.processInfo.arguments.contains("-demoOpenCards"), let week = store.selectedWeek {
+                expandedCategoryKeys = Set(gridEntries(for: week).map(\.id))
+            }
+            #endif
         }
         .task {
             // The calendar list is needed to resolve the saved selection; without it no
@@ -1025,7 +1035,8 @@ struct ContentView: View {
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                     .hiddenFromVoiceOver()
                 Text(Theme.isRetro(theme) ? "deleted \(deletion.description)" : "Deleted \(deletion.description)")
-                    .lineLimit(1)
+                    // At accessibility sizes it wraps: one line was "Delete…House\"" (Linda).
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     .truncationMode(.middle)
             }
             .allowsHitTesting(false)

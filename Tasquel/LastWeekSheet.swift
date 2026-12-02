@@ -13,6 +13,13 @@ struct LastWeekSheet: View {
     /// is lit, as from the week's drop-down (the user, 2026-11-23).
     var onShow: ((WeekOverview.Item) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// A row's name and its buttons: side by side, or at accessibility sizes the buttons under
+    /// the name, which beside Go and Drop broke a word a few letters a line ("pre- / scrip- /
+    /// tion", Linda, the 2026-12-01 study).
+    private var nameAndButtons: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+    }
     /// A carried-over task whose Drop is asking first (the user, 2026-11-23).
     @State private var dropping: WeekOverview.Item?
     /// The group shown: set as it opens (`RollUpGroup.opening`), so bringing or dropping the
@@ -69,7 +76,7 @@ struct LastWeekSheet: View {
                 .listRowBackground(rowFill)
         } header: {
             // After a break, every week since the app was last opened (`WeekRollUp.coversWeeks`).
-            heading(rollUp.coversWeeks ? (retro ? "SINCE (\(from.uppercased()))" : "Since the Week of \(from)")
+            heading(rollUp.coversWeeks || rollUp.isSinceBreak ? (retro ? "SINCE (\(from.uppercased()))" : "Since the Week of \(from)")
                     : retro ? "LAST_WEEK (\(from.uppercased()))" : "Last Week · Week of \(from)")
         }
         Section {
@@ -157,7 +164,9 @@ struct LastWeekSheet: View {
                     .foregroundStyle(Theme.taskMode(.carryOver, theme, rc: rc))
                     .frame(width: 22)
                     .accessibilityHidden(true)
+                nameAndButtons {
                 names(item, detail: nil)
+                HStack(spacing: 12) {
                 if let onShow {
                     Button { onShow(item) } label: {
                         Text(retro ? "[GO]" : "Go").font(.subheadline.weight(.semibold)).touchHeight()
@@ -187,6 +196,8 @@ struct LastWeekSheet: View {
                 } message: {
                     Text("It's taken out of this week and stops carrying over. Last week keeps it.")
                 }
+                }
+                }
             }
         }
     }
@@ -200,6 +211,7 @@ struct LastWeekSheet: View {
                     .foregroundStyle(ranOut ? Theme.textSecondary(theme, rc: rc) : Theme.taskMode(.oneTime, theme, rc: rc))
                     .frame(width: 22)
                     .accessibilityHidden(true)
+                nameAndButtons {
                 names(item, detail: inWeek(item, rollUp, ranOut ? ranOutText(item, backOn: rollUp.backOn[item.id]) : nil))
                 Button { bring(item, from: item.weekStart ?? rollUp.weekStart) } label: {
                     Text(retro ? "[BRING]" : "Bring").font(.subheadline.weight(.semibold)).touchHeight()
@@ -207,6 +219,7 @@ struct LastWeekSheet: View {
                 .buttonStyle(.bordered)
                 .accessibilityLabel("Bring \(item.task.title) to this week")
                 .accessibilityHint("It carries over until it's done")
+                }
             }
         }
     }

@@ -1643,7 +1643,7 @@ struct TaskRowCard: View {
                         // with a unit took its editor (and Save Goal) off the screen with it.
                         if stacksAmount { goalAmount(stacked: dynamicTypeSize.isAccessibilitySize) }
                         if !isPastWeek && !isEditingGoal {
-                            goalSteps
+                            GoalStepsPart(row: self)
                                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                                     if !isTypingAmount { goalRowWidths.steps = width }
                                 }
@@ -1655,10 +1655,10 @@ struct TaskRowCard: View {
                 .padding(.leading, 24 * expandedCardScale)
 
                 if isEditingGoal && !isPastWeek {
-                    editGoalForm
+                    GoalEditorPart(row: self)
                 }
             } else if !isPastWeek {
-                setGoalForm
+                SetGoalPart(row: self)
             }
             // The room it's given, for `goalAmountPlacement`: an empty line takes the width the
             // stack is offered, whatever its other rows ask. Measured on the stack, the room was
@@ -1964,12 +1964,15 @@ struct TaskRowCard: View {
         let accent = Theme.accent(theme, rc: rc)
         let shape = Theme.isRetro(theme) ? AnyShape(Rectangle()) : AnyShape(Circle())
         let size = stepPillHeight
-        return Image(systemName: symbol)
+        // Behind an AnyView, as the goal's other parts are: their types nested so deep that
+        // working one out overflowed a phone's 1 MB main-thread stack as a card with a goal
+        // opened (a simulator's is 8 MB): 2026-11-27, and 2026-12-01 on Xcode 27.2's build.
+        return AnyView(Image(systemName: symbol)
             .font(.expandedCard(.caption2, weight: .bold))
             .foregroundStyle(filled ? Theme.onAccent(theme) : accent)
             .frame(width: size, height: size)
             .background { if filled { shape.fill(accent) } }
-            .overlay { if !filled { shape.stroke(accent.opacity(0.6), lineWidth: 1) } }
+            .overlay { if !filled { shape.stroke(accent.opacity(0.6), lineWidth: 1) } })
     }
 
     private func openAmount() {
@@ -2047,7 +2050,7 @@ struct TaskRowCard: View {
 
     /// Shown until a goal has a target: unit and target on one line, wrapping
     /// onto two lines only when they don't fit.
-    private var setGoalForm: some View {
+    fileprivate var setGoalForm: some View {
         VStack(alignment: .leading, spacing: 4) {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
@@ -2093,13 +2096,16 @@ struct TaskRowCard: View {
         }
     }
 
-    private var setGoalButton: some View {
+    /// (Behind an AnyView: see `GoalStepsPart`.)
+    private var setGoalButton: AnyView { AnyView(setGoalButtonContent) }
+
+    private var setGoalButtonContent: some View {
         Button(action: setGoal) { actionPill("Set") }
             .buttonStyle(.plain)
             .disabled(goalTargetInput.positiveValue(for: goalKindSelection) == nil)
     }
 
-    private var editGoalForm: some View {
+    fileprivate var editGoalForm: some View {
         VStack(alignment: .leading, spacing: 8) {
             labeledGoalRow(goalPeriodSelection == .day ? "A Day" : "Target") {
                 goalUnitMenu
@@ -2362,7 +2368,8 @@ struct TaskRowCard: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 12))
         let width: CGFloat? = stacked ? .infinity : nil
-        return layout {
+        // (Behind an AnyView: see `stepPill`.)
+        return AnyView(layout {
                 // Deleting removes the whole task, so it's small and kept apart from Save.
                 Button(role: .destructive, action: deleteTask) {
                     Text("Delete Task")
@@ -2391,13 +2398,16 @@ struct TaskRowCard: View {
                 .accessibilityLabel("Save Goal")
                 .accessibilityRemoveTraits(.isSelected)
             }
-            .frame(maxWidth: width, alignment: .trailing)
+            .frame(maxWidth: width, alignment: .trailing))
             // Not grouped for VoiceOver: at the largest text size, grouped, a touch on a button
             // found the row instead, so the three couldn't be found by touch (2026-11-27).
     }
 
     /// Quantity, Time, or Custom. Switching carries a typed amount across (hours ↔ number).
-    private var goalUnitMenu: some View {
+    /// (Behind an AnyView: see `GoalStepsPart`.)
+    private var goalUnitMenu: AnyView { AnyView(goalUnitMenuContent) }
+
+    private var goalUnitMenuContent: some View {
         Menu {
             Picker("Unit", selection: Binding(
                 get: { goalKindSelection },
@@ -2427,7 +2437,10 @@ struct TaskRowCard: View {
         .accessibilityLabel("Goal unit: \(goalKindSelection.label)")
     }
 
-    private var unitNameField: some View {
+    /// (Behind an AnyView: see `GoalStepsPart`.)
+    private var unitNameField: AnyView { AnyView(unitNameFieldContent) }
+
+    private var unitNameFieldContent: some View {
         TextField("Unit", text: $goalUnitText)
             .font(goalFieldFont)
             .foregroundStyle(Theme.textPrimary(theme, rc: rc))
@@ -2440,8 +2453,15 @@ struct TaskRowCard: View {
 
     /// A number field, or hours and minutes fields for time goals.
     @ViewBuilder
+    /// (Behind an AnyView, its own type: see `GoalStepsPart`.)
     private func goalAmountFields(_ input: Binding<GoalAmountInput>, kind: GoalUnitKind, field: GoalField, placeholder: String,
-                                  numberWidth: CGFloat = 90) -> some View {
+                                  numberWidth: CGFloat = 90) -> AnyView {
+        AnyView(goalAmountFieldsContent(input, kind: kind, field: field, placeholder: placeholder, numberWidth: numberWidth))
+    }
+
+    @ViewBuilder
+    private func goalAmountFieldsContent(_ input: Binding<GoalAmountInput>, kind: GoalUnitKind, field: GoalField, placeholder: String,
+                                         numberWidth: CGFloat) -> some View {
         if kind == .time {
             HStack(spacing: 4) {
                 goalNumberField("0", text: input.hours, focus: GoalFocus(field: field, part: .hours), keyboard: .numberPad, width: 44)
@@ -2458,13 +2478,19 @@ struct TaskRowCard: View {
         }
     }
 
-    private func goalNumberField(_ placeholder: String, text: Binding<String>, focus: GoalFocus, keyboard: UIKeyboardType, width: CGFloat) -> some View {
-        TextField(placeholder, text: text)
+    /// (Behind an AnyView: see `GoalStepsPart`.)
+    private func goalNumberField(_ placeholder: String, text: Binding<String>, focus: GoalFocus, keyboard: UIKeyboardType, width: CGFloat) -> AnyView {
+        AnyView(goalNumberFieldContent(placeholder, text: text, focus: focus, keyboard: keyboard, width: width))
+    }
+
+    private func goalNumberFieldContent(_ placeholder: String, text: Binding<String>, focus: GoalFocus, keyboard: UIKeyboardType, width: CGFloat) -> some View {
+        // The box, then what a tap and a focus do: two types, neither too deep (`GoalStepsPart`).
+        AnyView(TextField(placeholder, text: text)
             .font(goalFieldFont)
             .foregroundStyle(Theme.textPrimary(theme, rc: rc))
             .keyboardType(keyboard)
             .cardField(theme, rc: rc)
-            .frame(width: width * expandedCardScale * goalFieldGrowth)
+            .frame(width: width * expandedCardScale * goalFieldGrowth))
             .focused($focusedGoalField, equals: focus)
             // iPad and hardware keyboards have Return (the iPhone's number pad doesn't).
             .onSubmit { submitGoalField(focus.field) }
@@ -2492,12 +2518,13 @@ struct TaskRowCard: View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 6) {
                 title
-                VStack(alignment: .leading, spacing: 6) { content() }
+                VStack(alignment: .leading, spacing: 6) { AnyView(content()) }
             }
         } else {
             HStack(spacing: 8) {
                 title.frame(width: 64 * expandedCardScale, alignment: .leading)
-                content()
+                // (Behind an AnyView: see `stepPill`.)
+                AnyView(content())
             }
         }
     }
@@ -2812,7 +2839,7 @@ struct TaskRowCard: View {
     /// neither moves under a finger: − used to come in with the first tap and push + over,
     /// and at −'s size now (56pt, so a tap meant for it doesn't land on +) a second tap where
     /// + had been would have taken the first back.
-    private var goalSteps: some View {
+    fileprivate var goalSteps: some View {
         // A Day goal's − is for its day (today, or the one picked): dimmed while that day has
         // nothing (`ChecklistTask.logGoal`); a Week goal's, while the week has nothing.
         let hasProgress = task.isDayGoal ? goalCountedWeekday.map { task.goalProgress(onWeekday: $0) > 0 } ?? false
@@ -2889,7 +2916,10 @@ struct TaskRowCard: View {
     /// − outlined, + filled, at least `goalStepMinWidth` wide.
     private func stepPill(_ title: String, filled: Bool) -> some View {
         let accent = Theme.accent(theme, rc: rc)
-        return Text(title)
+        // Behind an AnyView, as the goal's other parts are: their types nested so deep that
+        // working one out overflowed a phone's 1 MB main-thread stack as a card with a goal
+        // opened (a simulator's is 8 MB): 2026-11-27, and 2026-12-01 on Xcode 27.2's build.
+        return AnyView(Text(title)
             .font(.expandedCard(.caption1, weight: .bold, design: Theme.isRetro(theme) ? .monospaced : .default))
             // Never wraps ("+15 / m" in retro's wider monospaced font). Squeezed, the words
             // shrink rather than run past the capsule: at the largest text sizes the bar's
@@ -2903,7 +2933,7 @@ struct TaskRowCard: View {
             // Seasonal's pale accents at night (white there was 1.8:1, the 1.2 review's 11).
             .foregroundStyle(filled ? Theme.onAccent(theme) : accent)
             .background(filled ? accent : Color.clear, in: Capsule())
-            .overlay { if !filled { Capsule().stroke(accent.opacity(0.6), lineWidth: 1) } }
+            .overlay { if !filled { Capsule().stroke(accent.opacity(0.6), lineWidth: 1) } })
     }
 
     /// A step's tap area: 44pt tall, reaching out on its own side(s) and into half the gap,
@@ -2913,10 +2943,10 @@ struct TaskRowCard: View {
         let vertical: CGFloat = 10, outward: CGFloat = 16, inward = Self.goalStepSpacing / 2
         let leading = edges.contains(.leading) ? outward : inward
         let trailing = edges.contains(.trailing) ? outward : inward
-        return pill
+        return AnyView(pill
             .padding(.vertical, vertical).padding(.leading, leading).padding(.trailing, trailing)
             .contentShape(Rectangle())
-            .padding(.vertical, -vertical).padding(.leading, -leading).padding(.trailing, -trailing)
+            .padding(.vertical, -vertical).padding(.leading, -leading).padding(.trailing, -trailing))
     }
 
     /// One tap's worth of progress: the Step, or a day's share of the target (+10m toward
@@ -3749,6 +3779,12 @@ struct AddTaskRowCard: View {
             + (addWeekWords.map { " · " + $0 } ?? "")
     }
 
+    /// At accessibility sizes a prompt longer than "Add Task" ("Add Task · Next Week", "Add Task
+    /// for Thu") is drawn over the field on two lines, where the field's own would be cut.
+    private var wrapsAddPrompt: Bool {
+        dynamicTypeSize.isAccessibilitySize && (addDay != nil || addWeekWords != nil)
+    }
+
     /// The week on screen when it isn't this week, "Next Week" or "Week of Dec 14": three of
     /// four testers typed tasks into next week without noticing the screen had gone there, by
     /// a swipe or after "Added to next week" (the dates study, 2026-11-23).
@@ -3981,8 +4017,19 @@ struct AddTaskRowCard: View {
                 // Multi-line, so Return types a line break instead of ending editing: ending and
                 // re-focusing dropped the keyboard and brought it back (the bottom bar flashed
                 // between them). The line break adds the task; see `submitTyped`.
-                TextField(addPlaceholder, text: $newTitle, axis: .vertical)
-                    .lineLimit(1...4)
+                TextField(wrapsAddPrompt ? "" : addPlaceholder, text: $newTitle, axis: .vertical)
+                    .lineLimit(wrapsAddPrompt && newTitle.isEmpty ? 2...4 : 1...4)
+                    // A prompt that wraps, at accessibility sizes: the field's own was cut to
+                    // "Add Task ·…" beside the row's buttons (Linda, the 2026-12-01 study).
+                    .overlay(alignment: .topLeading) {
+                        if wrapsAddPrompt && newTitle.isEmpty {
+                            Text(addPlaceholder)
+                                .foregroundStyle(Color(uiColor: .placeholderText))
+                                .lineLimit(2)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .accessibilityIdentifier("Add task")
                     .accessibilityLabel(addPlaceholderSpoken)
                     .font(.expandedCard(.subheadline, design: Theme.isRetro(theme) ? .monospaced : .default))
@@ -4153,7 +4200,7 @@ struct AddTaskRowCard: View {
     /// worked out ("Run 3 times every week" → a repeating goal of 3). Styled like the
     /// type and mode capsule beside it, so it reads as a button.
     private var smartAddButton: some View {
-        Button(action: smartAdd) {
+        Button { smartAdd() } label: {
             Image(systemName: "sparkles")
                 .expandedCardFont(.subheadline)
                 .foregroundStyle(Theme.accent(theme, rc: rc))
@@ -4280,6 +4327,21 @@ struct AddTaskRowCard: View {
         // A date before the week on screen (typed on a later week's page): into its date's week.
         if let date = outcome.relativeDate?.day ?? outcome.typedDate?.day, let start = outcome.weekStart, date < start {
             parsed.dateWeek = store.weekOfDate(date)
+        }
+        // An amount's goal by when the words set it (`TaskTextHints.goalByWhen`): none, a goal
+        // that carries over; a deadline, a one-time goal; another day, date or time, a one-time
+        // task with the amount in its name ("Diaz 40 cupcakes Saturday 9am" was a goal of 40
+        // with a step of 6: Priya, Linda and Tom, the 2026-12-01 study, and the user). A type
+        // picked wins, and a mode picked stays.
+        if !pickedType {
+            let words = outcome.relativeDate?.titleWithoutDate ?? outcome.typedDate?.titleWithoutDate ?? outcome.text
+            let setsWhen = outcome.relativeDate != nil || outcome.typedDate != nil
+                || TaskTextHints.holdsDayOrDate(outcome.text, today: store.currentDay, earliest: store.currentDay,
+                                                firstWeekday: store.firstWeekday, calendar: store.calendar)
+                || TaskTextHints.holdsTimeOfDay(outcome.text)
+            parsed = TaskTextHints.goalByWhen(parsed, text: outcome.text, words: words, setsWhen: setsWhen,
+                                              datedApart: outcome.relativeDate != nil || outcome.typedDate != nil)
+            if pickedMode { parsed.mode = newMode }
         }
         if pickedType && parsed.type != newType {
             parsed.type = newType
@@ -4493,8 +4555,9 @@ struct AddTaskRowCard: View {
     private func submitTyped(_ text: String) {
         guard let typed = TypedLines(text) else { return }
         // One line with a day or a date in it: Smart Add reads it, as the sparkles would (the
-        // user, 2026-11-23, after three of four testers pressed Return expecting it). Pasted
-        // lines are still added as typed.
+        // user, 2026-11-23, after three of four testers pressed Return expecting it). An amount
+        // with a day is a task, not a goal (`TaskTextHints.goalByWhen`). Pasted lines are still
+        // added as typed.
         if typed.lines.count == 1, typed.rest.isEmpty, !isParsing, let line = typed.lines.first,
            TaskTextHints.holdsDayOrDate(AppleIntelligenceTaskParser.correctingTypos(line), today: store.currentDay,
                                         earliest: store.currentDay, firstWeekday: store.firstWeekday, calendar: store.calendar) {
@@ -4516,7 +4579,7 @@ struct AddTaskRowCard: View {
     }
 
     /// Adds exactly what was typed, with the type and mode last picked (Smart Add reads the
-    /// words: the sparkles, or Return for words with a day or a date, `submitTyped`). Return keeps the keyboard up for the next task;
+    /// words: the sparkles, or Return for a day or a date in them, `submitTyped`). Return keeps the keyboard up for the next task;
     /// a new list or goal takes the keyboard for its first item or target instead.
     /// `typed`: a line already taken out of the field (Return), instead of the field's text.
     /// Returns whether a task was added.
@@ -4677,5 +4740,46 @@ struct DuplicateOptions: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// The goal's parts as views of their own, each drawn with the row's state and code. A view of
+/// its own is a type boundary: its type is worked out apart from the row's, so neither grows
+/// with the other. Nested in the row, the goal's types grew so deep that working one out
+/// overflowed a phone's 1 MB main-thread stack as a card with a goal opened (a simulator has
+/// 8 MB, so every test passed): 2026-11-27, and again 2026-12-01. `ViewTypeDepthTests` keeps
+/// each part, and the row, under a depth a phone has room for; the small pieces inside them
+/// (pills, fields, buttons) are behind an AnyView for the same reason.
+private struct GoalStepsPart: View {
+    let row: TaskRowCard
+    var body: some View { row.goalSteps }
+}
+
+private struct GoalEditorPart: View {
+    let row: TaskRowCard
+    var body: some View { row.editGoalForm }
+}
+
+private struct SetGoalPart: View {
+    let row: TaskRowCard
+    var body: some View { row.setGoalForm }
+}
+
+extension TaskRowCard {
+    /// The types worked out on their own (the parts' bodies, and the pieces behind an AnyView),
+    /// for `ViewTypeDepthTests`.
+    static func typeBoundaries(task: ChecklistTask, categoryID: UUID, store: ChecklistStore) -> [(String, Any.Type)] {
+        let row = TaskRowCard(task: task, categoryID: categoryID, store: store, isEditing: false)
+        return [("GoalStepsPart", type(of: GoalStepsPart(row: row).body)),
+                ("GoalEditorPart", type(of: GoalEditorPart(row: row).body)),
+                ("SetGoalPart", type(of: SetGoalPart(row: row).body)),
+                ("stepsRow", type(of: row.stepsRow(hasProgress: true, canAdd: true))),
+                ("goalAmountFields", type(of: row.goalAmountFieldsContent(row.$goalTargetInput, kind: .time, field: .target,
+                                                                           placeholder: "", numberWidth: 90))),
+                ("unitNameField", type(of: row.unitNameFieldContent)),
+                ("setGoalButton", type(of: row.setGoalButtonContent)),
+                ("goalNumberField", type(of: row.goalNumberFieldContent("", text: .constant(""), focus: GoalFocus(field: .target, part: .number),
+                                                                         keyboard: .numberPad, width: 44))),
+                ("goalUnitMenu", type(of: row.goalUnitMenuContent))]
     }
 }

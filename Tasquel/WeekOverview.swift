@@ -106,6 +106,10 @@ struct WeekRollUp: Equatable {
     var throughWeek: DayKey
     /// More than one week: "Since the week of Dec 14", each row saying its week.
     var coversWeeks: Bool { throughWeek != weekStart }
+    /// It starts before the week before this one, the app not opened for a week or more:
+    /// "Since the Week of Jan 18", also when only that week was saved. It said "Last Week ·
+    /// Week of Jan 18" on Feb 1 (Jordan, the 2026-12-01 study).
+    var isSinceBreak = false
     /// Checked off (or met, for a goal) last week.
     var done: [WeekOverview.Item] = []
     /// This week's copies of last week's unfinished carry-over tasks: Drop deletes them here.
@@ -204,13 +208,17 @@ extension ChecklistStore {
         let after = from.adding(days: 6)
         let horizon = currentDay.adding(days: 400)
         let lines = TaskLines(weeks)
+        // Later weeks as they will be once caught up (`weekAsItWillBe`), not as saved: a task
+        // deleted this week stayed in Later, from next week's saved copy, until that week came
+        // (Zoe, the 2026-12-01 study).
+        var memo: [DayKey: Week] = [:]
         var found: [(date: DayKey, item: WeekOverview.Item)] = []
         var seen: Set<String> = []
         // Lines that repeat by date already listed (by their card and name).
         var repeating: Set<String> = []
         let repeatKey = { (card: String, title: String) in "\(card.lowercased())|\(DuplicateNames.key(title))" }
         for saved in weeks.sorted(by: { $0.startDay < $1.startDay }) where saved.startDay >= from {
-            let shown = saved.startDay > thisWeek ? withNextDates(saved) : saved
+            let shown = saved.startDay > thisWeek ? withNextDates(weekAsItWillBe(startingOn: saved.startDay, &memo, lines: lines)) : saved
             for card in sortedCategories(shown.categories) {
                 for task in card.orderedTasks(firstWeekday: firstWeekday) {
                     guard let date = task.expiresOn, date > after, date <= horizon,
@@ -277,6 +285,7 @@ extension ChecklistStore {
         guard let first = covered.first, let last = covered.last,
               let current = weeks.first(where: { $0.startDay == currentStart }) else { return nil }
         var rollUp = WeekRollUp(weekStart: first.startDay, throughWeek: last.startDay)
+        rollUp.isSinceBreak = first.startDay < currentStart.adding(days: -7)
         let coveredIDs = Set(covered.flatMap { $0.categories.flatMap { $0.tasks.map(\.id) } })
         // This week's tasks (and the later covered weeks') by their source, to tell what came
         // along, and the ones added here by hand by card and name (typed again this week). Only

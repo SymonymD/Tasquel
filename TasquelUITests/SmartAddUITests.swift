@@ -331,6 +331,28 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over until then")
     }
 
+    /// An amount with a day is a task, not a goal: "Diaz 40 cupcakes Saturday 9am" was a goal
+    /// of 40 cupcakes named "Diaz 9am", and its editor took the next line typed (Priya, Linda
+    /// and Tom, the 2026-12-01 study; the user's rule, `TaskTextHints.goalByWhen`). On a
+    /// Wednesday, so Saturday is still ahead.
+    @MainActor
+    func testReturnKeepsAmountsInTheName() throws {
+        app.terminate()
+        app.launchArguments += ["-demoToday", "2026-12-02"]
+        app.launch()
+        if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 3) { app.buttons["Skip"].tap() }
+        typeInFitness("Diaz 40 cupcakes Saturday 9am")
+        app.addTaskField.typeText("\n")
+        XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10), "Smart Add read the day")
+        XCTAssertTrue(app.staticTexts["Diaz 40 cupcakes 9am"].exists, "the amount stays in the name, the day goes")
+        let checkbox = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options: Checkbox")).firstMatch
+        XCTAssertTrue(checkbox.exists, "a checkbox, not a goal")
+        XCTAssertFalse(app.buttons["Save Goal"].exists, "no goal editor")
+        // The keyboard stayed with the add row: the next line is a task of its own.
+        app.addTaskField.typeText("Chen 2 pies\n")
+        XCTAssertTrue(app.staticTexts["Chen 2 pies"].waitForExistence(timeout: 3))
+    }
+
     /// Words with no day or date are still added as typed by Return, at once.
     @MainActor
     func testReturnAddsPlainWordsAsTyped() throws {
