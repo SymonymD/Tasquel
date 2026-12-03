@@ -490,6 +490,10 @@ struct ContentView: View {
         .onChange(of: store.selectedDate) {
             if isPastWeek { isEditing = false }
         }
+        // A tapped time alert, also one that launched Tasquel before this screen was up.
+        .onChange(of: store.alertTapped?.token, initial: true) {
+            if let tap = store.alertTapped { showAlertTask(tap) }
+        }
         .onChange(of: pendingWeekDate) { _, date in
             guard let date else { return }
             pendingWeekDate = nil
@@ -2342,6 +2346,24 @@ struct ContentView: View {
             movedNotice = MovedNotice(title: note.title, detail: note.detail, show: note.show)
         }
         AccessibilityNotification.Announcement("\(note.title). \(note.detail)").post()
+    }
+
+    /// A time alert's notification tapped (`store.alertTapped`): the screen goes to its day's
+    /// week, the task's card opens there and its row is lit, as from the drop-down (the user,
+    /// 2026-12-02: a tap only opened Tasquel wherever it was). That week's own copy of the
+    /// task, found by its line (`shownTask(ofLine:)`).
+    private func showAlertTask(_ tap: ChecklistStore.AlertTap) {
+        store.alertTapped = nil
+        closeWeekPanel()
+        let weekStart = store.weekStartDay(containing: tap.day.date(in: store.calendar))
+        if store.selectedWeek?.startDay != weekStart { changeWeek(to: weekStart.adding(days: 3).date(in: store.calendar)) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            guard let week = store.selectedWeek, week.startDay == weekStart,
+                  let found = store.shownTask(ofLine: tap.line),
+                  let key = gridEntries(for: week).first(where: { $0.category.id == found.categoryID })?.id else { return }
+            if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
+            store.revealTaskID = found.taskID
+        }
     }
 
     /// A task in another week (moved there, or listed in Coming Up): the screen goes to its

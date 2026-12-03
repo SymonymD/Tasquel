@@ -28,6 +28,14 @@ final class ChecklistStore {
     /// A task tapped in the week's drop-down (`WeekPanel`): once its card is open, its row
     /// scrolls into view and is lit (`TaskRowCard`), then this is cleared. Not saved.
     var revealTaskID: UUID?
+    /// A time alert's notification tapped (`TaskNotifications.onShow`): ContentView goes to its
+    /// day's week, opens the task's card and lights its row (the user, 2026-12-02). Not saved.
+    var alertTapped: AlertTap?
+    struct AlertTap: Equatable {
+        let line: UUID
+        let day: DayKey
+        var token = UUID()
+    }
     /// A task just added to another week than the one viewed (its day had gone by this
     /// week): the screen goes to that week (`ContentView`), and its card there shows the
     /// note, so the task is seen where it went instead of vanishing (2026-11-15). Not saved.
@@ -125,8 +133,17 @@ final class ChecklistStore {
     /// Calendar integration: show events in the bottom bar, and which calendars to include
     /// (nil until the first time it's turned on, when a default selection is made).
     var calendarEventsEnabled = false
-    /// Settings ▸ Expiration Reminders: a notification the day before a task's last day.
+    /// Settings ▸ Expiration Reminders: a notification before a task's last day.
     var remindsBeforeExpiry = true
+    /// Settings ▸ Reminders ▸ Remind: how many days before a task's date its reminder comes
+    /// (0 on the day, at most 3), and At: when, in minutes after midnight (1.3, the user's
+    /// "Edit date expiration notification in settings"). Defaults: the day before, at 9 AM.
+    var expiryReminderDaysBefore = 1
+    var expiryReminderTime = ExpiryReminder.defaultTime
+    /// Settings ▸ Reminders ▸ Time Alerts: a task's alert notifies (`timeAlerts`). Default on.
+    var alertsAtTaskTimes = true
+    /// Time alerts snoozed from their notifications (`snoozeAlert`), in settings.json.
+    var snoozedAlerts: [SnoozedAlert] = []
     /// Settings ▸ Sort Checked Items (below Categories): a list's checked items (and a task's checked
     /// sub-tasks) shown after the unchecked ones, as Notes does (the user asked, 2026-11-18).
     /// Only how they're shown: `subtasks` keeps its order. Default on.
@@ -557,6 +574,10 @@ final class ChecklistStore {
         /// making the whole settings file unreadable.
         var categorySort: String?
         var remindsBeforeExpiry: Bool?
+        var expiryReminderDaysBefore: Int?
+        var expiryReminderTime: Int?
+        var alertsAtTaskTimes: Bool?
+        var snoozedAlerts: [SnoozedAlert]?
         var sortsCheckedItems: Bool?
         /// "yyyy-MM-dd", a string so an odd one can't make the file unreadable.
         var lastRollUpWeek: String?
@@ -583,6 +604,10 @@ final class ChecklistStore {
             removedSavedCategoryNames = settings.removedSavedCategoryNames ?? []
             categorySort = settings.categorySort.flatMap(CategorySortOrder.init(rawValue:)) ?? .manual
             remindsBeforeExpiry = settings.remindsBeforeExpiry ?? true
+            expiryReminderDaysBefore = settings.expiryReminderDaysBefore.flatMap { (0...3).contains($0) ? $0 : nil } ?? 1
+            expiryReminderTime = settings.expiryReminderTime.flatMap { (0..<24 * 60).contains($0) ? $0 : nil } ?? ExpiryReminder.defaultTime
+            alertsAtTaskTimes = settings.alertsAtTaskTimes ?? true
+            snoozedAlerts = settings.snoozedAlerts ?? []
             sortsCheckedItems = settings.sortsCheckedItems ?? true
             lastRollUpWeek = settings.lastRollUpWeek.flatMap(DayKey.init(saved:))
             rollUpSince = settings.rollUpSince.flatMap(DayKey.init(saved:))
@@ -608,6 +633,10 @@ final class ChecklistStore {
                 removedSavedCategoryNames: removedSavedCategoryNames,
                 categorySort: categorySort.rawValue,
                 remindsBeforeExpiry: remindsBeforeExpiry,
+                expiryReminderDaysBefore: expiryReminderDaysBefore,
+                expiryReminderTime: expiryReminderTime,
+                alertsAtTaskTimes: alertsAtTaskTimes,
+                snoozedAlerts: snoozedAlerts,
                 sortsCheckedItems: sortsCheckedItems,
                 lastRollUpWeek: lastRollUpWeek?.description,
                 rollUpSince: rollUpSince?.description
@@ -970,6 +999,29 @@ final class ChecklistStore {
 
     func setRemindsBeforeExpiry(_ reminds: Bool) {
         remindsBeforeExpiry = reminds
+        saveSettings()
+    }
+
+    /// When expiration reminders come: `daysBefore` a task's date (0…3), at `time`.
+    func setExpiryReminder(daysBefore: Int, time: Int) {
+        let days = min(max(daysBefore, 0), 3), time = min(max(time, 0), 24 * 60 - 1)
+        guard days != expiryReminderDaysBefore || time != expiryReminderTime else { return }
+        expiryReminderDaysBefore = days
+        expiryReminderTime = time
+        saveSettings()
+    }
+
+    func setAlertsAtTaskTimes(_ on: Bool) {
+        alertsAtTaskTimes = on
+        saveSettings()
+    }
+
+    /// A time alert's Remind Me in 1 Hour or Tomorrow: the task of `line` alerts once more at
+    /// `until`, if it isn't done by then (the user, 2026-12-02). Snoozes gone by are dropped.
+    func snoozeAlert(line: UUID, until: Date) {
+        let now = now()
+        snoozedAlerts = snoozedAlerts.filter { $0.until > now && !($0.line == line && abs($0.until.timeIntervalSince(until)) < 60) }
+            + [SnoozedAlert(line: line, until: until)]
         saveSettings()
     }
 
@@ -2018,7 +2070,8 @@ final class ChecklistStore {
         removeExpiredTasks()
     }
 
-    /// The reminders due, the day before each expiring task's last day at 9 AM (none with
+    /// The reminders due, `expiryReminderDaysBefore` each expiring task's last day at
+    /// `expiryReminderTime` (the day before at 9 AM unless Settings says otherwise; none with
     /// Expiration Reminders off, none whose time has passed). One per task and date: a task
     /// and its copies (`carriedFrom`, `repeatsFrom`, back to the first) are one, whatever
     /// their names, and two tasks with one name are two. The week the reminder falls in
@@ -2058,21 +2111,28 @@ final class ChecklistStore {
             }
             return nil
         }
+        let daysBefore = expiryReminderDaysBefore, at = expiryReminderTime
         func dayBefore(_ last: DayKey) -> DayKey? {
-            let day = last.adding(days: -1)
-            guard let time = gregorian.date(bySettingHour: ExpiryReminder.hour, minute: 0, second: 0, of: day.date(in: calendar)),
+            let day = last.adding(days: -daysBefore)
+            guard let time = gregorian.date(bySettingHour: at / 60, minute: at % 60, second: 0, of: day.date(in: calendar)),
                   time > now else { return nil }
             return day
         }
         func reminder(_ task: ChecklistTask, in category: String, last: DayKey, day: DayKey, id: String) -> ExpiryReminder {
-            let date = last.date(in: calendar).formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.gregorian))
+            let lastDate = last.date(in: calendar)
+            let date = lastDate.formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.gregorian))
+            let when = switch daysBefore {
+            case 0: "today"
+            case 1: "tomorrow"
+            default: lastDate.formatted(.dateTime.weekday(.wide).locale(.gregorian))
+            }
             // A bill that stays until paid is due, not on its last day: a monthly bill
             // "expires tomorrow" (the 2026-11-26 review), though it stays, late, unpaid. Any
             // other date, repeating too (a yearly gift, a month's goal), still runs out then.
             if task.staysUntilPaid {
-                return ExpiryReminder(id: id, title: "\(task.title) is due tomorrow", body: "It's due \(date), in \(category).", day: day)
+                return ExpiryReminder(id: id, title: "\(task.title) is due \(when)", body: "It's due \(date), in \(category).", day: day, time: at)
             }
-            return ExpiryReminder(id: id, title: "\(task.title) expires tomorrow", body: "\(date) is its last day in \(category).", day: day)
+            return ExpiryReminder(id: id, title: "\(task.title) expires \(when)", body: "\(date) is its last day in \(category).", day: day, time: at)
         }
         let saved = order.compactMap { item -> ExpiryReminder? in
             guard let day = dayBefore(item.last) else { return nil }
@@ -2094,6 +2154,101 @@ final class ChecklistStore {
         }
         let savedIDs = Set(saved.map(\.id))
         return saved + ahead.filter { !savedIDs.contains($0.id) }
+    }
+
+    /// The alerts at tasks' times over the coming week, today and the six days after, soonest
+    /// first, at most `TimeAlert.limit` (1.3; the user, 2026-12-02: alerts that notify, only
+    /// while the task isn't done). A task alerts on its day or its date, or with neither every
+    /// day until it's done (`ChecklistTask.alertsOn`), at its time less the alert's minutes.
+    /// Later weeks as they will be (`weekAsItWillBe`): an unfinished carry-over task alerts
+    /// there too, a repeating one comes back unchecked, a one-time one ends with its week.
+    /// None with Time Alerts off, none gone by. Worked out again on every change, so checking a
+    /// task off takes its alerts away.
+    var timeAlerts: [TimeAlert] {
+        guard alertsAtTaskTimes else { return [] }
+        let lines = TaskLines(weeks)
+        var memo: [DayKey: Week] = [:]
+        let now = now(), today = today
+        var alerts: [TimeAlert] = []
+        var ids = Set<String>()
+        for offset in 0..<7 {
+            let day = today.adding(days: offset)
+            let start = weekStartDay(containing: day.date(in: calendar))
+            let week = weekAsItWillBe(startingOn: start, &memo, lines: lines)
+            for category in week.categories {
+                for task in category.tasks {
+                    guard let time = task.timeOfDay, let before = task.alertMinutesBefore,
+                          let moment = alertMoment(of: task, on: day, inWeekStarting: start), moment > now else { continue }
+                    let line = lines.first(of: task.id)
+                    let id = "\(line)|\(day)"
+                    guard ids.insert(id).inserted else { continue }
+                    alerts.append(TimeAlert(id: id, line: line, day: day, title: task.title,
+                                            body: TaskTime.alertBody(time: time, before: before, category: category.name, calendar: calendar),
+                                            moment: moment, canMarkDone: task.taskType != .goal))
+                }
+            }
+        }
+        // Snoozed ones, once more, while the task (that week's copy) still alerts and isn't
+        // done; not where it alerts then anyway ("Tomorrow" on a task with no day).
+        for snooze in snoozedAlerts where snooze.until > now {
+            let start = weekStartDay(containing: snooze.until)
+            let week = weekAsItWillBe(startingOn: start, &memo, lines: lines)
+            guard let category = week.categories.first(where: { $0.tasks.contains { lines.first(of: $0.id) == snooze.line } }),
+                  let task = category.tasks.first(where: { lines.first(of: $0.id) == snooze.line }),
+                  !task.isCompleted, !(task.taskType == .goal && task.goalIsComplete),
+                  let time = task.timeOfDay, task.alertMinutesBefore != nil,
+                  !alerts.contains(where: { $0.line == snooze.line && abs($0.moment.timeIntervalSince(snooze.until)) < 60 }) else { continue }
+            let id = "snooze|\(snooze.line)|\(Int(snooze.until.timeIntervalSince1970))"
+            guard ids.insert(id).inserted else { continue }
+            alerts.append(TimeAlert(id: id, line: snooze.line, day: DayKey(snooze.until, in: calendar), title: task.title,
+                                    body: TaskTime.alertBody(time: time, before: 0, category: category.name, calendar: calendar),
+                                    moment: snooze.until, canMarkDone: task.taskType != .goal))
+        }
+        return Array(alerts.sorted { $0.moment < $1.moment }.prefix(TimeAlert.limit))
+    }
+
+    /// The moment a task's alert comes on `day` (its time less the alert's minutes), if it
+    /// alerts that day (`ChecklistTask.alertsOn`). The row's bell jingles from it too.
+    func alertMoment(of task: ChecklistTask, on day: DayKey, inWeekStarting start: DayKey) -> Date? {
+        guard task.alertsOn(day, inWeekStarting: start, firstWeekday: firstWeekday),
+              let time = task.timeOfDay, let before = task.alertMinutesBefore,
+              let at = calendar.date(bySettingHour: time / 60, minute: time % 60, second: 0, of: day.date(in: calendar)) else { return nil }
+        return calendar.date(byAdding: .minute, value: -before, to: at)
+    }
+
+    /// The task of `line` (`TaskLines`) in the week on screen and its card's ID, for a tapped
+    /// alert: that week's own copy of the task.
+    func shownTask(ofLine line: UUID) -> (taskID: UUID, categoryID: UUID)? {
+        guard let week = selectedWeek else { return nil }
+        let lines = TaskLines(weeks)
+        lines.note(week)
+        for category in week.categories {
+            if let task = category.tasks.first(where: { lines.first(of: $0.id) == line }) { return (task.id, category.id) }
+        }
+        return nil
+    }
+
+    /// A time alert's Mark Done: checks off the task of `line` in the current week, as its
+    /// checkbox would, whatever week is on screen (it stays there). False when the alert's day
+    /// isn't in the current week (an old notification), or the task is gone or already done.
+    @discardableResult
+    func completeFromAlert(line: UUID, day: DayKey) -> Bool {
+        let week = weekStartDay(containing: day.date(in: calendar))
+        guard persistenceError == nil, week == weekStartDay(containing: now()) else { return false }
+        let shown = selectedDate
+        let elsewhere = weekStartDay(containing: shown) != week
+        if elsewhere { navigateToDate(now()) }
+        defer { if elsewhere { navigateToDate(shown) } }
+        let lines = TaskLines(weeks)
+        if let current = selectedWeek { lines.note(current) }
+        guard let current = selectedWeek else { return false }
+        for category in current.categories {
+            if let task = category.tasks.first(where: { !$0.isCompleted && lines.first(of: $0.id) == line }) {
+                toggleTask(categoryID: category.id, taskID: task.id)
+                return true
+            }
+        }
+        return false
     }
 
     /// What the week calendar marks in the week starting `monday` (the user, 2026-11-14):

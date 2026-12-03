@@ -50,9 +50,11 @@ struct ParsedTask: Equatable {
     /// there ("Order gifts by Dec 15" typed on January's page went into January with no date:
     /// the 1.2 logic test's 8). Nil: the week it's added in.
     var dateWeek: DayKey?
-    /// A time of day the words gave (minutes after midnight, 1.3 step 5): the task's, with an
-    /// alert at the time.
+    /// A time of day the words gave, or the add row's Time (minutes after midnight, 1.3 step
+    /// 5): the task's, with `alertMinutesBefore`'s alert (at the time unless one was picked;
+    /// nil, none).
     var timeOfDay: Int?
+    var alertMinutesBefore: Int? = 0
     /// A date picked in the type and mode popup: the task's last day (`expiresOn`), a whole
     /// week's with `lastDayIsWeek`.
     var lastDay: DayKey?
@@ -125,7 +127,7 @@ extension ChecklistStore {
         task.link = parsed.link
         task.dayOfWeek = parsed.day.flatMap { (1...7).contains($0) ? $0 : nil }
         task.timeOfDay = parsed.timeOfDay
-        task.alertMinutesBefore = parsed.timeOfDay == nil ? nil : 0
+        task.alertMinutesBefore = parsed.timeOfDay == nil ? nil : parsed.alertMinutesBefore
         // A date before the week on screen: the task goes into its date's week, so its rules
         // are that week's.
         let earlierWeek = parsed.dateWeek.flatMap { week in selectedWeek.map { week < $0.startDay } == true ? week : nil }
@@ -397,6 +399,15 @@ enum TaskTextHints {
             || relativeDate(text, today: today, calendar: calendar) != nil
             || RelativeDate.find(in: text, today: today, firstWeekday: firstWeekday, calendar: calendar) != nil
             || TypedDate.find(in: text, earliest: earliest, today: today, calendar: calendar) != nil
+    }
+
+    /// Whether Return reads one typed line with Smart Add: a day or a date in it
+    /// (`holdsDayOrDate`), or a time of day ("Call Mom 7pm", "at 3"; 1.3, the user's time on
+    /// a task). The caller fixes typos first (`AppleIntelligenceTaskParser.correctingTypos`,
+    /// which this platform-neutral file doesn't call).
+    static func readsOnReturn(_ text: String, today: DayKey, firstWeekday: Int, calendar: Calendar) -> Bool {
+        holdsDayOrDate(text, today: today, earliest: today, firstWeekday: firstWeekday, calendar: calendar)
+            || holdsTimeOfDay(text)
     }
 
     /// The weekday of `relativeDate` (1 Sunday … 7 Saturday).

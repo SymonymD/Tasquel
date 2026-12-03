@@ -389,9 +389,11 @@ final class LogicPhone {
         //     none in the past, and none for a task checked off in the week its reminder comes.
         let reminders = s.expiryReminders
         fail(Set(reminders.map(\.id)).count == reminders.count, "a reminder listed twice")
-        let nine = { (day: DayKey) in s.calendar.date(bySettingHour: ExpiryReminder.hour, minute: 0, second: 0, of: day.date(in: s.calendar))! }
+        let moment = { (r: ExpiryReminder) in
+            s.calendar.date(bySettingHour: r.time / 60, minute: r.time % 60, second: 0, of: r.day.date(in: s.calendar))!
+        }
         for reminder in reminders {
-            fail(nine(reminder.day) > clock.now, "a reminder for \(reminder.day), already gone by: “\(reminder.title)”")
+            fail(moment(reminder) > clock.now, "a reminder for \(reminder.day), already gone by: “\(reminder.title)”")
             let parts = reminder.id.split(separator: "|")
             guard parts.count == 2, let line = UUID(uuidString: String(parts[0])) else { continue }
             let week = s.weeks.first { $0.startDay == s.weekStartDay(containing: reminder.day.date(in: s.calendar)) }

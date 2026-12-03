@@ -404,7 +404,8 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     var daySetOn: DayKey? = nil
     /// A time of day, in minutes after midnight (1.3 step 5, a time and an alert on a task):
     /// shown beside its day, the task's day being its day, or today's for one with none.
-    /// Copies in later weeks keep it. Nil: no time.
+    /// Copies in later weeks keep it. Nil: no time. Its alert notifies on the days in
+    /// `alertsOn` (`ChecklistStore.timeAlerts`).
     var timeOfDay: Int? = nil
     /// With a time: an alert that many minutes before it (0 at the time). Nil: no alert.
     var alertMinutesBefore: Int? = nil
@@ -834,6 +835,10 @@ extension ChecklistTask {
         expiresWithWeek = (try? container.decodeIfPresent(Bool.self, forKey: .expiresWithWeek)) ?? false
         dayOfWeek = (try? container.decodeIfPresent(Int.self, forKey: .dayOfWeek)).flatMap { (1...7).contains($0) ? $0 : nil }
         daySetOn = (try? container.decodeIfPresent(DayKey.self, forKey: .daySetOn)) ?? nil
+        // (Left out until 2026-12-02: a time and its alert were gone after a relaunch.)
+        timeOfDay = (try? container.decodeIfPresent(Int.self, forKey: .timeOfDay)).flatMap { (0..<24 * 60).contains($0) ? $0 : nil }
+        alertMinutesBefore = timeOfDay == nil ? nil
+            : (try? container.decodeIfPresent(Int.self, forKey: .alertMinutesBefore)).flatMap { (0...24 * 60).contains($0) ? $0 : nil }
         keepsDuplicate = (try? container.decodeIfPresent(Bool.self, forKey: .keepsDuplicate)) ?? false
         link = (try? container.decodeIfPresent(URL.self, forKey: .link)) ?? nil
         dateRepeat = (try? container.decodeIfPresent(DateRepeat.self, forKey: .dateRepeat)) ?? nil
@@ -960,16 +965,31 @@ extension ChecklistTask {
     /// Its date has gone by in the current week, unfinished: it stays in its card, "ran out",
     /// until the week ends, and Last Week then lists it (the user, 2026-11-23: deleted the
     /// day after, it went without a word).
+    /// Whether its time's alert comes on `day`, in the week starting `start` (the user,
+    /// 2026-12-02: alerts that notify): on its day, or its date; with neither (or a whole
+    /// week's date), every day until it's done, as the bell jingles. None without a time
+    /// and an alert, once done, past its last day, or on a day outside that week (next week's
+    /// copy, on screen beside this week's, doesn't jingle today).
+    func alertsOn(_ day: DayKey, inWeekStarting start: DayKey, firstWeekday: Int) -> Bool {
+        guard timeOfDay != nil, alertMinutesBefore != nil, !isCompleted, !(taskType == .goal && goalIsComplete),
+              day >= start, day < start.adding(days: 7) else { return false }
+        if let last = expiresOn, last < day { return false }
+        if let own = self.day(inWeekStarting: start, firstWeekday: firstWeekday) { return own == day }
+        if let date = expiresOn, !expiresWithWeek { return date == day }
+        return true
+    }
+
     func hasRunOut(inWeekStarting start: DayKey, today: DayKey) -> Bool {
         guard !isCompleted, !(taskType == .goal && goalIsComplete), isPastDue != true, let date = expiresOn, date < today else { return false }
         return date >= start && today < start.adding(days: 7)
     }
 }
 
-/// A reminder the day before a task's last day, at `hour` (scheduled as a local notification
-/// by `ExpiryNotifications`, the only part that's Apple's).
+/// A reminder before a task's last day, the day before at 9 AM unless Settings ▸ Reminders
+/// says otherwise (`ChecklistStore.expiryReminderDaysBefore`, `expiryReminderTime`), scheduled
+/// as a local notification by `TaskNotifications`, the only part that's Apple's.
 struct ExpiryReminder: Equatable {
-    static let hour = 9
+    static let defaultTime = 9 * 60
     /// The same for a task and its date in every week, so rescheduling replaces it.
     let id: String
     /// "Gifts expires tomorrow"; for a bill (`staysUntilPaid`), "Rent is due tomorrow"
@@ -978,6 +998,35 @@ struct ExpiryReminder: Equatable {
     let body: String
     /// The day it comes.
     let day: DayKey
+    /// When on that day, in minutes after midnight.
+    let time: Int
+}
+
+/// A time alert snoozed from its notification ("Remind Me in 1 Hour", "Remind Me Tomorrow"):
+/// it comes once more `until`, while the task of `line` isn't done (`ChecklistStore.timeAlerts`).
+/// Saved in settings.json, so it outlasts the app being closed.
+struct SnoozedAlert: Codable, Equatable {
+    let line: UUID
+    let until: Date
+}
+
+/// A notification at a task's time, less its alert's minutes, on a day it alerts
+/// (`ChecklistTask.alertsOn`; `ChecklistStore.timeAlerts`, scheduled by `TaskNotifications`).
+struct TimeAlert: Equatable {
+    /// iOS keeps 64 pending notifications; the expiration reminders need room too.
+    static let limit = 48
+    /// The task's line and the day ("<line>|<yyyy-MM-dd>"), the same each time it's worked
+    /// out, so scheduling again replaces it.
+    let id: String
+    /// The task's line (`TaskLines`): Mark Done finds that day's copy by it.
+    let line: UUID
+    let day: DayKey
+    let title: String
+    /// "7:00 PM, in Family"; "In 15 minutes, at 7:00 PM, in Family" (`TaskTime.alertBody`).
+    let body: String
+    let moment: Date
+    /// A checkbox or a list: the notification offers Mark Done (a goal isn't done by a tap).
+    let canMarkDone: Bool
 }
 
 struct Category: Codable, Identifiable, Equatable {
@@ -1512,6 +1561,17 @@ enum TaskTime {
 
     /// The alert choices, in minutes before the time (0 at the time).
     static let alertChoices = [0, 5, 15, 30, 60]
+
+    /// A time alert's words under the task's name: "7:00 PM, in Family" at the time, else
+    /// "In 15 minutes, at 7:00 PM, in Family" or "In 1 hour, …".
+    static func alertBody(time: Int, before: Int, category: String, calendar: Calendar = .current) -> String {
+        let at = text(time, calendar: calendar)
+        switch before {
+        case ...0: return "\(at), in \(category)"
+        case 60: return "In 1 hour, at \(at), in \(category)"
+        default: return "In \(before) minutes, at \(at), in \(category)"
+        }
+    }
 
     static func alertWords(_ before: Int?) -> String {
         switch before {

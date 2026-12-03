@@ -27,7 +27,7 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showHelp = false
     @State private var showWhatsNew = false
-    /// Notifications are off for Tasquel in iOS Settings (Expiration Reminders says so).
+    /// Notifications are off for Tasquel in iOS Settings (Reminders says so).
     @State private var notificationsDenied = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var showTour = false
@@ -115,11 +115,11 @@ struct SettingsSheet: View {
             }
             .listRowBackground(rowBackground)
             Section {
-                expiryRemindersToggle
+                reminderRows
             } header: {
                 Text("Reminders")
             } footer: {
-                Text(expiryRemindersFooter)
+                Text(remindersFooter)
             }
             .listRowBackground(rowBackground)
             Section {
@@ -225,8 +225,8 @@ struct SettingsSheet: View {
                     weekStartRow
                 }
                 retroSection("REMINDERS") {
-                    expiryRemindersToggle
-                    Text(expiryRemindersFooter)
+                    reminderRows
+                    Text(remindersFooter)
                         .font(Theme.captionFont(theme))
                         .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                 }
@@ -378,29 +378,32 @@ struct SettingsSheet: View {
         }
     }
 
-    /// A notification the day before an expiring task's last day. With notifications off for
-    /// Tasquel, Open Settings follows it, as for calendars. Whether they're off is checked
-    /// again whenever the app comes back (after the permission prompt, or iOS Settings):
-    /// checked once, the footer missed a "Don't Allow" (the 2026-11-15 review).
+    /// Settings ▸ Reminders: Time Alerts (a task's alert notifies, 1.3), Expiration Reminders
+    /// and, while those are on, when they come (Remind, At; the user's "Edit date expiration
+    /// notification in settings"). With notifications off for Tasquel, Open Settings follows,
+    /// as for calendars. Whether they're off is checked again whenever the app comes back
+    /// (after the permission prompt, or iOS Settings): checked once, the footer missed a
+    /// "Don't Allow" (the 2026-11-15 review).
     @ViewBuilder
-    private var expiryRemindersToggle: some View {
-        Toggle(isOn: Binding(get: { store.remindsBeforeExpiry }, set: { on in
-            store.setRemindsBeforeExpiry(on)
-            if on { ExpiryNotifications.shared.requestPermissionIfNeeded() }
-        })) {
-            if retro {
-                Text("> Expiration Reminders").font(Theme.bodyFont(theme)).accessibilityLabel("Expiration Reminders")
-            } else {
-                Label("Expiration Reminders", systemImage: "bell.badge")
+    private var reminderRows: some View {
+        reminderToggle("Time Alerts", systemImage: "bell", isOn: store.alertsAtTaskTimes) { store.setAlertsAtTaskTimes($0) }
+            .task { notificationsDenied = await TaskNotifications.shared.isDenied() }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { notificationsDenied = await TaskNotifications.shared.isDenied() }
             }
+        reminderToggle("Expiration Reminders", systemImage: "bell.badge", isOn: store.remindsBeforeExpiry) { store.setRemindsBeforeExpiry($0) }
+        if store.remindsBeforeExpiry {
+            settingsMenu("Remind", systemImage: "calendar.badge.clock",
+                         selection: Binding(get: { store.expiryReminderDaysBefore },
+                                            set: { store.setExpiryReminder(daysBefore: $0, time: store.expiryReminderTime) }),
+                         options: (0...3).map { ($0, Self.daysBeforeWords($0)) })
+            settingsMenu("At", systemImage: "clock",
+                         selection: Binding(get: { store.expiryReminderTime },
+                                            set: { store.setExpiryReminder(daysBefore: store.expiryReminderDaysBefore, time: $0) }),
+                         options: reminderTimes.map { ($0, TaskTime.text($0)) })
         }
-        .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
-        .task { notificationsDenied = await ExpiryNotifications.shared.isDenied() }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { notificationsDenied = await ExpiryNotifications.shared.isDenied() }
-        }
-        if notificationsDenied && store.remindsBeforeExpiry {
+        if notificationsDenied && (store.remindsBeforeExpiry || store.alertsAtTaskTimes) {
             Button(retro ? "> Open Settings" : "Open Settings") {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                     UIApplication.shared.open(url)
@@ -413,9 +416,83 @@ struct SettingsSheet: View {
         }
     }
 
-    private var expiryRemindersFooter: String {
-        let what = "A notification at 9 AM the day before a task's date (set with the calendar in its type and mode options, or the calendar in a card's edit mode): its last day, or for a bill that repeats every month, the day it's due."
-        return notificationsDenied && store.remindsBeforeExpiry
+    /// A reminder switch; turned on, it asks for notifications the first time.
+    private func reminderToggle(_ title: String, systemImage: String, isOn: Bool, set: @escaping (Bool) -> Void) -> some View {
+        Toggle(isOn: Binding(get: { isOn }, set: { on in
+            set(on)
+            if on { TaskNotifications.shared.requestPermissionIfNeeded() }
+        })) {
+            if retro {
+                Text("> \(title)").font(Theme.bodyFont(theme)).accessibilityLabel(title)
+            } else {
+                Label(title, systemImage: systemImage)
+            }
+        }
+        .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
+    }
+
+    private static func daysBeforeWords(_ days: Int) -> String {
+        switch days {
+        case 0: "On the Day"
+        case 1: "1 Day Before"
+        default: "\(days) Days Before"
+        }
+    }
+
+    /// The reminders' times, on the hour from 6 AM to 9 PM, and the one saved if it's another.
+    private var reminderTimes: [Int] {
+        let hours = (6...21).map { $0 * 60 }
+        return hours.contains(store.expiryReminderTime) ? hours : (hours + [store.expiryReminderTime]).sorted()
+    }
+
+    /// A menu of choices on a row: a menu picker in a List; in Retro, its label beside the
+    /// choice in the bright color with up/down arrows, as Sort Cards.
+    @ViewBuilder
+    private func settingsMenu<Value: Hashable>(_ title: String, systemImage: String, selection: Binding<Value>,
+                                               options: [(Value, String)]) -> some View {
+        let picker = Picker(selection: selection) {
+            ForEach(options, id: \.0) { option in Text(option.1).tag(option.0) }
+        } label: {
+            Label(title, systemImage: systemImage)
+        }
+        if retro {
+            let chosen = options.first { $0.0 == selection.wrappedValue }?.1 ?? ""
+            HStack {
+                Text("> \(title)").font(Theme.bodyFont(theme))
+                    .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                    .accessibilityHidden(true)  // the menu says it
+                Spacer()
+                Menu { picker } label: {
+                    HStack(spacing: 4) {
+                        Text(chosen.uppercased())
+                        Image(systemName: "chevron.up.chevron.down").font(.caption2.bold())
+                    }
+                    .font(.system(.subheadline, design: .monospaced).bold())
+                    .foregroundStyle(Theme.accent(theme, rc: rc))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+                .accessibilityValue(chosen)
+            }
+            .frame(minHeight: 44)
+        } else {
+            picker
+                .pickerStyle(.menu)
+                .tint(Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
+        }
+    }
+
+    private var remindersFooter: String {
+        let days = switch store.expiryReminderDaysBefore {
+        case 0: "on the day of"
+        case 1: "the day before"
+        default: "\(store.expiryReminderDaysBefore) days before"
+        }
+        let what = "Time Alerts: a notification at a task's time, or the minutes before it its alert says, on its day or date, or every day until it's done; Mark Done on it checks the task off. Expiration Reminders: a notification at \(TaskTime.text(store.expiryReminderTime)) \(days) a task's date (set with the calendar in its options, or in a card's edit mode): its last day, or for a bill that repeats every month, the day it's due."
+        return notificationsDenied && (store.remindsBeforeExpiry || store.alertsAtTaskTimes)
             ? what + " Notifications are off for Tasquel: turn them on in the Settings app." : what
     }
 

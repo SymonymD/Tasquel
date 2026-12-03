@@ -847,7 +847,7 @@ struct TaskRowCard: View {
                 weekStart: store.selectedWeek?.startDay,
                 onSelectDate: { day, week, repeats in
                     // The first date asks whether Tasquel may remind (never at launch).
-                    if day != nil && store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
+                    if day != nil && store.remindsBeforeExpiry { TaskNotifications.shared.requestPermissionIfNeeded() }
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
                         store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: week, repeats: repeats)
                     }
@@ -857,6 +857,7 @@ struct TaskRowCard: View {
                 alertMinutesBefore: task.alertMinutesBefore,
                 onSelectTime: { time, alert in
                     store.setTaskTime(categoryID: categoryID, taskID: task.id, time: time, alertMinutesBefore: alert)
+                    if time != nil, alert != nil, store.alertsAtTaskTimes { TaskNotifications.shared.requestPermissionIfNeeded() }
                 },
                 moveTargets: moveTargets,
                 onMove: { target in
@@ -938,12 +939,12 @@ struct TaskRowCard: View {
         guard let minutes = task.timeOfDay else { return nil }
         let retro = Theme.isRetro(theme)
         // A fifth smaller than the time (the user, 2026-12-02), and marked to jingle.
-        let bell = task.alertMinutesBefore != nil
-            ? Text("\u{00A0}") + Text(Image(systemName: "bell.fill")).font(.expandedCard(.caption1, scale: 0.8))
-                .customAttribute(DayPulseRenderer.Jingles())
-            : Text("")
+        let icon = Text(Image(systemName: "bell.fill")).font(.expandedCard(.caption1, scale: 0.8))
+            .customAttribute(DayPulseRenderer.Jingles())
+        let time = Text(verbatim: TaskTime.text(minutes))
+        let mark = task.alertMinutesBefore != nil ? Text("\(time)\u{00A0}\(icon)") : time
         // The day's and date's size (`dayMark`): the marks' own 16pt was a size larger.
-        return (Text(verbatim: TaskTime.text(minutes)) + bell)
+        return mark
             .font(.expandedCard(.caption1, design: retro ? .monospaced : .default))
             .foregroundStyle(Theme.textSecondary(theme, rc: rc))
     }
@@ -1142,13 +1143,12 @@ struct TaskRowCard: View {
     /// Today is its day and it isn't done: the label is green and pulses.
     private var isDueToday: Bool { isTaskDay && !task.isCompleted }
 
-    /// Today's moment of the task's alert (its time less the alert's minutes): for a task on
-    /// today, or with no day. Nil without an alert.
+    /// Today's moment of the task's alert (its time less the alert's minutes), on a day it
+    /// alerts, the notification's rule (`store.alertMoment`, `ChecklistTask.alertsOn`): its
+    /// day or date, or with neither every day until done. Nil without an alert, or not today.
     private var alertMoment: Date? {
-        guard let time = task.timeOfDay, let before = task.alertMinutesBefore,
-              task.dayOfWeek == nil || isTaskDay, !isPastWeek else { return nil }
-        let start = store.calendar.startOfDay(for: store.currentDate)
-        return store.calendar.date(byAdding: .minute, value: time - before, to: start)
+        guard let weekStart, !isPastWeek else { return nil }
+        return store.alertMoment(of: task, on: store.currentDay, inWeekStarting: weekStart)
     }
 
     /// The alert's moment has come and the task isn't done: its bell jingles.
@@ -1340,7 +1340,7 @@ struct TaskRowCard: View {
     private func offerButtons(_ offer: OfferedDate) -> some View {
         let retro = Theme.isRetro(theme)
         Button {
-            if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
+            if store.remindsBeforeExpiry { TaskNotifications.shared.requestPermissionIfNeeded() }
             withAnimation(.snappy(duration: 0.2)) { store.setOfferedDate(categoryID: categoryID, taskID: task.id) }
         } label: {
             Text(retro ? "[SET_DATE]" : "Set Date")
@@ -1547,7 +1547,7 @@ struct TaskRowCard: View {
                 onSet: { day, week, repeats in
                     showExpiry = false
                     // The first expiration asks whether Tasquel may remind (never at launch).
-                    if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
+                    if store.remindsBeforeExpiry { TaskNotifications.shared.requestPermissionIfNeeded() }
                     withAnimation(.snappy(duration: 0.2)) {
                         store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: week, repeats: repeats)
                     }
@@ -1588,7 +1588,7 @@ struct TaskRowCard: View {
     /// Repeat Every Week until `day`: Repeating, then the date, so it stays in this week and
     /// comes back each week (from zero) until then.
     private func repeatWeeklyUntil(_ day: DayKey, wholeWeek: Bool) {
-        if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
+        if store.remindsBeforeExpiry { TaskNotifications.shared.requestPermissionIfNeeded() }
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
             store.updateTaskMode(categoryID: categoryID, taskID: task.id, mode: .repeating)
             store.setTaskDate(categoryID: categoryID, taskID: task.id, lastDay: day, wholeWeek: wholeWeek)
@@ -3773,6 +3773,10 @@ struct AddTaskRowCard: View {
     @State private var newDateIsWeek = false
     /// The picked date's Every Month / Every Year, for the task being typed.
     @State private var newDateRepeat: DateRepeat?
+    /// A time picked in the options for the task being typed, and its alert (at the time
+    /// unless picked otherwise; nil, none): for that task only, like its day (1.3).
+    @State private var newTime: Int?
+    @State private var newAlert: Int? = 0
     @Environment(\.taskDayFilter) private var dayFilter
     @State private var showOptions = false
     /// The options are about to open on iPad, after the keyboard closes: the field losing
@@ -3932,7 +3936,7 @@ struct AddTaskRowCard: View {
         newDateIsWeek = day != nil && wholeWeek
         newDateRepeat = day != nil && !wholeWeek ? repeats : nil
         guard let day, let weekStart = store.selectedWeek?.startDay else { return }
-        if store.remindsBeforeExpiry { ExpiryNotifications.shared.requestPermissionIfNeeded() }
+        if store.remindsBeforeExpiry { TaskNotifications.shared.requestPermissionIfNeeded() }
         // Shown in the picker; adding applies the rule itself (`addParsedTask`), so it isn't
         // a picked mode: Smart Add keeps the mode it works out ("3x per week" repeats).
         // A one-time task stays one: dated after this week it goes into its date's week
@@ -4223,7 +4227,13 @@ struct AddTaskRowCard: View {
                                 date: newDate, dateIsWeek: newDateIsWeek, dateRepeat: newDateRepeat,
                                 earliestDate: store.earliestExpiry, today: store.currentDay, taskTitle: newTitle,
                                 weekStart: store.selectedWeek?.startDay,
-                                onSelectDate: { pickDate($0, wholeWeek: $1, repeats: $2) }
+                                onSelectDate: { pickDate($0, wholeWeek: $1, repeats: $2) },
+                                time: newTime,
+                                alertMinutesBefore: newTime == nil ? nil : newAlert,
+                                onSelectTime: { time, alert in
+                                    newTime = time
+                                    newAlert = time == nil ? 0 : alert
+                                }
                             )
                         }
                     }
@@ -4481,6 +4491,11 @@ struct AddTaskRowCard: View {
             let named = TaskTextHints.title(parsed.title, withoutTime: found.phrase)
             if !named.isEmpty { parsed.title = named }
         }
+        // A time picked in the options wins, with its alert.
+        if let newTime {
+            parsed.timeOfDay = newTime
+            parsed.alertMinutesBefore = newAlert
+        }
         // A new list carries over until it's done, unless a mode was picked or the words gave
         // one besides One-Time (see `isThisWeekOnlyCard`).
         if parsed.type == .list, parsed.mode == .oneTime, !pickedMode, !isThisWeekOnlyCard { parsed.mode = .carryOver }
@@ -4566,6 +4581,11 @@ struct AddTaskRowCard: View {
         newDateRepeat = nil
         newDay = nil
         didPickDay = false
+        newTime = nil
+        newAlert = 0
+        if parsed.timeOfDay != nil, parsed.alertMinutesBefore != nil, store.alertsAtTaskTimes {
+            TaskNotifications.shared.requestPermissionIfNeeded()
+        }
         let dateQuestion = typedDate.map { " Its date, \(Self.spokenDate($0.day))\($0.repeats.map { ", \($0.words)" } ?? ""), is offered on its line: Set Date there." } ?? ""
         let nextWeekSaid = nextWeek.map { week in
             outcome.weekStart.map { week < $0 } == true ? ", in this week" : ", in next week: its day has gone by this week"
@@ -4672,9 +4692,10 @@ struct AddTaskRowCard: View {
         // user, 2026-11-23, after three of four testers pressed Return expecting it). An amount
         // with a day is a task, not a goal (`TaskTextHints.goalByWhen`). Pasted lines are still
         // added as typed.
+        // A time too ("Call Mom 7pm", 1.3): it's the task's, with its alert.
         if typed.lines.count == 1, typed.rest.isEmpty, !isParsing, let line = typed.lines.first,
-           TaskTextHints.holdsDayOrDate(AppleIntelligenceTaskParser.correctingTypos(line), today: store.currentDay,
-                                        earliest: store.currentDay, firstWeekday: store.firstWeekday, calendar: store.calendar) {
+           TaskTextHints.readsOnReturn(AppleIntelligenceTaskParser.correctingTypos(line), today: store.currentDay,
+                                       firstWeekday: store.firstWeekday, calendar: store.calendar) {
             newTitle = line
             smartAdd()
             return
@@ -4684,8 +4705,10 @@ struct AddTaskRowCard: View {
         // A day or date picked is for the next task, and pasted lines are tasks added at once:
         // each gets it.
         let day = newDay, pickedDay = didPickDay, date = newDate, dateIsWeek = newDateIsWeek, dateRepeat = newDateRepeat
+        let time = newTime, alert = newAlert
         let kept = typed.lines.filter { line in
             newDay = day; didPickDay = pickedDay; newDate = date; newDateIsWeek = dateIsWeek; newDateRepeat = dateRepeat
+            newTime = time; newAlert = alert
             return !addTask(line, keepTyping: true)
         }
         newTitle = typed.leftover(keeping: kept)
@@ -4722,6 +4745,8 @@ struct AddTaskRowCard: View {
         task.lastDay = newDate
         task.lastDayIsWeek = newDateIsWeek
         task.dateRepeat = newDateRepeat
+        task.timeOfDay = newTime
+        task.alertMinutesBefore = newAlert
         task.keepsMode = pickedMode
         // A date after this week with no mode picked is when to do it: One-Time, into its
         // date's week (as before Carry Over was the default), not carrying over every week until
@@ -4773,6 +4798,11 @@ struct AddTaskRowCard: View {
         newDateRepeat = nil
         newDay = nil
         didPickDay = false
+        newTime = nil
+        newAlert = 0
+        if task.timeOfDay != nil, task.alertMinutesBefore != nil, store.alertsAtTaskTimes {
+            TaskNotifications.shared.requestPermissionIfNeeded()
+        }
         // Not when it went into another week: the screen goes there, so the keyboard goes
         // first, while this field can still give it up.
         if nextWeek != nil {
