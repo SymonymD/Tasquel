@@ -50,6 +50,9 @@ struct ParsedTask: Equatable {
     /// there ("Order gifts by Dec 15" typed on January's page went into January with no date:
     /// the 1.2 logic test's 8). Nil: the week it's added in.
     var dateWeek: DayKey?
+    /// A time of day the words gave (minutes after midnight, 1.3 step 5): the task's, with an
+    /// alert at the time.
+    var timeOfDay: Int?
     /// A date picked in the type and mode popup: the task's last day (`expiresOn`), a whole
     /// week's with `lastDayIsWeek`.
     var lastDay: DayKey?
@@ -121,6 +124,8 @@ extension ChecklistStore {
         var task = ChecklistTask(title: title, mode: parsed.mode, taskType: parsed.type)
         task.link = parsed.link
         task.dayOfWeek = parsed.day.flatMap { (1...7).contains($0) ? $0 : nil }
+        task.timeOfDay = parsed.timeOfDay
+        task.alertMinutesBefore = parsed.timeOfDay == nil ? nil : 0
         // A date before the week on screen: the task goes into its date's week, so its rules
         // are that week's.
         let earlierWeek = parsed.dateWeek.flatMap { week in selectedWeek.map { week < $0.startDay } == true ? week : nil }
@@ -764,6 +769,33 @@ enum TaskTextHints {
     /// the time stays, as there's no time field (Marcus, Sam and Jordan, the release study,
     /// 2026-11-26: "Staff meeting Friday 3:30pm" kept its day).
     private static let endOrTime = #"(?=(?:\s+"# + timeOfDay + #")?\s*$)"#
+
+    /// The first time of day in the words, in minutes after midnight, with its words: "at 3:40
+    /// PM", "9am", "7p-7a" (its start). An hour with no am or pm is the morning's from 7 to 11,
+    /// else the afternoon's ("at 4" is 4 PM).
+    static func timeOfDayFound(_ text: String) -> (minutes: Int, phrase: String)? {
+        guard let range = text.range(of: timeOfDay, options: [.regularExpression, .caseInsensitive]) else { return nil }
+        let phrase = String(text[range])
+        guard let clock = phrase.firstMatch(of: #/(\d{1,2})(?::(\d{2}))?\s*(a\.m\.|p\.m\.|am|pm|a|p)?/#.ignoresCase()),
+              var hour = Int(clock.1) else { return nil }
+        let minute = clock.2.flatMap { Int($0) } ?? 0
+        guard hour <= 23, minute < 60 else { return nil }
+        if let meridiem = clock.3?.lowercased() {
+            let pm = meridiem.hasPrefix("p")
+            hour = hour == 12 ? (pm ? 12 : 0) : (pm && hour < 12 ? hour + 12 : hour)
+        } else if (1...6).contains(hour) {
+            hour += 12
+        }
+        return (hour * 60 + minute, phrase)
+    }
+
+    /// The name without a time's words, and an "at" or "@" just before them.
+    static func title(_ title: String, withoutTime phrase: String) -> String {
+        let escaped = NSRegularExpression.escapedPattern(for: phrase)
+        return title.replacingOccurrences(of: #"(?i)\s*(?:\b(?:at|@)\s*)?"# + escaped, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: ",-–")))
+    }
 
     /// Whether the words hold a time of day ("9am", "at 10:30", "7p-7a").
     static func holdsTimeOfDay(_ text: String) -> Bool {

@@ -710,8 +710,13 @@ struct ContentView: View {
             // So does a swipe that starts on a task's or an item's line and opens or closes its
             // trash (`SwipeToDelete`): left while it's hidden, right while it's showing. The
             // other way is the week's, and closes a trash showing (the user, 2026-11-25).
-            let rowTakes = (store.swipeRowTouch == .closed && value.translation.width < 0)
-                || (store.swipeRowTouch == .open && value.translation.width > 0)
+            let left = value.translation.width < 0
+            let rowTakes = switch store.swipeRowTouch {
+            case .closed, .moveOpen: left
+            case .open: !left
+            case .closedMovable: true
+            case .none: false
+            }
             let axis: Axis = cardDrag == nil && !store.isReorderingTask && !rowTakes
                 && abs(value.translation.width) > abs(value.translation.height) ? .horizontal : .vertical
             weekSwipe.axis = axis
@@ -1034,7 +1039,7 @@ struct ContentView: View {
                 Image(systemName: "trash")
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                     .hiddenFromVoiceOver()
-                Text(Theme.isRetro(theme) ? "deleted \(deletion.description)" : "Deleted \(deletion.description)")
+                Text(Theme.isRetro(theme) ? "\(deletion.verb.lowercased()) \(deletion.description)" : "\(deletion.verb) \(deletion.description)")
                     // At accessibility sizes it wraps: one line was "Delete…House\"" (Linda).
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     .truncationMode(.middle)
@@ -2465,7 +2470,7 @@ struct ContentView: View {
             }
             .onChange(of: store.lastDelete) { _, deletion in
                 if let deletion {
-                    AccessibilityNotification.Announcement("Deleted \(deletion.description). Undo is available.").post()
+                    AccessibilityNotification.Announcement("\(deletion.verb) \(deletion.description). Undo is available.").post()
                 }
             }
             .onChange(of: store.selectedWeek?.startDay, initial: true) { refreshSortOrder() }

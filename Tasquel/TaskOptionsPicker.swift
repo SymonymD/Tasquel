@@ -66,6 +66,23 @@ struct TaskOptionsPicker: View {
     /// A one-time goal dated after its week: Repeat Every Week until then, picked in the
     /// calendar's ask (`ExpiryPicker.asksRepeatAfter`). Nil: no ask.
     var onRepeatUntil: ((DayKey, Bool) -> Void)? = nil
+    /// The task's time of day and alert (`ChecklistTask.timeOfDay`, 1.3 step 5);
+    /// `onSelectTime` shows the Time button on the Day row's title line, which opens a page
+    /// of its own, as the calendar does, so the options grow no taller.
+    var time: Int? = nil
+    var alertMinutesBefore: Int? = nil
+    var onSelectTime: ((Int?, Int?) -> Void)? = nil
+    /// The week's other cards, for Move beside Done (1.3 step 3); `onMove` shows it.
+    var moveTargets: [MoveTarget] = []
+    var onMove: ((UUID) -> Void)? = nil
+    /// Opened from the day, date or time beside the name: those only, without the type, the
+    /// mode and Move (the user, 2026-12-02).
+    var whenOnly = false
+
+    struct MoveTarget: Identifiable, Equatable {
+        let id: UUID
+        let name: String
+    }
 
     /// Opened from the date's mark next to the task's name: the calendar first, and Set,
     /// Cancel or Remove close it all (`onDateDone`) rather than going back to the options.
@@ -79,6 +96,7 @@ struct TaskOptionsPicker: View {
     /// The mode before Repeat Weekly was turned on here, for turning it off again.
     @State private var modeBeforeWeekly: TaskMode?
     @State private var isPickingDate = false
+    @State private var isPickingTime = false
     @State private var leftStartingDate = false
 
     private var picksDate: Bool { isPickingDate || (startsOnDate && !leftStartingDate) }
@@ -100,7 +118,14 @@ struct TaskOptionsPicker: View {
 
     var body: some View {
         Group {
-            if picksDate, let onSelectDate, let earliestDate, let today {
+            if isPickingTime, let onSelectTime {
+                TaskTimePage(time: time, alertMinutesBefore: alertMinutesBefore, theme: theme, rc: rc,
+                             onSet: { minutes, alert in
+                                 onSelectTime(minutes, alert)
+                                 isPickingTime = false
+                             },
+                             onCancel: { isPickingTime = false })
+            } else if picksDate, let onSelectDate, let earliestDate, let today {
                 // The date's calendar, in place of the options until Set or Cancel.
                 ExpiryPicker(
                     taskTitle: taskTitle.isEmpty ? "New task" : taskTitle, current: date, currentIsWeek: dateIsWeek,
@@ -163,7 +188,7 @@ struct TaskOptionsPicker: View {
             let columns = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-            columns {
+            if !whenOnly { columns {
                 if pastWeekNote == nil {
                     column("Type") {
                         ForEach(TaskType.allCases, id: \.self) { option in
@@ -184,33 +209,15 @@ struct TaskOptionsPicker: View {
                         }
                     }
                 }
-            }
+            } }
             if let onSelectDay { dayRow(onSelectDay) }
             Text(hint).foregroundStyle(Theme.textSecondary(theme, rc: rc))
             .font(Theme.isRetro(theme) ? .system(.footnote, design: .monospaced) : .footnote)
             .fixedSize(horizontal: false, vertical: true)
             if let action = onAdd ?? onDone {
-                if Theme.isRetro(theme) {
-                    // No fill in Retro: on the bright accent, the filled button's words vanished.
-                    Button(action: action) {
-                        Text(onAdd != nil ? "[ADD_TASK]" : "[DONE]")
-                            .font(.system(.headline, design: .monospaced))
-                            .foregroundStyle(Theme.accent(theme, rc: rc))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .overlay { RoundedRectangle(cornerRadius: 2).stroke(Theme.accent(theme, rc: rc), lineWidth: 1.5) }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(onAdd != nil ? "Add Task" : "Done")
-                } else {
-                    Button(action: action) {
-                        Text(onAdd != nil ? "Add Task" : "Done")
-                            .font(.headline)
-                            .foregroundStyle(Theme.onAccent(theme))  // dark on a light accent (Seasonal at night)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent(theme, rc: rc))
+                HStack(spacing: 8) {
+                    if let onMove, !moveTargets.isEmpty, !whenOnly { moveMenu(onMove) }
+                    doneButton(action)
                 }
             }
         }
@@ -307,6 +314,7 @@ struct TaskOptionsPicker: View {
             HStack(spacing: 8) {
                 columnTitle(dayTitle)
                 Spacer(minLength: 0)
+                if onSelectTime != nil { timeButton }
                 if offersWeekly { weeklyToggle }
             }
             let count = (dynamicTypeSize.isAccessibilitySize ? 4 : 8) + (onSelectDate != nil && !dynamicTypeSize.isAccessibilitySize ? 1 : 0)
@@ -404,6 +412,76 @@ struct TaskOptionsPicker: View {
     /// twice, and it was too narrow), a menu since 2026-11-23: Every Week (the Repeating mode),
     /// Every 2 Weeks (the date's repeat) or Off; "2 Weeks" when that's on. VoiceOver hears
     /// "Repeat" and which.
+    /// Done, or Add Task for a new task.
+    @ViewBuilder
+    private func doneButton(_ action: @escaping () -> Void) -> some View {
+        if Theme.isRetro(theme) {
+            // No fill in Retro: on the bright accent, the filled button's words vanished.
+            Button(action: action) {
+                Text(onAdd != nil ? "[ADD_TASK]" : "[DONE]")
+                    .font(.system(.headline, design: .monospaced))
+                    .foregroundStyle(Theme.accent(theme, rc: rc))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .overlay { RoundedRectangle(cornerRadius: 2).stroke(Theme.accent(theme, rc: rc), lineWidth: 1.5) }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(onAdd != nil ? "Add Task" : "Done")
+        } else {
+            Button(action: action) {
+                Text(onAdd != nil ? "Add Task" : "Done")
+                    .font(.headline)
+                    .foregroundStyle(Theme.onAccent(theme))  // dark on a light accent (Seasonal at night)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent(theme, rc: rc))
+        }
+    }
+
+    /// Move: the week's other cards (1.3 step 3; Marcus's dealbreaker, and four other testers
+    /// looked for it). Beside Done, so the options grow no taller.
+    private func moveMenu(_ move: @escaping (UUID) -> Void) -> some View {
+        Menu {
+            Section(Theme.isRetro(theme) ? "MOVE_TO" : "Move to") {
+                ForEach(moveTargets) { card in Button(card.name) { move(card.id) } }
+            }
+        } label: {
+            // Done's font and the bordered style's own height, so the two stand level (its own
+            // padding and 34pt minimum made it a size taller, the user, 2026-12-02).
+            // Two cards and the arrows between them (the user's idea, 2026-12-02): a turning arrow
+            // read as Repeat, and a folder as saving it somewhere. Not two squares alone: that's
+            // the Duplicate mark. Filled in the accent, as the swipe's Move.
+            Label(Theme.isRetro(theme) ? "MOVE" : "Move", systemImage: "rectangle.2.swap")
+                .font(Theme.isRetro(theme) ? .system(.headline, design: .monospaced) : .headline)
+                .foregroundStyle(Theme.onAccent(theme))
+        }
+        .menuStyle(.button)
+        .buttonStyle(.borderedProminent)
+        .tint(Theme.accent(theme, rc: rc))
+        .accessibilityLabel("Move to another card")
+    }
+
+    /// "Time", or the task's ("3:40 PM", a bell with an alert): opens `TaskTimePage`.
+    private var timeButton: some View {
+        let retro = Theme.isRetro(theme)
+        let color = time == nil ? Theme.textSecondary(theme, rc: rc) : Theme.accent(theme, rc: rc)
+        let shown = time.map { TaskTime.text($0) } ?? (retro ? "TIME" : "Time")
+        return Button { isPickingTime = true } label: {
+            HStack(spacing: 3) {
+                Image(systemName: "clock")
+                Text(shown)
+                if alertMinutesBefore != nil, time != nil { Image(systemName: "bell.fill") }
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .overlay(RoundedRectangle(cornerRadius: retro ? 2 : 7).stroke(color.opacity(0.5), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(time.map { "Time: \(TaskTime.text($0)), \(TaskTime.alertWords(alertMinutesBefore))" } ?? "Add a time")
+    }
+
     private var weeklyToggle: some View {
         let isOn = mode == .repeating || isEveryTwoWeeks
         let retro = Theme.isRetro(theme)
@@ -567,5 +645,65 @@ struct OptionButtonLabel: View {
             shape.stroke(highlighted ? color : Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: highlighted ? 1.5 : 1)
         }
         .contentShape(Rectangle())
+    }
+}
+
+
+/// A task's time of day and its alert, in place of its options (as the calendar is) until Set or
+/// Cancel (1.3 step 5). A new time alerts at the time; "No alert" is a choice.
+struct TaskTimePage: View {
+    let time: Int?
+    let alertMinutesBefore: Int?
+    let theme: AppearanceMode
+    let rc: RetroColor
+    let onSet: (Int?, Int?) -> Void
+    let onCancel: () -> Void
+    @State private var picked = Date()
+    @State private var alert: Int? = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(Theme.isRetro(theme) ? "> TIME" : "Time").font(.headline)
+            DatePicker("Time", selection: $picked, displayedComponents: .hourAndMinute)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, maxHeight: 150)
+                .clipped()
+            HStack {
+                Text("Alert")
+                Spacer(minLength: 8)
+                Picker("Alert", selection: $alert) {
+                    Text("None").tag(Int?.none)
+                    ForEach(TaskTime.alertChoices, id: \.self) { Text(TaskTime.alertWords($0)).tag(Int?($0)) }
+                }
+                .pickerStyle(.menu)
+            }
+            Text(summary)
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+            HStack(spacing: 16) {
+                if time != nil {
+                    Button(role: .destructive) { onSet(nil, nil) } label: { Label("Time", systemImage: "xmark") }
+                }
+                Spacer(minLength: 0)
+                Button("Cancel", action: onCancel)
+                Button("Set") { onSet(TaskTime.minutes(of: picked), alert) }.fontWeight(.semibold)
+            }
+        }
+        .padding(14)
+        .frame(minWidth: 300, maxWidth: 360)
+        .tint(Theme.accent(theme, rc: rc))
+        .onAppear {
+            let minutes = time ?? 9 * 60
+            picked = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
+            alert = time == nil ? 0 : alertMinutesBefore
+        }
+    }
+
+    /// "Alert at 3:10 PM", "No alert".
+    private var summary: String {
+        guard let alert else { return "No alert" }
+        let at = TaskTime.minutes(of: picked) - alert
+        return "Alert at \(TaskTime.text((at + 1440) % 1440))"
     }
 }

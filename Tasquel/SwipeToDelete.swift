@@ -34,8 +34,19 @@ struct SwipeToDelete: ViewModifier {
     let store: ChecklistStore
     let theme: AppearanceMode
     let onDelete: () -> Void
+    /// The week's other cards, for Move on a swipe right (1.3 step 3, the user's design,
+    /// 2026-12-02: the trash's mirror at the line's start). Tasks only; without them a swipe
+    /// right is the week's, as before.
+    var moveTargets: [TaskOptionsPicker.MoveTarget] = []
+    var onMove: ((UUID) -> Void)? = nil
+    /// Set while Move shows, so the line can hide what it covers (its checkbox).
+    var moveShowing: Binding<Bool>? = nil
+    /// How much of the line's start Move takes the place of (the hidden checkbox and its gap):
+    /// the rest of Move's width pushes the line to the right.
+    var moveCovers: CGFloat = 0
+    private var canMove: Bool { onMove != nil && !moveTargets.isEmpty }
 
-    /// How much of the trash shows.
+    /// How much shows: the trash at the end (positive), or Move at the start (negative).
     @State private var reveal: CGFloat = 0
     @State private var startReveal: CGFloat = 0
     /// Its full width: a fifth of the window's, at most 96pt (set as a swipe begins; on an
@@ -51,42 +62,88 @@ struct SwipeToDelete: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Move takes the checkbox's place and pushes the name to the right, rather than
+            // covering it (the user, 2026-12-02); the line narrows, so its icons stay in the
+            // card. (The trash covers the icons: sliding the line pushed its checkbox and name
+            // off the screen.)
+            .padding(.leading, reveal < 0 ? max(0, -reveal - moveCovers) : 0)
             .overlay {
-                if reveal > 0 {
-                    ZStack(alignment: .trailing) {
+                if reveal != 0 {
+                    ZStack(alignment: reveal > 0 ? .trailing : .leading) {
                         // A tap on the line closes it rather than checking or renaming.
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture { close() }
                             .accessibilityHidden(true)
-                        Button(action: delete) {
-                            Image(systemName: "trash.fill")
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: reveal)
-                                .frame(maxHeight: .infinity)
-                                .background(Theme.destructive(theme), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
+                        if reveal > 0 {
+                            Button(action: delete) {
+                                Image(systemName: "trash.fill")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: reveal)
+                                    .frame(maxHeight: .infinity)
+                                    .background(Theme.destructive(theme), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Delete \(name)")
+                        } else {
+                            moveButton(width: -reveal)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Delete \(name)")
                     }
                 }
             }
-            // VoiceOver can't swipe a line: Delete is an action on it (the 1.2 review's 17).
+            // VoiceOver can't swipe a line: Delete and Move are actions on it (the 1.2 review's 17).
             .accessibilityActions {
                 if isEnabled { Button("Delete") { onDelete() } }
+                if isEnabled, canMove {
+                    ForEach(moveTargets) { card in Button("Move to \(card.name)") { onMove?(card.id) } }
+                }
             }
             .gesture(RowTouchTracker(touch: touch, isEnabled: isEnabled) { touching in
-                store.swipeRowTouch = !touching ? .none : reveal > 0 ? .open : .closed
+                store.swipeRowTouch = !touching ? .none : side
             })
-            .gesture(RowSwipePan(touch: touch, isEnabled: isEnabled, isOpen: reveal > 0,
+            .gesture(RowSwipePan(touch: touch, isEnabled: isEnabled, side: side,
                                  began: began, changed: changed, ended: ended))
             .onChange(of: store.openSwipeRowID) { _, open in
                 if open != id, reveal != 0 { withAnimation(.snappy(duration: 0.2)) { reveal = 0 } }
             }
+            .onChange(of: reveal < 0) { _, showing in moveShowing?.wrappedValue = showing }
             .onChange(of: isEnabled) { _, enabled in
                 if !enabled, reveal != 0 { reveal = 0 }
             }
+    }
+
+    /// Which swipes are the line's (`SwipeRowTouch`).
+    private var side: SwipeRowTouch {
+        reveal > 0 ? .open : reveal < 0 ? .moveOpen : canMove ? .closedMovable : .closed
+    }
+
+    /// Move, the trash's size and bounce, in the accent: a tap lists the week's other cards.
+    private func moveButton(width: CGFloat) -> some View {
+        Menu {
+            Section(Theme.isRetro(theme) ? "MOVE_TO" : "Move to") {
+                ForEach(moveTargets) { card in Button(card.name) { move(to: card.id) } }
+            }
+        } label: {
+            // Two cards and the arrows between them (see `TaskOptionsPicker.moveMenu`).
+            Image(systemName: "rectangle.2.swap")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.onAccent(theme))
+                .frame(width: width)
+                .frame(maxHeight: .infinity)
+                .background(Theme.accent(theme, rc: store.retroColor), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
+        }
+        // Plain, as the trash's button: a menu's own style drew a glass halo around it.
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .accessibilityLabel("Move \(name)")
+    }
+
+    private func move(to target: UUID) {
+        if store.openSwipeRowID == id { store.openSwipeRowID = nil }
+        reveal = 0
+        onMove?(target)
     }
 
     private func began(_ windowWidth: CGFloat) {
@@ -95,34 +152,46 @@ struct SwipeToDelete: ViewModifier {
         store.openSwipeRowID = id
     }
 
+    /// A side's full width: the trash's, or Move's, three fifths of it (at least a 44pt tap):
+    /// as wide, it covered too much of the line (the user, 2026-12-02).
+    private func width(_ sign: CGFloat) -> CGFloat { sign < 0 ? max(44, fullWidth * 0.6) : fullWidth }
+
     private func changed(_ dx: CGFloat) {
-        let pulled = max(startReveal - dx, 0)
-        guard pulled > fullWidth, !reduceMotion else { return reveal = min(pulled, fullWidth) }
+        // The trash's way is positive, Move's negative; from either, only back to closed.
+        var pulled = startReveal - dx
+        if startReveal > 0 || !canMove { pulled = max(pulled, 0) }
+        if startReveal < 0 { pulled = min(pulled, 0) }
+        let size = abs(pulled), sign: CGFloat = pulled < 0 ? -1 : 1
+        let full = width(sign)
+        guard size > full, !reduceMotion else { return reveal = sign * min(size, full) }
         // Past its width it stretches, ever more slowly, to 15% more at most.
-        let room = fullWidth * (Self.stretch - 1)
-        reveal = fullWidth + room * (1 - exp(-(pulled - fullWidth) / room))
+        let room = full * (Self.stretch - 1)
+        reveal = sign * (full + room * (1 - exp(-(size - full) / room)))
     }
 
     private func ended(_ dx: CGFloat, _ velocity: CGFloat) {
-        if velocity < -300 || (velocity <= 300 && reveal > fullWidth / 2) {
-            open()
+        // The side this swipe was on: the one it started open on, else the one it pulled out.
+        let trashSide = startReveal != 0 ? startReveal > 0 : reveal != 0 ? reveal > 0 : velocity < 0
+        if trashSide {
+            if velocity < -300 || (velocity <= 300 && reveal > fullWidth / 2) { open(1) } else { close() }
         } else {
-            close()
+            if canMove, velocity > 300 || (velocity >= -300 && reveal < -width(-1) / 2) { open(-1) } else { close() }
         }
     }
 
-    /// Out to its width with a bounce: short of the stretch it shoots out to it first; from a
-    /// stretch it springs back. Reduce Motion: straight to its width.
-    private func open() {
-        guard !reduceMotion else { return withAnimation(.easeOut(duration: 0.2)) { reveal = fullWidth } }
+    /// Out to its width with a bounce (`sign`: 1 the trash, -1 Move): short of the stretch it
+    /// shoots out to it first; from a stretch it springs back. Reduce Motion: straight to its width.
+    private func open(_ sign: CGFloat) {
+        let full = width(sign)
+        guard !reduceMotion else { return withAnimation(.easeOut(duration: 0.2)) { reveal = sign * full } }
         let settle = Animation.spring(duration: 0.35, bounce: 0.45)
-        if reveal < fullWidth * Self.stretch - 1 {
-            withAnimation(.easeOut(duration: 0.12)) { reveal = fullWidth * Self.stretch } completion: {
-                guard reveal > 0 else { return }
-                withAnimation(settle) { reveal = fullWidth }
+        if abs(reveal) < full * Self.stretch - 1 {
+            withAnimation(.easeOut(duration: 0.12)) { reveal = sign * full * Self.stretch } completion: {
+                guard reveal * sign > 0 else { return }
+                withAnimation(settle) { reveal = sign * full }
             }
         } else {
-            withAnimation(settle) { reveal = fullWidth }
+            withAnimation(settle) { reveal = sign * full }
         }
     }
 
@@ -138,10 +207,11 @@ struct SwipeToDelete: ViewModifier {
     }
 }
 
-/// A finger on a swipe-to-delete line, for the week swipe: none, on a closed line (a swipe
-/// left there is the line's, right the week's), or on one with its trash showing (right is
-/// the line's, left the week's).
-enum SwipeRowTouch { case none, closed, open }
+/// A finger on a swipe-to-delete line, for the week swipe: none; on a closed line (a swipe left
+/// there is the line's, right the week's), or a closed task's with Move (both are the line's);
+/// on one with its trash showing (right is the line's, left the week's), or its Move showing
+/// (left is the line's, right the week's).
+enum SwipeRowTouch { case none, closed, closedMovable, open, moveOpen }
 
 /// When the finger touched the line, shared by its tracker and its pan (a hold first is a
 /// card's drag).
@@ -214,7 +284,7 @@ final class TouchTrackingRecognizer: UIGestureRecognizer {
 private struct RowSwipePan: UIGestureRecognizerRepresentable {
     let touch: SwipeTouch
     let isEnabled: Bool
-    let isOpen: Bool
+    let side: SwipeRowTouch
     let began: (CGFloat) -> Void
     let changed: (CGFloat) -> Void
     let ended: (CGFloat, CGFloat) -> Void
@@ -229,7 +299,7 @@ private struct RowSwipePan: UIGestureRecognizerRepresentable {
 
     func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
         context.coordinator.touch = touch
-        context.coordinator.isOpen = isOpen
+        context.coordinator.side = side
         recognizer.isEnabled = isEnabled
     }
 
@@ -244,12 +314,12 @@ private struct RowSwipePan: UIGestureRecognizerRepresentable {
         }
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(touch: touch, isOpen: isOpen) }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(touch: touch, side: side) }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var touch: SwipeTouch
-        var isOpen: Bool
-        init(touch: SwipeTouch, isOpen: Bool) { self.touch = touch; self.isOpen = isOpen }
+        var side: SwipeRowTouch
+        init(touch: SwipeTouch, side: SwipeRowTouch) { self.touch = touch; self.side = side }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
@@ -258,9 +328,13 @@ private struct RowSwipePan: UIGestureRecognizerRepresentable {
             let moved = pan.translation(in: pan.view)
             let dx = max(abs(velocity.x), abs(moved.x)), dy = max(abs(velocity.y), abs(moved.y))
             guard dx > dy * 1.3 else { return false }
-            // Only the way that opens or closes the trash; the other is the week's.
+            // Only the ways that open or close the trash or Move; the other is the week's.
             let rightward = moved.x != 0 ? moved.x > 0 : velocity.x > 0
-            return rightward == isOpen
+            return switch side {
+            case .closedMovable: true
+            case .open: rightward
+            case .moveOpen, .closed, .none: !rightward
+            }
         }
     }
 }

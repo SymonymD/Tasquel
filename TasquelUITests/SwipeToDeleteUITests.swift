@@ -108,11 +108,18 @@ final class SwipeToDeleteUITests: XCTestCase {
         wait(for: [XCTNSPredicateExpectation(predicate: home, object: nil)], timeout: 5)
         sleep(1)
 
-        // A swipe right on a line with no trash showing is the week's: the week before (the
-        // user, 2026-11-25). Then back.
-        app.staticTexts["Five"].swipeRight()
+        // A swipe right on a task shows Move at its start, the trash's mirror (1.3 step 3, the
+        // user's design, 2026-12-02); a second is the week's: the week before, Move closing as
+        // it goes. Then back.
+        let five = app.staticTexts["Five"]
+        five.swipeRight()
+        let move = app.buttons["Move Five"]
+        XCTAssertTrue(move.waitForExistence(timeout: 3), "Move shows")
+        XCTAssertEqual(title.label, week, "still this week")
+        five.swipeRight()
         let earlier = NSPredicate { _, _ in title.label != week }
         wait(for: [XCTNSPredicateExpectation(predicate: earlier, object: nil)], timeout: 5)
+        XCTAssertTrue(move.waitForNonExistence(timeout: 3), "Move closes")
         app.buttons["Bar Back to This Week"].tap()
         let returned = NSPredicate { _, _ in title.label == week }
         wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 5)

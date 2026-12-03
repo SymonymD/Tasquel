@@ -75,17 +75,35 @@ struct DayPulseRenderer: TextRenderer, Animatable {
     struct Pulses: TextAttribute {
         let isOn: Bool
     }
+    /// Marks a time's alert bell, which rocks from its top while `jingle` runs (1.3 step 5).
+    struct Jingles: TextAttribute {}
 
     var strength: Double
-    var animatableData: Double {
-        get { strength }
-        set { strength = newValue }
+    /// 0 to 1, over and over while an alert's moment has come: the first 40% a shake that
+    /// dies away, the rest still.
+    var jingle: Double = 0
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(strength, jingle) }
+        set { strength = newValue.first; jingle = newValue.second }
+    }
+
+    private var bellAngle: Double {
+        guard jingle > 0, jingle < 0.4 else { return 0 }
+        let part = jingle / 0.4
+        return sin(part * 3 * 2 * .pi) * 16 * (1 - part)
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         for line in layout {
             for run in line {
-                if run[Pulses.self]?.isOn == true {
+                if run[Jingles.self] != nil, bellAngle != 0 {
+                    let box = run.typographicBounds.rect
+                    var rocking = context
+                    rocking.translateBy(x: box.midX, y: box.minY)
+                    rocking.rotate(by: .degrees(bellAngle))
+                    rocking.translateBy(x: -box.midX, y: -box.minY)
+                    rocking.draw(run)
+                } else if run[Pulses.self]?.isOn == true {
                     var faded = context
                     faded.opacity = 1 - 0.65 * strength
                     faded.draw(run)
@@ -208,6 +226,10 @@ struct TaskRowCard: View {
     @State private var showsEditIcons = false
     /// The day label's pulse (0…1, animated back and forth) while it's the task's day.
     @State private var dayPulse = 0.0
+    /// The alert bell's shake (`DayPulseRenderer.jingle`), running while `isAlertDue`.
+    @State private var bellJingle = 0.0
+    /// A swipe right's Move is showing, over the checkbox, which hides (`SwipeToDelete`).
+    @State private var isMoveShowing = false
     /// Which of them (clock 0 … handle 3) are out in their places; the others are stacked on
     /// the handle, hidden.
     @State private var spreadEditIcons: Set<Int> = []
@@ -373,7 +395,7 @@ struct TaskRowCard: View {
                                             .frame(width: expandedCardControl(18), height: expandedCardControl(18))
                                     }
                                 }
-                                .modifier(PastWeekDimming(isPastWeek: isPastWeek, theme: theme))
+                                .modifier(PastWeekDimming(isPastWeek: isPastWeek, theme: theme, isHidden: isMoveShowing))
                                 .touchTarget()
                             }
                             .buttonStyle(CheckboxButtonStyle())
@@ -463,6 +485,13 @@ struct TaskRowCard: View {
                             }
                             // Fades only the day's letters on its day (`DayPulseRenderer`).
                             .onChange(of: isDueToday, initial: true) { _, due in pulseDay(due) }
+                            .onChange(of: isAlertDue, initial: true) { _, due in jingleBell(due) }
+                            // Its moment coming while the row shows: the bell starts then.
+                            .task(id: alertMoment) {
+                                guard let alertMoment, alertMoment > store.currentDate else { return }
+                                try? await Task.sleep(for: .seconds(alertMoment.timeIntervalSince(store.currentDate)))
+                                jingleBell(!task.isCompleted)
+                            }
                             // In front of the link beside it, as of the mark under it.
                             .zIndex(1)
                             // The link right after the name, on its first line (`linkButton`).
@@ -493,7 +522,12 @@ struct TaskRowCard: View {
             // (its trash is there) or while the name or goal is being edited.
             .modifier(SwipeToDelete(id: task.id, name: task.title,
                                     isEnabled: !isPastWeek && !isEditing && !isEditingTitle && !isEditingGoal && !isTypingAmount,
-                                    store: store, theme: theme, onDelete: deleteTask))
+                                    store: store, theme: theme, onDelete: deleteTask,
+                                    // A swipe right shows Move (1.3 step 3, the user's design, 2026-12-02).
+                                    moveTargets: moveTargets, onMove: moveTo, moveShowing: $isMoveShowing,
+                                    // The checkbox: the name then keeps its 10pt gap after Move,
+                                    // as after the checkbox (the user, 2026-12-02: "a little more space").
+                                    moveCovers: expandedCardControl(18)))
 
             // The link's line, under the whole row and lined up with the name: beside the
             // icons it had a third of the card, a few letters of an address.
@@ -752,7 +786,19 @@ struct TaskRowCard: View {
 
     /// The task's type, mode, day and date: from its options button, or from the mark after
     /// its name (`startsOnDate` for a date's calendar, which then closes it all).
-    private func taskOptionsPicker(startsOnDate: Bool = false, onDone: @escaping () -> Void) -> TaskOptionsPicker {
+    /// The week's other cards, for Move (1.3 step 3).
+    private var moveTargets: [TaskOptionsPicker.MoveTarget] {
+        (store.selectedWeek?.categories ?? []).filter { $0.id != categoryID }.map { TaskOptionsPicker.MoveTarget(id: $0.id, name: $0.name) }
+    }
+
+    /// Moves the task to another card of its week (`ChecklistStore.moveTask`).
+    private func moveTo(_ target: UUID) {
+        withAnimation(.snappy(duration: 0.25)) {
+            store.moveTask(categoryID: categoryID, taskID: task.id, toCategoryID: target)
+        }
+    }
+
+    private func taskOptionsPicker(startsOnDate: Bool = false, whenOnly: Bool = false, onDone: @escaping () -> Void) -> TaskOptionsPicker {
         if isPastWeek, let week = weekStart ?? store.selectedWeek?.startDay {
             // The modes only: Repeating, or Carry Over for a task that isn't done, brings it
             // into this week once the popup has closed, and the screen goes there.
@@ -807,6 +853,18 @@ struct TaskRowCard: View {
                     }
                 },
                 onRepeatUntil: { day, week in repeatWeeklyUntil(day, wholeWeek: week) },
+                time: task.timeOfDay,
+                alertMinutesBefore: task.alertMinutesBefore,
+                onSelectTime: { time, alert in
+                    store.setTaskTime(categoryID: categoryID, taskID: task.id, time: time, alertMinutesBefore: alert)
+                },
+                moveTargets: moveTargets,
+                onMove: { target in
+                    onDone()
+                    // Once the options have closed, as a past week's mode does.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { moveTo(target) }
+                },
+                whenOnly: whenOnly,
                 startsOnDate: startsOnDate,
                 onDateDone: startsOnDate ? onDone : nil
             )
@@ -835,7 +893,7 @@ struct TaskRowCard: View {
         // than run off the card. Its one-line width is measured either way (`stacksMark`).
         let shown = mark
             .font(font)
-            .textRenderer(DayPulseRenderer(strength: dayPulse))
+            .textRenderer(DayPulseRenderer(strength: dayPulse, jingle: bellJingle))
             .fixedSize(horizontal: !stacksMark, vertical: true)
             .background(alignment: .topLeading) {
                 mark.font(font)
@@ -854,7 +912,7 @@ struct TaskRowCard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(dated ? "Change date of \(task.title)" : "Change day of \(task.title)")
             .popover(isPresented: $showMarkOptions) {
-                taskOptionsPicker(startsOnDate: dated, onDone: { showMarkOptions = false })
+                taskOptionsPicker(startsOnDate: dated, whenOnly: true, onDone: { showMarkOptions = false })
             }
         }
     }
@@ -864,13 +922,30 @@ struct TaskRowCard: View {
         // Not in the card's edit mode: the name has the row (its calendar shows a date there),
         // where the marks pushed the edit icons onto a line of their own (2026-11-15).
         guard !showsEditIcons else { return nil }
-        return switch (dayMark, dateMark) {
+        let when: Text? = switch (dayMark, dateMark) {
         // A date in this week on its own day says the day once ("📅 Fri", `dateMark`).
         case let (day?, date?): dateIsItsDay ? date : Text("\(day)  \(date)")
         case let (day?, nil): day
         case let (nil, date?): date
         case (nil, nil): nil
         }
+        guard let time = timeMark else { return when }
+        return when.map { Text("\($0)  \(time)") } ?? time
+    }
+
+    /// "3:40 PM" after the day or date, with a bell when it alerts (1.3 step 5).
+    private var timeMark: Text? {
+        guard let minutes = task.timeOfDay else { return nil }
+        let retro = Theme.isRetro(theme)
+        // A fifth smaller than the time (the user, 2026-12-02), and marked to jingle.
+        let bell = task.alertMinutesBefore != nil
+            ? Text("\u{00A0}") + Text(Image(systemName: "bell.fill")).font(.expandedCard(.caption1, scale: 0.8))
+                .customAttribute(DayPulseRenderer.Jingles())
+            : Text("")
+        // The day's and date's size (`dayMark`): the marks' own 16pt was a size larger.
+        return (Text(verbatim: TaskTime.text(minutes)) + bell)
+            .font(.expandedCard(.caption1, design: retro ? .monospaced : .default))
+            .foregroundStyle(Theme.textSecondary(theme, rc: rc))
     }
 
     /// The row's icons: add sub-task (checkbox tasks) or fold (lists), type and mode, and in
@@ -1066,6 +1141,35 @@ struct TaskRowCard: View {
 
     /// Today is its day and it isn't done: the label is green and pulses.
     private var isDueToday: Bool { isTaskDay && !task.isCompleted }
+
+    /// Today's moment of the task's alert (its time less the alert's minutes): for a task on
+    /// today, or with no day. Nil without an alert.
+    private var alertMoment: Date? {
+        guard let time = task.timeOfDay, let before = task.alertMinutesBefore,
+              task.dayOfWeek == nil || isTaskDay, !isPastWeek else { return nil }
+        let start = store.calendar.startOfDay(for: store.currentDate)
+        return store.calendar.date(byAdding: .minute, value: time - before, to: start)
+    }
+
+    /// The alert's moment has come and the task isn't done: its bell jingles.
+    private var isAlertDue: Bool {
+        guard let alertMoment, !task.isCompleted else { return false }
+        return store.currentDate >= alertMoment
+    }
+
+    /// While the alert is due the bell gives a short shake every 2.5 seconds, swinging from its
+    /// top, until the task is done (the user, 2026-12-02: "jingle … to draw the user's
+    /// attention"). Not with Reduce Motion, UI tests or demo data, as the day's pulse.
+    private func jingleBell(_ due: Bool) {
+        if due && !reduceMotion && !ChecklistStore.launchesWithThrowawayData {
+            bellJingle = 0
+            withAnimation(.linear(duration: 2.5).repeatForever(autoreverses: false)) { bellJingle = 1 }
+        } else {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { bellJingle = 0 }
+        }
+    }
 
     /// On its day the day label pulses, gently and slowly, until it's done or the day is
     /// over (the user asked, 2026-11-12). Reduce Motion: it doesn't; nor in UI tests and demo
@@ -3229,9 +3333,12 @@ private struct CheckboxButtonStyle: ButtonStyle {
 private struct PastWeekDimming: ViewModifier {
     let isPastWeek: Bool
     let theme: AppearanceMode
+    /// Hidden while a swipe's Move covers it, as the trash covers the type and mode (the
+    /// user, 2026-12-02). Here, not a modifier of its own, so the row's type nests no deeper.
+    var isHidden = false
 
     func body(content: Content) -> some View {
-        content.opacity(isPastWeek && !Theme.isRetro(theme) ? 0.5 : 1)
+        content.opacity(isHidden ? 0 : isPastWeek && !Theme.isRetro(theme) ? 0.5 : 1)
     }
 }
 
@@ -4366,6 +4473,13 @@ struct AddTaskRowCard: View {
                 parsed.title = parts[0].prefix(1).uppercased() + parts[0].dropFirst()
                 parsed.items = Array(parts.dropFirst())
             }
+        }
+        // A time of day in the words is the task's (1.3 step 5): it leaves the name, and the
+        // task alerts at the time.
+        if let found = TaskTextHints.timeOfDayFound(outcome.text) {
+            parsed.timeOfDay = found.minutes
+            let named = TaskTextHints.title(parsed.title, withoutTime: found.phrase)
+            if !named.isEmpty { parsed.title = named }
         }
         // A new list carries over until it's done, unless a mode was picked or the words gave
         // one besides One-Time (see `isThisWeekOnlyCard`).

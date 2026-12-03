@@ -402,6 +402,12 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// this week isn't "late": nothing was missed (on a Saturday, "every Tuesday" for the
     /// trash showed "Tue · late" at once, 2026-11-14). Copies don't take it.
     var daySetOn: DayKey? = nil
+    /// A time of day, in minutes after midnight (1.3 step 5, a time and an alert on a task):
+    /// shown beside its day, the task's day being its day, or today's for one with none.
+    /// Copies in later weeks keep it. Nil: no time.
+    var timeOfDay: Int? = nil
+    /// With a time: an alert that many minutes before it (0 at the time). Nil: no alert.
+    var alertMinutesBefore: Int? = nil
     /// Kept beside another task of its name in its card (the Duplicate mark's Keep Both, the
     /// user's ask, 2026-11-18): not marked while every task of that name and day is kept, and a
     /// new one marks them all again. Not an edit, like a pin; copies take it, so next week's
@@ -905,6 +911,8 @@ extension ChecklistTask {
         expirySetOn = source.expirySetOn
         expiresWithWeek = source.expiresWithWeek
         dayOfWeek = source.dayOfWeek
+        timeOfDay = source.timeOfDay
+        alertMinutesBefore = source.alertMinutesBefore
         // A carried copy repeats by its date as its source does (one next one for them all,
         // `ChecklistStore.placeNextDates`).
         dateRepeat = source.dateRepeat
@@ -1486,5 +1494,31 @@ extension AppearanceMode {
 extension RetroColor {
     init(from decoder: Decoder) throws {
         self = RetroColor(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .green
+    }
+}
+
+
+/// A task's time of day (minutes after midnight, `ChecklistTask.timeOfDay`) as the phone writes
+/// times ("3:40 PM", "15:40"), and its alert's words (1.3 step 5).
+enum TaskTime {
+    static func text(_ minutes: Int, calendar: Calendar = .current) -> String {
+        let date = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    static func minutes(of date: Date, calendar: Calendar = .current) -> Int {
+        calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
+    }
+
+    /// The alert choices, in minutes before the time (0 at the time).
+    static let alertChoices = [0, 5, 15, 30, 60]
+
+    static func alertWords(_ before: Int?) -> String {
+        switch before {
+        case nil: "No alert"
+        case 0: "At the time"
+        case 60: "1 hour before"
+        case let minutes?: "\(minutes) min before"
+        }
     }
 }

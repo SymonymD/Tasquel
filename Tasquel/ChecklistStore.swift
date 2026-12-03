@@ -91,6 +91,8 @@ final class ChecklistStore {
     /// The last delete, offered as "Deleted … · Undo" for a few seconds. Not saved.
     struct UndoableDelete: Equatable {
         let description: String
+        /// "Deleted", or "Moved" for a task moved to another card (`moveTask`).
+        var verb = "Deleted"
         /// The week it was deleted from, so Undo can show it coming back there.
         var week: DayKey? = nil
         let token = UUID()
@@ -1400,6 +1402,23 @@ final class ChecklistStore {
         weeks[wi].categories[ci].tasks[ti].dayOfWeek = day
         // A day given after it had gone by this week isn't "late" (`ChecklistTask.isLate`).
         weeks[wi].categories[ci].tasks[ti].daySetOn = day == nil ? nil : today
+        markEdited(wi, ci, ti)
+        noteEdit(categoryID)
+        save()
+    }
+
+    /// Gives the task a time of day (minutes after midnight) and an alert that many minutes
+    /// before it, or with nil takes them away. An edit, like a new day; later weeks' untouched
+    /// copies take it when they next sync (1.3 step 5).
+    func setTaskTime(categoryID: UUID, taskID: UUID, time: Int?, alertMinutesBefore: Int?) {
+        let time = time.flatMap { (0..<1440).contains($0) ? $0 : nil }
+        let alert = time == nil ? nil : alertMinutesBefore
+        guard let task = viewedTask(categoryID, taskID), task.timeOfDay != time || task.alertMinutesBefore != alert,
+              let wi = editableSelectedWeekIndex(),
+              let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
+              let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
+        weeks[wi].categories[ci].tasks[ti].timeOfDay = time
+        weeks[wi].categories[ci].tasks[ti].alertMinutesBefore = alert
         markEdited(wi, ci, ti)
         noteEdit(categoryID)
         save()
@@ -2862,6 +2881,47 @@ final class ChecklistStore {
         saveDelete()
     }
 
+    /// Moves a task to another card in its week (1.3 step 3, Move to…). Its type, mode, day,
+    /// date, time, link and checks come with it, and its pin if the card has room; into a Just
+    /// this week card it's One-Time, as anything added there is. Its untouched copies in saved
+    /// later weeks move too, into the card of that name there; past weeks keep theirs, as
+    /// history. Undo, in the delete's message, puts it all back.
+    func moveTask(categoryID: UUID, taskID: UUID, toCategoryID target: UUID) {
+        guard target != categoryID, let wi = editableSelectedWeekIndex(),
+              let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
+              let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }),
+              let tci = weeks[wi].categories.firstIndex(where: { $0.id == target }) else { return }
+        let fromName = weeks[wi].categories[ci].name, toName = weeks[wi].categories[tci].name
+        var task = weeks[wi].categories[ci].tasks[ti]
+        rememberForUndo("“\(task.title)” to \(toName)", verb: "Moved")
+        let lines = TaskLines(weeks)
+        let line = lines.first(of: taskID)
+        weeks[wi].categories[ci].tasks.remove(at: ti)
+        placeMoved(&task, into: tci, of: wi)
+        let start = weeks[wi].startDay
+        for w in weeks.indices where weeks[w].startDay > start {
+            guard let from = weeks[w].categories.firstIndex(where: { $0.name.caseInsensitiveCompare(fromName) == .orderedSame }),
+                  let to = weeks[w].categories.firstIndex(where: { $0.name.caseInsensitiveCompare(toName) == .orderedSame }),
+                  from != to else { continue }
+            let moving = weeks[w].categories[from].tasks.filter { lines.first(of: $0.id) == line && !$0.isUserEdited }
+            guard !moving.isEmpty else { continue }
+            let ids = Set(moving.map(\.id))
+            weeks[w].categories[from].tasks.removeAll { ids.contains($0.id) }
+            for var copy in moving { placeMoved(&copy, into: to, of: w) }
+        }
+        noteEdit(categoryID)
+        noteEdit(target)
+        saveDelete()
+    }
+
+    /// A moved task (or copy) at the end of its new card: One-Time in a Just this week card,
+    /// and unpinned where the card has its pins already.
+    private func placeMoved(_ task: inout ChecklistTask, into ci: Int, of wi: Int) {
+        if weeks[wi].categories[ci].isThisWeekOnly { task.mode = .oneTime }
+        if task.isPinned, weeks[wi].categories[ci].tasks.filter(\.isPinned).count >= Category.maxPinnedTasks { task.isPinned = false }
+        weeks[wi].categories[ci].tasks.append(task)
+    }
+
     /// A task in the viewed week, read without saving a preview week.
     func viewedTask(_ categoryID: UUID, _ taskID: UUID) -> ChecklistTask? {
         selectedWeek?.categories.first { $0.id == categoryID }?.tasks.first { $0.id == taskID }
@@ -3601,10 +3661,10 @@ final class ChecklistStore {
     // MARK: - Undo
 
     /// Called by a delete just before it changes anything.
-    private func rememberForUndo(_ description: String) {
+    private func rememberForUndo(_ description: String, verb: String = "Deleted") {
         weeksBeforeDelete = weeks
         savedCategoriesBeforeDelete = savedCategories
-        lastDelete = UndoableDelete(description: description, week: selectedWeek?.startDay)
+        lastDelete = UndoableDelete(description: description, verb: verb, week: selectedWeek?.startDay)
     }
 
     /// Saves a delete without ending its undo.
