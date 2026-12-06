@@ -132,17 +132,15 @@ struct CalendarSheet<Events: View>: View {
                 }
             }
             .fontDesign(Theme.isRetro(theme) ? .monospaced : nil)
-            .navigationTitle(showsEvents ? "Calendar" : "Go to Week")
-            .navigationBarTitleDisplayMode(.inline)
+            // The look's own background, as Last Week's (Dark's was grey glass, the review's A6).
+            .background { if Theme.hasOwnBackground(theme) { Theme.background(theme).ignoresSafeArea() } }
+            .modifier(CalendarSheetTitle(showsEvents: showsEvents, theme: theme, rc: rc))
             .toolbar {
                 if showsEvents {
                     ToolbarItem(placement: .principal) {
-                        Picker("Show", selection: $side) {
-                            Text("Events").tag(Side.events)
-                            Text("Weeks").tag(Side.weeks)
-                        }
-                        .pickerStyle(.segmented)
-                        .fixedSize()
+                        ThemedSegments(options: [Side.events, .weeks], selection: $side,
+                                       title: { $0 == .events ? "Events" : "Weeks" }, theme: theme, rc: rc)
+                            .fixedSize()
                     }
                 }
                 // The top left is This Week's, so on Weeks, Cancel and Go sit at the bottom
@@ -153,14 +151,13 @@ struct CalendarSheet<Events: View>: View {
                             .accessibilityHint("Goes back to the week you're in")
                     }
                 }
+                // The ✓ that closes every sheet (the review's B1: "Done" here).
                 if !isPickingWeek {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
+                    SheetDoneItem(theme: theme, rc: rc) { dismiss() }
                 }
             }
         }
-        .tint(Theme.isRetro(theme) ? Theme.accent(theme, rc: rc) : nil)
+        .tint(Theme.isRetro(theme) || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
         // The events and the week picker follow the viewed week, also while the other side
         // shows (returning after a while, or midnight, can change it then).
         .onChange(of: eventsWeek) { _, week in
@@ -235,6 +232,22 @@ struct CalendarSheet<Events: View>: View {
     }
 }
 
+/// The sheet's title: "Go to Week" (Retro's "> GO_TO_WEEK_"); with events the Events |
+/// Weeks switch takes its place, and "Calendar" is VoiceOver's.
+private struct CalendarSheetTitle: ViewModifier {
+    let showsEvents: Bool
+    let theme: AppearanceMode
+    let rc: RetroColor
+
+    func body(content: Content) -> some View {
+        if showsEvents {
+            content.navigationTitle("Calendar").navigationBarTitleDisplayMode(.inline)
+        } else {
+            content.sheetTitle("Go to Week", theme: theme, rc: rc)
+        }
+    }
+}
+
 // MARK: - Week Picker
 
 /// Months to pick a week from. Tapping any day picks its whole week, which is highlighted
@@ -270,7 +283,12 @@ struct WeekPickerCalendar: View {
         self.onCancel = onCancel
         self.onGo = onGo
         let calendar = Self.calendar(firstWeekday)
-        let month = calendar.dateInterval(of: .month, for: weekStart.wrappedValue)?.start
+        // The month the picked week ends in, where it's in the month's first rows: from the
+        // month it starts in, a week spanning two was that month's last row, under the bar at
+        // the half-height sheet (the week of Nov 30, with November's six rows; the user, on the
+        // phone, 2026-12-04).
+        let lastDay = calendar.date(byAdding: .day, value: 6, to: weekStart.wrappedValue) ?? weekStart.wrappedValue
+        let month = calendar.dateInterval(of: .month, for: lastDay)?.start
         _months = State(initialValue: month.map { month in
             (0...24).compactMap { calendar.date(byAdding: .month, value: $0, to: month) }
         } ?? [])
@@ -307,8 +325,9 @@ struct WeekPickerCalendar: View {
             .padding(.vertical, 12)
         }
         .safeAreaInset(edge: .bottom) {
+            // Cancel in words and Go filled, as every popup's main button (the review's B2).
             HStack {
-                Button("Cancel", action: onCancel)
+                CancelButton(theme: theme, rc: rc, action: onCancel)
                 Spacer(minLength: 8)
                 Text("Week of \(weekStart.formatted(.dateTime.month(.abbreviated).day().year().locale(.gregorian)))")
                     .font(.subheadline.weight(.semibold))
@@ -317,12 +336,17 @@ struct WeekPickerCalendar: View {
                     .minimumScaleFactor(0.8)
                     .accessibilityLabel("Picked: week of \(weekStart.formatted(.dateTime.month(.wide).day().year().locale(.gregorian)))")
                 Spacer(minLength: 8)
-                Button("Go", action: onGo)
-                    .fontWeight(.semibold)
+                PrimaryButton(title: "Go", theme: theme, rc: rc, action: onGo)
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .background(.bar)
+            .padding(.vertical, 8)
+            .background {
+                if Theme.hasOwnBackground(theme) {
+                    Theme.cardFill(theme).ignoresSafeArea()
+                } else {
+                    Rectangle().fill(.bar).ignoresSafeArea()
+                }
+            }
         }
     }
 

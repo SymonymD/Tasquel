@@ -5,13 +5,49 @@ import SwiftUI
 // Shared pieces of the onboarding illustrations, so every page draws its cards,
 // checks and task stand-ins the same way.
 
+/// The look the tour's drawings take (the review's A8, 2026-12-04: the tour stayed Light with
+/// system blue in Dark, Retro and Seasonal, while What's New and Help followed the look). Plain
+/// colors, worked out by `OnboardingSheet` and handed down the environment; the accent is the
+/// tint (`.tint`).
+nonisolated struct TourLook: Equatable {
+    var done = Color(hue: 0.33, saturation: 0.7, brightness: 0.75)
+    var onAccent = Color.white
+    var card = Color(UIColor.secondarySystemBackground)
+}
+
+nonisolated struct TourLookKey: EnvironmentKey {
+    static let defaultValue = TourLook()
+}
+
+extension EnvironmentValues {
+    var tourLook: TourLook {
+        get { self[TourLookKey.self] }
+        set { self[TourLookKey.self] = newValue }
+    }
+}
+
+/// The tour's done green, from `TourLook`.
+nonisolated struct TourDoneStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color { environment[TourLookKey.self].done }
+}
+
+/// Words on the tour's filled accent, from `TourLook`.
+nonisolated struct TourOnAccentStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color { environment[TourLookKey.self].onAccent }
+}
+
+/// The tour's card fill, from `TourLook`.
+nonisolated struct TourCardStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color { environment[TourLookKey.self].card }
+}
+
 enum Illustration {
     static let pendingColor = Color(hue: 0.07, saturation: 0.7, brightness: 0.85)
-    static let doneColor = Color(hue: 0.33, saturation: 0.7, brightness: 0.75)
+    static let doneColor = TourDoneStyle()
 
     static func cardBackground() -> some View {
         RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .fill(Color(.secondarySystemBackground))
+            .fill(TourCardStyle())
             .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
     }
 
@@ -52,7 +88,7 @@ enum Illustration {
     static func goalBar(width: CGFloat, progress: Double, met: Bool) -> some View {
         ZStack(alignment: .leading) {
             Capsule().fill(Color.primary.opacity(0.12))
-            Capsule().fill(met ? doneColor : Color.accentColor)
+            Capsule().fill(met ? AnyShapeStyle(doneColor) : AnyShapeStyle(.tint))
                 .frame(width: width * min(1, max(0, progress)))
         }
         .frame(width: width, height: 6)
@@ -66,9 +102,9 @@ enum Illustration {
             .fixedSize()
             .frame(minWidth: 8)
             .padding(.horizontal, 6).padding(.vertical, 3)
-            .foregroundStyle(filled ? Color.white : Color.accentColor)
-            .background { if filled { Capsule().fill(Color.accentColor) } }
-            .overlay { if !filled { Capsule().stroke(Color.accentColor.opacity(0.6), lineWidth: 0.75) } }
+            .foregroundStyle(filled ? AnyShapeStyle(TourOnAccentStyle()) : AnyShapeStyle(.tint))
+            .background { if filled { Capsule().fill(.tint) } }
+            .overlay { if !filled { Capsule().stroke(.tint.opacity(0.6), lineWidth: 0.75) } }
     }
 }
 
@@ -92,11 +128,8 @@ struct IllustrationCheck: View {
                 .stroke(Illustration.doneColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .opacity(ringOpacity)
+            // A card's checked dot, without a tick (the review's B3).
             Circle().fill(Illustration.doneColor).scaleEffect(check)
-            Image(systemName: "checkmark")
-                .font(.system(size: size * 0.53, weight: .heavy))
-                .foregroundStyle(.white)
-                .scaleEffect(check)
         }
         .frame(width: size, height: size)
     }
@@ -587,7 +620,7 @@ struct CategoryCardsAnimation: View {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.primary)
                     .frame(width: 14)
                 Text(verbatim: name).font(.system(size: 9.5, weight: .bold))
                 Spacer(minLength: 0)
@@ -793,7 +826,7 @@ struct CalendarEventsAnimation: View {
         return ZStack {
             Capsule().fill(Illustration.doneColor.opacity(0.2)).opacity(past ? thisWeek : 0)
             Capsule().stroke(Illustration.doneColor, lineWidth: 0.75).opacity(past ? thisWeek : 0)
-            Capsule().stroke(Color.accentColor, lineWidth: 1).opacity(today ? thisWeek : 0)
+            Capsule().stroke(.tint, lineWidth: 1).opacity(today ? thisWeek : 0)
             Capsule().stroke(Color.secondary.opacity(0.5), lineWidth: 0.75).opacity(past || today ? v.swipe : 1)
         }
         .frame(width: today ? 7 + 5 * thisWeek : 7, height: 4.5)
@@ -817,14 +850,14 @@ struct CalendarEventsAnimation: View {
         HStack(spacing: 5) {
             Image(systemName: symbol)
                 .font(.system(size: 8.5, weight: .semibold))
-                .foregroundStyle(.blue)
+                .foregroundStyle(.primary)
                 .frame(width: 12)
             Text(verbatim: name).font(.system(size: 8, weight: .bold))
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 8)
         .frame(height: 26)
-        .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(TourCardStyle(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     /// Settings, the week selector (‹ calendar ›, green with events on) and Edit, each
@@ -877,9 +910,14 @@ struct CalendarEventsAnimation: View {
             // This Week (only on another week), Events | Weeks, Done.
             ZStack {
                 HStack {
-                    Text(verbatim: "This Week").foregroundStyle(Color.accentColor).opacity(v.swipe)
+                    Text(verbatim: "This Week").foregroundStyle(.tint).opacity(v.swipe)
                     Spacer(minLength: 0)
-                    Text(verbatim: "Done").foregroundStyle(Color.accentColor)
+                    // The sheet's ✓ in a glass circle ("Done" before; the review's A8).
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 6.5, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 14, height: 14)
+                        .background(glass(Circle()))
                 }
                 segments
             }
@@ -951,7 +989,7 @@ struct CalendarEventsAnimation: View {
     private func dayLabel(_ text: String, isToday: Bool = false) -> some View {
         Text(verbatim: text)
             .font(.system(size: 7, weight: .bold))
-            .foregroundStyle(isToday ? Color.accentColor : .secondary)
+            .foregroundStyle(isToday ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             .frame(height: 8)
     }
 

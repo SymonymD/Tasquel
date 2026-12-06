@@ -19,9 +19,10 @@ final class SmartAddUITests: XCTestCase {
     /// Closing the card while Smart Add works still adds the task to it.
     @MainActor
     func testClosingCardWhileWorking() throws {
+        relaunchWithSlowSmartAdd()
         typeInFitness("run 3x per week")
         app.buttons["Smart Add"].tap()
-        app.buttons["Close Fitness"].tap()
+        closeFitnessWhileTyping()
         let added = NSPredicate(format: "label BEGINSWITH %@", "Open Fitness, 0 of 1")
         XCTAssertTrue(app.buttons.matching(added).firstMatch.waitForExistence(timeout: 10), "the task was added")
         fitnessCard.tap()
@@ -141,6 +142,7 @@ final class SmartAddUITests: XCTestCase {
     /// and the keyboard doesn't come up for its (now hidden) first-item field.
     @MainActor
     func testClosingCardWhileWorkingOnEmptyList() throws {
+        relaunchWithSlowSmartAdd()
         typeInFitness("Groceries")
         app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["List"].tap()
@@ -149,17 +151,18 @@ final class SmartAddUITests: XCTestCase {
         let smartAdd = app.buttons["Smart Add"]
         XCTAssertTrue(smartAdd.waitForExistence(timeout: 3))
         smartAdd.tap()
-        app.buttons["Close Fitness"].tap()
+        closeFitnessWhileTyping()
         let added = NSPredicate(format: "label BEGINSWITH %@", "Open Fitness, 0 of 1")
         XCTAssertTrue(app.buttons.matching(added).firstMatch.waitForExistence(timeout: 10), "the list was added")
         sleep(1)
         XCTAssertEqual(app.keyboards.count, 0, "no keyboard for a field in a closed card")
     }
 
-    /// "Added … · Undo" sits under the task it describes, above the Add task field. When its
-    /// time is up while the field has the keyboard, it fades but keeps its place, so the
-    /// field doesn't move up; its place goes with the keyboard. (Measured from the task
-    /// above: the grid itself scrolls back as the keyboard goes.)
+    /// "Added … · Undo" sits under the task it describes, which is under the Add task field
+    /// (Add Task is at the card's top since 1.3; the note was under the field, away from the
+    /// task, until the user's "Go to doctor today", 2026-12-05). When its time is up while
+    /// the field has the keyboard, it fades but keeps its place; its place goes with the
+    /// keyboard.
     @MainActor
     func testMessageSitsUnderTheAddedTask() throws {
         // Not a goal: a goal opens its settings and puts the keyboard down (2026-11-23).
@@ -167,23 +170,81 @@ final class SmartAddUITests: XCTestCase {
         app.buttons["Smart Add"].tap()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
-        let goal = app.buttons["Task options: Checkbox, Repeating"]
+        let task = app.buttons["Task options: Checkbox, Repeating"]
         let field = app.textFields["Add task"]
         sleep(1)  // the scroll to the field has settled
-        XCTAssertLessThan(goal.frame.midY, undo.frame.midY, "under the new task")
-        XCTAssertLessThan(undo.frame.midY, field.frame.midY, "above the Add task field")
-        let fieldY = field.frame.minY
-        let gap = field.frame.minY - goal.frame.maxY
+        XCTAssertLessThan(field.frame.midY, task.frame.midY, "the task under the Add task field")
+        XCTAssertLessThan(task.frame.midY, undo.frame.midY, "the note under the task")
+        let fieldY = field.frame.minY, taskY = task.frame.minY
         XCTAssertTrue(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false, "still typing")
 
         let faded = expectation(for: NSPredicate(format: "isEnabled == false"), evaluatedWith: undo)
         wait(for: [faded], timeout: 12)  // the note lasts 8 seconds
         XCTAssertEqual(field.frame.minY, fieldY, accuracy: 0.5, "the field didn't move")
+        XCTAssertEqual(task.frame.minY, taskY, accuracy: 0.5, "nor the task")
 
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(undo.waitForNonExistence(timeout: 3), "its place went with the keyboard")
-        // The empty field is back to its + now.
-        XCTAssertLessThan(app.addTaskRow.frame.minY - goal.frame.maxY, gap)
+    }
+
+    /// Its time running out while nothing is typed, the note fades and keeps its place, so the
+    /// task under it doesn't move up under a finger (a tap meant for a goal's dot landed on
+    /// its −: the full UI suite, 2026-12-05). Its place goes when the field opens again.
+    @MainActor
+    func testTaskUnderTheMessageStaysPutWhenItsTimeIsUp() throws {
+        typeInFitness("Stretch")  // a task for the note to sit above
+        app.textFields["Add task"].typeText("\nwater plants every week")
+        app.buttons["Smart Add"].tap()
+        let undo = app.buttons["Undo Smart Add"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+        sleep(1)  // the field is back to its +
+        let task = app.staticTexts["Stretch"]
+        XCTAssertTrue(task.exists)
+        XCTAssertGreaterThan(task.frame.minY, undo.frame.maxY, "under the note")
+        let taskY = task.frame.minY
+        sleep(10)  // past the note's 8 seconds
+        XCTAssertEqual(task.frame.minY, taskY, accuracy: 0.5, "the task didn't move")
+        app.addTaskField.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 3), "its place went as the field opened")
+        // Up by the note, less the open field's extra height over its +.
+        XCTAssertLessThan(task.frame.minY, taskY - 5, "and the task moved up")
+    }
+
+    /// Once the note has faded, the card's order isn't held for it: a task dragged in edit
+    /// mode stays where it's dropped. (The hold keeps new tasks under a note that shows; held
+    /// for a faded one, it lasted as long as the note's place, and the tasks there before
+    /// went back to their old order.)
+    @MainActor
+    func testFadedMessageDoesNotHoldTheOrder() throws {
+        XCTAssertTrue(fitnessCard.waitForExistence(timeout: 5))
+        fitnessCard.tap()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("Bravo\n")
+        field.typeText("Alpha\n")
+        app.buttons["Done"].firstMatch.tap()
+        sleep(1)
+        // Typed again: the order is held from here, Alpha and Bravo in it.
+        let again = app.addTaskField
+        again.tap()
+        again.typeText("water plants every week")
+        app.buttons["Smart Add"].tap()
+        XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
+        app.buttons["Done"].firstMatch.tap()
+        sleep(10)  // past the note's 8 seconds: it has faded
+        app.editCard("Fitness")
+        let alpha = app.staticTexts["Alpha"], bravo = app.staticTexts["Bravo"]
+        let delete = app.buttons["Delete Alpha"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 2))
+        XCTAssertLessThan(alpha.frame.minY, bravo.frame.minY)
+        let handle = delete.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: 12, dy: 0))
+        handle.press(forDuration: 1.0, thenDragTo: bravo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: 0, dy: 10)))
+        sleep(1)
+        XCTAssertGreaterThan(alpha.frame.minY, bravo.frame.minY, "it stays where it was dropped")
     }
 
     /// The next task takes the message away: it would sit under that task instead.
@@ -211,9 +272,10 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertEqual(taskCount, 1)
     }
 
-    /// With the field down at the keyboard, a tall task (a list, with its message) added
-    /// above it while typing scrolls the whole field into view, not just its caret. (A goal
-    /// opens its settings and puts the keyboard down, 2026-11-23.)
+    /// A tall task (a list, with its message) added while typing leaves the whole field in
+    /// view, not just its caret. (Since 1.3 the field is at the card's top and new tasks come
+    /// in under it, so the field no longer moves down to the keyboard: kept as a guard. A
+    /// goal opens its settings and puts the keyboard down, 2026-11-23.)
     @MainActor
     func testFieldStaysInViewAfterTallAdd() throws {
         XCTAssertTrue(fitnessCard.waitForExistence(timeout: 5))
@@ -333,7 +395,9 @@ final class SmartAddUITests: XCTestCase {
 
     /// An amount with a day is a task, not a goal: "Diaz 40 cupcakes Saturday 9am" was a goal
     /// of 40 cupcakes named "Diaz 9am", and its editor took the next line typed (Priya, Linda
-    /// and Tom, the 2026-12-01 study; the user's rule, `TaskTextHints.goalByWhen`). On a
+    /// and Tom, the 2026-12-01 study; the user's rule, `TaskTextHints.goalByWhen`). The time
+    /// is the task's since 1.3 (a556156), so it leaves the name too: "Diaz 40 cupcakes" at
+    /// 9 AM (the user, 2026-12-03: "The 40 cupcakes part might be important"). On a
     /// Wednesday, so Saturday is still ahead.
     @MainActor
     func testReturnKeepsAmountsInTheName() throws {
@@ -344,13 +408,17 @@ final class SmartAddUITests: XCTestCase {
         typeInFitness("Diaz 40 cupcakes Saturday 9am")
         app.addTaskField.typeText("\n")
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10), "Smart Add read the day")
-        XCTAssertTrue(app.staticTexts["Diaz 40 cupcakes 9am"].exists, "the amount stays in the name, the day goes")
+        XCTAssertTrue(app.staticTexts["Diaz 40 cupcakes"].exists, "the amount stays in the name, the day and time go")
         let checkbox = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options: Checkbox")).firstMatch
         XCTAssertTrue(checkbox.exists, "a checkbox, not a goal")
         XCTAssertFalse(app.buttons["Save Goal"].exists, "no goal editor")
         // The keyboard stayed with the add row: the next line is a task of its own.
         app.addTaskField.typeText("Chen 2 pies\n")
         XCTAssertTrue(app.staticTexts["Chen 2 pies"].waitForExistence(timeout: 3))
+        // The time is the task's own.
+        app.buttons["Change day of Diaz 40 cupcakes"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch.waitForExistence(timeout: 3),
+                      "at 9 AM")
     }
 
     /// Words with no day or date are still added as typed by Return, at once.
@@ -452,6 +520,31 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertTrue(goal.waitForExistence(timeout: 20), "Smart Add added the goal", file: file, line: line)
         sleep(1)
         XCTAssertEqual(taskCount, 1, "added once", file: file, line: line)
+    }
+
+    /// Smart Add takes 6 seconds, so two taps surely land while it works.
+    @MainActor
+    private func relaunchWithSlowSmartAdd() {
+        app.terminate()
+        app.launchArguments += ["-smartAddDelay", "6"]
+        app.launch()
+        if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 3) { app.buttons["Skip"].tap() }
+    }
+
+    /// Closes the open Fitness card while typing in it. The keyboard's round button sits where
+    /// the card's close is, which steps aside while the keyboard is up (the design review,
+    /// 2026-12-04), so it's two taps: the keyboard's button, then the close.
+    @MainActor
+    private func closeFitnessWhileTyping() {
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists {
+            app.buttons["Done"].firstMatch.tap()
+            XCTAssertTrue(keyboard.waitForNonExistence(timeout: 3))
+        }
+        let close = app.buttons["Close Fitness"]
+        let end = Date().addingTimeInterval(3)
+        while !close.isHittable && Date() < end { usleep(200_000) }
+        close.tap()
     }
 
     @MainActor

@@ -6,6 +6,10 @@ import SwiftUI
 enum AppInfo {
     static let privacyPolicyURL = URL(string: "https://jbfentner.com/tasquel/privacy")!
     static let supportURL = URL(string: "https://jbfentner.com/tasquel/support")!
+    /// Tasquel on the App Store (id confirmed by the user, 2026-12-01): Share Tasquel's link,
+    /// and Rate Tasquel's, which opens straight to writing a review (1.3 step 8).
+    static let appStoreURL = URL(string: "https://apps.apple.com/us/app/tasquel/id6822969878")!
+    static let writeReviewURL = URL(string: "https://apps.apple.com/app/id6822969878?action=write-review")!
 
     /// "1.0 (1)" style values from the app's Info.plist.
     static func version(from info: [String: Any]? = Bundle.main.infoDictionary) -> String {
@@ -55,22 +59,10 @@ struct SettingsSheet: View {
                     proxy.scrollTo(FeatureIdeasSurvey.commentID, anchor: .center)
                 }
             }
-            .navigationTitle(retro ? "> SETTINGS_" : "Settings")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle("Settings", theme: theme, rc: rc)
             .toolbar {
-                // A plain glass capsule rather than the blue confirm button (user's choice).
-                ToolbarItem(placement: .topBarTrailing) {
-                    if retro {
-                        Button("[DONE]") { dismiss() }
-                            .accessibilityLabel("Done")
-                            .font(.system(.subheadline, design: .monospaced).bold())
-                            .foregroundStyle(Theme.accent(theme, rc: rc))
-                    } else {
-                        SheetDoneButton { dismiss() }
-                    }
-                }
-                // Retro: just the green word, no glass capsule behind it.
-                .sharedBackgroundVisibility(retro ? .hidden : .automatic)
+                // A plain glass circle rather than the blue confirm button (user's choice).
+                SheetDoneItem(theme: theme, rc: rc) { dismiss() }
             }
             .sheet(isPresented: $showHelp) { HelpSheet(store: store) }
             .sheet(isPresented: $showWhatsNew) { WhatsNewSheet(store: store) }
@@ -84,6 +76,7 @@ struct SettingsSheet: View {
                 await calendar.loadCalendars()
             }
         }
+        .retroToggles(theme, rc: rc)
         // Always a scheme, never nil: an open sheet keeps its earlier Dark or Light when
         // the preference goes back to nil, so choosing System here didn't show.
         .preferredColorScheme(store.colorScheme ?? systemColorScheme)
@@ -184,6 +177,12 @@ struct SettingsSheet: View {
             }
             .listRowBackground(rowBackground)
             Section("Support") {
+                Link(destination: AppInfo.writeReviewURL) {
+                    Label("Rate Tasquel", systemImage: "star")
+                }
+                ShareLink(item: AppInfo.appStoreURL) {
+                    Label("Share Tasquel", systemImage: "square.and.arrow.up")
+                }
                 Link(destination: AppInfo.supportURL) {
                     Label("Support", systemImage: "lifepreserver")
                 }
@@ -272,6 +271,9 @@ struct SettingsSheet: View {
                         .foregroundStyle(Theme.textTertiary(theme, rc: rc))
                 }
                 retroSection("SUPPORT") {
+                    retroLink("> Rate Tasquel", to: AppInfo.writeReviewURL)
+                    ShareLink(item: AppInfo.appStoreURL) { retroLinkLabel("> Share Tasquel") }
+                        .buttonStyle(.plain)
                     retroLink("> Support", to: AppInfo.supportURL)
                     retroLink("> Privacy Policy", to: AppInfo.privacyPolicyURL)
                 }
@@ -348,7 +350,12 @@ struct SettingsSheet: View {
                             .foregroundStyle(store.appearanceMode == mode ? Theme.accent(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
                     } else {
                         // Color.primary, not .primary: that takes the button's blue tint.
-                        Label(mode.label, systemImage: mode.symbol).foregroundStyle(Color.primary)
+                        // The icon in the accent like every Settings row's (the review's B9: black).
+                        Label {
+                            Text(mode.label).foregroundStyle(Color.primary)
+                        } icon: {
+                            Image(systemName: mode.symbol).foregroundStyle(Theme.accent(theme, rc: rc))
+                        }
                         if mode == .seasonal {
                             // Which season it is now ("Fall"). Color.secondary: `.secondary` took
                             // the button's blue tint.
@@ -543,7 +550,7 @@ struct SettingsSheet: View {
     }
 
     /// What the Feature Ideas survey is for, under its heading.
-    private static let featureIdeasDescription = "Ideas being considered. They aren't in Tasquel yet. Tick the ones you'd use to help decide what comes next."
+    private static let featureIdeasDescription = "Ideas being considered. They aren't in Tasquel yet. Check the ones you'd use to help decide what comes next."
 
     /// Manual (hold and drag) or by when each category was last edited.
     @ViewBuilder

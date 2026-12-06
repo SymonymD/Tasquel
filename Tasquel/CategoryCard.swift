@@ -189,7 +189,7 @@ struct CategoryGridCard: View {
                 } label: {
                     Image(systemName: "minus.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(.white, .red)
+                        .foregroundStyle(Theme.onDestructive(theme), Theme.destructive(theme))
                         .touchTarget()
                 }
                 .buttonStyle(.plain)
@@ -749,6 +749,7 @@ private struct ExpandedCategoryContent: View {
     /// Scrolls the grid while a lifted task is held near the top or bottom.
     @State private var autoScroller = TaskAutoScroller()
     @Environment(\.cardGridBottomBar) private var bottomBar
+    @Environment(\.keyboardIsUp) private var keyboardIsUp
 
     /// Wider than the gaps inside a task (sub-tasks, a goal's bar and buttons), so each
     /// task reads as one group.
@@ -762,9 +763,33 @@ private struct ExpandedCategoryContent: View {
     /// `freezeOrder`, handed to the rows (`EnvironmentAction`).
     @State private var freezeOrderAction = EnvironmentAction<Bool>()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// What the Add task row just added, said with Undo (`AddNoteView`): kept here, so it can
+    /// sit under the task it's about.
+    @State private var addNote: AddTaskRowCard.AddNote?
+
+    /// The task the note sits under: the one it's about, when it's listed here. Else (it went
+    /// into another week, or the day strip's day hides it) the note is under the Add task row.
+    private var notedTaskID: UUID? {
+        guard let note = addNote, note.nextWeek == nil,
+              listedTasks.contains(where: { $0.id == note.taskID }) else { return nil }
+        return note.taskID
+    }
+
+    /// The note under its task. In edit mode it shows nothing but keeps its place, as the Add
+    /// task row does, so no row under it moves as editing starts.
+    @ViewBuilder
+    private func noteUnderTask(_ note: AddTaskRowCard.AddNote) -> some View {
+        let line = AddNoteView(note: note, categoryID: category.id, store: store, addNote: $addNote)
+        if isEditing {
+            line.opacity(0).allowsHitTesting(false).hiddenFromVoiceOver()
+        } else {
+            line
+        }
+    }
 
     /// Holds the order (or lets it go, the tasks moving into place) for a row whose options
-    /// are open, or for the Add task row while it's in use; tasks added meanwhile go last.
+    /// are open, or for the Add task row while it's in use; tasks added meanwhile go first,
+    /// just under the field at the card's top.
     private func freezeOrder(_ hold: Bool) {
         withAnimation(hold || reduceMotion ? nil : .snappy(duration: 0.25)) {
             frozenOrder = hold ? listedTasks.map(\.id) : nil
@@ -776,31 +801,56 @@ private struct ExpandedCategoryContent: View {
         let live = category.shownTasks(firstWeekday: store.firstWeekday, day: dayFilter, weekStart: weekStart, today: store.currentDay)
         guard let frozenOrder else { return live }
         let byID = Dictionary(category.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        // Tasks added meanwhile go last in the order they were added, not sorted (a new task
-        // with a day went ahead of the others typed with it, away from its note, 2026-11-15).
+        // Tasks added meanwhile go first, under the field, in their saved order (newest on top,
+        // pasted lines in theirs), not sorted (a new task with a day went ahead of the others
+        // typed with it, away from its note, 2026-11-15).
         let shown = Set(live.map(\.id))
-        return frozenOrder.compactMap { byID[$0] } + category.tasks.filter { shown.contains($0.id) && !frozenOrder.contains($0.id) }
+        return category.tasks.filter { shown.contains($0.id) && !frozenOrder.contains($0.id) } + frozenOrder.compactMap { byID[$0] }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: taskSpacing) {
+            // At the top (1.3, the user: Add Task first, new tasks under it). Adding is off
+            // while the card is in edit mode: the row then shows nothing but keeps its place, so
+            // no row under it moves as editing starts (a tap meant for a task's delete button
+            // landed on the row below), and stays, so a Smart Add still working isn't lost.
+            if !isPastWeek {
+                AddTaskRowCard(categoryID: category.id, store: store, isEditing: isEditing,
+                               addNote: $addNote, noteShowsUnderTask: notedTaskID != nil)
+                    // New tasks stay just under the field, by their note, while it's in use
+                    // ("Call mom Sunday" went elsewhere, its note left by the field, 2026-11-15).
+                    .environment(\.freezesTaskOrder, freezeOrderAction.calling(freezeOrder))
+                    // Clear of the task below: the field's fill reaches past its text (see
+                    // cardField), which crowded the row next to it.
+                    .padding(.bottom, 8 * expandedCardScale)
+            }
+
             // Pinned first, then the rest (`orderedTasks`); with a day picked in the day strip,
             // that day's and those with no day.
             let duplicates = category.duplicateTaskIDs
+            let notedTaskID = notedTaskID
             ForEach(listedTasks) { task in
                 let isLifted = reorder?.taskID == task.id
-                TaskRowCard(
-                    task: task,
-                    categoryID: category.id,
-                    store: store,
-                    isEditing: isEditing,
-                    // A date's next one shown ahead (`ChecklistStore.withNextDates`) only shows, as
-                    // a past week's tasks do: it isn't there to change yet.
-                    isPastWeek: isPastWeek || store.isForeseen(task.id),
-                    isDuplicate: duplicates.contains(task.id),
-                    onHandleDrag: { moveLifted(task.id, by: $0, at: $1) },
-                    onHandleRelease: { drop(task.id) }
-                )
+                VStack(alignment: .leading, spacing: 6) {
+                    TaskRowCard(
+                        task: task,
+                        categoryID: category.id,
+                        store: store,
+                        isEditing: isEditing,
+                        // A date's next one shown ahead (`ChecklistStore.withNextDates`) only shows,
+                        // as a past week's tasks do: it isn't there to change yet.
+                        isPastWeek: isPastWeek || store.isForeseen(task.id),
+                        isDuplicate: duplicates.contains(task.id),
+                        onHandleDrag: { moveLifted(task.id, by: $0, at: $1) },
+                        onHandleRelease: { drop(task.id) }
+                    )
+                    // Smart Add's (or a duplicate's) note, right under the task it added (the
+                    // user, 2026-12-05: under the field, it was away from the task). Part of the
+                    // task's place, so a move in edit mode carries it.
+                    if task.id == notedTaskID, let note = addNote {
+                        noteUnderTask(note).transition(.opacity)
+                    }
+                }
                 // A lifted task sits over the others on its own card, a little larger.
                 .background {
                     if isLifted { LiftedTaskBackground(theme: theme, rc: rc) }
@@ -817,26 +867,13 @@ private struct ExpandedCategoryContent: View {
                 .environment(\.freezesTaskOrder, freezeOrderAction.calling(freezeOrder))
             }
 
-            // Adding is off while the card is in edit mode. Just this week's note takes the
-            // add row's place then (its switch is beside Completed), so no row above it moves as
-            // editing starts (a tap
-            // meant for a task's delete button landed on the row below instead). The add row
-            // stays, showing nothing, so a Smart Add still working isn't lost.
-            if !isPastWeek {
-                VStack(alignment: .leading, spacing: 0) {
-                    AddTaskRowCard(categoryID: category.id, store: store, isEditing: isEditing)
-                        // New tasks stay just above the field, by their note, while it's in use
-                        // ("Call mom Sunday" went to the top, its note left by the field, 2026-11-15).
-                        .environment(\.freezesTaskOrder, freezeOrderAction.calling(freezeOrder))
-                    if isEditing {
-                        // What Just this week (beside Completed, up top) does, where it says more.
-                        ThisWeekOnlyNote(category: category, store: store)
-                    }
-                }
-                // Clear of the sub-task or item rows above: the field's fill reaches past
-                // its text (see cardField), which crowded the last row.
-                .padding(.top, 8 * expandedCardScale)
+            // In edit mode, under the tasks: what Just this week (beside Completed, up top)
+            // does, where it says more. Below every row, so none moves as it comes.
+            if !isPastWeek && isEditing {
+                ThisWeekOnlyNote(category: category, store: store)
+                    .padding(.top, 8 * expandedCardScale)
             }
+
 
             HStack {
                 Spacer()
@@ -846,15 +883,23 @@ private struct ExpandedCategoryContent: View {
                             Text("[CLOSE]").font(.expandedCard(.caption1, design: .monospaced))
                                 .foregroundStyle(Theme.textTertiary(theme, rc: rc))
                         } else {
+                            // The secondary text color, as Open/Close All's (Dark's was pure white,
+                            // the review's A11).
                             Image(systemName: "arrow.down.right.and.arrow.up.left")
                                 .font(.expandedCard(size: 20))
-                                .foregroundStyle(Theme.isCustomDark(theme) ? .white : Theme.isSeasonal(theme) ? Theme.textSecondary(theme, rc: rc) : Color(.secondaryLabel))
+                                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                         }
                     }
                     .touchTarget()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close \(category.name)")
+                // Steps aside while the keyboard is up: the keyboard's round button sits on it
+                // then, in every look (Retro's wider [CLOSE] showed as "[CL", the review's A2).
+                // It keeps its place, so the card doesn't change height, and VoiceOver keeps it.
+                .opacity(keyboardIsUp ? 0 : 1)
+                .allowsHitTesting(!keyboardIsUp)
+                .animation(.snappy(duration: 0.2), value: keyboardIsUp)
             }
         }
         .coordinateSpace(.named(TaskReorder.space))
@@ -1143,4 +1188,6 @@ extension EnvironmentValues {
     /// The bottom bar's height from the window's bottom (0 while the keyboard is up), so a
     /// task moved by its handle scrolls the grid before reaching it.
     @Entry var cardGridBottomBar: CGFloat = 0
+    /// The software keyboard is up (`ContentView.isKeyboardVisible`).
+    @Entry var keyboardIsUp = false
 }

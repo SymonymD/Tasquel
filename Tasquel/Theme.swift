@@ -226,7 +226,11 @@ enum Theme {
         }
     }
 
-    static func destructive(_ m: AppearanceMode) -> Color { isRetro(m) ? retroRed : .red }
+    /// Delete's red: the trash, delete badges, "name taken". Retro's red, the season's (its
+    /// unfinished red) in Seasonal, else the system's (the review's B10: one red, the theme's).
+    static func destructive(_ m: AppearanceMode) -> Color {
+        isSeasonal(m) ? season.missed.color : isRetro(m) ? retroRed : .red
+    }
 
     // Text
     static func textPrimary(_ m: AppearanceMode, rc: RetroColor = .green) -> Color {
@@ -349,13 +353,194 @@ struct DOSFieldBrackets: Shape {
 
 /// A sheet's Done button: a checkmark in a plain glass circle, still read as "Done".
 /// A text button gets squeezed into a small circle on iOS 26.6 when Button Shapes is on.
+/// Every sheet that just closes has it (the consistency review's B1, 2026-12-04: the calendar
+/// had "Done", Retro four versions); in Retro the one form, [DONE] in the accent, no glass
+/// (`SheetDoneItem` hides the toolbar's).
 struct SheetDoneButton: View {
+    var theme: AppearanceMode = .system
+    var rc: RetroColor = .green
     let action: () -> Void
 
     var body: some View {
-        Button("Done", systemImage: "checkmark", action: action)
-            .labelStyle(.iconOnly)
-            .accessibilityRemoveTraits(.isSelected)  // a checkmark icon reads as "selected"
+        if Theme.isRetro(theme) {
+            Button(action: action) {
+                Text("[DONE]")
+                    .font(.system(.subheadline, design: .monospaced).bold())
+                    .foregroundStyle(Theme.accent(theme, rc: rc))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Done")
+        } else {
+            Button("Done", systemImage: "checkmark", action: action)
+                .labelStyle(.iconOnly)
+                .accessibilityRemoveTraits(.isSelected)  // a checkmark icon reads as "selected"
+        }
+    }
+}
+
+/// A sheet's close at its top trailing corner (`SheetDoneButton`): the ✓ in glass, or Retro's
+/// [DONE] alone, without the glass behind it.
+struct SheetDoneItem: ToolbarContent {
+    let theme: AppearanceMode
+    let rc: RetroColor
+    /// What VoiceOver hears ("Close" where "Done" is also a group's name).
+    var label = "Done"
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            SheetDoneButton(theme: theme, rc: rc, action: action).accessibilityLabel(label)
+        }
+        .sharedBackgroundVisibility(Theme.isRetro(theme) ? .hidden : .automatic)
+    }
+}
+
+extension View {
+    /// A sheet's title, inline: the system's, semibold; in Retro the prompt, the name in capitals
+    /// and the cursor ("> LAST_WEEK_"), monospaced in the bright phosphor, as the main header
+    /// is (the review's B6 and C1: Retro's titles were white and proportional, some with the
+    /// cursor and some without). VoiceOver hears the plain name.
+    /// `retro`: a shorter name for Retro's capitals ("Help" for "How to Use Tasquel").
+    func sheetTitle(_ title: String, retro: String? = nil, theme: AppearanceMode, rc: RetroColor) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if Theme.isRetro(theme) {
+                    ToolbarItem(placement: .principal) {
+                        Text(Theme.retroTitle(retro ?? title))
+                            .font(.system(.headline, design: .monospaced).bold())
+                            .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .accessibilityLabel(title)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+            }
+    }
+}
+
+extension Theme {
+    /// "Last Week" → "> LAST_WEEK_": Retro's title, as the main header's "> Week of Nov 30_".
+    static func retroTitle(_ title: String) -> String {
+        "> " + title.uppercased().replacingOccurrences(of: " ", with: "_") + "_"
+    }
+
+    /// Retro's words for a button: "Add Task" → "[ADD_TASK]".
+    static func retroButton(_ title: String) -> String {
+        "[" + title.uppercased().replacingOccurrences(of: " ", with: "_") + "]"
+    }
+
+    /// The words on the destructive red (the trash): white, and in Retro black, as on every
+    /// filled Retro button (white on Retro's red was under 3:1).
+    static func onDestructive(_ m: AppearanceMode) -> Color {
+        isSeasonal(m) ? season.onAccent.color : isRetro(m) ? .black : .white
+    }
+}
+
+// MARK: - Buttons
+
+/// The one main action of a popup or sheet (Done, Add Task, Set, Go, Save Goal, Next,
+/// Continue): filled in the accent, its words in `onAccent`; in Retro the words in brackets,
+/// outlined in the accent (on the bright accent a fill's words vanished). The review's B2,
+/// 2026-12-04: five styles before, from a filled Done to Cancel and Set as plain words.
+struct PrimaryButton: View {
+    let title: String
+    let theme: AppearanceMode
+    let rc: RetroColor
+    /// Retro's shorter words ("Back" for "Back to This Week").
+    var retroTitle: String? = nil
+    /// The whole width (the options' Done), or just its words'.
+    var fills = false
+    /// Retro's smaller words, for a row it shares (the goal editor's: [SAVE_GOAL] in the
+    /// headline's size stacked the row).
+    var compact = false
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        let accent = Theme.accent(theme, rc: rc)
+        Group {
+            if Theme.isRetro(theme) {
+                Button(action: action) {
+                    Text(Theme.retroButton(retroTitle ?? title))
+                        .font(compact ? .system(.footnote, design: .monospaced).bold() : .system(.headline, design: .monospaced))
+                        .foregroundStyle(isEnabled ? accent : Theme.textTertiary(theme, rc: rc))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, fills ? 0 : compact ? 8 : 12)
+                        .frame(maxWidth: fills ? .infinity : nil, minHeight: compact ? 34 : 44)
+                        .touchHeight()
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 2)
+                                .stroke(isEnabled ? accent : Theme.textTertiary(theme, rc: rc), lineWidth: 1.5)
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button(action: action) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(isEnabled ? Theme.onAccent(theme) : Theme.textTertiary(theme, rc: rc))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: fills ? .infinity : nil)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(accent)
+            }
+        }
+        .disabled(!isEnabled)
+        .accessibilityLabel(title)
+    }
+}
+
+/// Cancel beside a `PrimaryButton`: plain words in the accent ([CANCEL] in Retro).
+struct CancelButton: View {
+    var title = "Cancel"
+    let theme: AppearanceMode
+    let rc: RetroColor
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(Theme.isRetro(theme) ? Theme.retroButton(title) : title)
+                .font(Theme.isRetro(theme) ? .system(.body, design: .monospaced) : .body)
+                .foregroundStyle(Theme.accent(theme, rc: rc))
+                .lineLimit(1)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+}
+
+// MARK: - Check Dot
+
+/// Something that can be checked off, the way a card's task is (the review's B3): a ring,
+/// filled in the done color once checked, without a tick; Retro's [x] and [ ], bright when
+/// checked. The drop-down, search and Last Week drew a ticked circle, Retro an [X].
+struct CheckDot: View {
+    let isChecked: Bool
+    let theme: AppearanceMode
+    let rc: RetroColor
+    var size: CGFloat = 18
+    var retroFont: Font = .system(.subheadline, design: .monospaced).bold()
+
+    var body: some View {
+        if Theme.isRetro(theme) {
+            Text(isChecked ? "[x]" : "[ ]")
+                .font(retroFont)
+                .foregroundStyle(isChecked ? Theme.dotComplete(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+        } else {
+            let done = Theme.dotComplete(theme, rc: rc)
+            Circle()
+                .fill(isChecked ? done : Color.clear)
+                .overlay(Circle().stroke(isChecked ? done : Theme.textSecondary(theme, rc: rc), lineWidth: 1.5))
+                .frame(width: size, height: size)
+        }
     }
 }
 
@@ -370,6 +555,132 @@ struct RetroPopoverBackground: ViewModifier {
             content.presentationBackground(Theme.background(theme))
         } else {
             content
+        }
+    }
+}
+
+// MARK: - Segments
+
+/// A two- or three-way switch (Date | Week, Week | Day, Events | Weeks): the system's
+/// segmented control; in Retro the words in capitals, the picked one outlined in the accent,
+/// with no grey system fill (as `GroupSlicer`; the review's C1).
+struct ThemedSegments<Option: Hashable>: View {
+    let options: [Option]
+    @Binding var selection: Option
+    let title: (Option) -> String
+    let theme: AppearanceMode
+    let rc: RetroColor
+    var label = "Show"
+
+    var body: some View {
+        if Theme.isRetro(theme) {
+            let accent = Theme.accent(theme, rc: rc)
+            HStack(spacing: 2) {
+                ForEach(options, id: \.self) { option in
+                    let isChosen = option == selection
+                    Button { selection = option } label: {
+                        Text(title(option).uppercased().replacingOccurrences(of: " ", with: "_"))
+                            .font(.system(.subheadline, design: .monospaced).bold())
+                            .foregroundStyle(isChosen ? accent : Theme.textSecondary(theme, rc: rc))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .padding(.horizontal, 8)
+                            .frame(minHeight: 32)
+                            .overlay {
+                                if isChosen { RoundedRectangle(cornerRadius: 2).stroke(accent, lineWidth: 1.5) }
+                            }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(title(option))
+                    .accessibilityAddTraits(isChosen ? .isSelected : [])
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(label)
+        } else {
+            Picker(label, selection: $selection) {
+                ForEach(options, id: \.self) { Text(title($0)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+}
+
+// MARK: - Retro Switches
+
+/// Retro's switch: [ON] in the accent or [OFF] dimmed at the row's end, in place of the
+/// system's rounded switch (the review's C1). VoiceOver and UI tests still get a switch.
+struct RetroToggleStyle: ToggleStyle {
+    let theme: AppearanceMode
+    let rc: RetroColor
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 8) {
+                configuration.label
+                Spacer(minLength: 8)
+                Text(configuration.isOn ? "[ON]" : "[OFF]")
+                    .font(.system(.body, design: .monospaced).bold())
+                    .foregroundStyle(configuration.isOn ? Theme.accent(theme, rc: rc) : Theme.textTertiary(theme, rc: rc))
+                    .frame(minWidth: 56, alignment: .trailing)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+        }
+    }
+}
+
+extension View {
+    /// Retro's switches (`RetroToggleStyle`) for everything inside; the system's elsewhere.
+    @ViewBuilder
+    func retroToggles(_ theme: AppearanceMode, rc: RetroColor) -> some View {
+        if Theme.isRetro(theme) {
+            toggleStyle(RetroToggleStyle(theme: theme, rc: rc))
+        } else {
+            self
+        }
+    }
+}
+
+// MARK: - Row Buttons and Lists
+
+/// Retro's small row button (Last Week's [GO], [DROP], [BRING]): the bracketed words in the
+/// color, a square outline; the system's bordered capsule in other looks (the review's C1).
+private struct RetroRowButtonStyle: ButtonStyle {
+    let color: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(color)
+            .padding(.horizontal, 8)
+            .overlay { RoundedRectangle(cornerRadius: 2).stroke(color, lineWidth: 1) }
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+extension View {
+    /// A small button in a list row: bordered in `color`, or Retro's outlined words.
+    @ViewBuilder
+    func rowActionStyle(_ theme: AppearanceMode, color: Color) -> some View {
+        if Theme.isRetro(theme) {
+            buttonStyle(RetroRowButtonStyle(color: color))
+        } else {
+            buttonStyle(.bordered).tint(color)
+        }
+    }
+
+    /// Retro's lists are flat, on black, with no rounded system boxes (the review's C1).
+    @ViewBuilder
+    func retroList(_ theme: AppearanceMode) -> some View {
+        if Theme.isRetro(theme) {
+            listStyle(.plain)
+        } else {
+            self
         }
     }
 }

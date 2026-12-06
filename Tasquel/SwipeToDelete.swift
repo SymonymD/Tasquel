@@ -41,10 +41,24 @@ struct SwipeToDelete: ViewModifier {
     var onMove: ((UUID) -> Void)? = nil
     /// Set while Move shows, so the line can hide what it covers (its checkbox).
     var moveShowing: Binding<Bool>? = nil
+    /// Set while the trash shows, so the line can fade the icons it covers: a fifth of a
+    /// 6.3" phone's width left a sliver of a list's chevron beside it (the review's A5).
+    var trashShowing: Binding<Bool>? = nil
     /// How much of the line's start Move takes the place of (the hidden checkbox and its gap):
     /// the rest of Move's width pushes the line to the right.
     var moveCovers: CGFloat = 0
+    /// A list's Uncheck All, beside Move on a swipe right, the same size (1.3 step 4, the
+    /// user's design, 2026-12-03: in the options popup it was one thing too many). Lists only,
+    /// with or without Move; dimmed while nothing is checked (`canUncheckAll`), so it's always
+    /// where it's looked for (the user found it only on the one list with a check).
+    var onUncheckAll: (() -> Void)? = nil
+    var canUncheckAll = false
     private var canMove: Bool { onMove != nil && !moveTargets.isEmpty }
+    /// How many buttons a swipe right shows: Move, then a list's Uncheck All.
+    private var startCount: Int { (canMove ? 1 : 0) + (onUncheckAll != nil ? 1 : 0) }
+    private var hasStart: Bool { startCount > 0 }
+    /// Between Move and Uncheck All.
+    static let startGap: CGFloat = 4
 
     /// How much shows: the trash at the end (positive), or Move at the start (negative).
     @State private var reveal: CGFloat = 0
@@ -66,7 +80,7 @@ struct SwipeToDelete: ViewModifier {
             // covering it (the user, 2026-12-02); the line narrows, so its icons stay in the
             // card. (The trash covers the icons: sliding the line pushed its checkbox and name
             // off the screen.)
-            .padding(.leading, reveal < 0 ? max(0, -reveal - moveCovers) : 0)
+            .modifier(StartSqueeze(amount: reveal < 0 ? max(0, -reveal - moveCovers) : 0))
             .overlay {
                 if reveal != 0 {
                     ZStack(alignment: reveal > 0 ? .trailing : .leading) {
@@ -76,10 +90,13 @@ struct SwipeToDelete: ViewModifier {
                             .onTapGesture { close() }
                             .accessibilityHidden(true)
                         if reveal > 0 {
+                            // An outline glyph in the fill's own words color, as Move's and Uncheck
+                            // All's (the review's A10: a filled glyph fixed white, so Retro had
+                            // white on red beside black on phosphor).
                             Button(action: delete) {
-                                Image(systemName: "trash.fill")
+                                Image(systemName: "trash")
                                     .font(.body.weight(.semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.onDestructive(theme))
                                     .frame(width: reveal)
                                     .frame(maxHeight: .infinity)
                                     .background(Theme.destructive(theme), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
@@ -87,17 +104,19 @@ struct SwipeToDelete: ViewModifier {
                             .buttonStyle(.plain)
                             .accessibilityLabel("Delete \(name)")
                         } else {
-                            moveButton(width: -reveal)
+                            startButtons(width: -reveal)
                         }
                     }
                 }
             }
-            // VoiceOver can't swipe a line: Delete and Move are actions on it (the 1.2 review's 17).
+            // VoiceOver can't swipe a line: Delete, Move and Uncheck All are actions on it (the
+            // 1.2 review's 17).
             .accessibilityActions {
                 if isEnabled { Button("Delete") { onDelete() } }
                 if isEnabled, canMove {
                     ForEach(moveTargets) { card in Button("Move to \(card.name)") { onMove?(card.id) } }
                 }
+                if isEnabled, canUncheckAll, let onUncheckAll { Button("Uncheck All") { onUncheckAll() } }
             }
             .gesture(RowTouchTracker(touch: touch, isEnabled: isEnabled) { touching in
                 store.swipeRowTouch = !touching ? .none : side
@@ -108,6 +127,9 @@ struct SwipeToDelete: ViewModifier {
                 if open != id, reveal != 0 { withAnimation(.snappy(duration: 0.2)) { reveal = 0 } }
             }
             .onChange(of: reveal < 0) { _, showing in moveShowing?.wrappedValue = showing }
+            .onChange(of: reveal > 0) { _, showing in
+                withAnimation(.snappy(duration: 0.15)) { trashShowing?.wrappedValue = showing }
+            }
             .onChange(of: isEnabled) { _, enabled in
                 if !enabled, reveal != 0 { reveal = 0 }
             }
@@ -115,7 +137,17 @@ struct SwipeToDelete: ViewModifier {
 
     /// Which swipes are the line's (`SwipeRowTouch`).
     private var side: SwipeRowTouch {
-        reveal > 0 ? .open : reveal < 0 ? .moveOpen : canMove ? .closedMovable : .closed
+        reveal > 0 ? .open : reveal < 0 ? .moveOpen : hasStart ? .closedMovable : .closed
+    }
+
+    /// What a swipe right shows, sharing its width: Move, then a list's Uncheck All, 4pt apart.
+    private func startButtons(width: CGFloat) -> some View {
+        let count = CGFloat(startCount)
+        let each = max(0, (width - Self.startGap * (count - 1)) / count)
+        return HStack(spacing: Self.startGap) {
+            if canMove { moveButton(width: each) }
+            if onUncheckAll != nil { uncheckAllButton(width: each) }
+        }
     }
 
     /// Move, the trash's size and bounce, in the accent: a tap lists the week's other cards.
@@ -140,6 +172,33 @@ struct SwipeToDelete: ViewModifier {
         .accessibilityLabel("Move \(name)")
     }
 
+    /// Uncheck All, Move's size and color: the list and its items unchecked, with Undo
+    /// (`store.uncheckAll`). A list with an empty circle for each item.
+    private func uncheckAllButton(width: CGFloat) -> some View {
+        Button(action: uncheckAll) {
+            Image(systemName: "checklist.unchecked")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.onAccent(theme))
+                .frame(width: width)
+                .frame(maxHeight: .infinity)
+                .background(Theme.accent(theme, rc: store.retroColor), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
+                .opacity(canUncheckAll ? 1 : 0.35)
+        }
+        .buttonStyle(.plain)
+        .disabled(!canUncheckAll)
+        // Named for its list, as "Delete Groceries" and "Move Groceries" are.
+        .accessibilityLabel("Uncheck All in \(name)")
+        .accessibilityIdentifier("Uncheck All")
+        .accessibilityInputLabels(["Uncheck All", "Uncheck All in \(name)"])
+        .accessibilityHint(canUncheckAll ? "Unchecks every item. Undo is offered." : "Nothing is checked.")
+    }
+
+    private func uncheckAll() {
+        if store.openSwipeRowID == id { store.openSwipeRowID = nil }
+        withAnimation(.snappy(duration: 0.2)) { reveal = 0 }
+        onUncheckAll?()
+    }
+
     private func move(to target: UUID) {
         if store.openSwipeRowID == id { store.openSwipeRowID = nil }
         reveal = 0
@@ -152,14 +211,19 @@ struct SwipeToDelete: ViewModifier {
         store.openSwipeRowID = id
     }
 
-    /// A side's full width: the trash's, or Move's, three fifths of it (at least a 44pt tap):
-    /// as wide, it covered too much of the line (the user, 2026-12-02).
-    private func width(_ sign: CGFloat) -> CGFloat { sign < 0 ? max(44, fullWidth * 0.6) : fullWidth }
+    /// A side's full width: the trash's, or the start's: Move three fifths of it (at least a
+    /// 44pt tap; as wide, it covered too much of the line, the user, 2026-12-02), and a list's
+    /// Uncheck All as much again beside it.
+    private func width(_ sign: CGFloat) -> CGFloat {
+        guard sign < 0 else { return fullWidth }
+        let count = CGFloat(max(startCount, 1))
+        return max(44, fullWidth * 0.6) * count + Self.startGap * (count - 1)
+    }
 
     private func changed(_ dx: CGFloat) {
         // The trash's way is positive, Move's negative; from either, only back to closed.
         var pulled = startReveal - dx
-        if startReveal > 0 || !canMove { pulled = max(pulled, 0) }
+        if startReveal > 0 || !hasStart { pulled = max(pulled, 0) }
         if startReveal < 0 { pulled = min(pulled, 0) }
         let size = abs(pulled), sign: CGFloat = pulled < 0 ? -1 : 1
         let full = width(sign)
@@ -175,7 +239,7 @@ struct SwipeToDelete: ViewModifier {
         if trashSide {
             if velocity < -300 || (velocity <= 300 && reveal > fullWidth / 2) { open(1) } else { close() }
         } else {
-            if canMove, velocity > 300 || (velocity >= -300 && reveal < -width(-1) / 2) { open(-1) } else { close() }
+            if hasStart, velocity > 300 || (velocity >= -300 && reveal < -width(-1) / 2) { open(-1) } else { close() }
         }
     }
 
@@ -204,6 +268,51 @@ struct SwipeToDelete: ViewModifier {
         if store.openSwipeRowID == id { store.openSwipeRowID = nil }
         onDelete()
         reveal = 0
+    }
+}
+
+/// How far Move (and a list's Uncheck All) pushes the line's start in: padding, and frame by
+/// frame as it opens and closes, the line's `\.swipeSqueeze`, so its name keeps its lines until
+/// the line is back to its width (`KeepsLinesWhileSqueezed`; going by `reveal` alone, a closing
+/// line's name was free while the line was still narrow).
+private struct StartSqueeze: ViewModifier, Animatable {
+    var amount: CGFloat
+
+    var animatableData: CGFloat {
+        get { amount }
+        set { amount = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, amount)
+            .environment(\.swipeSqueeze, amount)
+    }
+}
+
+extension EnvironmentValues {
+    /// How far a swipe right pushes in the start of the line holding a view (`StartSqueeze`).
+    @Entry var swipeSqueeze: CGFloat = 0
+}
+
+/// A name that keeps the lines it had while a swipe right squeezes its line, ending in "…"
+/// where they no longer hold it, so the row keeps its height (2026-12-03: beside Move and Uncheck
+/// All, a list's "Groceries" broke mid-word, "Groceri / es", in Retro on an SE; a one-line limit
+/// then shrank a two-line name's row to one). Otherwise all the lines it needs.
+struct KeepsLinesWhileSqueezed: ViewModifier {
+    @Environment(\.swipeSqueeze) private var squeeze
+    /// The name's height with its line at its width.
+    @State private var height: CGFloat?
+
+    func body(content: Content) -> some View {
+        let atWidth = squeeze == 0
+        let held = atWidth ? nil : height
+        content
+            .fixedSize(horizontal: false, vertical: held == nil)
+            .frame(height: held, alignment: .top)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in
+                if atWidth { height = new }
+            }
     }
 }
 

@@ -52,16 +52,14 @@ struct AddCategorySheet: View {
             }
             // Room below the last row, so it isn't lost under the sheet's rounded bottom edge.
             .contentMargins(.bottom, 24, for: .scrollContent)
+            .retroList(store.appearanceMode)
             // The app's own dark background in Dark and Retro (Retro was plain grey).
             .scrollContentBackground(Theme.hasOwnBackground(store.appearanceMode) ? .hidden : .automatic)
             .background(Theme.hasOwnBackground(store.appearanceMode) ? Theme.background(store.appearanceMode) : Color.clear)
-            .navigationTitle("Add Category")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle("Add Category", theme: store.appearanceMode, rc: store.retroColor)
             .toolbar {
-                // A plain glass capsule rather than the blue confirm button (user's choice).
-                ToolbarItem(placement: .topBarTrailing) {
-                    SheetDoneButton(action: finish)
-                }
+                // A plain glass circle rather than the blue confirm button (user's choice).
+                SheetDoneItem(theme: store.appearanceMode, rc: store.retroColor, action: finish)
             }
             .savedCategoryRemoval($templateToRemove, store: store) { removed, index in
                 withAnimation(.snappy(duration: 0.25)) { removedNotice = RemovedNotice(name: removed.name, index: index) }
@@ -75,11 +73,15 @@ struct AddCategorySheet: View {
         }
         .emojiPickerHost()
         .fontDesign(Theme.isRetro(store.appearanceMode) ? .monospaced : nil)
+        .retroToggles(store.appearanceMode, rc: store.retroColor)
         // Retro's and the season's own color, not system blue (Seasonal's Create New and Edit
         // stayed blue, the 2026-11-15 review).
         .tint(Theme.isRetro(store.appearanceMode) || Theme.isSeasonal(store.appearanceMode)
               ? Theme.accent(store.appearanceMode, rc: store.retroColor) : nil)
     }
+
+    private var theme: AppearanceMode { store.appearanceMode }
+    private var rc: RetroColor { store.retroColor }
 
     /// Rows on the theme's own card color where the sheet has the theme's background.
     private var rowFill: Color? {
@@ -105,7 +107,7 @@ struct AddCategorySheet: View {
                 if isNewNameTaken {
                     Text(nameTakenMessage)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.destructive(theme))
                 }
                 // For the category being created, just before Add Category (the user's flow,
                 // 2026-11-15: name, icon, this, Add); off each time. At the sheet's top it was
@@ -123,25 +125,21 @@ struct AddCategorySheet: View {
                         }
                     }
                 }
+                // Cancel in words, Add Category filled (`PrimaryButton`, the review's B2; Retro's
+                // [ADD_CATEGORY] outlined, C1). Plain styles, so a List row doesn't take both.
                 HStack {
-                    Button("Cancel") {
+                    CancelButton(theme: theme, rc: rc) {
                         isCreatingNew = false
                         thisWeekOnly = false
                         newName = ""
                     }
-                    .buttonStyle(.borderless)
                     Spacer()
-                    Button("Add Category") {
+                    PrimaryButton(title: "Add Category", theme: theme, rc: rc,
+                                  isEnabled: !ChecklistStore.cleanName(newName).isEmpty && !isNewNameTaken) {
                         createNew()
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    // The tint's own words' color: Retro's bright phosphor and Seasonal's pale
-                    // accents at night can't be read in white.
-                    .foregroundStyle(Theme.onAccent(store.appearanceMode))
-                    .disabled(ChecklistStore.cleanName(newName).isEmpty || isNewNameTaken)
                 }
-                .font(.subheadline)
+                .buttonStyle(.borderless)
             } else {
                 Button {
                     isCreatingNew = true
@@ -231,12 +229,14 @@ struct AddCategorySheet: View {
             // 2026-11-15). A + says they can be added.
             (stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())) {
                 Label { Text(template.name) } icon: { CategoryIcon(symbol: template.symbol) }
-                    .foregroundStyle(alreadyAdded ? Color.secondary : Color.primary)
+                    .foregroundStyle(alreadyAdded ? Theme.textSecondary(theme, rc: rc) : Color.primary)
                 if !stacks { Spacer() }
                 if alreadyAdded {
-                    Text("Added")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    // Readable: the disabled row dimmed the secondary words to a faint grey (the
+                    // review's A3). The row isn't disabled now; a tap on it does nothing.
+                    Label("Added", systemImage: "checkmark")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                 } else {
                     Image(systemName: "plus.circle.fill")
                         .foregroundStyle(Theme.dotComplete(store.appearanceMode, rc: store.retroColor))
@@ -244,8 +244,8 @@ struct AddCategorySheet: View {
                 }
             }
         }
-        .disabled(alreadyAdded)
-        .accessibilityHint(alreadyAdded ? "" : "Adds it to this week")
+        .accessibilityValue(alreadyAdded ? "Added" : "")
+        .accessibilityHint(alreadyAdded ? "Already in this week" : "Adds it to this week")
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 templateToRemove = template

@@ -24,7 +24,9 @@ struct CalendarSettingsRows: View {
                 Label("Show Calendar Events", systemImage: "calendar")
             }
         }
-        .tint(retro ? Theme.accent(theme, rc: rc) : nil)
+        // The look's accent, as Settings' other switches (Seasonal's was the system green, the
+        // review's A9).
+        .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
         // Without access a tap can't turn it on; the note below says how to allow it.
         .disabled(calendar.authorization == .denied || calendar.authorization == .restricted)
 
@@ -55,7 +57,8 @@ struct CalendarSettingsRows: View {
                     if retro {
                         Text("> Calendars").font(Theme.bodyFont(theme)).accessibilityLabel("Calendars")
                     } else {
-                        Label("Calendars", systemImage: "checklist")
+                        // Its own icon: "checklist" was nearly Sort Checked Items' (the review's B9).
+                        Label("Calendars", systemImage: "calendar.circle")
                     }
                     Spacer()
                     Text("\(calendar.effectiveSelection(store.selectedCalendarIDs).count) selected")
@@ -134,8 +137,7 @@ struct CalendarPicker: View {
         }
         .scrollContentBackground(Theme.hasOwnBackground(theme) ? .hidden : .automatic)
         .background(Theme.hasOwnBackground(theme) ? Theme.background(theme) : Color.clear)
-        .navigationTitle(retro ? "> CALENDARS_" : "Calendars")
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetTitle("Calendars", theme: theme, rc: rc)
         .task { await calendar.loadCalendars() }
     }
 

@@ -31,6 +31,16 @@ final class WeekPanelUITests: XCTestCase {
 
     private func panel(_ app: XCUIApplication) -> XCUIElement { app.descendants(matching: .any)["Week panel"] }
 
+    /// Taps `choice` in the add row's options. With the keyboard up, the picker opens 0.4 s
+    /// after its button, once the keyboard is down, and the runner sees the app idle meanwhile:
+    /// a tap while it was still coming in missed (these tests' flakes, found 2026-12-05).
+    private func pickNewTaskOption(_ app: XCUIApplication, _ choice: String) {
+        let button = app.buttons[choice].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 3))
+        button.waitUntilStill()
+        button.tap()
+    }
+
     /// Errands with "Call the bank" (carry-over, dated Friday) and "Fix the gate" (one-time).
     private func addTwoTasks(_ app: XCUIApplication) {
         openErrands(app)
@@ -39,8 +49,9 @@ final class WeekPanelUITests: XCTestCase {
         field.tap()
         field.typeText("Call the bank\n")
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
-        app.buttons["One-Time"].firstMatch.tap()
+        pickNewTaskOption(app, "One-Time")
         closePopover(app)
+        XCTAssertTrue(app.buttons["New task options: Checkbox, One-Time"].waitForExistence(timeout: 3), "One-Time picked")
         field.tap()
         field.typeText("Fix the gate\n")
         closeKeyboard(app)
@@ -281,8 +292,8 @@ final class WeekPanelUITests: XCTestCase {
         field.tap()
         field.typeText("Trash night")
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
-        app.buttons["Repeating"].firstMatch.tap()
-        app.buttons["Monday"].firstMatch.tap()
+        pickNewTaskOption(app, "Repeating")
+        pickNewTaskOption(app, "Monday")
         XCTAssertTrue(app.staticTexts["DAY"].exists, "this week's: just Day")
         try XCTUnwrap(app.buttons.matching(NSPredicate(format: "label == %@", "Add Task")).allElementsBoundByIndex.last).tap()
         XCTAssertTrue(app.staticTexts["Added to next week"].waitForExistence(timeout: 5))
@@ -303,7 +314,11 @@ final class WeekPanelUITests: XCTestCase {
         while title.label == nextWeek && Date() < deadline { usleep(200_000) }
         XCTAssertNotEqual(title.label, nextWeek, "back on this week")
 
-        app.buttons["Week days"].tap()
+        // Once this week's page has slid into place: a tap on the strip while it was still
+        // coming opened nothing (2026-12-05).
+        let strip = app.buttons["Week days"]
+        strip.waitUntilStill()
+        strip.tap()
         XCTAssertTrue(panel(app).waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["Last Week"].exists, "no last week yet")
     }
@@ -322,15 +337,16 @@ final class WeekPanelUITests: XCTestCase {
         field.typeText("Paint the fence\n")
         // One-Time, picked.
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
-        app.buttons["One-Time"].firstMatch.tap()
+        pickNewTaskOption(app, "One-Time")
         closePopover(app)
+        XCTAssertTrue(app.buttons["New task options: Checkbox, One-Time"].waitForExistence(timeout: 3), "One-Time picked")
         field.tap()
         field.typeText("Call the plumber\n")
         closeKeyboard(app)
         app.terminate()
 
         launch(app, id: id, today: "2026-11-17", extra: ["-demoRollUp"])
-        XCTAssertTrue(app.staticTexts["Last Week · Week of Nov 9"].waitForExistence(timeout: 8), "the roll-up opens by itself")
+        XCTAssertTrue(app.staticTexts["Week of Nov 9"].waitForExistence(timeout: 8), "the roll-up opens by itself")
         XCTAssertTrue(app.navigationBars["Last Week"].exists)
         // One group at a time, opening on Left Behind (something there may need bringing).
         let bring = app.buttons["Bring Call the plumber to this week"]
@@ -360,7 +376,7 @@ final class WeekPanelUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Drop Paint the fence"].waitForExistence(timeout: 1), "dropped")
         // Go shows a carried-over task in its card.
         app.buttons["Go to Call the plumber"].tap()
-        XCTAssertFalse(app.staticTexts["Last Week · Week of Nov 9"].waitForExistence(timeout: 2), "the sheet went down")
+        XCTAssertFalse(app.staticTexts["Week of Nov 9"].waitForExistence(timeout: 2), "the sheet went down")
         XCTAssertTrue(app.staticTexts["Call the plumber"].waitForExistence(timeout: 3), "it's in this week, its card open")
         XCTAssertTrue(app.buttons["Close Errands"].exists)
         XCTAssertFalse(app.staticTexts["Paint the fence"].exists, "dropped")
@@ -368,13 +384,13 @@ final class WeekPanelUITests: XCTestCase {
         // Once a week by itself; the drop-down's Last Week opens it again.
         app.terminate()
         launch(app, id: id, today: "2026-11-17", extra: ["-demoRollUp"])
-        XCTAssertFalse(app.staticTexts["Last Week · Week of Nov 9"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Week of Nov 9"].waitForExistence(timeout: 3))
         app.buttons["Week days"].tap()
         XCTAssertTrue(panel(app).waitForExistence(timeout: 3))
         let lastWeek = app.buttons["Last Week"]
         XCTAssertTrue(lastWeek.waitForExistence(timeout: 3), "the drop-down has Last Week")
         lastWeek.tap()
-        XCTAssertTrue(app.staticTexts["Last Week · Week of Nov 9"].waitForExistence(timeout: 5), "open again")
+        XCTAssertTrue(app.staticTexts["Week of Nov 9"].waitForExistence(timeout: 5), "open again")
         XCTAssertFalse(panel(app).exists, "the drop-down went up")
     }
 }

@@ -8,6 +8,8 @@ struct TaskOptionsLabel: View {
     let mode: TaskMode
     let theme: AppearanceMode
     let rc: RetroColor
+    /// Larger beside the Add Task field while it has the keyboard (`typingScale`).
+    var scale: CGFloat = 1
 
     var body: some View {
         HStack(spacing: 3) {
@@ -17,7 +19,7 @@ struct TaskOptionsLabel: View {
                 .foregroundStyle(Theme.taskMode(mode, theme, rc: rc))
         }
         // Stops growing at the largest text sizes, like the row's other icons.
-        .font(.expandedCardControl(.subheadline))
+        .font(.expandedCardControl(.subheadline, scale: scale))
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
         .background(Theme.textTertiary(theme, rc: rc).opacity(0.2), in: Capsule())
@@ -412,31 +414,9 @@ struct TaskOptionsPicker: View {
     /// twice, and it was too narrow), a menu since 2026-11-23: Every Week (the Repeating mode),
     /// Every 2 Weeks (the date's repeat) or Off; "2 Weeks" when that's on. VoiceOver hears
     /// "Repeat" and which.
-    /// Done, or Add Task for a new task.
-    @ViewBuilder
+    /// Done, or Add Task for a new task: the one main action (`PrimaryButton`, the whole width).
     private func doneButton(_ action: @escaping () -> Void) -> some View {
-        if Theme.isRetro(theme) {
-            // No fill in Retro: on the bright accent, the filled button's words vanished.
-            Button(action: action) {
-                Text(onAdd != nil ? "[ADD_TASK]" : "[DONE]")
-                    .font(.system(.headline, design: .monospaced))
-                    .foregroundStyle(Theme.accent(theme, rc: rc))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .overlay { RoundedRectangle(cornerRadius: 2).stroke(Theme.accent(theme, rc: rc), lineWidth: 1.5) }
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(onAdd != nil ? "Add Task" : "Done")
-        } else {
-            Button(action: action) {
-                Text(onAdd != nil ? "Add Task" : "Done")
-                    .font(.headline)
-                    .foregroundStyle(Theme.onAccent(theme))  // dark on a light accent (Seasonal at night)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent(theme, rc: rc))
-        }
+        PrimaryButton(title: onAdd != nil ? "Add Task" : "Done", theme: theme, rc: rc, fills: true, action: action)
     }
 
     /// Move: the week's other cards (1.3 step 3; Marcus's dealbreaker, and four other testers
@@ -452,13 +432,24 @@ struct TaskOptionsPicker: View {
             // Two cards and the arrows between them (the user's idea, 2026-12-02): a turning arrow
             // read as Repeat, and a folder as saving it somewhere. Not two squares alone: that's
             // the Duplicate mark. Filled in the accent, as the swipe's Move.
-            Label(Theme.isRetro(theme) ? "MOVE" : "Move", systemImage: "rectangle.2.swap")
-                .font(Theme.isRetro(theme) ? .system(.headline, design: .monospaced) : .headline)
-                .foregroundStyle(Theme.onAccent(theme))
+            // Retro: [MOVE] outlined, as [DONE] beside it (a filled capsule there, the review's C1).
+            if Theme.isRetro(theme) {
+                Label("[MOVE]", systemImage: "rectangle.2.swap")
+                    .labelStyle(.titleOnly)
+                    .font(.system(.headline, design: .monospaced))
+                    .foregroundStyle(Theme.accent(theme, rc: rc))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .overlay { RoundedRectangle(cornerRadius: 2).stroke(Theme.accent(theme, rc: rc), lineWidth: 1.5) }
+                    .contentShape(Rectangle())
+            } else {
+                Label("Move", systemImage: "rectangle.2.swap")
+                    .font(.headline)
+                    .foregroundStyle(Theme.onAccent(theme))
+            }
         }
         .menuStyle(.button)
-        .buttonStyle(.borderedProminent)
-        .tint(Theme.accent(theme, rc: rc))
+        .modifier(MoveMenuStyle(theme: theme, rc: rc))
         .accessibilityLabel("Move to another card")
     }
 
@@ -468,15 +459,25 @@ struct TaskOptionsPicker: View {
         let color = time == nil ? Theme.textSecondary(theme, rc: rc) : Theme.accent(theme, rc: rc)
         let shown = time.map { TaskTime.text($0) } ?? (retro ? "TIME" : "Time")
         return Button { isPickingTime = true } label: {
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 Image(systemName: "clock")
                 Text(shown)
+                    .foregroundStyle(time == nil ? Theme.textSecondary(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
                 if alertMinutesBefore != nil, time != nil { Image(systemName: "bell.fill") }
             }
-            .font(.caption.weight(.semibold))
+            // Weekly's size and tap area beside it (the review's B5: caption text with no 44pt area).
+            .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
             .foregroundStyle(color)
-            .padding(.horizontal, 7).padding(.vertical, 3)
-            .overlay(RoundedRectangle(cornerRadius: retro ? 2 : 7).stroke(color.opacity(0.5), lineWidth: 1))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
+                shape.fill(time == nil ? Color.clear : color.opacity(0.18))
+                shape.stroke(time == nil ? Theme.textTertiary(theme, rc: rc).opacity(0.4) : color, lineWidth: time == nil ? 1 : 1.5)
+            }
+            .contentShape(Rectangle())
+            .touchTarget()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(time.map { "Time: \(TaskTime.text($0)), \(TaskTime.alertWords(alertMinutesBefore))" } ?? "Add a time")
@@ -604,6 +605,20 @@ struct TaskOptionsPicker: View {
     }
 }
 
+/// Move's menu button: filled in the accent beside Done; Retro's plain, its words outlined.
+private struct MoveMenuStyle: ViewModifier {
+    let theme: AppearanceMode
+    let rc: RetroColor
+
+    func body(content: Content) -> some View {
+        if Theme.isRetro(theme) {
+            content.buttonStyle(.plain)
+        } else {
+            content.buttonStyle(.borderedProminent).tint(Theme.accent(theme, rc: rc))
+        }
+    }
+}
+
 // MARK: - Option Button Label
 
 /// The look of the picker's option buttons: a colored icon and label in a rounded box,
@@ -661,16 +676,27 @@ struct TaskTimePage: View {
     @State private var picked = Date()
     @State private var alert: Int? = 0
 
+    private var design: Font.Design { Theme.isRetro(theme) ? .monospaced : .default }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(Theme.isRetro(theme) ? "> TIME" : "Time").font(.headline)
+            // The date page's title (`ExpiryPicker.header`): semibold, in the text color.
+            Text(Theme.isRetro(theme) ? "> TIME" : "Time")
+                .font(.system(.headline, design: design))
+                .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                .accessibilityAddTraits(.isHeader)
+            // The wheel's own width is 320pt, wider than the popup on a 6.3" phone: it pushed the
+            // page past the popup's edges ("ime", the review's A1). Kept to the page's width, its
+            // columns centered.
             DatePicker("Time", selection: $picked, displayedComponents: .hourAndMinute)
                 .datePickerStyle(.wheel)
                 .labelsHidden()
-                .frame(maxWidth: .infinity, maxHeight: 150)
+                .frame(width: Self.wheelWidth, height: 150)
                 .clipped()
+                .frame(maxWidth: .infinity)
             HStack {
                 Text("Alert")
+                    .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 Spacer(minLength: 8)
                 Picker("Alert", selection: $alert) {
                     Text("None").tag(Int?.none)
@@ -678,20 +704,24 @@ struct TaskTimePage: View {
                 }
                 .pickerStyle(.menu)
             }
+            .font(.system(.body, design: design))
             Text(summary)
-                .font(.caption)
+                .font(.system(.caption, design: design))
                 .foregroundStyle(Theme.textSecondary(theme, rc: rc))
             HStack(spacing: 16) {
                 if time != nil {
                     Button(role: .destructive) { onSet(nil, nil) } label: { Label("Time", systemImage: "xmark") }
+                        .font(.system(.body, design: design))
+                        .foregroundStyle(Theme.destructive(theme))
+                        .accessibilityLabel("Remove time")
                 }
                 Spacer(minLength: 0)
-                Button("Cancel", action: onCancel)
-                Button("Set") { onSet(TaskTime.minutes(of: picked), alert) }.fontWeight(.semibold)
+                CancelButton(theme: theme, rc: rc, action: onCancel)
+                PrimaryButton(title: "Set", theme: theme, rc: rc) { onSet(TaskTime.minutes(of: picked), alert) }
             }
         }
         .padding(14)
-        .frame(minWidth: 300, maxWidth: 360)
+        .frame(width: Self.wheelWidth + 28)
         .tint(Theme.accent(theme, rc: rc))
         .onAppear {
             let minutes = time ?? 9 * 60
@@ -699,6 +729,9 @@ struct TaskTimePage: View {
             alert = time == nil ? 0 : alertMinutesBefore
         }
     }
+
+    /// The page's width less its padding: the options' least (300).
+    static let wheelWidth: CGFloat = 272
 
     /// "Alert at 3:10 PM", "No alert".
     private var summary: String {

@@ -156,8 +156,9 @@ private struct EmojiPickerSheet: View {
             .navigationTitle("Emoji Icon")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
+                // The ✓ that closes every sheet (the review's B1: a system ✕ here).
+                ToolbarItem(placement: .topBarTrailing) {
+                    SheetDoneButton { dismiss() }
                 }
             }
         }

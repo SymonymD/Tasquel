@@ -25,9 +25,10 @@ struct CalendarEventsList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
+                // A section label in a sheet, as Settings' (the review's B7: a bold black heading).
                 Text(retro ? "[\(title.uppercased())]" : title)
-                    .font(.system(.subheadline, design: design).weight(.semibold))
-                    .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                    .font(.system(.footnote, design: design).weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if days != nil {
@@ -48,7 +49,7 @@ struct CalendarEventsList: View {
             } else if eventCount == 0 {
                 Text(retro ? "> nothing scheduled" : "Nothing scheduled this week.")
                     .font(.system(.subheadline, design: design))
-                    .foregroundStyle(Theme.textTertiary(theme, rc: rc))
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
             }
             ForEach(days ?? []) { day in
                 VStack(alignment: .leading, spacing: 4) {

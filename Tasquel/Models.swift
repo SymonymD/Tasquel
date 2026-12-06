@@ -979,6 +979,9 @@ extension ChecklistTask {
         return true
     }
 
+    /// Something to uncheck: the task, or one of its items (Uncheck All, 1.3 step 4).
+    var hasCheckedItems: Bool { isCompleted || subtasks.contains(where: \.isCompleted) }
+
     func hasRunOut(inWeekStarting start: DayKey, today: DayKey) -> Bool {
         guard !isCompleted, !(taskType == .goal && goalIsComplete), isPastDue != true, let date = expiresOn, date < today else { return false }
         return date >= start && today < start.adding(days: 7)

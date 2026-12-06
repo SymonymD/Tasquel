@@ -87,6 +87,16 @@ struct WeekOverview: Equatable {
     }
 }
 
+// MARK: - Search
+
+/// A task Search found (1.3 step 7, `ChecklistStore.search`): the task in its week and card,
+/// and the list item that matched when its name didn't.
+struct SearchResult: Identifiable, Equatable {
+    let item: WeekOverview.Item
+    let matchedItem: String?
+    var id: UUID { item.id }
+}
+
 // MARK: - Roll-up
 
 /// Last week at a glance, for the first open in a new week (1.2 step 5, the user's idea,

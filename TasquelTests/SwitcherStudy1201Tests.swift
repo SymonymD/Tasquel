@@ -57,6 +57,22 @@ private func rules(_ text: String) -> ParsedTask {
 /// Smart Add's rules as the add row runs them (`AddTaskRowCard.smartAdd`): a date read apart from
 /// the words first, then the words, then an amount by when (`goalByWhen`). On Wed, Mar 4, 2099.
 private func smartAdd(_ text: String) -> ParsedTask {
+    smartAdd(text) { rules($0) }
+}
+
+/// The same, with the model's answer checked by the rules (`AppleIntelligenceTaskParser.parse`).
+@MainActor
+private func smartAdd(_ text: String, model: ParsedTask) async throws -> ParsedTask {
+    let today = day(2099, 3, 4)
+    let calendar = TestClock(2099, 3, 4).calendar
+    let relative = RelativeDate.find(in: text, today: today, firstWeekday: 2, calendar: calendar)
+    let typed = relative == nil ? TypedDate.find(in: text, earliest: today, today: today, calendar: calendar) : nil
+    let words = relative?.titleWithoutDate ?? typed?.titleWithoutDate ?? text
+    let parsed = try await AppleIntelligenceTaskParser.parse(words) { _ in model }
+    return smartAdd(text) { _ in parsed }
+}
+
+private func smartAdd(_ text: String, parse: (String) -> ParsedTask) -> ParsedTask {
     let today = day(2099, 3, 4)
     let calendar = TestClock(2099, 3, 4).calendar
     let relative = RelativeDate.find(in: text, today: today, firstWeekday: 2, calendar: calendar)
@@ -65,7 +81,7 @@ private func smartAdd(_ text: String) -> ParsedTask {
     let setsWhen = relative != nil || typed != nil
         || TaskTextHints.holdsDayOrDate(text, today: today, earliest: today, firstWeekday: 2, calendar: calendar)
         || TaskTextHints.holdsTimeOfDay(text)
-    return TaskTextHints.goalByWhen(rules(words), text: text, words: words, setsWhen: setsWhen,
+    return TaskTextHints.goalByWhen(parse(words), text: text, words: words, setsWhen: setsWhen,
                                     datedApart: relative != nil || typed != nil)
 }
 
@@ -95,6 +111,24 @@ struct SwitcherStudy1201Tests {
         #expect(task.title == title)
         #expect(task.mode == .oneTime)
         if let weekday { #expect(task.day == weekday) }
+    }
+
+    /// What Apple Intelligence answered on the user's iPhone (2026-12-03, greedy): the amount
+    /// out of its name ("Diaz cupcakes", "Buy eggs"), or a list. The name is still the words',
+    /// the amount in it (the user: "The 40 cupcakes part might be important").
+    @Test("With Apple Intelligence's answer too, an amount with a day or a time stays in the name", arguments: [
+        ("Diaz 40 cupcakes Saturday 9am", ParsedTask(title: "Diaz cupcakes", type: .goal, goalTarget: 40, goalUnit: "cupcakes"), "Diaz 40 cupcakes 9am"),
+        ("Diaz 40 cupcakes 9am", ParsedTask(title: "Diaz cupcakes", type: .goal, mode: .repeating, goalTarget: 40, goalUnit: "cupcakes"), "Diaz 40 cupcakes 9am"),
+        ("Read 90 pages Saturday", ParsedTask(title: "Read", type: .goal, goalTarget: 90, goalUnit: "pages"), "Read 90 pages"),
+        ("Buy 12 eggs tomorrow", ParsedTask(title: "Buy eggs", type: .goal, goalTarget: 12), "Buy 12 eggs"),
+        ("Chen 2 dozen lemon bars fri", ParsedTask(title: "Chen", type: .list, items: ["lemon bars"]), "Chen 2 dozen lemon bars"),
+    ])
+    func modelsAmountStaysInTheName(text: String, model: ParsedTask, title: String) async throws {
+        let task = try await smartAdd(text, model: model)
+        #expect(task.type == .checkbox)
+        #expect(task.goalTarget == nil)
+        #expect(task.title == title)
+        #expect(task.mode == .oneTime)
     }
 
     @Test("An amount with a deadline is a one-time goal until then", arguments: [

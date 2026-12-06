@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What's New: the features a version brings, shown in a sheet from the header's "What's New?"
+/// What's New: the features a version brings, shown in a sheet from the header's "What's New"
 /// button (for someone who updated, `ChecklistStore.showsWhatsNewButton`) and from Settings
 /// (the user asked, 2026-11-14). Write each in plain words: what it is and where to find it.
 enum WhatsNew {
@@ -26,7 +26,7 @@ enum WhatsNew {
              detail: "A goal can be a total for the week, made up on any day, or a daily one shown as seven dots: tap an earlier day's dot to log for it. Pick its days, set a limit with Stay Under, or tap the small + to type an exact amount.",
              color: .pink),
         Item(symbol: "list.bullet.below.rectangle", title: "The Week at a Glance",
-             detail: "Tap the days under the week's title for what's dated this week, goals not met yet, one-time and carry-over tasks, and what's coming up later. Check them off there, or tap one to go straight to it.",
+             detail: "Tap the days under the week's title for what's dated this week, goals not met yet, One-Time and Carry Over tasks, and what's coming up later. Check them off there, or tap one to go straight to it.",
              color: .blue),
         Item(symbol: "clock.arrow.circlepath", title: "Last Week",
              detail: "When a new week starts, see what got done, what carried over, how far your goals got and what was left behind, and bring anything back. Tap the days under the week's title to find it again.",
@@ -83,7 +83,7 @@ struct WhatsNewSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: retro ? .leading : .center, spacing: 6) {
-                    Text(retro ? "> WHAT'S_NEW" : "What's New")
+                    Text(retro ? "> WHAT'S_NEW_" : "What's New")
                         .font(retro ? .system(.title2, design: .monospaced).bold() : .largeTitle.bold())
                         .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                         .accessibilityAddTraits(.isHeader)

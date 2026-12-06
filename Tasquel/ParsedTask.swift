@@ -101,10 +101,12 @@ extension ChecklistStore {
     /// picked for it): the task goes into next week's card of that name, on that day. The
     /// user's rule, 2026-11-14, after four of six new users saw tasks "late" the moment they
     /// added them. A card that doesn't come back next week (This week only) keeps it here.
-    func placeParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey? = nil) -> (id: UUID, weekStart: DayKey)? {
+    /// `anchor`: the task added from the line before, pasted with it, which this one follows.
+    func placeParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey? = nil,
+                         after anchor: UUID? = nil) -> (id: UUID, weekStart: DayKey)? {
         var parsed = parsed
         parsed.carryLinksOver(inThisWeekOnlyCard: selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true)
-        let placed = placingParsedTask(parsed, categoryID: categoryID, weekStart: weekStart)
+        let placed = placingParsedTask(parsed, categoryID: categoryID, weekStart: weekStart, after: anchor)
         guard let placed else { return nil }
         // A link alone names the task for its site until the page's own name is found; so do
         // a list's items.
@@ -120,7 +122,8 @@ extension ChecklistStore {
         return placed
     }
 
-    private func placingParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey?) -> (id: UUID, weekStart: DayKey)? {
+    private func placingParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey?,
+                                   after anchor: UUID?) -> (id: UUID, weekStart: DayKey)? {
         let title = parsed.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, weekStart == nil || selectedWeek?.startDay == weekStart else { return nil }
         var task = ChecklistTask(title: title, mode: parsed.mode, taskType: parsed.type)
@@ -193,7 +196,7 @@ extension ChecklistStore {
             break
         }
         if let datesWeek, let name = selectedWeek?.categories.first(where: { $0.id == categoryID })?.name {
-            if let id = addTask(task, toWeekStarting: datesWeek, categoryNamed: name) { return (id, datesWeek) }
+            if let id = addTask(task, toWeekStarting: datesWeek, categoryNamed: name, onTop: true) { return (id, datesWeek) }
             // No such card there (This week only): it carries over until its date instead,
             // and so doesn't repeat by it.
             task.mode = .carryOver
@@ -201,18 +204,18 @@ extension ChecklistStore {
             task.dateRepeat = nil
             task.dateRepeatDay = nil
         } else if let earlierWeek, let name = selectedWeek?.categories.first(where: { $0.id == categoryID })?.name,
-                  let id = addTask(task, toWeekStarting: earlierWeek, categoryNamed: name) {
+                  let id = addTask(task, toWeekStarting: earlierWeek, categoryNamed: name, onTop: true) {
             return (id, earlierWeek)
         } else if let dayWeek = parsed.dayWeek, task.dayOfWeek != nil, let week = selectedWeek, dayWeek != week.startDay,
                   let name = week.categories.first(where: { $0.id == categoryID })?.name,
-                  let id = addTask(task, toWeekStarting: dayWeek, categoryNamed: name) {
+                  let id = addTask(task, toWeekStarting: dayWeek, categoryNamed: name, onTop: true) {
             return (id, dayWeek)
         } else if let weekday = task.dayOfWeek, dayHasGoneBy(weekday), let week = selectedWeek,
                   let name = week.categories.first(where: { $0.id == categoryID })?.name,
-                  let id = addTask(task, toWeekStarting: week.startDay.adding(days: 7), categoryNamed: name) {
+                  let id = addTask(task, toWeekStarting: week.startDay.adding(days: 7), categoryNamed: name, onTop: true) {
             return (id, week.startDay.adding(days: 7))
         }
-        guard let id = addTask(task, categoryID: categoryID), let start = selectedWeek?.startDay else { return nil }
+        guard let id = addTask(task, categoryID: categoryID, after: anchor), let start = selectedWeek?.startDay else { return nil }
         return (id, start)
     }
 }

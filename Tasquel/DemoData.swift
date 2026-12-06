@@ -25,13 +25,19 @@ extension ChecklistStore {
         return { Date().addingTimeInterval(offset) }
     }
 
-    func fillWithDemoData() {
-        dismissWelcome()
+    /// `-demoAppearance <mode>`, if given.
+    func applyDemoAppearance() {
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-demoAppearance"), arguments.indices.contains(index + 1),
            let mode = AppearanceMode(rawValue: arguments[index + 1]) {
             setAppearance(mode)
         }
+    }
+
+    func fillWithDemoData() {
+        dismissWelcome()
+        let arguments = ProcessInfo.processInfo.arguments
+        applyDemoAppearance()
         setCalendarEventsEnabled(true)
 
         let current = ensureWeekExists(for: selectedDate)  // today, at launch

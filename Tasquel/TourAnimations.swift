@@ -72,12 +72,32 @@ struct SmartAddAnimation: View {
         let shown = String(Self.words.prefix(Int((Double(Self.words.count) * v.typed).rounded())))
         return VStack(alignment: .leading, spacing: 7) {
             Illustration.label("FITNESS")
-            row {
-                IllustrationCheck(check: 1)
-                Illustration.bar(width: 58, check: 1)
+            // The add-task row, at the card's top: the words being typed, and the sparkles button.
+            HStack(spacing: 6) {
+                Image(systemName: "plus.circle").font(.system(size: 9)).foregroundStyle(.secondary)
+                HStack(spacing: 1) {
+                    // Empty, the field shows its placeholder, as in the app.
+                    if shown.isEmpty {
+                        Text(verbatim: "Add Task").font(.system(size: 8.5)).foregroundStyle(.tertiary)
+                    } else {
+                        Text(verbatim: shown).font(.system(size: 8.5))
+                        RoundedRectangle(cornerRadius: 0.5).fill(.tint).frame(width: 1, height: 9)
+                            .opacity(v.typed < 1 ? 1 : 0.4)
+                    }
+                }
+                .padding(.horizontal, 5)
+                .frame(maxWidth: .infinity, minHeight: 15, alignment: .leading)
+                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+                Image(systemName: "sparkles").font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.tint)
+                    .padding(.horizontal, 5).padding(.vertical, 3)
+                    .background(.tint.opacity(0.15), in: Capsule())
+                    .overlay(Capsule().stroke(.tint.opacity(0.4), lineWidth: 0.75))
+                    .overlay { Illustration.ripple(v.tap) }
             }
-            // The goal Smart Add made, and the note under it (their room opens together,
-            // as in the app).
+            .frame(height: 16)
+            // The goal Smart Add made under the field, and its note under it (their room opens
+            // together, as in the app; Add Task is at the card's top since 1.3).
             VStack(alignment: .leading, spacing: 0) {
                 row {
                     IllustrationCheck(check: 0, progress: 0)
@@ -91,10 +111,10 @@ struct SmartAddAnimation: View {
                 .scaleEffect(0.9 + 0.1 * v.added, anchor: .leading)
                 .frame(height: 16 * v.added, alignment: .top)
                 HStack(spacing: 4) {
-                    Image(systemName: "sparkles").foregroundStyle(Color.accentColor)
+                    Image(systemName: "sparkles").foregroundStyle(.tint)
                     Text(verbatim: "Added Gym · repeating goal of 3").foregroundStyle(.secondary)
                     Spacer(minLength: 0)
-                    Text(verbatim: "Undo").fontWeight(.semibold).foregroundStyle(Color.accentColor)
+                    Text(verbatim: "Undo").fontWeight(.semibold).foregroundStyle(.tint)
                 }
                 .font(.system(size: 7))
                 .opacity(v.note)
@@ -102,30 +122,10 @@ struct SmartAddAnimation: View {
                 .padding(.top, 5 * v.added)
             }
             .clipped()
-            // The add-task row: the words being typed, and the sparkles button.
-            HStack(spacing: 6) {
-                Image(systemName: "plus.circle").font(.system(size: 9)).foregroundStyle(.secondary)
-                HStack(spacing: 1) {
-                    // Empty, the field shows its placeholder, as in the app.
-                    if shown.isEmpty {
-                        Text(verbatim: "Add Task").font(.system(size: 8.5)).foregroundStyle(.tertiary)
-                    } else {
-                        Text(verbatim: shown).font(.system(size: 8.5))
-                        RoundedRectangle(cornerRadius: 0.5).fill(Color.accentColor).frame(width: 1, height: 9)
-                            .opacity(v.typed < 1 ? 1 : 0.4)
-                    }
-                }
-                .padding(.horizontal, 5)
-                .frame(maxWidth: .infinity, minHeight: 15, alignment: .leading)
-                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
-                Image(systemName: "sparkles").font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(Color.accentColor)
-                    .padding(.horizontal, 5).padding(.vertical, 3)
-                    .background(Color.accentColor.opacity(0.15), in: Capsule())
-                    .overlay(Capsule().stroke(Color.accentColor.opacity(0.4), lineWidth: 0.75))
-                    .overlay { Illustration.ripple(v.tap) }
+            row {
+                IllustrationCheck(check: 1)
+                Illustration.bar(width: 58, check: 1)
             }
-            .frame(height: 16)
         }
         .padding(12)
         .frame(width: 196, alignment: .leading)
@@ -224,7 +224,7 @@ struct TidyUpAnimation: View {
             // What letting go will do, in the gap the pull opens.
             Label("Release to close all", systemImage: "arrow.down.right.and.arrow.up.left")
                 .font(.system(size: 7.5, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.tint)
                 .opacity(v.pull)
                 .padding(.top, 4)
 
@@ -269,7 +269,7 @@ struct TidyUpAnimation: View {
                 Image(systemName: "trash").foregroundStyle(.secondary)
                 Text(verbatim: "Deleted “Milk”").foregroundStyle(.primary)
                 Spacer(minLength: 0)
-                Text(verbatim: "Undo").fontWeight(.semibold).foregroundStyle(Color.accentColor)
+                Text(verbatim: "Undo").fontWeight(.semibold).foregroundStyle(.tint)
                     .overlay { Illustration.ripple(v.undoTap) }
             }
             .font(.system(size: 7.5))

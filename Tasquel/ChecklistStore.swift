@@ -283,7 +283,7 @@ final class ChecklistStore {
 
     // MARK: - What's New
 
-    /// The header's "What's New?" button shows (`WhatsNew`): for someone who updated from a
+    /// The header's "What's New" button shows (`WhatsNew`): for someone who updated from a
     /// version before `WhatsNew.version` (not a new install), until they've opened it from
     /// there `WhatsNew.buttonOpens` times. Settings always has What's New.
     private(set) var showsWhatsNewButton = false
@@ -294,7 +294,11 @@ final class ChecklistStore {
     private static let whatsNewPendingKey = "whatsNewPending"
     private static let whatsNewOpensKey = "whatsNewButtonOpens"
 
+    /// This launch is a version's first (a new install too): no rating ask in it (`shouldAskForRating`).
+    @ObservationIgnored private(set) var isFirstLaunchOfVersion = false
+
     private func noteLaunchForWhatsNew(appVersion: String, launchedBefore: Bool) {
+        isFirstLaunchOfVersion = defaults.string(forKey: Self.lastLaunchedVersionKey) != appVersion
         #if DEBUG
         // `-demoWhatsNew`: as if just updated, the button not yet opened.
         if ProcessInfo.processInfo.arguments.contains("-demoWhatsNew") {
@@ -361,12 +365,18 @@ final class ChecklistStore {
         let demo = launchesWithDemoData
         guard arguments.contains("-isolatedData") || reusableID != nil || demo else { return realStore() }
         let directory = FileManager.default.temporaryDirectory.appending(path: "isolated-\(reusableID ?? UUID().uuidString)")
+        let hadData = FileManager.default.fileExists(atPath: directory.appending(path: "checklist.json").path)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let store = ChecklistStore(directory: directory, defaults: UserDefaults(suiteName: directory.lastPathComponent) ?? .standard,
                                    // `-demoToday` with saved test data too, so a UI test can come back a week later.
                                    now: demo || arguments.contains("-demoToday") ? demoClock() : { Date() })
-        // App Store screenshots: sample tasks, no onboarding (DemoData.swift).
-        if demo { store.fillWithDemoData() }
+        // App Store screenshots: sample tasks, no onboarding (DemoData.swift). With
+        // `-isolatedDataID` too, only its first launch fills the week; later ones keep what was
+        // added since and take only `-demoAppearance` (the website's flow screenshots, 2026-12-05:
+        // a goal set in Dark, a list made in Retro, both seen again in Seasonal).
+        if demo {
+            if reusableID != nil && hadData { store.applyDemoAppearance() } else { store.fillWithDemoData() }
+        }
         // Throwaway data never goes online: page names only as `-fakeLinkNames` makes them up.
         store.linkNamer = arguments.contains("-fakeLinkNames") ? FakeLinkNamer() : nil
         return store
@@ -2032,7 +2042,7 @@ final class ChecklistStore {
         // Dated now: no longer an unpaid bill, or offered a date.
         task.isPastDue = nil
         task.offeredDate = nil
-        guard addTask(task, toWeekStarting: target, categoryNamed: name) != nil else { return false }
+        guard addTask(task, toWeekStarting: target, categoryNamed: name, onTop: true) != nil else { return false }
         deleteTask(categoryID: categoryID, taskID: taskID, undoable: false)
         let shown = lastDay.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
         addedElsewhere = AddedElsewhere(taskID: task.id, categoryName: name, weekStart: target, text: task.title,
@@ -2214,6 +2224,43 @@ final class ChecklistStore {
               let time = task.timeOfDay, let before = task.alertMinutesBefore,
               let at = calendar.date(bySettingHour: time / 60, minute: time % 60, second: 0, of: day.date(in: calendar)) else { return nil }
         return calendar.date(byAdding: .minute, value: -before, to: at)
+    }
+
+    /// Search across weeks (1.3 step 7; 5 of 6 testers asked, the 2026-12-01 study): the
+    /// tasks whose name, or one of whose list items or sub-tasks, holds the words (capitals and
+    /// accents aside). Each task once, its whole line of copies (`TaskLines`): at its copy in
+    /// the current week if it has one, else the nearest later week's, else the latest earlier
+    /// week's, as saved. This week's unfinished ones first, then this week's done, later
+    /// weeks', earlier weeks'. At most 100.
+    func search(_ words: String) -> [SearchResult] {
+        let query = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return [] }
+        let current = weekStartDay(containing: now())
+        // The weeks in the order a task is found in: this one, later ones nearest first, then
+        // earlier ones latest first.
+        func rank(_ week: Week) -> (Int, Int) {
+            let days = current.days(to: week.startDay)
+            return days == 0 ? (0, 0) : days > 0 ? (1, days) : (2, -days)
+        }
+        let lines = TaskLines(weeks)
+        var seen = Set<UUID>()
+        var found: [(isCurrent: Bool, isDone: Bool, result: SearchResult)] = []
+        for week in weeks.sorted(by: { rank($0) < rank($1) }) {
+            for category in week.categories {
+                for task in category.tasks {
+                    let matchedItem = task.title.localizedStandardContains(query)
+                        ? nil : task.subtasks.first { $0.title.localizedStandardContains(query) }?.title
+                    guard task.title.localizedStandardContains(query) || matchedItem != nil,
+                          seen.insert(lines.first(of: task.id)).inserted else { continue }
+                    let item = WeekOverview.Item(categoryID: category.id, categoryName: category.name, symbol: category.symbol,
+                                                 task: task, weekStart: week.startDay)
+                    found.append((week.startDay == current, Self.countsDone(task), SearchResult(item: item, matchedItem: matchedItem)))
+                }
+            }
+        }
+        let thisWeek = found.filter(\.isCurrent)
+        let ordered = thisWeek.filter { !$0.isDone } + thisWeek.filter(\.isDone) + found.filter { !$0.isCurrent }
+        return Array(ordered.map(\.result).prefix(100))
     }
 
     /// The task of `line` (`TaskLines`) in the week on screen and its card's ID, for a tapped
@@ -2908,6 +2955,8 @@ final class ChecklistStore {
     func addTask(categoryID: UUID, title: String, mode: TaskMode = .carryOver, type: TaskType = .checkbox) -> UUID? {
         guard let wi = editableSelectedWeekIndex(),
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }) else { return nil }
+        // Last, in the order given: tests build their cards with it. The app's adds go
+        // through `placeParsedTask`, which puts them on top (`insertNew`).
         let task = ChecklistTask(title: title, mode: mode, taskType: type, isUserEdited: true)
         weeks[wi].categories[ci].tasks.append(task)
         keepCategory(wi, ci, for: mode)
@@ -2949,8 +2998,10 @@ final class ChecklistStore {
     /// week), into its card named `name`, saving that week first if it's still a preview.
     /// Nil, with nothing changed, when that week has no such card. `isEdit` false (a task
     /// a setting moved) leaves the card's edit time, which sorts the cards, alone.
+    /// `onTop`: a task the user adds or moves there goes on top (`insertNew`); one the app
+    /// places (a date's next one, a week-start change's move) goes last, as it always has.
     func addTask(_ task: ChecklistTask, toWeekStarting start: DayKey, categoryNamed name: String,
-                 isEdit: Bool = true, keepsUndo: Bool = false) -> UUID? {
+                 isEdit: Bool = true, keepsUndo: Bool = false, onTop: Bool = false) -> UUID? {
         guard persistenceError == nil else { return nil }
         var wi = storedWeekIndex(startingOn: start)
         if wi == nil {
@@ -2964,21 +3015,22 @@ final class ChecklistStore {
         guard let wi, let ci = weeks[wi].categories.firstIndex(where: { $0.name == name }) else { return nil }
         var task = task
         task.isUserEdited = true
-        weeks[wi].categories[ci].tasks.append(task)
+        if onTop { insertNew(task, into: ci, of: wi) } else { weeks[wi].categories[ci].tasks.append(task) }
         keepCategory(wi, ci, for: task.mode)
         if isEdit { noteEdit(named: name) }
         save(keepsUndo: keepsUndo)
         return task.id
     }
 
-    /// Adds a fully built task (a parsed one, with its goal or items) in one save.
+    /// Adds a fully built task (a parsed one, with its goal or items) in one save, on top
+    /// (`insertNew`), or right after `anchor`: the line before it, pasted with it.
     @discardableResult
-    func addTask(_ task: ChecklistTask, categoryID: UUID) -> UUID? {
+    func addTask(_ task: ChecklistTask, categoryID: UUID, after anchor: UUID? = nil) -> UUID? {
         guard let wi = editableSelectedWeekIndex(),
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }) else { return nil }
         var task = task
         task.isUserEdited = true
-        weeks[wi].categories[ci].tasks.append(task)
+        insertNew(task, into: ci, of: wi, after: anchor)
         keepCategory(wi, ci, for: task.mode)
         noteEdit(categoryID)
         save()
@@ -3069,12 +3121,24 @@ final class ChecklistStore {
         saveDelete()
     }
 
-    /// A moved task (or copy) at the end of its new card: One-Time in a Just this week card,
-    /// and unpinned where the card has its pins already.
+    /// A moved task (or copy) on top of its new card (`insertNew`): One-Time in a Just this
+    /// week card, and unpinned where the card has its pins already.
     private func placeMoved(_ task: inout ChecklistTask, into ci: Int, of wi: Int) {
         if weeks[wi].categories[ci].isThisWeekOnly { task.mode = .oneTime }
         if task.isPinned, weeks[wi].categories[ci].tasks.filter(\.isPinned).count >= Category.maxPinnedTasks { task.isPinned = false }
-        weeks[wi].categories[ci].tasks.append(task)
+        insertNew(task, into: ci, of: wi)
+    }
+
+    /// A task the user adds or brings to a card goes first among its unpinned tasks, the
+    /// pinned ones still shown above it (`orderedTasks`): Add Task is at the card's top (the
+    /// user, 2026-12-04, "sorted newest to oldest"). After `anchor` when that's in the card:
+    /// pasted lines keep their order. The copies a week makes itself keep their place.
+    private func insertNew(_ task: ChecklistTask, into ci: Int, of wi: Int, after anchor: UUID? = nil) {
+        if let anchor, let at = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == anchor }) {
+            weeks[wi].categories[ci].tasks.insert(task, at: at + 1)
+        } else {
+            weeks[wi].categories[ci].tasks.insert(task, at: 0)
+        }
     }
 
     /// A task in the viewed week, read without saving a preview week.
@@ -3206,7 +3270,7 @@ final class ChecklistStore {
         }
         keepCategory(cw, ci, for: mode)
         let copy = Self.arriving(made, in: weeks[cw].categories[ci])
-        weeks[cw].categories[ci].tasks.append(copy)
+        insertNew(copy, into: ci, of: cw)
         // Keep Both, picked when this week's card had a task of its name in another mode
         // (`namesakeInCurrentWeek`): neither is marked Duplicate.
         if keepingBoth { Self.keepDuplicates(of: copy, in: &weeks[cw].categories[ci]) }
@@ -3340,6 +3404,22 @@ final class ChecklistStore {
         let start = weeks[wi].startDay
         Self.fold(taskID, from: start, folded: folded, in: &weeks)
         if weeksBeforeDelete != nil { Self.fold(taskID, from: start, folded: folded, in: &weeksBeforeDelete!) }
+        save(keepsUndo: true)
+    }
+
+    /// Folds every open list in a card of the viewed week, as their chevrons would, in one
+    /// save: closing a card folds its lists, so it opens to its tasks rather than a long
+    /// grocery list (the user, 2026-12-04). Not in a past week, nor in a preview, which a fold
+    /// alone doesn't save.
+    func foldLists(categoryID: UUID) {
+        guard let start = selectedWeek?.startDay, let wi = storedWeekIndex(startingOn: start), !isPastWeek(weeks[wi]),
+              let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }) else { return }
+        let open = weeks[wi].categories[ci].tasks.filter { $0.taskType == .list && !$0.isListFolded }.map(\.id)
+        guard !open.isEmpty else { return }
+        for id in open {
+            Self.fold(id, from: start, folded: true, in: &weeks)
+            if weeksBeforeDelete != nil { Self.fold(id, from: start, folded: true, in: &weeksBeforeDelete!) }
+        }
         save(keepsUndo: true)
     }
 
@@ -3705,6 +3785,26 @@ final class ChecklistStore {
         save()
     }
 
+    /// Uncheck All (1.3 step 4; the user's "Button to clear lists", Riley's dealbreaker): the
+    /// list and every item unchecked at once, with a delete's Undo ("Unchecked …"). It's how
+    /// a repeating list, which comes back with its checks, starts over: its untouched copies
+    /// in saved later weeks follow, as they follow a check (`checksChangedHere`). Nothing when
+    /// nothing is checked, or in a past week.
+    func uncheckAll(categoryID: UUID, taskID: UUID) {
+        guard let task = viewedTask(categoryID, taskID), task.hasCheckedItems, let wi = editableSelectedWeekIndex(),
+              let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
+              let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }) else { return }
+        rememberForUndo("“\(task.title)”", verb: "Unchecked")
+        weeks[wi].categories[ci].tasks[ti].isCompleted = false
+        for si in weeks[wi].categories[ci].tasks[ti].subtasks.indices {
+            weeks[wi].categories[ci].tasks[ti].subtasks[si].isCompleted = false
+        }
+        weeks[wi].categories[ci].tasks[ti].checksChangedHere = true
+        subtaskChecksBeforeCheck[taskID] = nil
+        noteEdit(categoryID)
+        saveDelete()
+    }
+
     /// With `undoable` false (taking back an item just added, from its Duplicate note)
     /// there's no Undo message of its own.
     func deleteSubtask(categoryID: UUID, taskID: UUID, subtaskID: UUID, undoable: Bool = true) {
@@ -3786,6 +3886,55 @@ final class ChecklistStore {
     private func noteEdit(named name: String) {
         categoryEditTimes[name] = now()
         defaults.set(categoryEditTimes.mapValues(\.timeIntervalSince1970), forKey: Self.editTimesKey)
+        noteActiveDay()
+    }
+
+    // MARK: - Asking for a rating (1.3 step 8)
+
+    /// UserDefaults: how many days something was changed, the last of them, and the version
+    /// last asked in. Only counts, on the phone; nothing leaves it.
+    private static let ratingActiveDaysKey = "ratingActiveDays"
+    private static let ratingLastActiveDayKey = "ratingLastActiveDay"
+    private static let ratingAskedVersionKey = "ratingAskedVersion"
+    /// When the last Undo was used: no rating ask within a minute of it.
+    @ObservationIgnored private var lastUndoAt: Date?
+
+    /// Days on which something was changed (a task added, checked, edited or deleted).
+    var ratingActiveDays: Int { defaults.integer(forKey: Self.ratingActiveDaysKey) }
+
+    private func noteActiveDay() {
+        let day = today.description
+        guard defaults.string(forKey: Self.ratingLastActiveDayKey) != day else { return }
+        defaults.set(day, forKey: Self.ratingLastActiveDayKey)
+        defaults.set(ratingActiveDays + 1, forKey: Self.ratingActiveDaysKey)
+    }
+
+    /// Whether to ask for a rating now (the user, 2026-12-01, from the marketing proposal):
+    /// the week after a week of 8 or more tasks at least 75% done, from its second day ("don't
+    /// want to catch anyone with a case of the Mondays"), the first open that day or after.
+    /// Only after 7 days with changes and 2 past weeks with something done, once a version,
+    /// not on a version's first launch, not within a minute of an Undo. (The screen adds its
+    /// own: nothing open over it, this week on screen; ContentView's `askForRatingIfDue`.)
+    func shouldAskForRating(version: String, isFirstLaunchOfVersion: Bool) -> Bool {
+        guard persistenceError == nil, !isFirstLaunchOfVersion,
+              defaults.string(forKey: Self.ratingAskedVersionKey) != version,
+              ratingActiveDays >= 7,
+              lastUndoAt.map({ now().timeIntervalSince($0) >= 60 }) ?? true else { return false }
+        let thisWeek = weekStartDay(containing: now())
+        guard today > thisWeek else { return false }
+        let withDone = weeks.filter { $0.startDay < thisWeek && $0.categories.contains { $0.tasks.contains { Self.countsDone($0) } } }
+        guard withDone.count >= 2, let last = weeks.first(where: { $0.startDay == thisWeek.adding(days: -7) }) else { return false }
+        let tasks = last.categories.flatMap(\.tasks)
+        return tasks.count >= 8 && tasks.filter { Self.countsDone($0) }.count * 4 >= tasks.count * 3
+    }
+
+    func noteAskedForRating(version: String) {
+        defaults.set(version, forKey: Self.ratingAskedVersionKey)
+    }
+
+    /// Done for the rating's count: checked off, or a goal met (a limit kept).
+    private static func countsDone(_ task: ChecklistTask) -> Bool {
+        task.isCompleted || (task.taskType == .goal && task.goalWasMet)
     }
 
     /// A renamed category keeps its place in the recently-edited order.
@@ -3832,6 +3981,7 @@ final class ChecklistStore {
     /// Puts back everything as it was before the last delete.
     func undoLastDelete() {
         guard let weeksBeforeDelete else { return }
+        lastUndoAt = now()
         weeks = weeksBeforeDelete
         if let savedCategoriesBeforeDelete, savedCategoriesBeforeDelete != savedCategories {
             savedCategories = savedCategoriesBeforeDelete

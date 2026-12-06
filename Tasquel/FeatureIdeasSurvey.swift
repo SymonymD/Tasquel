@@ -169,9 +169,13 @@ struct FeatureIdeasSurvey: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Label(feature.title, systemImage: feature.symbol)
-                        .font(retro ? Theme.bodyFont(theme) : .body)
-                        .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                    // The icon in the accent, as every Settings row's (the review's B9: black here).
+                    Label {
+                        Text(feature.title).foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                    } icon: {
+                        Image(systemName: feature.symbol).foregroundStyle(Theme.accent(theme, rc: rc))
+                    }
+                    .font(retro ? Theme.bodyFont(theme) : .body)
                     Text(feature.detail)
                         .font(retro ? Theme.captionFont(theme) : .footnote)
                         .foregroundStyle(Theme.textSecondary(theme, rc: rc))
@@ -184,7 +188,7 @@ struct FeatureIdeasSurvey: View {
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: isPicked)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
-        .accessibilityHint("Tick if you'd use this")
+        .accessibilityHint("Check if you'd use this")
     }
 
     private func send() {

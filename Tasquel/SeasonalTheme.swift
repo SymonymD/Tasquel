@@ -356,33 +356,49 @@ private struct SeededRandom {
 /// setting): a turkey's tail fanned out behind it in Thanksgiving's week (`Thanksgiving`:
 /// the US's, or Canada's there); string lights for the week before Christmas's week and
 /// Christmas's week, then confetti for the week after, New Year's Eve's (or, when
-/// Christmas's week holds New Year's Eve too, New Year's Day's). Picked by the week on screen. Debug
-/// `-demoHoliday <thanksgiving|holidaySeason|newYear>` shows one on any day.
+/// Christmas's week holds New Year's Eve too, New Year's Day's). Picked by the week on screen;
+/// in the current week (`today` in it) only through the day after the holiday (`lastDay`:
+/// Thanksgiving's Friday, Dec 26, Jan 2; the user's V1.3 item, "end day after holiday, not run
+/// all week"). Debug `-demoHoliday <thanksgiving|holidaySeason|newYear>` shows one on any day.
 enum HolidayMark: String {
     case thanksgiving, holidaySeason, newYear
 
     static func of(_ day: DayKey, firstWeekday: Int, calendar: Calendar,
-                   region: String? = Locale.current.region?.identifier) -> HolidayMark? {
+                   region: String? = Locale.current.region?.identifier, today: DayKey? = nil) -> HolidayMark? {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-demoHoliday"), arguments.indices.contains(index + 1) {
             return HolidayMark(rawValue: arguments[index + 1])
         }
         #endif
-        if Thanksgiving.isWeek(of: day, firstWeekday: firstWeekday, calendar: calendar, region: region) { return .thanksgiving }
-        let weekStart = { (day: DayKey) in
-            DayKey(Week.startOfWeek(containing: day.date(in: calendar), firstWeekday: firstWeekday, calendar: calendar), in: calendar)
+        guard let found = weekRule(day, firstWeekday: firstWeekday, calendar: calendar, region: region) else { return nil }
+        // This week's look ends after its last day; a week paged to keeps the week rule.
+        if let today, weekStart(today, firstWeekday: firstWeekday, calendar: calendar) == weekStart(day, firstWeekday: firstWeekday, calendar: calendar),
+           today > found.lastDay { return nil }
+        return found.mark
+    }
+
+    /// The holiday look of the week holding `day`, and the day after its holiday.
+    private static func weekRule(_ day: DayKey, firstWeekday: Int, calendar: Calendar,
+                                 region: String?) -> (mark: HolidayMark, lastDay: DayKey)? {
+        if Thanksgiving.isWeek(of: day, firstWeekday: firstWeekday, calendar: calendar, region: region),
+           let thanksgiving = Thanksgiving.day(in: day.year, region: region) {
+            return (.thanksgiving, thanksgiving.adding(days: 1))
         }
-        let week = weekStart(day)
+        let week = weekStart(day, firstWeekday: firstWeekday, calendar: calendar)
         // Early January belongs to the Christmas before it.
         for year in [day.year, day.year - 1] {
-            switch weekStart(DayKey(year: year, month: 12, day: 25)).days(to: week) {
-            case -7, 0: return .holidaySeason
-            case 7: return .newYear
+            switch weekStart(DayKey(year: year, month: 12, day: 25), firstWeekday: firstWeekday, calendar: calendar).days(to: week) {
+            case -7, 0: return (.holidaySeason, DayKey(year: year, month: 12, day: 26))
+            case 7: return (.newYear, DayKey(year: year + 1, month: 1, day: 2))
             default: continue
             }
         }
         return nil
+    }
+
+    static func weekStart(_ day: DayKey, firstWeekday: Int, calendar: Calendar) -> DayKey {
+        DayKey(Week.startOfWeek(containing: day.date(in: calendar), firstWeekday: firstWeekday, calendar: calendar), in: calendar)
     }
 
     /// The images drawn with the mark, each in its space with 170 more on every side, so it

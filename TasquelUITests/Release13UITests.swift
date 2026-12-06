@@ -1,0 +1,172 @@
+import XCTest
+
+/// 1.3 steps 4, 7 and 8 on screen: a list's Uncheck All (a swipe right), Search from the week's drop-down, and
+/// Settings ▸ Support's Rate and Share rows (only looked at: a link's button is never tapped).
+final class Release13UITests: XCTestCase {
+    var app: XCUIApplication!
+
+    @MainActor
+    override func setUp() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchArguments = ["-isolatedData"]
+        app.launch()
+        if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 3) { app.buttons["Skip"].tap() }
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func addList(_ name: String, items: [String]) {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText(name)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        app.buttons["List"].firstMatch.tap()
+        app.buttons["Add Task"].tap()
+        let item = app.textFields["Add item"]
+        XCTAssertTrue(item.waitForExistence(timeout: 3))
+        for name in items { item.typeText(name + "\n") }
+        app.buttons["Done"].firstMatch.tap()  // the keyboard
+    }
+
+    /// A swipe right on a list shows Uncheck All beside Move, the same size (the user's design,
+    /// 2026-12-03); dimmed while nothing is checked, and gone from the options popup.
+    @MainActor
+    func testUncheckAll() throws {
+        addList("Groceries", items: ["Eggs", "Milk"])
+        let list = app.staticTexts["Groceries"]
+        let uncheck = app.buttons["Uncheck All"]
+        list.swipeRight()
+        XCTAssertTrue(uncheck.waitForExistence(timeout: 3), "on a list, checked or not")
+        XCTAssertFalse(uncheck.isEnabled, "nothing checked: dimmed")
+        let move = app.buttons["Move Groceries"]
+        XCTAssertTrue(move.exists)
+        XCTAssertEqual(uncheck.frame.width, move.frame.width, accuracy: 1, "Move's size")
+        XCTAssertEqual(uncheck.frame.height, move.frame.height, accuracy: 1)
+        XCTAssertGreaterThan(uncheck.frame.minX, move.frame.maxX, "beside Move")
+        list.tap()  // closes it
+        XCTAssertTrue(uncheck.waitForNonExistence(timeout: 3))
+
+        app.buttons["Complete Eggs"].tap()
+        app.buttons["Complete Milk"].tap()
+        XCTAssertTrue(app.buttons["Mark Milk incomplete"].waitForExistence(timeout: 3))
+        list.swipeRight()
+        XCTAssertTrue(uncheck.waitForExistence(timeout: 3))
+        XCTAssertTrue(uncheck.isEnabled)
+        uncheck.tap()
+        XCTAssertTrue(app.buttons["Complete Eggs"].waitForExistence(timeout: 3), "unchecked")
+        XCTAssertTrue(app.buttons["Complete Milk"].exists)
+        XCTAssertTrue(uncheck.waitForNonExistence(timeout: 3), "the swipe closes")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Unchecked")).firstMatch.waitForExistence(timeout: 3),
+                      "with Undo")
+
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options:")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Done"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Uncheck All"].exists, "not in the options")
+    }
+
+    /// While a swipe right is open, the name stays on one line, ending in "…" if it no longer
+    /// fits (2026-12-03: on an iPhone SE in Retro, Move and Uncheck All squeezed a list's
+    /// "Groceries" into "Groceri / es"). A word long enough to do that on this phone.
+    @MainActor
+    func testNameKeepsOneLineWhileTheSwipeIsOpen() throws {
+        let name = "Supercalifragilistic"
+        addList(name, items: ["Eggs"])
+        let list = app.staticTexts[name]
+        XCTAssertTrue(list.waitForExistence(timeout: 3))
+        let closed = list.frame
+        XCTAssertLessThan(closed.height, 30, "one line while closed: \(closed)")
+        list.swipeRight()
+        XCTAssertTrue(app.buttons["Uncheck All"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)  // the swipe's bounce settles
+        let open = list.frame
+        XCTAssertLessThan(open.width, closed.width - 10, "it no longer fits: \(open) against \(closed)")
+        XCTAssertEqual(open.height, closed.height, accuracy: 1, "still one line: \(open) against \(closed)")
+    }
+
+    /// A name on two lines keeps both while the swipe is open: the row keeps its height, rather
+    /// than growing a line or shrinking to one.
+    @MainActor
+    func testNameKeepsItsLinesWhileTheSwipeIsOpen() throws {
+        let name = "Weekend groceries for the cabin trip"
+        addList(name, items: ["Ice"])
+        let list = app.staticTexts[name]
+        XCTAssertTrue(list.waitForExistence(timeout: 3))
+        let closed = list.frame
+        XCTAssertTrue((30...55).contains(closed.height), "two lines while closed: \(closed)")
+        list.swipeRight()
+        XCTAssertTrue(app.buttons["Uncheck All"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)  // the swipe's bounce settles
+        let open = list.frame
+        XCTAssertEqual(open.height, closed.height, accuracy: 1, "still two lines: \(open) against \(closed)")
+    }
+
+    @MainActor
+    func testSearchFindsAnItemAndShowsItsList() throws {
+        addList("Groceries", items: ["Oat milk"])
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Close Errands")).firstMatch.tap()
+        app.buttons["Week days"].tap()
+        let search = app.buttons["Search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        search.tap()
+        let field = app.textFields["Search field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("milk")  // the keyboard comes with it
+        let result = app.buttons["Search result Groceries"]
+        XCTAssertTrue(result.waitForExistence(timeout: 3))
+        XCTAssertTrue(result.value.map { "\($0)" }?.contains("has Oat milk") == true, "\(String(describing: result.value))")
+        result.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 3), "the drop-down goes")
+        XCTAssertTrue(app.staticTexts["Oat milk"].waitForExistence(timeout: 4), "its card opens on it")
+    }
+
+    /// Search is in the drop-down itself (the user, 2026-12-03: a sheet flashed its ✓ screen,
+    /// and its ✕ left that screen to close): the magnifying glass, at the end of the groups'
+    /// row, turns the row into a field with ✕ after it; results in the list's place; ✕ puts the
+    /// groups back, the drop-down staying down.
+    @MainActor
+    func testSearchInTheDropDown() throws {
+        app.buttons["Week days"].tap()
+        let panel = app.descendants(matching: .any)["Week panel"]
+        let search = app.buttons["Search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        let dates = app.buttons["Dates"].firstMatch
+        XCTAssertTrue(dates.exists)
+        let later = app.buttons["Later"].firstMatch
+        XCTAssertGreaterThan(search.frame.minX, later.frame.maxX, "at the row's end")
+        search.tap()
+        let field = app.textFields["Search field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertTrue(panel.exists, "in the drop-down")
+        XCTAssertFalse(app.navigationBars.firstMatch.exists, "no sheet")
+        XCTAssertTrue(dates.waitForNonExistence(timeout: 3), "the field takes the groups' place")
+        let close = app.buttons["Close Search"]
+        XCTAssertTrue(close.exists)
+        XCTAssertGreaterThanOrEqual(close.frame.minX, field.frame.maxX, "✕ after the field")
+        field.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["Nothing matches “zzz”"].waitForExistence(timeout: 3))
+        close.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 3), "one tap")
+        XCTAssertTrue(dates.waitForExistence(timeout: 3), "the groups again")
+        XCTAssertTrue(panel.exists, "the drop-down stays down")
+    }
+
+    @MainActor
+    func testRateAndShareRows() throws {
+        app.buttons["Settings"].tap()
+        // A Link, as Support and Privacy Policy are: a link on iOS 27, a button on iOS 26.
+        let rate = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)",
+                                                                        "Rate Tasquel", XCUIElement.ElementType.link.rawValue,
+                                                                        XCUIElement.ElementType.button.rawValue)).firstMatch
+        let share = app.buttons["Share Tasquel"]
+        // To Share, the row under Rate: on an iPad's shorter sheet, Share's row isn't loaded
+        // yet while Rate is the last one showing. iOS 26's slow swipes go less far: 14.
+        for _ in 0..<14 where !share.waitForExistence(timeout: 1) || !share.isHittable {
+            app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(rate.exists)
+        XCTAssertTrue(share.exists)
+    }
+}

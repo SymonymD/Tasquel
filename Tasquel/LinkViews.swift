@@ -74,6 +74,7 @@ struct LinkLineField: View {
                 .accessibilityLabel("Link")
                 .accessibilityIdentifier("Task link")
             Button {
+                TextInputHit.keepTyping()  // the rename goes on
                 let hadKeyboard = isFocused.wrappedValue
                 address = nil
                 if hadKeyboard { nameFocused.wrappedValue = true }

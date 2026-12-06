@@ -442,7 +442,7 @@ struct CopyRuleTests {
 
         let copy = try #require(store.bringIntoCurrentWeek(categoryID: past, taskID: books, fromWeekStarting: lastWeek, mode: .carryOver))
         #expect(!(store.selectedWeek?.categories.contains { $0.name == "Errands2" } ?? true), "the old name doesn't come back")
-        #expect(try card(store, "Shopping").tasks.map(\.title) == ["Gym", "Return books"])
+        #expect(try card(store, "Shopping").tasks.map(\.title) == ["Return books", "Gym"], "brought back: on top (1.3)")
         #expect(store.addedElsewhere?.taskID == copy && store.addedElsewhere?.categoryName == "Shopping")
     }
 
@@ -458,7 +458,7 @@ struct CopyRuleTests {
         _ = store.addTask(categoryID: try card(store, "Tasquel").id, title: "v1.2", mode: .oneTime)
 
         let copy = try #require(store.bringIntoCurrentWeek(categoryID: past, taskID: list, fromWeekStarting: lastWeek, mode: .repeating))
-        #expect(try card(store, "Tasquel").tasks.map(\.mode) == [.oneTime, .repeating])
+        #expect(try card(store, "Tasquel").tasks.map(\.mode) == [.repeating, .oneTime], "brought back: on top (1.3)")
         #expect(store.addedElsewhere?.taskID == copy && store.addedElsewhere?.title == "Brought to this week")
     }
 }
@@ -631,7 +631,7 @@ struct KeepBothTests {
             if choice == "keep" {
                 let copy = try #require(store.bringIntoCurrentWeek(categoryID: past, taskID: list, fromWeekStarting: lastWeek,
                                                                    mode: .repeating, keepingBoth: true))
-                #expect(try card(store, "Tasquel").tasks.map(\.id) == [here, copy])
+                #expect(try card(store, "Tasquel").tasks.map(\.id) == [copy, here], "brought back: on top (1.3)")
                 #expect(try card(store, "Tasquel").duplicateTaskIDs.isEmpty, "kept: neither is marked")
             } else {
                 store.giveNamesakeMode(categoryID: past, taskID: list, fromWeekStarting: lastWeek, mode: .repeating)

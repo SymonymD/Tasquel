@@ -233,7 +233,8 @@ final class CardStateUITests: XCTestCase {
         for character in "Alpha\nBravo\nCharlie\nDelta\n" { field.typeText(String(character)) }
         sleep(1)
         let titles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Complete ")).allElementsBoundByIndex.map(\.label)
-        XCTAssertEqual(titles, ["Complete Alpha", "Complete Bravo", "Complete Charlie", "Complete Delta"])
+        // Newest first, under the field (1.3).
+        XCTAssertEqual(titles, ["Complete Delta", "Complete Charlie", "Complete Bravo", "Complete Alpha"])
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stayed up")
         XCTAssertEqual(field.value as? String ?? "", "Add Task", "the field is empty again (its placeholder shows)")
     }

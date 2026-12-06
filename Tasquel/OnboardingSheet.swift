@@ -32,6 +32,20 @@ struct OnboardingSheet: View {
 
     private var pageIndex: Int { pages.firstIndex(of: page) ?? 0 }
 
+    private var theme: AppearanceMode { store.appearanceMode }
+    private var rc: RetroColor { store.retroColor }
+    private var retro: Bool { Theme.isRetro(theme) }
+
+    /// The drawings' colors in this look (`TourLook`; the review's A8). Light, Dark and System
+    /// keep the drawings' own green.
+    private var tourLook: TourLook {
+        var look = TourLook()
+        if retro || Theme.isSeasonal(theme) { look.done = Theme.dotComplete(theme, rc: rc) }
+        look.onAccent = Theme.onAccent(theme)
+        if Theme.hasOwnBackground(theme) { look.card = Theme.cardFill(theme) }
+        return look
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -45,18 +59,37 @@ struct OnboardingSheet: View {
                     .padding(.horizontal, 32).padding(.bottom, 24)
             }
             .navigationBarTitleDisplayMode(.inline)
+            // The look's background, words, accent and font, as What's New and Help (the
+            // review's A8: Light with system blue in every look).
+            .background { if Theme.hasOwnBackground(theme) { Theme.background(theme).ignoresSafeArea() } }
+            .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+            .fontDesign(retro ? .monospaced : nil)
+            .tint(Theme.accent(theme, rc: rc))
+            .environment(\.tourLook, tourLook)
             .toolbar {
                 if page != .welcome {
                     ToolbarItem(placement: .topBarLeading) {
                         Button { go(by: -1) } label: {
-                            Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon)
+                            if retro {
+                                Text("[BACK]").font(.system(.subheadline, design: .monospaced).bold())
+                            } else {
+                                Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon)
+                            }
                         }
+                        .accessibilityLabel("Back")
                     }
+                    .sharedBackgroundVisibility(retro ? .hidden : .automatic)
                 }
                 if page != pages.last {
+                    // Retro's words in brackets, no glass (the review's C1).
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(isReplay ? "Close" : "Skip", action: finishOnboarding)
+                        Button(action: finishOnboarding) {
+                            Text(retro ? (isReplay ? "[CLOSE]" : "[SKIP]") : (isReplay ? "Close" : "Skip"))
+                                .font(retro ? .system(.subheadline, design: .monospaced).bold() : nil)
+                        }
+                        .accessibilityLabel(isReplay ? "Close" : "Skip")
                     }
+                    .sharedBackgroundVisibility(retro ? .hidden : .automatic)
                 }
             }
         }
@@ -72,7 +105,7 @@ struct OnboardingSheet: View {
         HStack(spacing: 8) {
             ForEach(pages, id: \.self) { dot in
                 Circle()
-                    .fill(dot == page ? Color.blue : Color.secondary.opacity(0.3))
+                    .fill(dot == page ? Theme.accent(theme, rc: rc) : Theme.textTertiary(theme, rc: rc).opacity(0.5))
                     .frame(width: 8, height: 8)
                     .scaleEffect(dot == page ? 1.2 : 1.0)
                     .animation(.snappy(duration: 0.2), value: page)
@@ -82,15 +115,13 @@ struct OnboardingSheet: View {
         .accessibilityLabel("Page \(pageIndex + 1) of \(pages.count)")
     }
 
+    /// The main button, filled in the look's accent (`PrimaryButton`; the review's B2).
     private var bottomButton: some View {
         let isLast = page == pages.last
-        return Button {
+        return PrimaryButton(title: isLast ? (isReplay ? "Done" : "Let's Go!") : "Next", theme: theme, rc: rc, fills: true) {
             if isLast { finishOnboarding() } else { go(by: 1) }
-        } label: {
-            Text(isLast ? (isReplay ? "Done" : "Let's Go!") : "Next")
-                .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 4)
         }
-        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
     }
 
     // MARK: Pages
@@ -114,23 +145,23 @@ struct OnboardingSheet: View {
                     Text("Your weekly task planner that keeps you on track.")
                         .font(.headline).multilineTextAlignment(.center)
                     Text("Tasquel organizes your tasks into weekly checklists. For each task, you choose what happens when the week ends: it stays behind, it carries over if it's unfinished, or it comes back every week.")
-                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.subheadline).foregroundStyle(Theme.textSecondary(theme, rc: rc)).multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 32)
             case .types:
                 featureText("Three Kinds of Task",
-                            "Tick off a checkbox, work toward a goal like 50 push-ups, or fill a list like Groceries. Goals and lists check themselves off when they're done.")
+                            "Check off a checkbox, work toward a goal like 50 push-ups, or fill a list like Groceries. Goals and lists check themselves off when they're done.")
                 // Smart Add, only where it can run (Apple Intelligence on).
                 if SmartAddParser.current.isAvailable {
                     Text("\(Image(systemName: "sparkles")) Or type it in your own words, like “Gym 3x per week”, and tap the sparkles to set it up for you.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
                 }
             case .modes:
                 featureText("You Decide What Happens Next",
-                            "When the week ends, one-time tasks stay behind, carry-over tasks move on if they're unfinished, and repeating tasks come back unchecked (a list with its checks). New tasks carry over until they're done; tap the icons at the end of a task to choose.")
+                            "When the week ends, One-Time tasks stay behind, Carry Over tasks move on if they're unfinished, and repeating tasks come back unchecked (a list with its checks). New tasks carry over until they're done; tap the icons at the end of a task to choose.")
             case .categories:
                 featureText("Organized by Category",
                             "Your tasks live in category cards. Tap a card to open it, and Add Task to add one. Hold and drag a closed card to move it. Tap Edit at the bottom to add or delete categories. Deleted something by mistake? Tap Undo.")
@@ -174,12 +205,12 @@ struct OnboardingSheet: View {
         if store.calendarEventsEnabled && calendar.isAuthorized {
             Label("Calendar Events On", systemImage: "checkmark.circle.fill")
                 .font(.subheadline.bold())
-                .foregroundStyle(.green)
+                .foregroundStyle(Theme.dotComplete(theme, rc: rc))
         } else if calendar.authorization == .denied || calendar.authorization == .restricted {
             Text(calendar.authorization == .restricted
                  ? "Calendar access is restricted on this device."
                  : "Tasquel doesn't have access to your calendars. Turn on Full Access for Tasquel in the Settings app.")
-                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.footnote).foregroundStyle(Theme.textSecondary(theme, rc: rc)).multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
         } else {
             Button("Turn On Calendar Events", systemImage: "calendar") {
@@ -192,7 +223,7 @@ struct OnboardingSheet: View {
     private func featureText(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
         VStack(spacing: 12) {
             Text(title).font(.title.bold()).multilineTextAlignment(.center)
-            Text(detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(detail).font(.subheadline).foregroundStyle(Theme.textSecondary(theme, rc: rc)).multilineTextAlignment(.center)
         }
         .padding(.horizontal, 32)
     }

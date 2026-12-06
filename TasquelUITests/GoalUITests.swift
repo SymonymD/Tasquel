@@ -379,17 +379,18 @@ final class GoalUITests: XCTestCase {
         addTask.typeText("Gym\n")
         app.buttons["Done"].firstMatch.tap()
         sleep(1)
-        XCTAssertLessThan(app.staticTexts["Bank"].frame.minY, app.staticTexts["Gym"].frame.minY)
+        // Newest on top (1.3): Gym, then Bank.
+        XCTAssertLessThan(app.staticTexts["Gym"].frame.minY, app.staticTexts["Bank"].frame.minY)
 
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options:"))
         let gym = app.staticTexts["Gym"].frame
         options.allElementsBoundByIndex.min { abs($0.frame.midY - gym.midY) < abs($1.frame.midY - gym.midY) }!.tap()
         app.buttons["Monday"].firstMatch.tap()
         sleep(1)
-        XCTAssertLessThan(app.staticTexts["Bank"].frame.minY, app.staticTexts["Gym"].frame.minY, "still below while choosing")
+        XCTAssertLessThan(app.staticTexts["Gym"].frame.minY, app.staticTexts["Bank"].frame.minY, "still above while choosing")
         app.buttons["Done"].firstMatch.tap()
         sleep(1)
-        XCTAssertLessThan(app.staticTexts["Bank"].frame.minY, app.staticTexts["Gym"].frame.minY, "still below once closed: a day moves nothing")
+        XCTAssertLessThan(app.staticTexts["Gym"].frame.minY, app.staticTexts["Bank"].frame.minY, "still above once closed: a day moves nothing")
     }
 
     /// A task's date mark tapped while another task's name is being edited: the name saves,
@@ -557,8 +558,8 @@ final class GoalUITests: XCTestCase {
         // "Friday", "today" on a Friday, "Friday, late" after it.
         let partyDay = app.staticTexts["Party"].value as? String ?? ""
         XCTAssertTrue(partyDay.hasPrefix("Friday") || partyDay == "today", "Party's day is said (\(partyDay))")
-        XCTAssertLessThan(app.staticTexts["Gym"].frame.minY, app.staticTexts["Party"].frame.minY, "a day doesn't move a task")
-        XCTAssertLessThan(app.staticTexts["Party"].frame.minY, app.staticTexts["Bank"].frame.minY, "in the order they were added")
+        XCTAssertLessThan(app.staticTexts["Party"].frame.minY, app.staticTexts["Gym"].frame.minY, "a day doesn't move a task")
+        XCTAssertLessThan(app.staticTexts["Bank"].frame.minY, app.staticTexts["Party"].frame.minY, "newest first, as they were added (1.3)")
 
         XCTAssertFalse(app.buttons["Day Friday"].exists, "the day pills take no taps")
     }
@@ -685,7 +686,7 @@ final class GoalUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    /// After an update (`-demoWhatsNew`), "What's New?" beside the Tasquel mark opens What's
+    /// After an update (`-demoWhatsNew`), "What's New" beside the Tasquel mark opens What's
     /// New; the second time is its last, saying Settings has it, and then it's gone.
     /// Settings ▸ What's New opens it too.
     @MainActor
@@ -694,8 +695,9 @@ final class GoalUITests: XCTestCase {
         app.launchArguments = ["-isolatedData", "-demoWhatsNew"]
         app.launch()
         if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 3) { app.buttons["Skip"].tap() }
-        let button = app.buttons["What's New?"]
+        let button = app.buttons["What's New"]
         XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["What's New?"].exists, "no question mark (the design review's A12)")
         button.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Links in Tasks")).firstMatch
             .waitForExistence(timeout: 3))
@@ -810,9 +812,10 @@ final class GoalUITests: XCTestCase {
         XCTAssertEqual(again.placeholderValue, "Add Task", "no day left picked")
     }
 
-    /// A new task stays just above the field (by its note), one with a day too, while Add Task
-    /// is in use ("Call mom Sunday" jumped to the top, its note left by the field, 2026-11-15)
-    /// and after: a day doesn't move a task (the user, 2026-11-22).
+    /// A new task stays just under the field (by its note; Add Task is at the card's top since
+    /// 1.3), one with a day too, while Add Task is in use ("Call mom Sunday" jumped away, its
+    /// note left by the field, 2026-11-15) and after: a day doesn't move a task (the user,
+    /// 2026-11-22).
     @MainActor
     func testNewTaskStaysByTheFieldWhileTyping() throws {
         let app = launchFresh()
@@ -837,11 +840,11 @@ final class GoalUITests: XCTestCase {
 
         let alpha = app.staticTexts["Alpha"], beta = app.staticTexts["Beta"], gamma = app.staticTexts["Gamma"]
         XCTAssertTrue(gamma.waitForExistence(timeout: 3))
-        XCTAssertGreaterThan(gamma.frame.minY, beta.frame.minY, "while typing, it's last, by the field")
+        XCTAssertLessThan(gamma.frame.minY, beta.frame.minY, "while typing, it's first, by the field")
         app.buttons["Done"].firstMatch.tap()  // the keyboard goes
         sleep(1)
-        XCTAssertGreaterThan(gamma.frame.minY, beta.frame.minY, "and after, still last: its day doesn't move it")
-        XCTAssertGreaterThan(beta.frame.minY, alpha.frame.minY)
+        XCTAssertLessThan(gamma.frame.minY, beta.frame.minY, "and after, still first: its day doesn't move it")
+        XCTAssertLessThan(beta.frame.minY, alpha.frame.minY, "newest first")
     }
 
     /// A pinned task shows a pin after its name outside the card's edit mode too, and
@@ -956,7 +959,8 @@ final class GoalUITests: XCTestCase {
         let addTask = app.addTaskField
         XCTAssertTrue(addTask.waitForExistence(timeout: 3))
         addTask.tap()
-        for name in ["Alpha", "Bravo", "Charlie"] {
+        // Typed last to first: new tasks go on top (1.3), so the card reads Alpha, Bravo, Charlie.
+        for name in ["Charlie", "Bravo", "Alpha"] {
             addTask.typeText(name + "\n")
             usleep(400_000)
         }
@@ -1000,7 +1004,8 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(addTask.waitForExistence(timeout: 3))
         addTask.tap()
         // One at a time, like the other tests: typed all at once, keys were lost.
-        for number in 1...16 {
+        // Last to first: new tasks go on top (1.3), so Task 1 is first and Task 16 last.
+        for number in (1...16).reversed() {
             addTask.typeText("Task \(number)\n")
             usleep(400_000)
         }
@@ -1361,7 +1366,8 @@ final class GoalUITests: XCTestCase {
         let addTask = app.addTaskField
         XCTAssertTrue(addTask.waitForExistence(timeout: 3))
         addTask.tap()
-        addTask.typeText("One\nTwo\nThree\nFour\nFive\nSix\nSeven\n")
+        // The goal first: the seven tasks added after it go above it (new tasks go first,
+        // 1.3), so it's the card's last row.
         addTask.typeText("Practice 90 min")
         app.buttons["Smart Add"].tap()
         let edit = app.buttons["Edit goal"].firstMatch
@@ -1369,7 +1375,22 @@ final class GoalUITests: XCTestCase {
         // The editor Smart Add opened, closed, to open it again low on the screen.
         let cancel = app.buttons["Cancel editing goal"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        sleep(1)  // its scroll into view, and any after it, are done
+        // Clear of the bar as Smart Add opens it too: the note's own scroll, kept from when it
+        // sat under the editor, took the editor back under the bar (the tap on Cancel hit it).
+        XCTAssertLessThanOrEqual(app.buttons["Save Goal"].frame.maxY, app.buttons["Settings"].frame.minY,
+                                 "Smart Add's editor is clear of the bottom bar")
         cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 3), "Cancel closed it")
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        // A line at a time: all seven in one typeText is faster than any person, and words
+        // were dropped and mixed ("ThreTwoe").
+        for name in ["One", "Two", "Three", "Four", "Five", "Six", "Seven"] {
+            field.typeText(name + "\n")
+            usleep(400_000)
+        }
         if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
         sleep(1)
         // To the grid's end, so the goal is just above the bar when its editor opens.

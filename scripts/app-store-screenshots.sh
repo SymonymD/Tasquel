@@ -3,10 +3,12 @@
 # a clean status bar, and runs ScreenshotTests, taking each picture with
 # `xcrun simctl io <device> screenshot` when the test asks (see ScreenshotTests.swift).
 # Saves to screenshots/iphone/ and screenshots/ipad/ and checks the sizes.
-# Usage: scripts/app-store-screenshots.sh [iphone|ipad|both] [main|seasonal]
+# Usage: scripts/app-store-screenshots.sh [iphone|ipad|both] [main|seasonal|website]
 #   main (default): 1.2's ten shots, 01-10. seasonal: four in the Seasonal look, seasonal-1
 #   to 4, one 1.1 feature a season (testSeasonalScreenshots), which asks the host to switch
-#   light/dark; not in 1.2's ten (the App Store takes ten a device).
+#   light/dark; not in 1.2's ten (the App Store takes ten a device). website: the nine-screen
+#   flow for symonymdesign.com/tasquel's carousel (testWebsiteFlowScreenshots), iPhone only,
+#   into screenshots/Website_Flow_1.3/, with 804x1747 JPEGs beside the PNGs (the site's size).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -40,7 +42,7 @@ PY
 
 capture() {
     local name=$1 udid=$2 want=$3
-    local out="screenshots/$name" signal
+    local out="screenshots/${SHOTS_NAME:-$name}" signal
     signal=$(mktemp -d)
     mkdir -p "$out"
     xcrun simctl boot "$udid" 2>/dev/null || true
@@ -86,7 +88,14 @@ which=${1:-both}
 case ${2:-main} in
     main) TEST=testAppStoreScreenshots ;;
     seasonal) TEST=testSeasonalScreenshots ;;
-    *) echo "usage: $0 [iphone|ipad|both] [main|seasonal]" >&2; exit 2 ;;
+    website) TEST=testWebsiteFlowScreenshots; SHOTS_NAME=Website_Flow_1.3 ;;
+    *) echo "usage: $0 [iphone|ipad|both] [main|seasonal|website]" >&2; exit 2 ;;
 esac
 [[ $which == ipad ]] || capture iphone "$IPHONE" 1320x2868
 [[ $which == iphone ]] || { capture ipad "$IPAD" 2064x2752 && erase_ipad_date screenshots/ipad/[0-9]*.png; }
+if [[ ${SHOTS_NAME:-} == Website_Flow_1.3 ]]; then
+    for file in screenshots/Website_Flow_1.3/*.png; do
+        sips -z 1747 804 -s format jpeg -s formatOptions 85 "$file" --out "${file%.png}.jpg" >/dev/null
+        echo "  $(basename "${file%.png}.jpg") 804x1747"
+    done
+fi

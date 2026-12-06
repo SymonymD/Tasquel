@@ -13,6 +13,8 @@ import SwiftUI
 /// card, a line says what checking and tapping do, and a tap on a task shows it in its card
 /// (`onShow`: the drop-down goes up, the card opens, the row is lit). A past week's are view
 /// only. A tap outside it, or on the strip again, puts it away (ContentView `weekPanelLayer`).
+/// Search is in it too (1.3 step 7, `WeekPanelSearch.swift`): the magnifying glass turns the
+/// groups' row into a search field, and the results take the list's place until its ✕.
 struct WeekPanel: View {
     let store: ChecklistStore
     let week: Week
@@ -41,6 +43,11 @@ struct WeekPanel: View {
     @State private var isPaging = false
     @GestureState private var isDragging = false
     @State private var pageWidth: CGFloat = 0
+    /// Searching, in the groups' row and the list's place (`WeekPanelSearch.swift`); gone with
+    /// the drop-down, so it opens on the groups each time.
+    @State private var isSearching = false
+    @State private var words = ""
+    @State private var keyboardTop: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var theme: AppearanceMode { store.appearanceMode }
@@ -50,31 +57,30 @@ struct WeekPanel: View {
     var body: some View {
         let start = shownStart ?? week.startDay
         VStack(alignment: .leading, spacing: 0) {
-            slicer
-                .padding(.horizontal, 12)
-                .padding(.top, 12)
-            // The week's page, and while a finger pulls, the next or previous one beside it.
-            ZStack(alignment: .top) {
-                page(start)
-                    .offset(x: swipeOffset)
-                if swipeOffset < 0 {
-                    page(start.adding(days: 7))
-                        .offset(x: swipeOffset + pageWidth)
-                } else if swipeOffset > 0 {
-                    page(start.adding(days: -7))
-                        .offset(x: swipeOffset - pageWidth)
+            Group {
+                if isSearching {
+                    WeekPanelSearchField(words: $words, theme: theme, rc: rc, onClose: endSearch)
+                        .transition(.opacity)
+                } else {
+                    slicer
+                        .transition(.opacity)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .clipped()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
-            .disabled(isSwiping && isDragging)
-            lastWeekLine
+            .padding(.horizontal, 12)
+            .padding(.top, 12)
+            if isSearching {
+                WeekPanelSearchResults(store: store, words: words, maxListHeight: maxListHeight,
+                                       keyboardTop: keyboardTop, onShow: onShow)
+            } else {
+                weekPages(start)
+                lastWeekLine
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { GridCardBackground(theme: theme, rc: rc, isExpanded: true) }
         .contentShape(Rectangle())
         .simultaneousGesture(weekSwipe)
+        .modifier(KeyboardTopReader(top: $keyboardTop))
         // A drag iOS cancelled puts the page back; not one that went on to slide to another
         // week (that slide ends in place by itself).
         .onChange(of: isDragging) { _, dragging in
@@ -100,6 +106,25 @@ struct WeekPanel: View {
         .accessibilityAction(named: "Previous week") { swipeWeek(by: -1) }
     }
 
+    /// The week's page, and while a finger pulls, the next or previous one beside it.
+    private func weekPages(_ start: DayKey) -> some View {
+        ZStack(alignment: .top) {
+            page(start)
+                .offset(x: swipeOffset)
+            if swipeOffset < 0 {
+                page(start.adding(days: 7))
+                    .offset(x: swipeOffset + pageWidth)
+            } else if swipeOffset > 0 {
+                page(start.adding(days: -7))
+                    .offset(x: swipeOffset - pageWidth)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .clipped()
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
+        .disabled(isSwiping && isDragging)
+    }
+
     /// The week starting `start`: the one on screen, or a neighbor's preview.
     private func page(_ start: DayKey) -> some View {
         WeekPanelPage(store: store, week: start == week.startDay ? week : store.previewWeek(for: start.date(in: store.calendar)),
@@ -115,7 +140,8 @@ struct WeekPanel: View {
         DragGesture(minimumDistance: 12)
             .updating($isDragging) { _, dragging, _ in dragging = true }
             .onChanged { value in
-                guard !isPaging else { return }
+                // Not while searching: the results are every week's.
+                guard !isPaging, !isSearching else { return }
                 let dx = value.translation.width, dy = value.translation.height
                 if !isSwiping {
                     guard abs(dx) > 16, abs(dx) > abs(dy) * 1.5 else { return }
@@ -204,10 +230,38 @@ struct WeekPanel: View {
 
     // MARK: Groups
 
-    /// The four groups, one shown at a time (`GroupSlicer`).
+    /// The groups, one shown at a time (`GroupSlicer`), and Search at the end of their row,
+    /// where the search field's ✕ comes (the user, 2026-12-03: on the left for a while, then
+    /// "back over on the right").
     private var slicer: some View {
-        GroupSlicer(options: WeekGroup.allCases, selection: $group, title: \.title, shortTitle: \.shortTitle,
-                    retroTitle: \.retroTitle, theme: theme, rc: rc, identifier: "Week group")
+        HStack(spacing: 8) {
+            GroupSlicer(options: WeekGroup.allCases, selection: $group, title: \.title, shortTitle: \.shortTitle,
+                        retroTitle: \.retroTitle, theme: theme, rc: rc, identifier: "Week group")
+            searchButton
+        }
+    }
+
+    private var searchButton: some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { isSearching = true }
+        } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.accent(theme, rc: rc))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Search")
+        .accessibilityHint("Finds a task in any week")
+    }
+
+    /// ✕: the groups again, the words gone.
+    private func endSearch() {
+        withAnimation(.snappy(duration: 0.2)) {
+            isSearching = false
+            words = ""
+        }
     }
 
 }
@@ -373,20 +427,12 @@ struct WeekPanelPage: View {
         .accessibilityIdentifier("Check \(task.title)")
     }
 
+    /// A card's checkbox (`CheckDot`, the review's B3: a ticked circle here, Retro's [X]).
     private func checkbox(_ done: Bool) -> some View {
-        Group {
-            if retro {
-                Text(done ? "[X]" : "[ ]")
-                    .foregroundStyle(Theme.accent(theme, rc: rc))
-                    .lineLimit(1)
-                    .fixedSize()
-            } else {
-                Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(done ? Theme.dotComplete(theme, rc: rc) : Theme.textTertiary(theme, rc: rc))
-            }
-        }
-        .frame(width: 28)
+        CheckDot(isChecked: done, theme: theme, rc: rc, size: 20)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(width: 28)
         .opacity(isPast ? 0.5 : 1)
         .touchTarget()
     }
@@ -502,7 +548,7 @@ struct WeekPanelPage: View {
 
 /// Offers its view at most `maxHeight` and takes the size it asks for (`.frame(maxHeight:)`
 /// would take the whole height offered, leaving a short list in a tall box).
-private struct CappedHeight: Layout {
+struct CappedHeight: Layout {
     let maxHeight: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

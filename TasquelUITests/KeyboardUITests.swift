@@ -44,6 +44,90 @@ final class KeyboardUITests: XCTestCase {
         }
     }
 
+    /// A tap anywhere but a text field ends the typing, as dragging the keyboard down does,
+    /// keeping what was typed (the user, 2026-12-04: "I can't simply tap outside of the text
+    /// field to exit"). A tap in the field keeps typing.
+    @MainActor
+    func testTapOutsideTheFieldEndsTyping() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demoData", "-demoFirstCard", "Fitness"]
+        app.launch()
+        let fitness = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Fitness,")).firstMatch
+        XCTAssertTrue(fitness.waitForExistence(timeout: 5))
+        fitness.tap()
+        XCTAssertTrue(app.buttons["Edit Fitness"].waitForExistence(timeout: 3))
+        let field = app.openAddTaskField()
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Buy")
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "a tap in the field keeps the keyboard")
+        field.typeText(" stamps")
+        tapBeside(field, in: app)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard goes")
+        XCTAssertTrue(app.staticTexts["Buy stamps"].waitForExistence(timeout: 3), "what was typed is added")
+    }
+
+    /// A tap on the field's own box, just outside its text (its fill reaches 8pt past it),
+    /// keeps typing: it's on the field as a person sees it (the final review, 2026-12-04).
+    @MainActor
+    func testTapOnTheFieldsEdgeKeepsTyping() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demoData", "-demoFirstCard", "Fitness"]
+        app.launch()
+        let fitness = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Fitness,")).firstMatch
+        XCTAssertTrue(fitness.waitForExistence(timeout: 5))
+        fitness.tap()
+        XCTAssertTrue(app.buttons["Edit Fitness"].waitForExistence(timeout: 3))
+        let field = app.openAddTaskField()
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Buy")
+        let frame = field.frame
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.minX - 4, dy: frame.midY)).tap()
+        sleep(1)
+        XCTAssertTrue(field.exists && (field.value(forKey: "hasKeyboardFocus") as? Bool ?? false), "still typing")
+        field.typeText(" milk")
+        XCTAssertEqual(field.value as? String, "Buy milk")
+    }
+
+    /// The same while renaming a task: the new name is kept.
+    @MainActor
+    func testTapOutsideARenameKeepsIt() throws {
+        let app = launchDemo()
+        openErrands(app)
+        app.staticTexts["Plan Mom's birthday"].tap()
+        let field = app.textFields["Task name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText(" party")
+        tapBeside(field, in: app)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard goes")
+        XCTAssertTrue(app.staticTexts["Plan Mom's birthday party"].waitForExistence(timeout: 3), "the new name is kept")
+        XCTAssertFalse(field.exists, "its field is gone")
+    }
+
+    /// A tap on another task's name while renaming one saves the first and renames the other:
+    /// only the field typed in lets go.
+    @MainActor
+    func testTapOnAnotherNameRenamesThatOne() throws {
+        let app = launchDemo()
+        openErrands(app)
+        app.staticTexts["Plan Mom's birthday"].tap()
+        let field = app.textFields["Task name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText(" party")
+        app.staticTexts["Drop off donations"].tap()
+        XCTAssertTrue(app.staticTexts["Plan Mom's birthday party"].waitForExistence(timeout: 3), "the first is saved")
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "the other's name is being renamed")
+        XCTAssertEqual(field.value as? String, "Drop off donations")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "with the keyboard")
+    }
+
+    /// The margin left of the cards, level with the field: nothing there but the screen.
+    private func tapBeside(_ field: XCUIElement, in app: XCUIApplication) {
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 6, dy: field.frame.midY)).tap()
+    }
+
     /// The bottom bar's buttons keep a margin above the screen's edge, also where there's
     /// no home indicator (iPhone SE).
     @MainActor

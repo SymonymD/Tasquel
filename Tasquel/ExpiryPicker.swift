@@ -115,19 +115,16 @@ struct ExpiryPicker: View {
     /// "Expires" and Date | Week.
     private var header: some View {
         HStack(spacing: 12) {
-            Text(title)
+            Text(Theme.isRetro(theme) ? "> \(title.uppercased())" : title)
                 .font(.system(.headline, design: design))
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityLabel(title == "Expires" ? "\(taskTitle) expires" : "\(taskTitle), until")
                 .accessibilityIdentifier(title)
             Spacer(minLength: 0)
-            Picker("Pick a", selection: $wholeWeek) {
-                Text("Date").tag(false)
-                Text("Week").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
+            ThemedSegments(options: [false, true], selection: $wholeWeek, title: { $0 ? "Week" : "Date" },
+                           theme: theme, rc: rc, label: "Pick a")
+                .fixedSize()
         }
     }
 
@@ -166,14 +163,13 @@ struct ExpiryPicker: View {
                     .accessibilityLabel("Remove date")
                 }
                 Spacer(minLength: 0)
-                Button("Cancel", action: onCancel)
-                Button("Set") {
+                // Cancel in words, Set filled (the review's B2: Cancel was blue here and black on
+                // the time page, Set grey here and black there).
+                CancelButton(theme: theme, rc: rc, action: onCancel)
+                PrimaryButton(title: "Set", theme: theme, rc: rc, isEnabled: canSet) {
                     guard let picked else { return }
                     if asksBeforeSetting { asksRepeat = true } else { onSet(picked, wholeWeek, wholeWeek ? nil : repeats) }
                 }
-                .fontWeight(.semibold)
-                .foregroundStyle(canSet ? accent : Theme.textTertiary(theme, rc: rc))
-                .disabled(!canSet)
                 .confirmationDialog(repeatAskTitle, isPresented: $asksRepeat, titleVisibility: .visible) {
                     if let picked {
                         Button("Repeat Every Week Until \(shortDate(picked))") { onRepeatUntil?(picked, wholeWeek) }
@@ -213,7 +209,8 @@ struct ExpiryPicker: View {
     /// middle of the screen the popover has about 400pt).
     private var repeatRow: some View {
         HStack(spacing: 8) {
-            Label("Repeat", systemImage: "arrow.trianglehead.2.clockwise")
+            // Repeating's arrows, as Weekly's on the options (one icon for repeating, the review's B11).
+            Label("Repeat", systemImage: TaskMode.repeating.symbol)
                 .font(.system(.subheadline, design: design))
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
             Spacer(minLength: 0)

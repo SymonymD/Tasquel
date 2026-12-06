@@ -146,7 +146,114 @@ final class ScreenshotTests: XCTestCase {
         systemAppearance("light")
     }
 
+    /// The website's flow (the carousel at symonymdesign.com/tasquel; the user, 2026-12-05):
+    /// nine screens that follow on, three a look. Dark: a goal set with Smart Add. Retro: a
+    /// list made the same way. Seasonal (winter, light): the week with both, and the week
+    /// after, where the goal starts again and the list carries what's left. One set of data
+    /// throughout (`-isolatedDataID` with `-demoData`: filled on the first launch, kept after).
+    /// Wednesday, Dec 16: the string lights' first week. Run by
+    /// `scripts/app-store-screenshots.sh iphone website`.
+    @MainActor
+    func testWebsiteFlowScreenshots() throws {
+        let day = "2026-12-16"
+        let data = ["-isolatedDataID", "website-flow-\(UUID().uuidString)", "-demoGoalsAndLinks", "-smartAddRules"]
+
+        // Dark: setting a goal.
+        // 1. "Swim 3 times a week" typed into Fitness's Add Task.
+        var app = launch(appearance: "dark", today: day, extra: data)
+        open("Fitness", in: app)
+        var field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("Swim 3 times a week")
+        snap("01-goal-typed")
+
+        // 2. Smart Add made it a repeating goal of 3, its settings open to check.
+        app.buttons["Smart Add"].tap()
+        let save = app.buttons["Save Goal"]
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "its settings open")
+        snap("02-goal-made")
+
+        // 3. Saved, and a first swim logged. (Opened again: the note, kept for screenshots
+        // with demo data, is gone.)
+        save.tap()
+        app = launch(appearance: "dark", today: day, extra: data)
+        open("Fitness", in: app)
+        step(for: "Swim", in: app).tap()
+        snap("03-goal-logged")
+
+        // Retro: making a list.
+        // 4. "Mom's party: balloons, candles, cake, plates" typed into Errands' Add Task.
+        app = launch(appearance: "retro", today: day, extra: data)
+        open("Errands", in: app)
+        field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("Mom's party: balloons, candles, cake, plates")
+        snap("04-list-typed")
+
+        // 5. The list made, with its items and the note under it.
+        app.buttons["Smart Add"].tap()
+        XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
+        let keyboardDown = app.buttons["keyboard.chevron.compact.down"]
+        if keyboardDown.exists { keyboardDown.tap() }
+        XCTAssertTrue(app.staticTexts["balloons"].waitForExistence(timeout: 3))
+        snap("05-list-made")
+
+        // 6. Two items checked, sorted to the end.
+        app = launch(appearance: "retro", today: day, extra: data)
+        open("Errands", in: app)
+        app.buttons["Complete balloons"].tap()
+        app.buttons["Complete candles"].tap()
+        Thread.sleep(forTimeInterval: 2)  // they glide down a second after the last check
+        snap("06-list-checked")
+
+        // Seasonal, winter, light: the week, and the next.
+        // 7. The week, cards closed.
+        systemAppearance("light")
+        // Winter's look: the season changes at the solstice, so Dec 16 is still fall's.
+        app = launch(appearance: "seasonal", today: day, extra: data + ["-demoSeason", "winter"])
+        snap("07-week")
+
+        // 8. The week's drop-down, on Goals.
+        let strip = app.buttons["Week days"]
+        strip.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Week panel"].waitForExistence(timeout: 3))
+        app.buttons["Goals"].firstMatch.tap()
+        snap("08-week-goals")
+
+        // 9. Next week: the goal starts again, the list has carried what's left. Two takes,
+        // Fitness open and Errands open; one goes on the site.
+        // Put away first: a tap while it's going up only finishes putting it away.
+        strip.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Week panel"].waitForNonExistence(timeout: 3))
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
+        let thisWeek = title.label
+        let next = app.buttons["Next week"]
+        next.waitUntilStill()
+        next.tap()
+        let deadline = Date().addingTimeInterval(5)
+        while title.label == thisWeek && Date() < deadline { usleep(200_000) }
+        XCTAssertNotEqual(title.label, thisWeek, "on next week")
+        open("Fitness", in: app)
+        snap("09a-next-week-fitness")
+        app.buttons["Close all cards"].tap()
+        sleep(1)
+        open("Errands", in: app)
+        snap("09b-next-week-errands")
+    }
+
     // MARK: Helpers
+
+    /// A goal's + step ("Add 1", …) on the row named `title`: the nearest below its name.
+    @MainActor
+    private func step(for title: String, in app: XCUIApplication) -> XCUIElement {
+        let name = app.staticTexts[title].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        let steps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Add ")).allElementsBoundByIndex
+            .filter { $0.frame.minY > name.frame.minY && !$0.label.hasPrefix("Add task") && !$0.label.hasPrefix("Add item") }
+        return steps.min { $0.frame.minY < $1.frame.minY } ?? app.buttons["Add 1"]
+    }
 
     /// The type/mode button on the row showing `title` (each row's reads "Task options: …").
     @MainActor

@@ -36,6 +36,7 @@ struct LastWeekSheet: View {
             Group {
                 if let rollUp = store.weekRollUp() {
                     List { sections(rollUp) }
+                        .retroList(theme)
                         .contentMargins(.bottom, 24, for: .scrollContent)
                         .scrollContentBackground(Theme.hasOwnBackground(theme) ? .hidden : .automatic)
                         .background(Theme.hasOwnBackground(theme) ? Theme.background(theme) : Color.clear)
@@ -49,11 +50,10 @@ struct LastWeekSheet: View {
                         .background(Theme.hasOwnBackground(theme) ? Theme.background(theme) : Color.clear)
                 }
             }
-            .navigationTitle(retro ? "> LAST_WEEK" : "Last Week")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle("Last Week", theme: theme, rc: rc)
             .toolbar {
                 // "Close" to VoiceOver: "Done" is also a group's name (Rosa, the goals study).
-                ToolbarItem(placement: .topBarTrailing) { SheetDoneButton { dismiss() }.accessibilityLabel("Close") }
+                SheetDoneItem(theme: theme, rc: rc, label: "Close") { dismiss() }
             }
         }
         .fontDesign(retro ? .monospaced : nil)
@@ -76,8 +76,9 @@ struct LastWeekSheet: View {
                 .listRowBackground(rowFill)
         } header: {
             // After a break, every week since the app was last opened (`WeekRollUp.coversWeeks`).
+            // Not "Last Week" again under the sheet's title (the review's B7).
             heading(rollUp.coversWeeks || rollUp.isSinceBreak ? (retro ? "SINCE (\(from.uppercased()))" : "Since the Week of \(from)")
-                    : retro ? "LAST_WEEK (\(from.uppercased()))" : "Last Week · Week of \(from)")
+                    : retro ? "WEEK_OF (\(from.uppercased()))" : "Week of \(from)")
         }
         Section {
             GroupSlicer(options: RollUpGroup.allCases, selection: Binding(get: { shown }, set: { group = $0 }),
@@ -171,17 +172,15 @@ struct LastWeekSheet: View {
                     Button { onShow(item) } label: {
                         Text(retro ? "[GO]" : "Go").font(.subheadline.weight(.semibold)).touchHeight()
                     }
-                    .buttonStyle(.bordered)
                     // Its own tint: without one it showed no capsule beside Drop's.
-                    .tint(Theme.accent(theme, rc: rc))
+                    .rowActionStyle(theme, color: Theme.accent(theme, rc: rc))
                     .accessibilityLabel("Go to \(item.task.title)")
                     .accessibilityHint("Shows it in \(item.categoryName)")
                 }
                 Button(role: .destructive) { dropping = item } label: {
                     Text(retro ? "[DROP]" : "Drop").font(.subheadline.weight(.semibold)).touchHeight()
                 }
-                .buttonStyle(.bordered)
-                .tint(Theme.destructive(theme))
+                .rowActionStyle(theme, color: Theme.destructive(theme))
                 .accessibilityLabel("Drop \(item.task.title)")
                 .accessibilityHint("Asks, then deletes it from this week")
                 // On the button, so the question points at it (iOS 26 shows it as a popover).
@@ -216,7 +215,7 @@ struct LastWeekSheet: View {
                 Button { bring(item, from: item.weekStart ?? rollUp.weekStart) } label: {
                     Text(retro ? "[BRING]" : "Bring").font(.subheadline.weight(.semibold)).touchHeight()
                 }
-                .buttonStyle(.bordered)
+                .rowActionStyle(theme, color: Theme.accent(theme, rc: rc))
                 .accessibilityLabel("Bring \(item.task.title) to this week")
                 .accessibilityHint("It carries over until it's done")
                 }
@@ -296,20 +295,12 @@ struct LastWeekSheet: View {
             .accessibilityAddTraits(.isHeader)
     }
 
+    /// A card's checked dot (`CheckDot`, the review's B3: a ticked circle here).
     private var checkbox: some View {
-        Group {
-            if retro {
-                Text("[X]")
-                    .foregroundStyle(Theme.accent(theme, rc: rc))
-                    .lineLimit(1)
-                    .fixedSize()
-            } else {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Theme.dotComplete(theme, rc: rc))
-            }
-        }
-        .frame(minWidth: 22)
+        CheckDot(isChecked: true, theme: theme, rc: rc)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: 22)
     }
 
     /// The name, and under it `detail`, if any (its card is the section's heading).

@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import UniformTypeIdentifiers
 // MARK: - Root View
 
@@ -93,6 +94,7 @@ struct ContentView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// When the app last went to the background, to decide whether reopening it
@@ -146,7 +148,7 @@ struct ContentView: View {
     @ScaledMetric(relativeTo: .title2) private var weekTitleSize: CGFloat = 20.9
     /// The What's New pill's words: 9pt at the default size, growing with the text up to 13
     /// (fixed at 9, they didn't grow at all, the 2026-11-15 review).
-    @ScaledMetric(relativeTo: .caption2) private var whatsNewTextSize: CGFloat = 9
+    @ScaledMetric(relativeTo: .caption2) private var whatsNewTextSize: CGFloat = 11
 
     // Week paging (swipe or arrows): last/this/next week sit side by side.
     // Read only by PagerTrack, so dragging moves the pages without rebuilding them.
@@ -347,9 +349,13 @@ struct ContentView: View {
         .background { windowMeasurements }
         .coordinateSpace(.named(Self.screenSpace))
         // A tap anywhere outside a card in its own edit mode ends it (the user, 2026-11-22:
-        // "if a user taps elsewhere in the app … it should exit edit mode"). Alongside every
+        // "if a user taps elsewhere in the app … it should exit edit mode"), and a tap anywhere
+        // but a text field ends typing (`endTyping`; the user, 2026-12-04). Alongside every
         // other tap, so the tap still does what it does.
-        .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { endCardEditing(outside: $0.location) })
+        .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {
+            endCardEditing(outside: $0.location)
+            endTyping(at: $0.location)
+        })
         .foregroundStyle(Theme.textPrimary(theme, rc: rc))
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: store.lastDelete)
         .preferredColorScheme(store.colorScheme)
@@ -422,6 +428,7 @@ struct ContentView: View {
             } else {
                 wiggleCardsWithTodaysTasks()
                 openRollUpIfNewWeek()
+                askForRatingIfDue()
             }
             #if DEBUG
             // `-demoOpenCards`: every card open at launch, so a check on a phone needs no tap. A
@@ -454,7 +461,7 @@ struct ContentView: View {
             today = store.currentDate
             returnToCurrentWeekIfAway()
             currentWeekStart = store.weekStartDay(containing: today)
-            if wasAway { wiggleCardsWithTodaysTasks(); appOpens += 1; openRollUpIfNewWeek() }
+            if wasAway { wiggleCardsWithTodaysTasks(); appOpens += 1; openRollUpIfNewWeek(); askForRatingIfDue() }
             // Calendars may have changed (or access revoked) while away. Not after Control
             // Center or the icon-change alert: reloading made an open events panel flash.
             // (Changes while the app is open arrive through EventKit's notification.)
@@ -581,6 +588,8 @@ struct ContentView: View {
 
     private func closeWeekPanel() {
         guard showWeekPanel else { return }
+        // Its search field's keyboard goes with it, not after its way up.
+        dismissKeyboard()
         withAnimation(cardAnimation.map { _ in Self.panelClose } ?? .easeInOut(duration: 0.2)) { showWeekPanel = false }
     }
 
@@ -663,8 +672,46 @@ struct ContentView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             guard let week = store.selectedWeek, week.categories.contains(where: { $0.id == item.categoryID }) else { return }
             if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
+            unfoldIfList(item.id, in: item.categoryID, of: week)
             store.revealTaskID = item.id
         }
+    }
+
+    /// A folded list shown from the drop-down, search or an alert opens, so what was found in
+    /// it shows (closing its card folds it, `foldListsAfterClosing`).
+    private func unfoldIfList(_ taskID: UUID, in categoryID: UUID, of week: Week) {
+        guard let task = week.categories.first(where: { $0.id == categoryID })?.tasks.first(where: { $0.id == taskID }),
+              task.taskType == .list, task.isListFolded else { return }
+        store.setListFolded(categoryID: categoryID, taskID: taskID, folded: false)
+    }
+
+    /// The rating ask (1.3 step 8): about 2 s after the app opens, Apple's own prompt (App
+    /// Review 5.6.1; iOS may not show it at all) when the store says it's time
+    /// (`shouldAskForRating`) and nothing is over the cards: no sheet, popover or alert, the
+    /// drop-down shut, no Edit, no keyboard, this week on screen. Never with throwaway data (UI
+    /// tests, demo) unless Debug `-reviewPromptAlways`, which skips the store's limits.
+    private func askForRatingIfDue() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            var always = false
+            #if DEBUG
+            always = ProcessInfo.processInfo.arguments.contains("-reviewPromptAlways")
+            #endif
+            let version = AppInfo.version()
+            guard isCalmForRating,
+                  always || (!ChecklistStore.launchesWithThrowawayData
+                             && store.shouldAskForRating(version: version, isFirstLaunchOfVersion: store.isFirstLaunchOfVersion))
+            else { return }
+            if !always { store.noteAskedForRating(version: version) }
+            requestReview()
+        }
+    }
+
+    /// Nothing over the cards, and this week on screen (`askForRatingIfDue`).
+    private var isCalmForRating: Bool {
+        let presenting = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).contains { $0.rootViewController?.presentedViewController != nil }
+        return !presenting && !isSheetPresented && !showWeekPanel && !isEditing && editingCategoryKeys.isEmpty
+            && !isKeyboardVisible && shownWeek.map(store.isCurrentWeek) == true
     }
 
     /// On the first open in a new week, last week's roll-up opens by itself (1.2 step 5;
@@ -680,6 +727,22 @@ struct ContentView: View {
                   store.takeRollUpForNewWeek() != nil else { return }
             closeWeekPanel()
             showLastWeek = true
+        }
+    }
+
+    /// A tap anywhere but a text field, while one has the keyboard (whatever the keyboard: a
+    /// hardware one shows only a small bar), ends the typing as dragging the keyboard down
+    /// does: what's typed is kept or added. After the tap's own action, and only in the field
+    /// typed in, so a tap on another task's name still renames that one. Not on the field's
+    /// fill, and not when the tap pressed a button that belongs to the field or opened one
+    /// (`TextInputHit.keepTyping`: Smart Add, whose next task is typed straight after, the add
+    /// row's options, an add note's Undo, a link line's ✕, a name tapped to rename it).
+    private func endTyping(at point: CGPoint) {
+        let field = TextInputHit.typingField()
+        let onAField = TextInputHit.isTextField(at: point, near: field)
+        DispatchQueue.main.async {
+            guard let field, !onAField, !TextInputHit.keepsTyping, field.isFirstResponder else { return }
+            field.resignFirstResponder()
         }
     }
 
@@ -1157,7 +1220,7 @@ struct ContentView: View {
             // The week on screen's holiday (the arriving one while paging): swiping to
             // Thanksgiving week shows its feathers (the user, 2026-11-16).
             let layers = HolidayMark.of(shownWeek?.startDay ?? DayKey(today, in: store.calendar), firstWeekday: store.firstWeekday,
-                                        calendar: store.calendar)?.layers(retro: retro)
+                                        calendar: store.calendar, today: DayKey(today, in: store.calendar))?.layers(retro: retro)
             let layerSize = HolidayMark.layerSize(forMarkHeight: markHeight, retro: retro)
             Button { changeWeek(to: today) } label: {
                 // Retro's is its icon's: the t in brackets.
@@ -1224,17 +1287,16 @@ struct ContentView: View {
     }
 
     /// The character of the week starting `day`, if it's a holiday's: Thanksgiving's, by region,
-    /// or Christmas's (Debug `-demoTurkey`, `-demoRaccoon`: every week).
+    /// or Christmas's, in this week only through the day after (`CameoKind.of`). Debug
+    /// `-demoTurkey`, `-demoRaccoon`: every week.
     private func cameoKind(_ day: DayKey) -> CameoKind? {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-demoTurkey") { return .turkey }
         if arguments.contains("-demoRaccoon") { return .raccoon }
         #endif
-        if Thanksgiving.isWeek(of: day, firstWeekday: store.firstWeekday, calendar: store.calendar,
-                               region: Locale.current.region?.identifier) { return .turkey }
-        if Christmas.isWeek(of: day, firstWeekday: store.firstWeekday, calendar: store.calendar) { return .raccoon }
-        return nil
+        return CameoKind.of(day, firstWeekday: store.firstWeekday, calendar: store.calendar,
+                            region: Locale.current.region?.identifier, today: DayKey(today, in: store.calendar))
     }
 
     /// This week is a holiday's, so its character runs as the app opens: the What's New pill
@@ -1243,7 +1305,7 @@ struct ContentView: View {
         cameoAllowed ? cameoKind(DayKey(today, in: store.calendar)) : nil
     }
 
-    /// The header's "What's New?" (the user asked, 2026-11-14): after an update with a What's
+    /// The header's "What's New" (the user asked, 2026-11-14): after an update with a What's
     /// New, a small pill slides out from behind the mark a moment after the app opens, in one
     /// springy move that grows and fades it in, as the header's house did (`isWhatsNewOut`;
     /// it first peeked out a third and paused, which the user found less smooth). The title
@@ -1251,7 +1313,9 @@ struct ContentView: View {
     /// opens What's New, and once it's been opened twice (`ChecklistStore.showsWhatsNewButton`)
     /// it slides back behind the mark for good; Settings keeps What's New. Shown only right of
     /// the mark's ring, under the mark, so it comes from behind it. Half the size it was at
-    /// first (the user's ask); its tap area is still 44pt tall. The deeper blue of today's date
+    /// first (the user's ask), then 11pt with no "?" (the design review's A12, 2026-12-04: at
+    /// 9pt it was cramped, and Settings and the sheet say "What's New"); its tap area is still
+    /// 44pt tall. The deeper blue of today's date
     /// (white words 5.6:1); Seasonal's accent; Retro's words in brackets.
     @ViewBuilder
     private var whatsNewButton: some View {
@@ -1269,7 +1333,7 @@ struct ContentView: View {
                 let last = store.whatsNewOpenedFromButton()
                 whatsNewFromButton = last ? .lastTime : .again
             } label: {
-                Text(retro ? "[WHAT'S NEW?]" : "What's New?")
+                Text(retro ? "[WHAT'S NEW]" : "What's New")
                     .font(.system(size: min(whatsNewTextSize, 13), weight: .bold, design: retro ? .monospaced : .default))
                     .lineLimit(1)
                     .fixedSize()
@@ -1282,7 +1346,7 @@ struct ContentView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("What's New?")
+            .accessibilityLabel("What's New")
             .accessibilityHint("Shows what's new in this version")
             .scaleEffect(isWhatsNewOut || reduceMotion ? 1 : 0.5, anchor: .leading)
             .opacity(isWhatsNewOut ? 1 : 0)
@@ -1378,6 +1442,8 @@ struct ContentView: View {
 
     private func collapseAllCards() {
         dismissKeyboard()  // see collapseCategory
+        let closing = Array(expandedCategoryKeys)
+        defer { foldListsAfterClosing(closing) }
         laneMemory.lanes.removeAll()
         withAnimation(cardAnimation) {
             expandedCategoryKeys.removeAll()
@@ -1907,7 +1973,7 @@ struct ContentView: View {
     private var markLeadingInset: CGFloat {
         guard windowControlsInset > 0 else { return 12 }
         let holiday = HolidayMark.of(shownWeek?.startDay ?? DayKey(today, in: store.calendar), firstWeekday: store.firstWeekday,
-                                     calendar: store.calendar)
+                                     calendar: store.calendar, today: DayKey(today, in: store.calendar))
         return max(12, windowControlsInset + (holiday == nil ? 0 : 10))
     }
 
@@ -2180,12 +2246,24 @@ struct ContentView: View {
                     .overlay(alignment: .topLeading) { liftedCard(in: week) }
 
                     if categories.isEmpty && !isEditing {
-                        ContentUnavailableView(
-                            "No Categories",
-                            systemImage: store.isPastWeek(week) ? "folder" : "folder.badge.plus",
-                            description: Text(store.isPastWeek(week) ? "Nothing was planned this week." : "Tap Edit below to add categories.")
-                        )
-                        .padding(.top, 40)
+                        // A screen's empty state, larger than the drop-down's line, in its grey and
+                        // voice (the review's B8: bold black words here).
+                        VStack(spacing: 10) {
+                            Image(systemName: store.isPastWeek(week) ? "folder" : "folder.badge.plus")
+                                .font(.system(size: 44))
+                                .foregroundStyle(Theme.textTertiary(theme, rc: rc))
+                                .accessibilityHidden(true)
+                            Text(Theme.isRetro(theme) ? "> NO_CATEGORIES" : "No Categories")
+                                .font(Theme.isRetro(theme) ? .system(.title3, design: .monospaced).bold() : .title3.weight(.semibold))
+                                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                                .accessibilityAddTraits(.isHeader)
+                            Text(store.isPastWeek(week) ? "Nothing was planned this week." : "Tap Edit below to add categories.")
+                                .font(Theme.bodyFont(theme))
+                                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 80)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -2210,6 +2288,7 @@ struct ContentView: View {
             .safeAreaPadding(.bottom, isKeyboardVisible ? Self.keyboardDoneClearance : 0)
             .environment(\.cardGridScroll, scroll)
             .environment(\.cardGridBottomBar, isKeyboardVisible ? 0 : bottomBarHeight)
+            .environment(\.keyboardIsUp, isKeyboardVisible)
         }
     }
 
@@ -2376,6 +2455,7 @@ struct ContentView: View {
                   let card = week.categories.first(where: { $0.name.caseInsensitiveCompare(categoryName) == .orderedSame }),
                   let key = gridEntries(for: week).first(where: { $0.category.id == card.id })?.id else { return }
             if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
+            unfoldIfList(taskID, in: card.id, of: week)
             store.revealTaskID = taskID
         }
     }
@@ -2441,31 +2521,31 @@ struct ContentView: View {
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                     .multilineTextAlignment(.center)
             }
+            // Show and Back to This Week are the main button (`PrimaryButton`: words in the look's
+            // on-accent color; they were white on Retro's and Seasonal's pale fills, the review's A7).
             HStack(spacing: 12) {
                 Button(retro ? "[OK]" : "OK") {
                     withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
                 }
-                .buttonStyle(.bordered)
+                .font(retro ? .system(.headline, design: .monospaced) : .headline)
+                .rowActionStyle(theme, color: Theme.accent(theme, rc: rc))
                 .accessibilityIdentifier("Moved OK")
                 if let show = notice.show {
-                    Button(retro ? "[SHOW]" : "Show") {
+                    PrimaryButton(title: "Show", theme: theme, rc: rc) {
                         withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
                         showTask(show.taskID, categoryName: show.categoryName, weekStart: show.weekStart)
                     }
-                    .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("Moved Show")
                 } else if !(store.selectedWeek.map { store.isCurrentWeek($0) } ?? false) {
                     // Not when it already is this week: a task brought from a past week takes you
                     // along to it (the button did nothing there, 2026-11-22).
-                    Button(retro ? "[BACK]" : "Back to This Week") {
+                    PrimaryButton(title: "Back to This Week", theme: theme, rc: rc, retroTitle: "Back") {
                         withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
                         changeWeek(to: today)
                     }
-                    .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("Moved Back to This Week")
                 }
             }
-            .tint(Theme.accent(theme, rc: rc))
             .padding(.top, 4)
         }
         .padding(20)
@@ -2861,6 +2941,26 @@ struct ContentView: View {
         laneMemory.lanes["\(key.name)\u{1F}\(key.occurrence)"] = nil
         lastToggledCategory = key
         if !viewedWeekHasOpenCard { categoryDisplayOrder.removeAll() }
+        foldListsAfterClosing([key])
+    }
+
+    /// Closing a card folds its lists (`store.foldLists`; the user, 2026-12-04: it opens to its
+    /// tasks, not "some massive grocery list"). 0.1 s on, animated, as the card closes, so even
+    /// a card opened again at once opens folded (the user, 2026-12-05: at 1.5 s, after its open
+    /// contents had faded, a quick reopen still found them open). Only for a card still closed
+    /// then. Not for Edit, which closes cards only to reopen them.
+    private func foldListsAfterClosing(_ keys: [CategoryLayoutKey]) {
+        guard let week = store.selectedWeek, !keys.isEmpty else { return }
+        let closing = categoryKeys(for: week.categories).filter { keys.contains($0.value) }
+        let start = week.startDay
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            guard store.selectedWeek?.startDay == start else { return }
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                for (id, key) in closing where !expandedCategoryKeys.contains(key) {
+                    store.foldLists(categoryID: id)
+                }
+            }
+        }
     }
 
     // MARK: - Calendar Events (bottom bar)

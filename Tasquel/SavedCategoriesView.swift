@@ -75,30 +75,32 @@ struct SavedCategoriesView: View {
                         .foregroundStyle(Theme.accent(theme, rc: rc))
                 }
                 .listRowBackground(Theme.hasOwnBackground(theme) ? Theme.cardFill(theme) : nil)
+            } header: {
+                // Edit and Done in words beside the heading, as in Add Category (the review's
+                // B12: a pencil and a ✓ here; words in the toolbar get squeezed into a circle
+                // with Button Shapes on, see SheetDoneButton).
+                HStack {
+                    Text(retro ? "[OFFERED_IN_ADD_CATEGORY]" : "Offered in Add Category")
+                    Spacer()
+                    if !store.savedCategories.isEmpty || editMode.isEditing {
+                        Button(retro ? (editMode.isEditing ? "[DONE]" : "[EDIT]") : (editMode.isEditing ? "Done" : "Edit")) {
+                            withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                        }
+                        .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent(theme, rc: rc))
+                        .textCase(nil)
+                        .accessibilityLabel(editMode.isEditing ? "Done Editing Saved Categories" : "Edit Saved Categories")
+                    }
+                }
             } footer: {
-                Text("Tap a name to rename it, or an icon to change it. Tap the pencil to remove or reorder. These are offered in Add Category. A new name or icon also applies to the category's card this week and in later weeks.")
+                Text("Tap a name to rename it, or an icon to change it. Tap Edit to remove or reorder. A new name or icon also applies to the category's card this week and in later weeks.")
             }
         }
         .emojiPickerHost()
         .environment(\.editMode, $editMode)
         .scrollContentBackground(Theme.hasOwnBackground(theme) ? .hidden : .automatic)
         .background(Theme.hasOwnBackground(theme) ? Theme.background(theme) : Color.clear)
-        .navigationTitle(retro ? "> SAVED_CATEGORIES" : "Saved Categories")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            // An icon rather than EditButton's text, which iOS 26.6 squeezes into a small
-            // circle when Button Shapes is on (see SheetDoneButton).
-            if !store.savedCategories.isEmpty || editMode.isEditing {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(editMode.isEditing ? "Done" : "Edit",
-                           systemImage: editMode.isEditing ? "checkmark" : "pencil") {
-                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
-                    }
-                    .labelStyle(.iconOnly)
-                    .accessibilityRemoveTraits(.isSelected)  // a checkmark icon reads as "selected"
-                }
-            }
-        }
+        .sheetTitle("Saved Categories", theme: theme, rc: rc)
         .sheet(item: $editing) { draft in
             TemplateEditor(store: store, draft: draft)
                 .presentationDetents([.medium])
@@ -138,7 +140,7 @@ struct SavedCategoryRow: View {
                         Image(systemName: "minus.circle.fill")
                             .font(.title3)
                             .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, .red)
+                            .foregroundStyle(Theme.onDestructive(theme), Theme.destructive(theme))
                             .touchTarget()
                     }
                     .buttonStyle(.borderless)
@@ -163,7 +165,7 @@ struct SavedCategoryRow: View {
             if isFocused && isTaken {
                 Text("Another category is already named \(ChecklistStore.cleanName(name)).")
                     .font(.footnote)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.destructive(theme))
             }
         }
         .onChange(of: isFocused) { _, focused in
@@ -221,7 +223,7 @@ private struct TemplateEditor: View {
                 } footer: {
                     if isTaken {
                         Text("Another category is already named \(ChecklistStore.cleanName(draft.name)).")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Theme.destructive(theme))
                     } else {
                         Text("Tap the icon to change it.")
                     }
