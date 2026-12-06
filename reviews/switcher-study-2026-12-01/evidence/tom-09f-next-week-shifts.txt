@@ -1,0 +1,89 @@
+Optional(Attributes: Application, 0x107fcc3c0, pid: 11457, label: 'Tasquel'
+Element subtree:
+ →Application, 0x107fcc3c0, pid: 11457, label: 'Tasquel'
+    Window (Main), 0x107fccf00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fce1c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107fcca00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107fcc280, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107fcda40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107fcc500, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x107fccb40, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x107fcc140, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x107fcd680, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x107fcd540, {{0.0, 70.0}, {211.7, 25.3}}
+              StaticText, 0x107fced00, {{95.2, 70.0}, {211.7, 25.3}}, label: 'Week of Jan 25, 2027'
+              Button, 0x107fcd7c0, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x107fcdb80, {{82.8, 110.3}, {14.3, 13.0}}, label: '25'
+                StaticText, 0x107fcd040, {{119.8, 110.3}, {14.3, 13.0}}, label: '26'
+                StaticText, 0x107fcd180, {{156.8, 110.3}, {14.3, 13.0}}, label: '27'
+                StaticText, 0x107fcc640, {{193.8, 110.3}, {14.3, 13.0}}, label: '28'
+                StaticText, 0x107fccdc0, {{230.8, 110.3}, {14.3, 13.0}}, label: '29'
+                StaticText, 0x107fcc000, {{267.8, 110.3}, {14.3, 13.0}}, label: '30'
+                StaticText, 0x107fcc8c0, {{304.8, 110.3}, {14.3, 13.0}}, label: '31'
+                Image, 0x107fce940, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x107fccc80, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107fce6c0, {{-402.0, 136.3}, {402.0, 536.7}}
+                Other, 0x107fce800, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107fce580, {{-6.0, 306.3}, {3.0, 530.7}}
+                Other, 0x107fcc780, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107fcf0c0, {{-6.0, 306.3}, {3.0, 530.7}}
+              ScrollView, 0x107fcef80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107fce440, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x107fcebc0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x107fcea80, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x10605fc00, {{0.0, 136.3}, {402.0, 709.0}}
+                  Button, 0x10605fe80, {{16.0, 144.3}, {181.0, 124.3}}, label: 'Open Errands, 0 of 1 tasks complete'
+                  Button, 0x10605fac0, {{205.0, 144.3}, {181.0, 124.3}}, label: 'Open Fitness, 0 of 2 tasks complete; Drink water, 0 of 7 days, 8 glasses a day; Stretch, 0 of 3'
+                  StaticText, 0x10605c780, {{32.0, 292.7}, {96.0, 27.7}}, label: 'Shifts'
+                  Button, 0x10605c640, {{306.0, 284.7}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Shifts'
+                  StaticText, 0x10605f980, {{32.1, 328.4}, {120.3, 21.0}}, label: '0 of 3 complete'
+                  Button, 0x10605e080, {{20.3, 356.0}, {44.0, 44.0}}, label: 'Complete Shift Tue 7a-7p'
+                  StaticText, 0x10605f200, {{62.7, 367.0}, {198.0, 22.0}}, label: 'Shift Tue 7a-7p'
+                  Button, 0x10605ed00, {{269.3, 356.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Shift Tue 7a-7p'
+                  Button, 0x107fc75c0, {{312.0, 356.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x107fc7480, {{320.7, 369.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107fc7700, {{344.7, 370.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107fc7e80, {{20.3, 413.7}, {44.0, 44.0}}, label: 'Complete Shift Wednesday 7a-7p'
+                  StaticText, 0x107fc7c00, {{62.7, 415.3}, {190.7, 22.0}}, label: 'Shift Wednesday 7a-7p', value: Wednesday
+                  Button, 0x107fc7d40, {{62.7, 425.7}, {49.3, 44.0}}, label: 'Change day of Shift Wednesday 7a-7p'
+                  Button, 0x107fc7980, {{268.7, 413.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Shift Wednesday 7a-7p'
+                  Button, 0x107fc7840, {{311.3, 413.7}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time'
+                    Image, 0x107fc7ac0, {{320.0, 427.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107fc7340, {{343.7, 427.0}, {17.3, 17.3}}, identifier: '1.circle', label: 'Number One In A Circle'
+                  Button, 0x107dae300, {{20.3, 471.0}, {44.0, 44.0}}, label: 'Complete Shift Fri 7p-7a'
+                  StaticText, 0x107daebc0, {{62.7, 482.0}, {198.0, 22.0}}, label: 'Shift Fri 7p-7a'
+                  Button, 0x107daf0c0, {{269.3, 471.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Shift Fri 7p-7a'
+                  Button, 0x107dad040, {{312.0, 471.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x107dad180, {{320.7, 484.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107dacc80, {{344.7, 485.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107dad400, {{20.3, 527.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x107daf980, {{334.0, 566.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Shifts'
+                  Button, 0x107dafac0, {{16.0, 625.3}, {181.0, 140.0}}, label: 'Open Home, 0 of 1 tasks complete'
+                  Button, 0x107dae580, {{205.0, 625.3}, {181.0, 140.0}}, label: 'Open Dog, 0 of 3 tasks complete; Walk Biscuit, 0 of 7 days, 2 a day; Biscuit's meds 7pm, 0 of 7 days, 1 a day'
+                Other, 0x107dad900, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107dad540, {{396.0, 139.3}, {3.0, 647.7}}
+                Other, 0x107dacf00, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107dae080, {{396.0, 139.3}, {3.0, 647.7}}
+              ScrollView, 0x107daca00, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107dacdc0, {{402.0, 136.3}, {402.0, 651.7}}
+                Other, 0x107dafe80, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107daf5c0, {{798.0, 191.3}, {3.0, 645.7}}
+                Other, 0x107daf840, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107daee40, {{798.0, 191.3}, {3.0, 645.7}}
+              Button, 0x107daf200, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x107daea80, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x107dadcc0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x107dadf40, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x107dae1c0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x107dacb40, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x107dac780, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107dac8c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107daf700, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x107fcc3c0, pid: 11457, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x107dad2c0, pid: 11457, label: 'Tasquel'
+  }
+)

@@ -1,0 +1,61 @@
+Optional(Attributes: Application, 0x1091d0500, pid: 72369, label: 'Tasquel'
+Element subtree:
+ →Application, 0x1091d0500, pid: 72369, label: 'Tasquel'
+    Window (Main), 0x1091d0640, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1091d0b40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1091d0c80, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1091d0dc0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1091d17c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1091d2800, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x1091d12c0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x1091d1680, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Open all cards'
+              Other, 0x1091d1540, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1091d0f00, {{0.0, 70.0}, {196.7, 25.3}}
+              StaticText, 0x1091d1040, {{102.7, 70.0}, {196.7, 25.3}}, label: 'Week of Feb 1, 2027'
+              Button, 0x1091d1900, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x1091d1400, {{86.3, 110.3}, {7.3, 13.0}}, label: '1'
+                StaticText, 0x1091d1b80, {{123.3, 110.3}, {7.3, 13.0}}, label: '2'
+                StaticText, 0x1091d1a40, {{160.3, 110.3}, {7.3, 13.0}}, label: '3'
+                StaticText, 0x1091d1e00, {{197.3, 110.3}, {7.3, 13.0}}, label: '4'
+                StaticText, 0x1091d1180, {{234.3, 110.3}, {7.3, 13.0}}, label: '5'
+                StaticText, 0x1091d21c0, {{271.3, 110.3}, {7.3, 13.0}}, label: '6'
+                StaticText, 0x1091d2080, {{308.3, 110.3}, {7.3, 13.0}}, label: '7'
+                Image, 0x1091d1f40, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x1091d2300, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1091d1cc0, {{-402.0, 136.3}, {402.0, 336.0}}
+                Other, 0x1091d2580, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1091d26c0, {{-6.0, 507.0}, {3.0, 330.0}}
+                Other, 0x1091d2e40, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1091d2bc0, {{-6.0, 507.0}, {3.0, 330.0}}
+              ScrollView, 0x1091d2a80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1091d2940, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x1091d2d00, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x1091d2f80, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x1091d3340, {{0.0, 136.3}, {402.0, 406.0}}
+                  Button, 0x1091d3200, {{16.0, 144.3}, {181.0, 190.0}}, label: 'Open Orders, pinned, 0 of 13 tasks complete'
+                  Button, 0x1091d30c0, {{205.0, 144.3}, {181.0, 190.0}}, label: 'Open Restock, no tasks yet'
+                  Button, 0x1091d2440, {{16.0, 342.3}, {181.0, 120.0}}, label: 'Open Market Day, no tasks yet'
+                Other, 0x1091d3480, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1091d3700, {{396.0, 437.0}, {3.0, 400.0}}
+                Other, 0x1091d35c0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1091d3980, {{396.0, 437.0}, {3.0, 400.0}}
+              ScrollView, 0x1091d3840, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1091d3ac0, {{402.0, 136.3}, {402.0, 406.0}}
+                Other, 0x1091d3c00, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1091d3d40, {{798.0, 437.0}, {3.0, 400.0}}
+                Other, 0x1091d3e80, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1091d08c0, {{798.0, 437.0}, {3.0, 400.0}}
+              Button, 0x1091d0780, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1091d0a00, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x107854500, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x104a7ef80, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x1093e4000, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x1093e4140, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x1091d0500, pid: 72369, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x1093e4280, pid: 72369, label: 'Tasquel'
+  }
+)

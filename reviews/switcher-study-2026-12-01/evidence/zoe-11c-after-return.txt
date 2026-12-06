@@ -1,0 +1,85 @@
+Optional(Attributes: Application, 0x1084a2940, pid: 1715, label: 'Tasquel'
+Element subtree:
+ →Application, 0x1084a2940, pid: 1715, label: 'Tasquel'
+    Window (Main), 0x1084a2a80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1084a2bc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1084a2d00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1084a2e40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1084a2f80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1084a30c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1084a3200, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x1084a3340, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x1084a3480, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x1084a35c0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1084a3700, {{0.0, 70.0}, {209.7, 25.3}}
+              StaticText, 0x1084a3840, {{96.2, 70.0}, {209.7, 25.3}}, label: 'Week of Jan 18, 2027'
+              Button, 0x1084a3980, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x1084a3ac0, {{82.8, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x1084a3c00, {{119.8, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x1084a3d40, {{156.8, 110.3}, {14.3, 13.0}}, label: '20'
+                StaticText, 0x1084a3e80, {{193.8, 110.3}, {14.3, 13.0}}, label: '21'
+                StaticText, 0x10930aa80, {{230.8, 110.3}, {14.3, 13.0}}, label: '22'
+                StaticText, 0x10930b0c0, {{267.8, 110.3}, {14.3, 13.0}}, label: '23'
+                StaticText, 0x10930b200, {{304.8, 110.3}, {14.3, 13.0}}, label: '24'
+                Image, 0x10930ae40, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10930af80, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10930abc0, {{-402.0, 136.3}, {402.0, 512.7}}
+                Other, 0x10930ad00, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10930a940, {{-6.0, 330.3}, {3.0, 506.7}}
+                Other, 0x10930a800, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10930a6c0, {{-6.0, 330.3}, {3.0, 506.7}}
+              ScrollView, 0x10930a580, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10930a440, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x10930a300, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10930a1c0, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x10930a080, {{0.0, 136.3}, {402.0, 609.0}}
+                  Button, 0x109309f40, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x109309e00, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open BIO 340, no tasks yet'
+                  StaticText, 0x109309cc0, {{32.0, 288.3}, {145.3, 27.7}}, label: 'CHEM 310'
+                  Button, 0x109309b80, {{306.0, 280.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit CHEM 310'
+                  StaticText, 0x109309a40, {{32.1, 324.1}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x109309900, {{20.3, 351.7}, {44.0, 44.0}}, label: 'Complete CHEM problem set'
+                  StaticText, 0x1093097c0, {{62.7, 353.3}, {154.0, 22.0}}, label: 'CHEM problem set', value: Tuesday
+                  Button, 0x109309680, {{62.7, 363.7}, {44.3, 44.0}}, label: 'Change day of CHEM problem set'
+                  Button, 0x109309540, {{267.3, 351.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to CHEM problem set'
+                  Button, 0x109309400, {{310.0, 351.7}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x1093092c0, {{318.7, 365.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x109309180, {{342.7, 366.0}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Image, 0x109309040, {{61.3, 421.3}, {13.7, 12.7}}, identifier: 'calendar', label: 'Calendar'
+                  StaticText, 0x109308f00, {{84.7, 419.7}, {209.3, 33.0}}, label: 'Added CHEM problem set · repeating · Week of Jan 18, 2027'
+                  Button, 0x109308dc0, {{330.0, 414.3}, {44.0, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x109308c80, {{20.3, 447.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x109308b40, {{334.0, 486.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close CHEM 310'
+                  Button, 0x109308a00, {{16.0, 545.3}, {181.0, 120.0}}, label: 'Open Lab, no tasks yet'
+                Other, 0x1093088c0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x109308780, {{396.0, 251.7}, {3.0, 557.3}}
+                Other, 0x109308640, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x109308500, {{396.0, 251.7}, {3.0, 557.3}}
+              ScrollView, 0x1093083c0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x109308280, {{402.0, 136.3}, {402.0, 570.0}}
+                Other, 0x109308140, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x109308000, {{798.0, 273.0}, {3.0, 564.0}}
+                Other, 0x104a7b700, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104a7b840, {{798.0, 273.0}, {3.0, 564.0}}
+              Other, 0x104a7b980, {{31.0, 263.3}, {340.0, 174.0}}
+                StaticText, 0x104a7bc00, {{122.5, 320.7}, {157.0, 20.3}}, label: 'Added to next week'
+                StaticText, 0x104a79180, {{64.5, 351.0}, {273.0, 18.0}}, label: 'Tuesday had already gone by this week.'
+                Button, 0x104a792c0, {{89.0, 383.0}, {47.7, 34.3}}, identifier: 'Moved OK', label: 'OK'
+                Button, 0x104a7bac0, {{148.7, 383.0}, {164.7, 34.3}}, identifier: 'Moved Back to This Week', label: 'Back to This Week'
+              Button, 0x104a7b0c0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x104a7b340, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x104a7b5c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10788af80, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x107889e00, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x107889180, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x107889540, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107889400, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107889040, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x1084a2940, pid: 1715, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10788a300, pid: 1715, label: 'Tasquel'
+  }
+)

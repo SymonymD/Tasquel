@@ -1,0 +1,131 @@
+Optional(Attributes: Application, 0x10be5f5c0, pid: 81182, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10be5f5c0, pid: 81182, label: 'Tasquel'
+    Window (Main), 0x10be5d680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10be5d7c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10be5d900, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10be5da40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10be5db80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10be5d180, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x10be5dcc0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10be5f700, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x10be5f980, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10be5f840, {{0.0, 70.0}, {206.0, 25.3}}
+              StaticText, 0x10be5fc00, {{98.0, 70.0}, {206.0, 25.3}}, label: 'Week of Jan 11, 2027'
+              Button, 0x10be5f340, {{40.7, 95.0}, {320.7, 43.7}}, identifier: 'Week days', label: 'Today, Thursday, January 14, 2027, day 4 of 7'
+                StaticText, 0x10be5fac0, {{74.1, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x10be5fd40, {{111.1, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x10be5fe80, {{148.1, 110.3}, {14.3, 13.0}}, label: '13'
+                StaticText, 0x10be5c8c0, {{186.2, 108.8}, {29.7, 16.0}}, label: '14th'
+                StaticText, 0x10be5c500, {{239.6, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x10be5c640, {{276.6, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x10be5c780, {{313.6, 110.3}, {14.3, 13.0}}, label: '17'
+                Image, 0x10be5c280, {{341.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10be5d400, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10be5d2c0, {{-402.0, 136.3}, {402.0, 311.7}}
+                Other, 0x10be5d040, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10be5cf00, {{-6.0, 531.3}, {3.0, 305.7}}
+                Other, 0x10be5cdc0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10be5cc80, {{-6.0, 531.3}, {3.0, 305.7}}
+              ScrollView, 0x10be5cb40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10be5ca00, {{0.0, -339.3}, {402.0, 1239.7}}
+                  Button, 0x10767f0c0, {{16.0, -331.3}, {181.0, 188.7}}, label: 'Open Orders, pinned, 0 of 2 tasks complete'
+                  Button, 0x10bf3db80, {{205.0, -331.3}, {181.0, 188.7}}, label: 'Open Restock, 0 of 12 tasks complete'
+                  StaticText, 0x10bf3dcc0, {{32.0, -118.7}, {156.3, 27.7}}, label: 'Market Day'
+                  Button, 0x10bf3de00, {{306.0, -126.7}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Market Day'
+                  StaticText, 0x10bf3df40, {{32.1, -82.9}, {120.0, 21.0}}, label: '0 of 2 complete'
+                  Button, 0x10bf3e080, {{20.3, -55.3}, {44.0, 44.0}}, label: 'Complete Saturday packing'
+                  StaticText, 0x10bf3e1c0, {{62.7, -44.3}, {142.0, 22.0}}, label: 'Saturday packing', value: Saturday
+                  Button, 0x10bf3fd40, {{211.7, -53.7}, {44.0, 44.0}}, label: 'Change day of Saturday packing'
+                  Button, 0x10bf3fe80, {{267.0, -55.3}, {44.0, 44.0}}, identifier: 'Fold Saturday packing', label: 'Collapse list', value: Saturday packing
+                  Button, 0x10bf3f5c0, {{309.7, -55.3}, {60.0, 44.0}}, label: 'Task options: List, Repeating'
+                    Image, 0x10bf3fac0, {{318.7, -39.3}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x10bf3fc00, {{342.7, -41.0}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10bf3f840, {{45.7, -9.0}, {44.0, 32.0}}, label: 'Complete canopy'
+                  StaticText, 0x10bf3f980, {{83.7, -2.7}, {286.0, 19.3}}, label: 'canopy'
+                  Button, 0x10bf3f700, {{45.7, 24.3}, {44.0, 32.0}}, label: 'Complete table'
+                  StaticText, 0x10bf3ea80, {{83.7, 30.7}, {286.0, 19.3}}, label: 'table'
+                  Button, 0x10bf3f480, {{45.7, 57.7}, {44.0, 32.0}}, label: 'Complete cash box'
+                  StaticText, 0x10bf3f340, {{83.7, 64.0}, {286.0, 19.3}}, label: 'cash box'
+                  Button, 0x10bf3f200, {{45.7, 91.0}, {44.0, 32.0}}, label: 'Complete card reader'
+                  StaticText, 0x10bf3f0c0, {{83.7, 97.3}, {286.0, 19.3}}, label: 'card reader'
+                  Button, 0x10bf3ef80, {{45.7, 124.3}, {44.0, 32.0}}, label: 'Complete signs'
+                  StaticText, 0x10bf3ee40, {{83.7, 130.7}, {286.0, 19.3}}, label: 'signs'
+                  Button, 0x10bf3ed00, {{45.7, 157.7}, {44.0, 32.0}}, label: 'Complete napkins'
+                  StaticText, 0x10bf3ebc0, {{83.7, 164.0}, {286.0, 19.3}}, label: 'napkins'
+                  Button, 0x10bf3e940, {{45.7, 191.0}, {44.0, 32.0}}, label: 'Complete tongs'
+                  StaticText, 0x10bf3e800, {{83.7, 197.3}, {286.0, 19.3}}, label: 'tongs'
+                  Button, 0x10bf3e6c0, {{45.7, 224.3}, {44.0, 32.0}}, label: 'Complete price labels'
+                  StaticText, 0x10bf3e580, {{83.7, 230.7}, {286.0, 19.3}}, label: 'price labels'
+                  Button, 0x10bf3e440, {{46.0, 248.3}, {44.0, 44.0}}, label: 'Add item to Saturday packing'
+                  Other, 0x10bf3e300, {{30.9, 317.1}, {22.8, 22.8}}, label: 'Diaz Saturday 9am pickup at stall progress', value: 0 of 40 cupcakes
+                  StaticText, 0x10aa40000, {{62.7, 297.0}, {218.3, 44.0}}, label: 'Diaz Saturday 9am pickup at stall', value: Saturday
+                  Button, 0x10aa40140, {{311.3, 306.7}, {58.3, 44.0}}, label: 'Task options: Goal, One-Time'
+                    Image, 0x10aa40280, {{320.0, 320.0}, {17.3, 17.3}}, identifier: 'target', label: 'Target With Concentric Rings'
+                    Image, 0x10aa403c0, {{343.7, 320.0}, {17.3, 17.3}}, identifier: '1.circle', label: 'Number One In A Circle'
+                  Button, 0x10aa40500, {{61.7, 329.7}, {44.0, 44.0}}, label: 'Change day of Diaz Saturday 9am pickup at stall'
+                  Button, 0x10aa40640, {{48.3, 355.3}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal', Selected
+                  ProgressIndicator, 0x10aa40780, {{91.3, 373.3}, {165.3, 8.0}}, value: 0%
+                  StaticText, 0x10aa408c0, {{266.8, 368.8}, {32.0, 16.7}}, label: '0/40'
+                  StaticText, 0x10aa40a00, {{308.8, 368.8}, {61.0, 16.7}}, label: 'cupcakes'
+                  StaticText, 0x10aa40b40, {{59.6, 402.3}, {40.7, 16.7}}, label: 'Target'
+                  Button, 0x10aa40c80, {{141.3, 394.3}, {96.0, 32.7}}, label: 'Goal unit: Custom'
+                    Button, 0x10aa40dc0, {{141.3, 394.3}, {96.0, 32.7}}
+                      StaticText, 0x10aa40f00, {{151.3, 400.3}, {60.3, 20.7}}, label: 'Custom'
+                      Image, 0x10aa41040, {{217.3, 404.7}, {8.3, 12.0}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                  TextField, 0x10aa41180, {{245.3, 388.7}, {103.3, 44.3}}, placeholderValue: 'Target', value: 40
+                  StaticText, 0x10aa412c0, {{59.6, 442.8}, {26.3, 16.7}}, label: 'Unit'
+                  TextField, 0x10aa41400, {{141.3, 435.0}, {228.3, 32.3}}, label: 'Unit name, for example pages', placeholderValue: 'Unit', value: cupcakes
+                  StaticText, 0x10aa41540, {{59.6, 488.5}, {21.3, 16.7}}, label: 'Per'
+                  SegmentedControl, 0x10aa41680, {{141.3, 481.3}, {106.0, 31.0}}, label: 'Per'
+                    Button, 0x10aa417c0, {{141.3, 481.3}, {53.0, 32.0}}, label: 'Week', Selected
+                    Button, 0x10aa41900, {{194.3, 481.3}, {53.0, 32.0}}, label: 'Day'
+                  StaticText, 0x10aa41a40, {{59.6, 527.5}, {24.3, 16.7}}, label: 'Aim'
+                  SegmentedControl, 0x10aa41b80, {{141.3, 520.3}, {176.0, 31.0}}, label: 'Aim'
+                    Button, 0x10aa41cc0, {{141.3, 520.3}, {88.0, 32.0}}, label: 'Reach', Selected
+                    Button, 0x10aa41e00, {{229.3, 520.3}, {88.0, 32.0}}, label: 'Stay Under'
+                  StaticText, 0x10aa41f40, {{59.6, 567.0}, {29.7, 16.7}}, label: 'Step'
+                  TextField, 0x10aa42080, {{141.3, 553.3}, {103.3, 44.0}}, placeholderValue: 'Auto'
+                  StaticText, 0x10aa421c0, {{59.6, 599.3}, {238.3, 16.7}}, label: 'Target ÷ 7 days, rounded up: 6 a step'
+                  Button, 0x10aa42300, {{59.6, 624.0}, {74.3, 44.0}}, label: 'Delete task'
+                  Button, 0x10aa42440, {{158.0, 637.7}, {44.0, 16.7}}, label: 'Cancel editing goal'
+                  Button, 0x10aa42580, {{214.0, 624.0}, {155.7, 44.0}}, label: 'Save Goal'
+                    Image, 0x10aa426c0, {{247.3, 639.7}, {12.7, 12.7}}, identifier: 'checkmark', label: 'Selected', Selected
+                    StaticText, 0x10aa42800, {{272.7, 637.0}, {68.3, 18.0}}, label: 'Save Goal'
+                  Image, 0x10aa42940, {{61.0, 702.7}, {12.7, 15.7}}, identifier: 'sparkles', label: 'Sparkle'
+                  StaticText, 0x10aa42a80, {{83.0, 702.8}, {231.3, 33.0}}, label: 'Added Diaz Saturday 9am pickup at stall · one-time goal of 40 cupcakes'
+                  Other, 0x10aa42bc0, {{59.7, 624.0}, {310.0, 146.0}}
+                  Button, 0x10aa42d00, {{330.3, 696.7}, {44.0, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x10aa42e40, {{20.3, 730.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10aa42f80, {{334.0, 769.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Market Day'
+                  Other, 0x10aa430c0, {{0.0, 0.0}, {0.0, 0.0}}
+                Other, 0x10aa43200, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x10aa43340, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10aa43480, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x10aa435c0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10aa43700, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 89%
+                  Other, 0x10aa43840, {{396.0, 365.3}, {3.0, 415.0}}
+                Other, 0x10aa43980, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 89%
+                  Other, 0x10aa43ac0, {{396.0, 365.3}, {3.0, 415.0}}
+              ScrollView, 0x10aa43c00, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10aa43d40, {{402.0, 136.3}, {402.0, 804.0}}
+                Other, 0x10aa43e80, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10aa44000, {{798.0, 139.3}, {3.0, 625.7}}
+                Other, 0x10aa44140, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10aa44280, {{798.0, 139.3}, {3.0, 625.7}}
+              Button, 0x10aa443c0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10aa44500, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10aa44640, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10aa44780, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10aa448c0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x10aa44a00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10aa44b40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10aa44c80, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10be5f5c0, pid: 81182, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10aa44dc0, pid: 81182, label: 'Tasquel'
+  }
+)
