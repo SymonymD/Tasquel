@@ -796,12 +796,15 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// follows (or leaves with) its source by the mode it had, and stays deleted like one.
     var syncMode: TaskMode { modeBeforeThisWeekOnly?.mode ?? mode }
 
-    /// A bill: an Every Month date, by the day of the month or on its weekday, on a task that
-    /// isn't Repeating or a goal. Unpaid, it stays past its date, late (`markUnpaidBills`), so
-    /// its reminder says it's due. Any other date runs out on its day, two a month too ("Scouts
-    /// on the 2nd and 4th Monday", 2026-12-11: a meeting, about two weeks apart like Every 2 Weeks).
+    /// A bill: an Every Month date, by the day of the month or on its weekday, or every so many
+    /// months (the user's pick 18a, the logic test of 2026-12-12: Marco's quarterly hood cleaning,
+    /// set One-Time, ran out unpaid), on a task that isn't Repeating or a goal. Unpaid, it stays
+    /// past its date, late (`markUnpaidBills`), so its reminder says it's due. Any other date runs
+    /// out on its day, two a month too ("Scouts on the 2nd and 4th Monday", 2026-12-11: a meeting,
+    /// about two weeks apart like Every 2 Weeks).
     var staysUntilPaid: Bool {
-        (dateRepeat == .monthly || (dateRepeat == .monthlyWeekday && dateRepeat?.isTwoAMonth(dateRepeatWeek) == false))
+        (dateRepeat == .monthly || dateRepeat == .everyMonths
+            || (dateRepeat == .monthlyWeekday && dateRepeat?.isTwoAMonth(dateRepeatWeek) == false))
             && syncMode != .repeating && taskType != .goal
     }
 
@@ -812,8 +815,12 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// A date that repeats too, as a bill does: the one gone by stays, late, and its next one
     /// still comes. The user took that on knowingly: "a Christmas gift list would also stay
     /// late after Christmas until you check it off" (it went after its date before, the
-    /// user's call of 2026-11-22).
-    var staysUntilDone: Bool { expiresOn != nil && syncMode == .carryOver }
+    /// user's call of 2026-11-22). Not two a month: a meeting runs out on its day, whatever its
+    /// mode (the user's pick 16a, the logic test of 2026-12-12: Smart Add makes it Carry Over,
+    /// and Ruth's Church card held five past council meetings by April).
+    var staysUntilDone: Bool {
+        expiresOn != nil && syncMode == .carryOver && !(dateRepeat == .monthlyWeekday && dateRepeat?.isTwoAMonth(dateRepeatWeek) == true)
+    }
 
     /// The goal's unit kind. Older goals count a quantity, or a custom unit if one was typed.
     var goalKind: GoalUnitKind {
@@ -979,6 +986,14 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     }
 
     /// One of a Day goal's planned days (any day when it has none).
+    /// Whether a Day goal's day takes a tick or an amount: not a faint day before it was set up
+    /// that week with nothing on it (the user's pick 15a, the logic test of 2026-12-12: Monday's
+    /// tick on a days task set up Wednesday finished its week and cancelled Thursday's alert).
+    /// A day off its plan still counts, and takes them.
+    func takesAmount(onWeekday weekday: Int) -> Bool {
+        goalCounts(weekday: weekday) || goalProgress(onWeekday: weekday) != 0
+    }
+
     func goalPlans(weekday: Int) -> Bool {
         guard let planned = goalWeekdays, !planned.isEmpty else { return true }
         return planned.contains(weekday)
@@ -1874,22 +1889,37 @@ struct Week: Codable, Identifiable, Equatable {
     var skippedTasks: [SkippedTask]? = nil
 
     /// A repeating task skipped for its week: its card there (a card keeps its ID through a
-    /// rename), its place in it, and the task as it was.
+    /// rename), its place in it, the card's tasks as they were then (`order`, their IDs, the
+    /// task's own among them; none in files from before 2026-12-12), and the task as it was.
     struct SkippedTask: Codable, Equatable {
         var categoryID: UUID
         var index: Int
         var task: ChecklistTask
+        var order: [UUID]? = nil
+
+        /// Where it goes back among `tasks`: right after the nearest task that was above it at
+        /// the skip and is still here, else right before the nearest that was below it, else
+        /// at its place then. (By its place alone, a task added on top since, or a second
+        /// skip, put it a place off: Marco's Prep, the logic test of 2026-12-12.)
+        func place(among tasks: [ChecklistTask]) -> Int {
+            if let order, let k = order.firstIndex(of: task.id) {
+                for id in order[..<k].reversed() { if let at = tasks.firstIndex(where: { $0.id == id }) { return at + 1 } }
+                for id in order[(k + 1)...] { if let at = tasks.firstIndex(where: { $0.id == id }) { return at } }
+            }
+            return min(max(index, 0), tasks.count)
+        }
     }
 
     /// This week with its skipped tasks back in their cards, where they were: what the week
-    /// after is built and synced from.
+    /// after is built and synced from. The last skipped goes back first, so one skipped before
+    /// it finds it there.
     var withSkippedTasks: Week {
         guard let skipped = skippedTasks, !skipped.isEmpty else { return self }
         var week = self
-        for item in skipped {
+        for item in skipped.reversed() {
             guard let ci = week.categories.firstIndex(where: { $0.id == item.categoryID }),
                   !week.categories[ci].tasks.contains(where: { $0.id == item.task.id }) else { continue }
-            week.categories[ci].tasks.insert(item.task, at: min(max(item.index, 0), week.categories[ci].tasks.count))
+            week.categories[ci].tasks.insert(item.task, at: item.place(among: week.categories[ci].tasks))
         }
         return week
     }

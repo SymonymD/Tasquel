@@ -159,7 +159,7 @@ struct TypedDate: Equatable {
         if let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue) {
             // Read with a slip after the day blanked out ("December 15tg"); the same length,
             // so the ranges found are the text's too.
-            let read = blankingDaySlips(text)
+            let read = blankingSpanWords(blankingDaySlips(text))
             for match in detector.matches(in: read, range: NSRange(read.startIndex..., in: read)) {
                 // Slash dates are all read below, one way: the detector rolls "2/30" over to March 2.
                 guard let start = match.date, var range = Range(match.range, in: text),
@@ -315,6 +315,23 @@ struct TypedDate: Equatable {
     /// The text with a slip after a day that follows a month's name blanked out with spaces,
     /// so the detector finds the date: "go to the park december 15tg" (2026-11-15). Not st,
     /// nd, rd or th, and not a count or a unit ("Mar 3x", "May 5k", "Dec 2pm").
+    /// "due Dec 10", "until Dec 10", "till …", "before …": after such a word the detector reads a
+    /// span from the real now to the date, and finds nothing once that day has gone by in the
+    /// real calendar, whatever the store's clock says (Desmond's "property tax due dec 10 every
+    /// year", read on Dec 10 and not from Dec 11: the logic test of 2026-12-12). The word is
+    /// blanked (the same length, so the ranges found are the text's) and the date read alone;
+    /// `title(_:without:)` takes the word out of the name. Not after "from", a range read by its
+    /// end ("from dec 1 until dec 15").
+    static func blankingSpanWords(_ text: String) -> String {
+        guard text.range(of: #"(?i)\bfrom\b"#, options: .regularExpression) == nil,
+              let regex = try? NSRegularExpression(pattern: #"(?i)\b(?:due|until|till|before)(?=\s+[a-z0-9])"#) else { return text }
+        let blanked = NSMutableString(string: text)
+        for match in regex.matches(in: text, range: NSRange(location: 0, length: blanked.length)).reversed() {
+            blanked.replaceCharacters(in: match.range, with: String(repeating: " ", count: match.range.length))
+        }
+        return blanked as String
+    }
+
     static func blankingDaySlips(_ text: String) -> String {
         let pattern = #"(?i)\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2})([a-z]{1,3})\b"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
@@ -392,7 +409,7 @@ struct TypedDate: Equatable {
         let after = String(text[range.upperBound...])
         // ("b4", "before" and "around" too: "…student b4 jan 9" left "b4", the phrasing corpus,
         // 2026-12-10.)
-        before = before.replacingOccurrences(of: #"(?i)\s*\b(on|by|due|until|for|b4|before|around)\s*$"#, with: "", options: .regularExpression)
+        before = before.replacingOccurrences(of: #"(?i)\s*\b(on|by|due|until|till|for|b4|before|around)\s*$"#, with: "", options: .regularExpression)
         // Punctuation after the date goes with the word before it: "Bake sale, bring 2 pies"
         // (it was "Bake sale , bring", Linda, the 2026-12-01 study).
         if let first = after.first, ",.;:!?)".contains(first) {
@@ -527,6 +544,10 @@ struct RelativeDate: Equatable {
             let todayWeekday = calendar.component(.weekday, from: today.date(in: calendar))
             return today.adding(days: (weekday - todayWeekday + 7) % 7)
         }
+        // A date written out beside how often, the first date (not a holiday's name).
+        func writtenDate(in words: String) -> TypedDate? {
+            TypedDate.find(in: words, earliest: today, today: today, calendar: calendar).flatMap { $0.isHoliday ? nil : $0 }
+        }
         // Every month on a weekday ("cut hair first saturday of every month", "every last
         // friday") or in a week of the month ("pay rent first week of the month"): the user,
         // 2026-12-09, "smart add should be able to figure out the future weeks and dates of the
@@ -564,11 +585,19 @@ struct RelativeDate: Equatable {
                 .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-–—,:")))
             guard !title.isEmpty else { return nil }
             let phrase = String(text[range]).trimmingCharacters(in: .whitespaces)
-            var first = weekday == 0 ? today : nextOn(weekday)
+            // With no day named, one period on: 14 days for every 2 weeks too ("submit timesheet
+            // every 14 days" was due the day it was typed, a late one beside each next one: Priya,
+            // the logic test of 2026-12-12), or a date written beside it.
+            var first = weekday == 0 ? today.adding(days: 14) : nextOn(weekday)
             if weekday == 0, rule.repeats == .monthly {
                 let days = phrase.range(of: "week", options: .caseInsensitive) != nil ? 28
                     : phrase.range(of: #"\d+"#, options: .regularExpression).flatMap { Int(phrase[$0]) } ?? 30
                 first = today.adding(days: days)
+            }
+            if weekday == 0, let date = writtenDate(in: title) {
+                return RelativeDate(day: date.day, isWholeWeek: false, phrase: phrase + " " + date.phrase,
+                                    titleWithoutDate: date.titleWithoutDate, repeats: rule.repeats,
+                                    repeatDay: rule.repeats == .monthly ? date.day.day : nil)
             }
             return RelativeDate(day: first, isWholeWeek: false, phrase: phrase, titleWithoutDate: title,
                                 repeats: rule.repeats)
@@ -583,6 +612,15 @@ struct RelativeDate: Equatable {
                 .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
                 .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-–—,:")))
             guard !title.isEmpty else { return nil }
+            // A date written beside it is the first ("pay water bill jan 20 every 3 months" was
+            // Apr 7, one period from today, named "pay water bill jan 20": Ruth, the logic test of
+            // 2026-12-12).
+            if every.weekday == nil, let date = writtenDate(in: title) {
+                return RelativeDate(day: date.day, isWholeWeek: false,
+                                    phrase: String(text[every.range]).trimmingCharacters(in: .whitespaces) + " " + date.phrase,
+                                    titleWithoutDate: date.titleWithoutDate, repeats: every.repeats, repeatWeek: every.number,
+                                    repeatDay: every.repeats == .everyMonths ? date.day.day : nil)
+            }
             let first: DayKey
             if every.repeats == .everyDays {
                 first = every.weekday.map(nextOn).map { $0 == today ? $0.adding(days: 7) : $0 } ?? today.adding(days: every.number)

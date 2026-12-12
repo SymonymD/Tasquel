@@ -2140,7 +2140,8 @@ struct TaskRowCard: View {
             ForEach(0..<7, id: \.self) { offset in
                 let day = start.adding(days: offset)
                 let weekday = calendar.component(.weekday, from: day.date(in: calendar))
-                let canTap = isCurrent && !isPastWeek && day <= today
+                // A faint day before it was set up takes no tap (`takesAmount`).
+                let canTap = isCurrent && !isPastWeek && day <= today && task.takesAmount(onWeekday: weekday)
                 let isToday = isCurrent && day == today
                 // Before it was set up that week, or not one of its planned days, and nothing on it.
                 let isBefore = (!task.goalCounts(weekday: weekday) || !task.goalPlans(weekday: weekday)) && task.goalProgress(onWeekday: weekday) == 0

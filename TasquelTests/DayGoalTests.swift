@@ -225,13 +225,16 @@ struct DayGoalTests {
 
     @Test("An amount for a past day goes to that day")
     func amountForAPastDay() throws {
-        let clock = TestClock(2099, 3, 6)  // a Friday
+        // Set up on Monday, so Wednesday counts (a day before set-up takes nothing, the logic
+        // test of 2026-12-12), then Friday.
+        let clock = TestClock(2099, 3, 2)
         let store = makeIsolatedStore(clock: clock)
         let name = store.selectedWeek!.categories[0].name
         func card() -> Tasquel.Category { store.selectedWeek!.categories.first { $0.name == name }! }
         let id = try #require(store.addTask(categoryID: card().id, title: "Steps", mode: .repeating, type: .goal))
         store.setGoalTarget(categoryID: card().id, taskID: id, target: 10_000, kind: .custom, unit: "steps")
         store.setGoalStep(categoryID: card().id, taskID: id, step: nil, days: 7, period: .day)
+        clock.now = clock.calendar.date(byAdding: .day, value: 4, to: clock.now)!  // Friday
         store.logGoal(categoryID: card().id, taskID: id, amount: 11_300, onWeekday: wednesday)
         let steps = try #require(card().tasks.first { $0.id == id })
         #expect(steps.goalProgress(onWeekday: wednesday) == 11_300, "Wednesday's, not today's")
@@ -363,7 +366,9 @@ struct DayGoalTests {
 
     @Test("A Day goal's dots mark days done in the current week, and it's met (checked off) by its days")
     func storeMarksDays() throws {
-        let clock = TestClock(2099, 3, 4)
+        // Set up on Monday, so Monday and Tuesday count (a day before set-up takes nothing, the
+        // logic test of 2026-12-12), then Wednesday.
+        let clock = TestClock(2099, 3, 2)
         let store = makeIsolatedStore(clock: clock)
         let name = store.selectedWeek!.categories[0].name
         func card() -> Tasquel.Category { store.selectedWeek!.categories.first { $0.name == name }! }
@@ -371,6 +376,7 @@ struct DayGoalTests {
         let id = try #require(store.addTask(categoryID: card().id, title: "Meditate", mode: .repeating, type: .goal))
         store.setGoalTarget(categoryID: card().id, taskID: id, target: 10, kind: .time)
         store.setGoalStep(categoryID: card().id, taskID: id, step: nil, days: 3, period: .day)
+        clock.now = clock.calendar.date(byAdding: .day, value: 2, to: clock.now)!  // Wednesday
         #expect(task().isDayGoal)
         #expect(task().goalStepOrAutomatic == 10, "one tap does a day")
         store.setGoalDay(categoryID: card().id, taskID: id, weekday: monday, done: true)  // forgot to log Monday

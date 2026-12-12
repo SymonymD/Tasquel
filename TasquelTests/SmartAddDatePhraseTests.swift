@@ -243,8 +243,9 @@ struct SmartAddDatePhraseTests {
         ("Bridge club every second Thursday", dec(3), "Bridge club"),
         ("Yoga Tuesdays every other week", dec(8), "Yoga"),
         ("Mow the lawn every two weeks on Saturday", dec(5), "Mow the lawn"),
-        ("Team sync biweekly", dec(2), "Team sync"),
-        ("Water the ferns fortnightly", dec(2), "Water the ferns"),
+        // With no day named, 14 days on (the logic test of 2026-12-12).
+        ("Team sync biweekly", dec(16), "Team sync"),
+        ("Water the ferns fortnightly", dec(16), "Water the ferns"),
     ])
     func everyOther(text: String, date: DayKey, title: String) {
         let found = RelativeDate.find(in: text, today: today, firstWeekday: 2, calendar: calendar)
@@ -257,15 +258,16 @@ struct SmartAddDatePhraseTests {
 
     /// Every 30 days and every 4 weeks start one period on, so the first isn't due the day it's
     /// typed and late the next (the user's pick 9a, the 1.3 logic test of 2026-12-10: Lena had
-    /// three piano lessons by Dec 7); every 14 days from today, as before.
-    @Test("Every 30 days, every 4 weeks: one period on, repeating every month; every 14 days every 2 weeks, from today", arguments: [
+    /// three piano lessons by Dec 7); every 14 days every 2 weeks, 14 days on (the logic test of
+    /// 2026-12-12: from today, Priya had two or three timesheets at once).
+    @Test("Every 30 days, every 4 weeks: one period on, repeating every month; every 14 days every 2 weeks, 14 days on", arguments: [
         ("cut hair every 30 days", "cut hair", DateRepeat.monthly, 30),
         ("Change the furnace filter every 4 weeks", "Change the furnace filter", .monthly, 28),
         ("Flea meds every four weeks", "Flea meds", .monthly, 28),
         ("Water the orchid every 28 days", "Water the orchid", .monthly, 28),
         ("Check the smoke alarms every 31 days", "Check the smoke alarms", .monthly, 31),
         ("Haircut every thirty days", "Haircut", .monthly, 30),
-        ("Clean the fish tank every 14 days", "Clean the fish tank", .everyTwoWeeks, 0),
+        ("Clean the fish tank every 14 days", "Clean the fish tank", .everyTwoWeeks, 14),
     ])
     func everyFewDays(text: String, title: String, repeats: DateRepeat, days: Int) {
         let found = RelativeDate.find(in: text, today: today, firstWeekday: 2, calendar: calendar)

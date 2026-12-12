@@ -28,8 +28,13 @@ private final class PhoneDay {
         let id = try #require(task(title)?.id)
         store.logGoal(categoryID: card.id, taskID: id, amount: amount, onWeekday: weekday)
     }
-    /// A Day limit or goal of `target` a day, repeating, so next week has it too.
+    /// A Day limit or goal of `target` a day, repeating, so next week has it too. Set up on the
+    /// week's first day, so the days gone by take amounts (a day before set-up takes nothing,
+    /// the logic test of 2026-12-12).
     func dayGoal(_ title: String, target: Double, limit: Bool = false) throws {
+        let today = clock.now
+        clock.now = store.startOfWeek(containing: today).addingTimeInterval(12 * 3600)
+        defer { clock.now = today }
         let id = try #require(store.addTask(categoryID: card.id, title: title, mode: .repeating, type: .goal))
         store.setGoalTarget(categoryID: card.id, taskID: id, target: target, kind: .time)
         store.setGoalStep(categoryID: card.id, taskID: id, step: 15, period: .day, limit: limit)

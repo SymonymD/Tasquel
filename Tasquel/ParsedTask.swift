@@ -467,6 +467,10 @@ enum TaskTextHints {
             || relativeDate(text, today: today, calendar: calendar) != nil
             || RelativeDate.find(in: text, today: today, firstWeekday: firstWeekday, calendar: calendar) != nil
             || TypedDate.find(in: text, earliest: earliest, today: today, calendar: calendar) != nil
+            // A day of the month with "every month" ("pay rent first of every month"), which
+            // Smart Add's bill rule reads (Ruth, the logic test of 2026-12-12: Return made it a
+            // plain checkbox where ✨ made a bill).
+            || TypedDate.withRepeat(nil, in: text, earliest: earliest, today: today) != nil
     }
 
     /// Whether Return reads one typed line with Smart Add: a day or a date in it
@@ -780,7 +784,14 @@ enum TaskTextHints {
             let word = item.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return word == "at" || word == "@" || word.range(of: "^(?:" + timeOfDay + ")$", options: [.regularExpression, .caseInsensitive]) != nil
         }
-        if task.type == .list, task.items.contains(where: isDay), task.items.allSatisfy({ isDay($0) || isTime($0) }) {
+        // A day and a time in one item are both ("tue", "thu 6am" for "intervals tue thu 6am"
+        // stayed a list: Priya, the logic test of 2026-12-12).
+        let isDayAndTime = { (item: String) in
+            let parts = item.split(whereSeparator: \.isWhitespace).map(String.init)
+            return parts.count >= 2 && parts.contains(where: isDay) && parts.allSatisfy { isDay($0) || isTime($0) }
+        }
+        if task.type == .list, task.items.contains(where: { isDay($0) || isDayAndTime($0) }),
+           task.items.allSatisfy({ isDay($0) || isTime($0) || isDayAndTime($0) }) {
             task.type = .checkbox
             task.items = []
             task.title = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -799,7 +810,14 @@ enum TaskTextHints {
             let first = parts[0]
             let titleWords = Set(loose(task.title.lowercased()).split(separator: " ").map(String.init))
             let firstWords = Set(loose(first.lowercased()).split(separator: " ").map(String.init))
-            if !titleWords.isEmpty, titleWords.isSubset(of: firstWords) {
+            // Not when the first part is the name and the first item ("payroll 1st and 15th" as
+            // "Payroll" of "1st" and "15th": named "Payroll 1st", "1st" went as in the name and
+            // "and" with it: Marco, the logic test of 2026-12-12).
+            let firstItem = firstWords.subtracting(titleWords)
+            let namesAnItem = !firstItem.isEmpty && task.items.contains {
+                Set(loose($0.lowercased()).split(separator: " ").map(String.init)) == firstItem
+            }
+            if !titleWords.isEmpty, titleWords.isSubset(of: firstWords), !namesAnItem {
                 namedByFirstPart = true
                 task.title = first.prefix(1).uppercased() + first.dropFirst()
                 var seen = Set<String>()

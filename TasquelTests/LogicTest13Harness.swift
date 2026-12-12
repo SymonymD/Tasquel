@@ -405,8 +405,13 @@ extension LogicPhone {
                                             "today", "tonight", "tomorrow", "tmrw", "weekend", "wknd"]
     static let monthWords: Set<String> = ["january", "february", "march", "april", "may", "june", "july", "august", "september",
                                           "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug",
-                                          "sep", "sept", "oct", "nov", "dec", "week", "weeks", "month", "months", "year", "days", "day"]
-    static let repeatWords: Set<String> = ["daily", "weekly", "monthly", "yearly", "annually", "biweekly", "fortnightly", "other", "every", "each"]
+                                          "sep", "sept", "oct", "nov", "dec", "week", "weeks", "month", "months", "year", "years", "days", "day",
+                                          // every N (2026-12-10): "every four weeks", "quarterly"
+                                          "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+                                          "quarter", "quarterly", "fortnight"]
+    static let repeatWords: Set<String> = ["daily", "weekly", "monthly", "yearly", "annually", "biweekly", "fortnightly", "other", "every", "each",
+                                           // "everyday", read as "every day" (2026-12-12)
+                                           "everyday", "quarterly"]
 
     /// After a typed line is added: every word of it is in the task's name or items, or in a
     /// field the task shows (a day or date, a time, a goal's amount and unit, a repeat, a link),
@@ -436,12 +441,21 @@ extension LogicPhone {
             if task.mode == .repeating || task.dateRepeat != nil || task.taskType == .goal, Self.repeatWords.contains(word) { continue }
             // A Day goal's planned days ("weekdays", "weekends"; CLAUDE.md: Smart Add's day lists).
             if task.isDayGoal, ["weekdays", "weekday", "weekends", "weekend", "daily"].contains(word) { continue }
+            // "every day" / "each day": a Day goal's days ("Every day", `daysTaskWords`; Priya's
+            // "foam roll every day", 2026-12-12).
+            if task.isDayGoal, word == "day",
+               typed.lowercased().range(of: #"\b(every|each)\s+day\b"#, options: .regularExpression) != nil { continue }
             // …and its named days ("gym mon wed fri", "tues and thurs"): a day name that's one of
             // `goalWeekdays`, and "and" or "&" between two of them (the 2026-12-10 logic test
             // counted these as lost).
             let planned = Set(task.goalWeekdays ?? [])
             let numbers = ["sun": 1, "mon": 2, "tue": 3, "wed": 4, "thu": 5, "fri": 6, "sat": 7]
             if Self.weekdayWords.contains(word), let n = numbers[String(word.prefix(3))], planned.contains(n) { continue }
+            // A list's parts, split at "and" or "then" (`clauses`): Marco's "payroll 1st and 15th"
+            // (the logic test of 2026-12-12).
+            if word == "and" || word == "then", task.taskType == .list, !task.subtasks.isEmpty { continue }
+            // Two a month, "the 2nd and 4th Monday" (2026-12-11): "and" between its places.
+            if word == "and", task.dateRepeat == .monthlyWeekday, (task.dateRepeatWeek ?? 0) >= 10 { continue }
             if word == "and", planned.count >= 2,
                typed.lowercased().range(of: #"\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\s+and\s+(sun|mon|tue|wed|thu|fri|sat)"#, options: .regularExpression) != nil { continue }
             // "this week" after a goal's amount ("'this week' after an amount leaves the name too").

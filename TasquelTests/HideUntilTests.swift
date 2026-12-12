@@ -553,16 +553,18 @@ extension HideUntilTests {
 
     @Test("A goal moved by its answer keeps its total, its amounts by their dates, off the week it goes to")
     func movedGoalKeepsItsAmountsByDate() throws {
-        let p = LogicPhone(clock: TestClock(2026, 12, 10))
+        let p = LogicPhone(clock: TestClock(2026, 12, 8))
         let card = p.cardID("Errands")
-        // A Day goal, 30 a day on 3 days, set up on Thursday: 10 today, 5 on Tuesday.
+        // A Day goal, 30 a day on 3 days, set up on Tuesday: 5 then, 10 on Thursday (a day before
+        // set-up takes nothing, the logic test of 2026-12-12).
         let walk = try #require(p.store.addTask(categoryID: card, title: "Walk", mode: .carryOver))
         p.store.updateTaskType(categoryID: card, taskID: walk, type: .goal)
         p.store.setGoalTarget(categoryID: card, taskID: walk, target: 30)
         p.store.setGoalStep(categoryID: card, taskID: walk, step: nil, days: 3, period: .day)
-        #expect(p.task("Walk", in: "Errands")?.goalOpenWeekdays != nil, "set up on a Thursday: Thursday on")
+        #expect(p.task("Walk", in: "Errands")?.goalOpenWeekdays != nil, "set up on a Tuesday: Tuesday on")
+        p.store.logGoal(categoryID: card, taskID: walk, amount: 5)
+        p.clock.now = p.clock.calendar.date(byAdding: .day, value: 2, to: p.clock.now)!  // Thursday
         p.store.logGoal(categoryID: card, taskID: walk, amount: 10)
-        p.store.logGoal(categoryID: card, taskID: walk, amount: 5, onWeekday: 3)
         // A Week goal, 100 pages: 20 today.
         let read = try #require(p.store.addTask(categoryID: card, title: "Read", mode: .carryOver))
         p.store.updateTaskType(categoryID: card, taskID: read, type: .goal)

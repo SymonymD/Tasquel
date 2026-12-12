@@ -40,7 +40,11 @@ final class LogicPhone {
 
     /// As the project's tests make one. `linkNamer` stays nil: a test store never goes online.
     static func makeStore(directory: URL, defaults: UserDefaults, clock: TestClock) -> ChecklistStore {
-        ChecklistStore(directory: directory, defaults: defaults, now: { clock.now }, calendar: { clock.calendar })
+        let store = ChecklistStore(directory: directory, defaults: defaults, now: { clock.now }, calendar: { clock.calendar })
+        // Skip's countdown runs on real seconds (`beginSkip`'s timer): an hour here, so it never
+        // ends by itself mid-test. Its end is a step (`countdownEnds`, the Dec 12 harness).
+        store.skipCountdown = 3600
+        return store
     }
 
     // MARK: Time, as the app lives it
@@ -61,6 +65,8 @@ final class LogicPhone {
     /// Back in the app after a while away, the same day.
     @discardableResult
     func comeBack() -> WeekRollUp? {
+        // Leaving the app skipped what was counting down (ContentView's `scenePhase` → `.background`).
+        store.confirmPendingSkips()
         store.navigateToDate(clock.now)
         return opens()
     }
@@ -75,6 +81,8 @@ final class LogicPhone {
     /// The app is closed and opened again on the same data, the same moment.
     @discardableResult
     func relaunch() -> WeekRollUp? {
+        // Closed by way of the background, which skips what was counting down.
+        store.confirmPendingSkips()
         store = Self.makeStore(directory: directory, defaults: defaults, clock: clock)
         return opens()
     }
@@ -382,6 +390,8 @@ final class LogicPhone {
            let last = s.weeks.filter({ $0.startDay < currentStart }).max(by: { $0.startDay < $1.startDay }) {
             let laterLines = Set(s.weeks.filter { $0.startDay >= currentStart }.flatMap { $0.categories.flatMap { $0.tasks.map { lines.first(of: $0.id) } } })
             let dismissed = Set((current.dismissedCarryOvers ?? []).map { lines.first(of: $0) })
+                // …or skipped this week (Skip This Week; Ruth's council, 2026-12-12).
+                .union((current.skippedTasks ?? []).map { lines.first(of: $0.task.id) })
             for card in last.categories where !card.isThisWeekOnly {
                 for task in card.tasks where task.mode == .carryOver && task.taskType != .goal && !task.isCompleted
                     && !task.isExpired(before: currentStart, today: today) {
