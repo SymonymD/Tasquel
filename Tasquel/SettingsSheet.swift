@@ -29,7 +29,13 @@ struct SettingsSheet: View {
     /// The device's appearance, used while the app follows it (System).
     var systemColorScheme: ColorScheme? = nil
     @Environment(\.dismiss) private var dismiss
-    @State private var showHelp = false
+    /// Help, open on an entry (Reminders' ?) or its first tab. An item, so the sheet gets the
+    /// entry picked: a sheet shown from a flag kept the entry from before.
+    @State private var help: HelpOpening?
+    struct HelpOpening: Identifiable {
+        let entry: String?
+        var id: String { entry ?? "" }
+    }
     @State private var showWhatsNew = false
     /// Notifications are off for Tasquel in iOS Settings (Reminders says so).
     @State private var notificationsDenied = false
@@ -68,7 +74,7 @@ struct SettingsSheet: View {
                 // A plain glass circle rather than the blue confirm button (user's choice).
                 SheetDoneItem(theme: theme, rc: rc) { dismiss() }
             }
-            .sheet(isPresented: $showHelp) { HelpSheet(store: store) }
+            .sheet(item: $help) { HelpSheet(store: store, opening: $0.entry) }
             .sheet(isPresented: $showWhatsNew) { WhatsNewSheet(store: store) }
             .sheet(isPresented: $showTour) {
                 // Sheets don't inherit the app's appearance.
@@ -118,9 +124,12 @@ struct SettingsSheet: View {
             Section {
                 reminderRows
             } header: {
-                Text("Reminders")
+                HStack(spacing: 4) {
+                    Text("Reminders")
+                    remindersHelpButton
+                }
             } footer: {
-                Text(remindersFooter)
+                if let remindersFooter { Text(remindersFooter) }
             }
             .listRowBackground(rowBackground)
             Section {
@@ -157,7 +166,7 @@ struct SettingsSheet: View {
                 .listRowBackground(rowBackground)
             }
             Section {
-                Button { showHelp = true } label: {
+                Button { openHelp() } label: {
                     Label("How to Use Tasquel", systemImage: "questionmark.circle")
                 }
                 Button { showWhatsNew = true } label: {
@@ -238,11 +247,13 @@ struct SettingsSheet: View {
                 retroSection("WEEK") {
                     weekStartRow
                 }
-                retroSection("REMINDERS") {
+                retroSection("REMINDERS", help: AnyView(remindersHelpButton)) {
                     reminderRows
-                    Text(remindersFooter)
-                        .font(Theme.captionFont(theme))
-                        .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    if let remindersFooter {
+                        Text(remindersFooter)
+                            .font(Theme.captionFont(theme))
+                            .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    }
                 }
                 retroSection("CATEGORIES") {
                     NavigationLink {
@@ -263,7 +274,7 @@ struct SettingsSheet: View {
                     }
                 }
                 retroSection("HELP") {
-                    Button { showHelp = true } label: {
+                    Button { openHelp() } label: {
                         retroLinkLabel("> How to Use Tasquel")
                     }
                     .buttonStyle(.plain)
@@ -328,13 +339,17 @@ struct SettingsSheet: View {
     }
 
     @ViewBuilder
-    private func retroSection(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func retroSection(_ title: String, help: AnyView? = nil,
+                              @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("[\(title)]")
-                .font(.system(.caption, design: .monospaced).bold())
-                .foregroundStyle(Theme.textTertiary(theme, rc: rc))
-                .accessibilityLabel(Theme.plainRetroLabel(title))
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 4) {
+                Text("[\(title)]")
+                    .font(.system(.caption, design: .monospaced).bold())
+                    .foregroundStyle(Theme.textTertiary(theme, rc: rc))
+                    .accessibilityLabel(Theme.plainRetroLabel(title))
+                    .accessibilityAddTraits(.isHeader)
+                if let help { help }
+            }
             VStack(alignment: .leading, spacing: 6) {
                 content()
             }
@@ -508,18 +523,39 @@ struct SettingsSheet: View {
         }
     }
 
-    private var remindersFooter: String {
-        let days = switch store.expiryReminderDaysBefore {
-        case 0: "on the day of"
-        case 1: "the day before"
-        case 7: "a week before"
-        default: "\(store.expiryReminderDaysBefore) days before"
+    /// Only when notifications are off for Tasquel. What Reminders does is Help's (the ? by its
+    /// name; the user, 2026-12-12: "Remove text under Reminders, add '?' button next to
+    /// 'Reminders' - link to related help section"; a paragraph explained both switches).
+    private var remindersFooter: String? {
+        notificationsDenied && (store.remindsBeforeExpiry || store.alertsAtTaskTimes)
+            ? "Notifications are off for Tasquel: turn them on in the Settings app." : nil
+    }
+
+    /// The ? beside Reminders' name: Help, open on its Reminders entry.
+    private var remindersHelpButton: some View {
+        Button { openHelp(at: HelpSheet.remindersEntry) } label: {
+            Group {
+                if retro {
+                    Text("[?]")
+                        .font(.system(.caption, design: .monospaced).bold())
+                        .foregroundStyle(Theme.accent(theme, rc: rc))
+                } else {
+                    Image(systemName: "questionmark.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : Color.accentColor)
+                }
+            }
+            .touchTarget()
         }
-        // (It read "or the minutes before it its alert says", and never named the snooze:
-        // Jordan, the switcher study 2026-12-07.)
-        let what = "Time Alerts: a notification at a task's time, or as many minutes before as its alert says, on its day or date (or every day until it's done). From it, Mark Done checks off a checkbox, and Remind Me in 1 Hour or Tomorrow brings it back. Expiration Reminders: a notification at \(TaskTime.text(store.expiryReminderTime)) \(days) a task's date (set with the calendar in its options, or in a card's edit mode): its last day, or for a bill that repeats every month, the day it's due. A task with an alert of its own (with its time: a day or a week before, or a date and time) gets that instead."
-        return notificationsDenied && (store.remindsBeforeExpiry || store.alertsAtTaskTimes)
-            ? what + " Notifications are off for Tasquel: turn them on in the Settings app." : what
+        .buttonStyle(.borderless)
+        .accessibilityLabel("About Reminders")
+        .accessibilityHint("Opens Help on reminders")
+        .accessibilityIdentifier("Reminders Help")
+    }
+
+    /// Help, on its first tab or at `entry`.
+    private func openHelp(at entry: String? = nil) {
+        help = HelpOpening(entry: entry)
     }
 
     /// Settings ▸ App Icon (the user, 2026-12-06, from the concepts page): Match Theme, the
@@ -535,6 +571,14 @@ struct SettingsSheet: View {
                 HStack(alignment: .top, spacing: retro ? 10 : 12) {
                     ForEach(AppIconChoice.allCases) { choice in
                         appIconItem(choice).id(choice)
+                        // Match Theme apart from the icons picked by hand (the user, 2026-12-12).
+                        if choice == .matchTheme {
+                            Rectangle()
+                                .fill(retro ? Theme.cardBorder(theme, rc: rc) : Color.secondary.opacity(0.4))
+                                .frame(width: 1, height: 60)
+                                .padding(.top, 4)
+                                .hiddenFromVoiceOver()
+                        }
                     }
                 }
                 .padding(.horizontal, retro ? 0 : 16)

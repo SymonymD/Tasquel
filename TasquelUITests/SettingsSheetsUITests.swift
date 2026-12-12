@@ -56,10 +56,12 @@ final class SettingsSheetsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Q&A"].exists, "the tabs give way to the field")
         field.typeText("remove")
         XCTAssertTrue(app.staticTexts["Rename, Reorder and Delete"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts["Is there a Someday list?"].exists, "only what the word finds")
+        // An entry with no delete, trash or remove in it (Someday's says "delete it": with Help's
+        // shorter text, 2026-12-12, it's on screen among the results, rightly).
+        XCTAssertFalse(app.staticTexts["Will an unfinished task disappear?"].exists, "only what the word finds")
         app.buttons["Close Search"].tap()
         XCTAssertTrue(app.buttons["Q&A"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Is there a Someday list?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Will an unfinished task disappear?"].waitForExistence(timeout: 3))
     }
 
     @MainActor

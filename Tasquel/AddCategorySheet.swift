@@ -229,13 +229,12 @@ struct AddCategorySheet: View {
         }
         .accessibilityValue(alreadyAdded ? "Added" : "")
         .accessibilityHint(alreadyAdded ? "Already in this week" : "Adds it to this week")
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                templateToRemove = template
-            } label: {
-                Label("Remove", systemImage: "trash")
-            }
-        }
+        // A swipe left shows a task's trash (the user, 2026-12-12; the system's swipe action
+        // until then).
+        .modifier(SwipeToDelete(id: template.id, name: template.name, isEnabled: true,
+                                store: store, theme: theme,
+                                onDelete: { templateToRemove = template }, deleteWord: "Remove",
+                                reachesRowMargins: true))
     }
 
     private func addFromTemplate(_ template: CategoryTemplate) {

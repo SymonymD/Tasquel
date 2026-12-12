@@ -51,18 +51,17 @@ struct SavedCategoriesView: View {
     var body: some View {
         List {
             Section {
-                // In edit mode each row leads with the same remove button as Add Category
-                // (one tap, then the confirmation), and gets a reorder handle.
+                // In edit mode each row ends with the same trash as Add Category's (one tap,
+                // then the confirmation) and a reorder handle; otherwise a swipe left shows it,
+                // as on a task (`SwipeToDelete`; the user, 2026-12-12: the system's swipe action
+                // until then).
                 ForEach(store.savedCategories) { template in
                     SavedCategoryRow(store: store, template: template,
                                      onRemove: editMode.isEditing ? { templateToRemove = template } : nil)
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                templateToRemove = template
-                            } label: {
-                                Label("Remove", systemImage: "trash")
-                            }
-                        }
+                        .modifier(SwipeToDelete(id: template.id, name: template.name, isEnabled: !editMode.isEditing,
+                                                store: store, theme: theme,
+                                                onDelete: { templateToRemove = template }, deleteWord: "Remove",
+                                                reachesRowMargins: true))
                 }
                 .onMove { store.moveSavedCategories(fromOffsets: $0, toOffset: $1) }
                 .listRowBackground(Theme.hasOwnBackground(theme) ? Theme.cardFill(theme) : nil)
@@ -120,6 +119,12 @@ struct SavedCategoryRow: View {
     var onRemove: (() -> Void)? = nil
     @State private var name: String
     @FocusState private var isFocused: Bool
+    /// The trash's size, as a swipe shows it on a task's row, growing with the text. It reaches
+    /// into the row's margins (`trashReach` above and below), as the swipe's does
+    /// (`SwipeToDelete.reachesRowMargins`), so the row keeps its height in edit mode.
+    @ScaledMetric(relativeTo: .body) private var trashWidth: CGFloat = 48
+    @ScaledMetric(relativeTo: .body) private var trashHeight: CGFloat = 36
+    @ScaledMetric(relativeTo: .body) private var trashReach: CGFloat = 7
 
     init(store: ChecklistStore, template: CategoryTemplate, onRemove: (() -> Void)? = nil) {
         self.store = store
@@ -135,17 +140,6 @@ struct SavedCategoryRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
-                if let onRemove {
-                    Button(action: onRemove) {
-                        Image(systemName: "minus.circle.fill")
-                            .font(.title3)
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(Theme.onDestructive(theme), Theme.destructive(theme))
-                            .touchTarget()
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Remove \(template.name)")
-                }
                 CategorySymbolMenu(symbol: Binding(
                     get: { template.symbol },
                     set: { store.updateSavedCategory(template.id, name: template.name, symbol: $0) }
@@ -161,6 +155,23 @@ struct SavedCategoryRow: View {
                     .focused($isFocused)
                     .submitLabel(.done)
                     .onSubmit(commit)
+                // The trash a swipe left shows on a task, a red rounded button, at the row's end
+                // (the user, 2026-12-12: "use same trash button as for tasks", meaning the
+                // swipe's, kept where it is; a red − led the row before).
+                if let onRemove {
+                    Button(action: onRemove) {
+                        Image(systemName: "trash")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.onDestructive(theme))
+                            .frame(width: trashWidth, height: trashHeight)
+                            .background(Theme.destructive(theme),
+                                        in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
+                            .padding(.vertical, -trashReach)
+                            .touchTarget()
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Remove \(template.name)")
+                }
             }
             if isFocused && isTaken {
                 Text("Another category is already named \(ChecklistStore.cleanName(name)).")

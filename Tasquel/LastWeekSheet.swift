@@ -13,6 +13,7 @@ struct LastWeekSheet: View {
     /// is lit, as from the week's drop-down (the user, 2026-11-23).
     var onShow: ((WeekOverview.Item) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// A row's name and its buttons: side by side, or at accessibility sizes the buttons under
     /// the name, which beside Go and Drop broke a word a few letters a line ("pre- / scrip- /
@@ -29,25 +30,30 @@ struct LastWeekSheet: View {
     private var theme: AppearanceMode { store.appearanceMode }
     private var rc: RetroColor { store.retroColor }
     private var retro: Bool { Theme.isRetro(theme) }
-    private var rowFill: Color? { Theme.hasOwnBackground(theme) ? Theme.cardFill(theme) : nil }
+    private var secondary: Color { Theme.textSecondary(theme, rc: rc) }
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
 
+    /// Styled as the week's drop-down (`WeekPanel`; the user, 2026-12-12: "The styling of the
+    /// 'Last Week' sheet should match what we've got now for the 'week of' sheet"): one panel in
+    /// the card's fill, its captions and hint lines, plain rows with thin lines between, and its
+    /// badges for Go, Drop and Bring (`RowBadge`); a grouped list until then, boxed rows, the
+    /// system's bordered buttons.
     var body: some View {
         NavigationStack {
             Group {
                 if let rollUp = store.weekRollUp() {
-                    List { sections(rollUp) }
-                        .retroList(theme)
-                        .contentMargins(.bottom, 24, for: .scrollContent)
-                        .scrollContentBackground(Theme.hasOwnBackground(theme) ? .hidden : .automatic)
-                        .background(Theme.hasOwnBackground(theme) ? Theme.background(theme) : Color.clear)
-                        .animation(.snappy(duration: 0.25), value: rollUp)
-                        .animation(.snappy(duration: 0.25), value: group)
-                        .onAppear { if group == nil { group = .opening(rollUp) } }
+                    ScrollView {
+                        content(rollUp)
+                            .padding(.bottom, 24)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .animation(.snappy(duration: 0.25), value: rollUp)
+                    .animation(.snappy(duration: 0.25), value: group)
+                    .onAppear { if group == nil { group = .opening(rollUp) } }
                 } else {
                     Text("Nothing from last week")
-                        .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                        .foregroundStyle(secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Theme.hasOwnBackground(theme) ? Theme.background(theme) : Color.clear)
                 }
             }
             .sheetTitle("Last Week", theme: theme, rc: rc)
@@ -58,43 +64,59 @@ struct LastWeekSheet: View {
         }
         .fontDesign(retro ? .monospaced : nil)
         .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
+        // The drop-down's own fill and corners (a sheet's grouped gray is lighter in dark mode,
+        // and its corners rounder: the user, on the phone, 2026-12-12).
+        .presentationBackground(Theme.cardFillOnScreen(theme, dark: colorScheme == .dark))
+        .presentationCornerRadius(Theme.cardCornerRadius(theme))
+        // The drop-down's outline where its look has one, Retro's and Seasonal's (the user,
+        // 2026-12-12: "Retro mode 'last week' missing border").
+        .overlay {
+            if Theme.cardBorderWidth(theme) > 0 {
+                RoundedRectangle(cornerRadius: Theme.cardCornerRadius(theme))
+                    .strokeBorder(Theme.cardBorder(theme, rc: rc), lineWidth: Theme.cardBorderWidth(theme))
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+        }
     }
 
     // MARK: Sections
 
-    /// The summary, the slicer, and one group: Done (goals met named), Carried Over (Drop) or
-    /// Left Behind (Bring). All three at once had "the same cognitive overload as the week
-    /// sheet had" (the user, 2026-11-23), so it's sliced as the drop-down is (`GroupSlicer`).
+    /// The week and its summary, the slicer, and one group: Done (goals met named), Goals,
+    /// Carried Over (Go, Drop) or Left Behind (Bring). All at once had "the same cognitive
+    /// overload as the week sheet had" (the user, 2026-11-23), so it's sliced as the drop-down
+    /// is (`GroupSlicer`).
     @ViewBuilder
-    private func sections(_ rollUp: WeekRollUp) -> some View {
+    private func content(_ rollUp: WeekRollUp) -> some View {
         let from = rollUp.weekStart.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
         let shown = group ?? RollUpGroup.opening(rollUp)
-        Section {
-            Text(Self.summary(rollUp))
-                .font(.subheadline)
-                .foregroundStyle(Theme.textPrimary(theme, rc: rc))
-                .listRowBackground(rowFill)
-        } header: {
-            // After a break, every week since the app was last opened (`WeekRollUp.coversWeeks`).
-            // Not "Last Week" again under the sheet's title (the review's B7).
-            heading(rollUp.coversWeeks || rollUp.isSinceBreak ? (retro ? "SINCE (\(from.uppercased()))" : "Since the Week of \(from)")
-                    : retro ? "WEEK_OF (\(from.uppercased()))" : "Week of \(from)")
-        }
-        Section {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                // After a break, every week since the app was last opened (`WeekRollUp.coversWeeks`).
+                // Not "Last Week" again under the sheet's title (the review's B7).
+                caption(rollUp.coversWeeks || rollUp.isSinceBreak ? (retro ? "SINCE (\(from.uppercased()))" : "Since the Week of \(from)")
+                        : retro ? "WEEK_OF (\(from.uppercased()))" : "Week of \(from)")
+                    .accessibilityAddTraits(.isHeader)
+                Text(Self.summary(rollUp))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
             GroupSlicer(options: RollUpGroup.allCases, selection: Binding(get: { shown }, set: { group = $0 }),
                         title: \.title, shortTitle: \.shortTitle, retroTitle: \.retroTitle, theme: theme, rc: rc,
                         identifier: "Last week group")
-                // Retro's outlines in from the row's rounded edge, which clipped the first one.
-                .padding(retro ? 8 : 0)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .padding(.horizontal, 12)
+                .padding(.top, 14)
+            switch shown {
+            case .done: doneSection(rollUp)
+            case .goals: goalsSection(rollUp)
+            case .carriedOver: carriedOverSection(rollUp)
+            case .leftBehind: leftBehindSection(rollUp)
+            }
         }
-        switch shown {
-        case .done: doneSection(rollUp)
-        case .goals: goalsSection(rollUp)
-        case .carriedOver: carriedOverSection(rollUp)
-        case .leftBehind: leftBehindSection(rollUp)
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Done's words when nothing was checked off: Goals has more to say when the summary has a
@@ -105,9 +127,13 @@ struct LastWeekSheet: View {
     }
 
     private func doneSection(_ rollUp: WeekRollUp) -> some View {
-        cardSections(rollUp.done, empty: Self.doneEmptyText(rollUp), footer: nil) { item in
-            HStack(spacing: 12) {
-                checkbox.accessibilityHidden(true)
+        groupList(rollUp.done, caption: "Done last week", empty: Self.doneEmptyText(rollUp), hint: nil) { item in
+            HStack(spacing: 10) {
+                CheckDot(isChecked: true, theme: theme, rc: rc, size: 20)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
                 names(item, detail: inWeek(item, rollUp, item.task.taskType == .goal ? (item.task.isLimitGoal ? "kept under" : "goal met") : nil))
             }
             .accessibilityElement(children: .combine)
@@ -116,9 +142,11 @@ struct LastWeekSheet: View {
 
     /// Every goal, with how far it got: "met · 5 of 5 days", "2 of 5 days", "16.5 of 25 km".
     private func goalsSection(_ rollUp: WeekRollUp) -> some View {
-        cardSections(rollUp.goals, empty: "No goals last week", footer: "How far each goal got last week.") { item in
-            HStack(spacing: 12) {
-                goalRing(item.task).accessibilityHidden(true)
+        groupList(rollUp.goals, caption: "How far each goal got last week", empty: "No goals last week", hint: nil) { item in
+            HStack(spacing: 10) {
+                goalRing(item.task)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
                 names(item, detail: inWeek(item, rollUp, Self.howFar(item.task)))
             }
             .accessibilityElement(children: .combine)
@@ -145,42 +173,40 @@ struct LastWeekSheet: View {
         return task.goalIsComplete ? "met · \(amount)" : amount
     }
 
+    /// The drop-down's ring: how far it got, in the met green.
     private func goalRing(_ task: ChecklistTask) -> some View {
         ZStack {
-            Circle().stroke(Theme.textTertiary(theme, rc: rc), lineWidth: 2.5)
+            Circle().stroke(Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: 3)
             Circle().trim(from: 0, to: task.doneShare)
-                .stroke(task.goalIsComplete ? Theme.dotComplete(theme, rc: rc) : Theme.accent(theme, rc: rc),
-                        style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .stroke(Theme.dotComplete(theme, rc: rc), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
         .frame(width: 20, height: 20)
-        .frame(width: 22)
     }
 
     private func carriedOverSection(_ rollUp: WeekRollUp) -> some View {
-        cardSections(rollUp.carriedOver, empty: "Nothing carried over",
-                     footer: "Unfinished last week, so they're in this week too.") { item in
-            HStack(spacing: 12) {
+        groupList(rollUp.carriedOver, caption: "Unfinished last week, so they're in this week too", empty: "Nothing carried over",
+                  hint: onShow == nil ? "Drop takes one out of this week." : "Go shows one in its card. Drop takes it out of this week.") { item in
+            HStack(spacing: 10) {
                 Image(systemName: TaskMode.carryOver.symbol)
                     .foregroundStyle(Theme.taskMode(.carryOver, theme, rc: rc))
-                    .frame(width: 22)
+                    .frame(width: 28)
                     .accessibilityHidden(true)
                 nameAndButtons {
                 names(item, detail: nil)
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                 if let onShow {
                     Button { onShow(item) } label: {
-                        Text(retro ? "[GO]" : "Go").font(.subheadline.weight(.semibold)).touchHeight()
+                        RowBadge(title: "Go", color: Theme.accent(theme, rc: rc), theme: theme).touchHeight()
                     }
-                    // Its own tint: without one it showed no capsule beside Drop's.
-                    .rowActionStyle(theme, color: Theme.accent(theme, rc: rc))
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Go to \(item.task.title)")
                     .accessibilityHint("Shows it in \(item.categoryName)")
                 }
                 Button(role: .destructive) { dropping = item } label: {
-                    Text(retro ? "[DROP]" : "Drop").font(.subheadline.weight(.semibold)).touchHeight()
+                    RowBadge(title: "Drop", color: Theme.destructive(theme), theme: theme).touchHeight()
                 }
-                .rowActionStyle(theme, color: Theme.destructive(theme))
+                .buttonStyle(.plain)
                 .accessibilityLabel("Drop \(item.task.title)")
                 .accessibilityHint("Asks, then deletes it from this week")
                 // On the button, so the question points at it (iOS 26 shows it as a popover).
@@ -202,20 +228,20 @@ struct LastWeekSheet: View {
     }
 
     private func leftBehindSection(_ rollUp: WeekRollUp) -> some View {
-        cardSections(rollUp.leftBehind, empty: "Nothing left behind",
-                     footer: "Not done last week, and not in this one: One-Time tasks, and tasks whose date went by. Bring one to this week, carrying over until it's done.") { item in
+        groupList(rollUp.leftBehind, caption: "Not done last week, and not in this one", empty: "Nothing left behind",
+                  hint: "One-Time tasks, and tasks whose date went by. Bring one to this week, carrying over until it's done.") { item in
             let ranOut = rollUp.ranOut.contains(item.id)
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: ranOut ? "calendar.badge.exclamationmark" : TaskMode.oneTime.symbol)
-                    .foregroundStyle(ranOut ? Theme.textSecondary(theme, rc: rc) : Theme.taskMode(.oneTime, theme, rc: rc))
-                    .frame(width: 22)
+                    .foregroundStyle(ranOut ? secondary : Theme.taskMode(.oneTime, theme, rc: rc))
+                    .frame(width: 28)
                     .accessibilityHidden(true)
                 nameAndButtons {
                 names(item, detail: inWeek(item, rollUp, ranOut ? ranOutText(item, backOn: rollUp.backOn[item.id]) : nil))
                 Button { bring(item, from: item.weekStart ?? rollUp.weekStart) } label: {
-                    Text(retro ? "[BRING]" : "Bring").font(.subheadline.weight(.semibold)).touchHeight()
+                    RowBadge(title: "Bring", color: Theme.accent(theme, rc: rc), theme: theme).touchHeight()
                 }
-                .rowActionStyle(theme, color: Theme.accent(theme, rc: rc))
+                .buttonStyle(.plain)
                 .accessibilityLabel("Bring \(item.task.title) to this week")
                 .accessibilityHint("It carries over until it's done")
                 }
@@ -223,41 +249,65 @@ struct LastWeekSheet: View {
         }
     }
 
-    /// A group's tasks by card, each card a section under its icon and name, in the screen's
-    /// order (the user, 2026-11-23: "a category pivot"); the group's note under the last.
+    /// A group as the drop-down shows one: a caption saying what's listed (or that nothing
+    /// is), its tasks by card, each card's under its icon and name in the screen's order (the
+    /// user, 2026-11-23: "a category pivot"), and a hint line under them.
     @ViewBuilder
-    private func cardSections<Row: View>(_ items: [WeekOverview.Item], empty: String, footer: String?,
-                                         @ViewBuilder row: @escaping (WeekOverview.Item) -> Row) -> some View {
-        if items.isEmpty {
-            Section {
-                emptyRow(empty)
-            } footer: {
-                if let footer { Text(footer) }
-            }
-        } else {
-            let cards = byCard(items)
-            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
-                Section {
-                    ForEach(card.items) { item in
-                        row(item).listRowBackground(rowFill)
-                    }
-                } header: {
-                    HStack(spacing: 6) {
-                        CategoryIcon(symbol: card.symbol)
-                            .imageScale(.small)
-                            .accessibilityHidden(true)
-                        Text(retro ? "[\(card.name.uppercased())]" : card.name)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-                    .textCase(nil)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
-                } footer: {
-                    if index == cards.count - 1, let footer { Text(footer) }
+    private func groupList<Row: View>(_ items: [WeekOverview.Item], caption text: String, empty: String, hint: String?,
+                                      @ViewBuilder row: @escaping (WeekOverview.Item) -> Row) -> some View {
+        caption(items.isEmpty ? empty : text)
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, items.isEmpty ? 14 : 0)
+        if !items.isEmpty {
+            ForEach(byCard(items)) { card in
+                HStack(spacing: 6) {
+                    CategoryIcon(symbol: card.symbol)
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                    Text(retro ? "[\(card.name.uppercased())]" : card.name)
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(secondary)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 2)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                ForEach(Array(card.items.enumerated()), id: \.element.id) { index, item in
+                    row(item)
+                        .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+                        .padding(.leading, 10)
+                        .padding(.trailing, 14)
+                        .padding(.vertical, 2)
+                        .overlay(alignment: .bottom) {
+                            if index < card.items.count - 1 {
+                                Rectangle()
+                                    .fill(Theme.textTertiary(theme, rc: rc).opacity(0.3))
+                                    .frame(height: 0.5)
+                                    .padding(.leading, 50)
+                                    .hiddenFromVoiceOver()
+                            }
+                        }
                 }
             }
+            if let hint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+            }
         }
+    }
+
+    /// The drop-down's caption: "Week of Nov 30", "Nothing carried over"; Retro's "> …".
+    private func caption(_ text: String) -> some View {
+        Text(retro ? "> \(text)" : text)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Consecutive items of one card together (they come in the cards' order).
@@ -285,38 +335,17 @@ struct LastWeekSheet: View {
         var items: [WeekOverview.Item]
     }
 
-    private func emptyRow(_ text: String) -> some View {
-        Text(text)
-            .font(.subheadline)
-            .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-            .listRowBackground(rowFill)
-    }
-
-    private func heading(_ text: String) -> some View {
-        Text(retro ? "[\(text)]" : text)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-            .textCase(nil)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    /// A card's checked dot (`CheckDot`, the review's B3: a ticked circle here).
-    private var checkbox: some View {
-        CheckDot(isChecked: true, theme: theme, rc: rc)
-            .lineLimit(1)
-            .fixedSize()
-            .frame(minWidth: 22)
-    }
-
-    /// The name, and under it `detail`, if any (its card is the section's heading).
+    /// The name, and under it `detail`, if any (its card is the heading above).
     private func names(_ item: WeekOverview.Item, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(item.task.title)
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                .fixedSize(horizontal: false, vertical: true)
             if let detail {
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    .foregroundStyle(secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

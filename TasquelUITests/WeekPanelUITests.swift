@@ -327,7 +327,7 @@ final class WeekPanelUITests: XCTestCase {
         strip.waitUntilStill()
         strip.tap()
         XCTAssertTrue(panel(app).waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["Last Week"].exists, "no last week yet")
+        XCTAssertFalse(app.buttons["Review Last Week"].exists, "no last week yet")
     }
 
     /// On the first open in a new week, Last Week opens by itself: what was left behind can be
@@ -393,8 +393,8 @@ final class WeekPanelUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Week of Nov 9"].waitForExistence(timeout: 3))
         app.buttons["Week days"].tap()
         XCTAssertTrue(panel(app).waitForExistence(timeout: 3))
-        let lastWeek = app.buttons["Last Week"]
-        XCTAssertTrue(lastWeek.waitForExistence(timeout: 3), "the drop-down has Last Week")
+        let lastWeek = app.buttons["Review Last Week"]
+        XCTAssertTrue(lastWeek.waitForExistence(timeout: 3), "the drop-down has Review Last Week")
         lastWeek.tap()
         XCTAssertTrue(app.staticTexts["Week of Nov 9"].waitForExistence(timeout: 5), "open again")
         XCTAssertFalse(panel(app).exists, "the drop-down went up")

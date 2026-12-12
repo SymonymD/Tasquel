@@ -100,7 +100,7 @@ struct WeekPanelSearchResults: View {
                 .padding(.bottom, keyboardTop == nil ? 0 : 8)
                 // Under the keyboard while it's up; there once it's down.
                 if keyboardTop == nil {
-                    Text("Tap one to see it in its card.")
+                    Text("Go shows one in its card.")
                         .font(.caption)
                         .foregroundStyle(secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -177,10 +177,7 @@ struct WeekPanelSearchResults: View {
                     .foregroundStyle(secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.textTertiary(theme, rc: rc))
-                    .hiddenFromVoiceOver()
+                GoBadge(theme: theme, rc: rc)
             }
             .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
             .contentShape(Rectangle())

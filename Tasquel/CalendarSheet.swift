@@ -563,7 +563,20 @@ struct WeekPickerCalendar: View {
                     guard !chipsHidden else { return }
                 } else {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { weekStart = start }
-                    onPick(start)
+                    // The cards behind follow once the highlight has settled: their week change
+                    // holds the main thread ~0.1 s as it starts, and begun with the tap it froze
+                    // the highlight's first frames, which then jumped to their place (the user,
+                    // 2026-12-12: "a little janky"; `-frameProbe`, a 126 ms frame as the tap
+                    // ended). At 0.25 s it still caught the row's last quarter in a simulator,
+                    // measured frame by frame. After a quick second pick, only that one goes.
+                    if reduceMotion {
+                        onPick(start)
+                    } else {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weekStart = $weekStart] in
+                            guard calendar.isDate(weekStart.wrappedValue, inSameDayAs: start) else { return }
+                            onPick(start)
+                        }
+                    }
                 }
                 // Its chips in view too (`keepPickedWeekCentered` keeps them there as the sheet moves).
                 DispatchQueue.main.async {
@@ -581,18 +594,22 @@ struct WeekPickerCalendar: View {
                     }
                 }
                 .padding(.vertical, 2)
+                // Every row has its highlight, shown only while picked: put in as the week was
+                // picked, it was drawn where the row would end up while the numbers were still
+                // sliding there (the chips above going or coming), and they caught up a moment
+                // later (the user, 2026-12-12: "the numbers taking an additional fraction of a
+                // second to settle"). Always there, it moves with them.
                 .background(alignment: .leading) {
-                    if isPicked {
-                        GeometryReader { row in
-                            let column = row.size.width / CGFloat(max(days.count, 1))
-                            ZStack {
-                                shape.fill(accent.opacity(0.18))
-                                shape.stroke(accent, lineWidth: 1.5)
-                            }
-                            .frame(width: column * CGFloat(daysInMonth))
-                            .offset(x: column * CGFloat(firstInMonth))
+                    GeometryReader { row in
+                        let column = row.size.width / CGFloat(max(days.count, 1))
+                        ZStack {
+                            shape.fill(accent.opacity(0.18))
+                            shape.stroke(accent, lineWidth: 1.5)
                         }
+                        .frame(width: column * CGFloat(daysInMonth))
+                        .offset(x: column * CGFloat(firstInMonth))
                     }
+                    .opacity(isPicked ? 1 : 0)
                 }
                 .contentShape(Rectangle())
             }

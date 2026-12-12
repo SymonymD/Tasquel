@@ -215,6 +215,8 @@ struct ContentView: View {
         ZStack(alignment: .bottom) {
             if Theme.isSeasonal(theme) {
                 SeasonalBackdrop(season: Season.current)
+            } else if theme == .light || theme == .dark {
+                PaperBackdrop(dark: theme == .dark)
             } else {
                 Theme.background(theme).ignoresSafeArea()
             }
@@ -689,6 +691,15 @@ struct ContentView: View {
 
     /// Going up: quicker than coming down, as a card closing.
     private static let panelClose = Animation.smooth(duration: 0.3)
+
+    /// Settings, and edit mode ends (the bar's and the cards' own) once its sheet is up (the
+    /// user, 2026-12-12: back from Settings, the screen was still in edit mode). Not at the tap:
+    /// leaving edit mode redraws every card on three pages, which would catch the sheet's rise.
+    private func openSettings() {
+        showSettings = true
+        guard isEditing || !editingCategoryKeys.isEmpty else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { endEditing() }
+    }
 
     /// The bottom bar's Edit and every card's own edit mode end.
     private func endEditing() {
@@ -1754,7 +1765,7 @@ struct ContentView: View {
         // phone it needs all the rest.
         HStack(spacing: 0) {
             // Settings, in a side as wide as Edit's, so the week selector stays centered.
-            Button { showSettings = true } label: {
+            Button { openSettings() } label: {
                 Image(systemName: Theme.isRetro(theme) ? "terminal" : "gearshape.fill")
                     .font(.system(size: Self.barIconSize))
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))

@@ -10,7 +10,10 @@ import UIKit
 /// (`AppIconChoiceTests.everyIconIsBuiltIntoTheApp`); its picture in Settings is a flat
 /// drawing of it (`AppIconPicture…` in the asset catalog).
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case matchTheme, tasquel, retro, notepad, goal, light
+    /// In Settings' order: Match Theme, a line, then Tasquel and Light, its light version, then
+    /// Retro, Notepad and Goal (the user, 2026-12-12; Light came last). Saved by raw value, so
+    /// the order changes nothing saved.
+    case matchTheme, tasquel, light, retro, notepad, goal
 
     /// UserDefaults key for the choice.
     static let key = "appIcon"

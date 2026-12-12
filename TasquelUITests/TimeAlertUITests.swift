@@ -240,19 +240,48 @@ final class TimeAlertUITests: XCTestCase {
         XCTAssertTrue(at.exists)
         XCTAssertTrue(at.label.hasPrefix("At, 9:00"), at.label)
 
+        // The row says when (a footer said it too until 2026-12-12: the user, "Remove text
+        // under Reminders"; Help's Reminders entry, from the ? by its name, explains it).
         remind.tap()
         app.buttons["On the Day"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "on the day of a task's date")).firstMatch
-            .waitForExistence(timeout: 3), "the footer says when")
+        XCTAssertTrue(remind.waitForLabel(containing: "On the Day"), remind.label)
         // A week before (the user, 2026-12-08).
         remind.tap()
         app.buttons["1 Week Before"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "a week before a task's date")).firstMatch
-            .waitForExistence(timeout: 3), "the footer says when")
+        XCTAssertTrue(remind.waitForLabel(containing: "1 Week Before"), remind.label)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "a task's date")).firstMatch.exists,
+                       "no paragraph under Reminders")
 
         let expiry = app.switches["Expiration Reminders"]
         expiry.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertTrue(remind.waitForNonExistence(timeout: 3), "off, Remind and At go")
         XCTAssertFalse(at.exists)
+    }
+
+    /// The ? beside Reminders opens Help on its Reminders entry, in the Dates tab (the user,
+    /// 2026-12-12: "add '?' button next to 'Reminders' - link to related help section").
+    @MainActor
+    func testRemindersQuestionMarkOpensHelp() throws {
+        app.buttons["Settings"].tap()
+        let help = app.buttons["Reminders Help"]
+        for _ in 0..<4 where !help.waitForExistence(timeout: 2) || !help.isHittable {
+            app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+        }
+        help.tap()
+        XCTAssertTrue(app.staticTexts["Reminders"].waitForExistence(timeout: 3), "the entry")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "In Settings ▸ Reminders")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["Dates"].isSelected, "its tab")
+    }
+}
+
+private extension XCUIElement {
+    /// Waits for the label to hold `words` (a menu's pick shows a moment after it closes).
+    func waitForLabel(containing words: String, timeout: TimeInterval = 3) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if label.contains(words) { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return label.contains(words)
     }
 }

@@ -67,7 +67,8 @@ final class AppIconUITests: XCTestCase {
         }
     }
 
-    private let names = ["Match Theme", "Tasquel", "Retro", "Notepad", "Goal", "Light"]
+    /// In the carousel's order (the user, 2026-12-12: Light beside Tasquel, then Retro, Notepad, Goal).
+    private let names = ["Match Theme", "Tasquel", "Light", "Retro", "Notepad", "Goal"]
 
     /// One row, in order, that slides sideways: on an iPhone the last ones start off the
     /// screen's edge and come into view.
@@ -83,9 +84,9 @@ final class AppIconUITests: XCTestCase {
         }
         XCTAssertEqual(frames.map(\.minX), frames.map(\.minX).sorted(), "in order, left to right")
         XCTAssertLessThan(carousel.frame.height, 200, "one row, not a list")
-        let light = row("Light")
-        XCTAssertTrue(light.isHittable, "Light slides into view")
-        XCTAssertLessThanOrEqual(light.frame.maxX, app.frame.maxX)
+        let last = row("Goal")
+        XCTAssertTrue(last.isHittable, "the last icon slides into view")
+        XCTAssertLessThanOrEqual(last.frame.maxX, app.frame.maxX)
     }
 
     @MainActor

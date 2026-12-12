@@ -54,6 +54,9 @@ struct WeekPanel: View {
     @State private var words = ""
     @State private var keyboardTop: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Review Last Week's words: 80% of the subheadline's 15pt (the user, 2026-12-12: "make it
+    /// 20% smaller"), growing with the text size as it does.
+    @ScaledMetric(relativeTo: .subheadline) private var reviewSize: CGFloat = 12
 
     private var theme: AppearanceMode { store.appearanceMode }
     private var rc: RetroColor { store.retroColor }
@@ -210,28 +213,29 @@ struct WeekPanel: View {
     /// first open (the user, 2026-11-23: "a way to access 'last week' outside of what appears
     /// to be a one-time popup"; it replaced Next week and Later here).
     /// Centered, outlined in the tint (blue; Retro's and Seasonal's accent), no arrow (the
-    /// user, 2026-11-23).
+    /// user, 2026-11-23). "Review Last Week", 20% smaller than the "Last Week" it was (the
+    /// user, 2026-12-12), its tap area still 44pt (`touchTarget`).
     @ViewBuilder
     private var lastWeekLine: some View {
         if let onLastWeek {
             Button(action: onLastWeek) {
-                Text(retro ? "[LAST_WEEK]" : "Last Week")
-                    .font(.subheadline.weight(.semibold))
+                Text(retro ? "[REVIEW_LAST_WEEK]" : "Review Last Week")
+                    .font(.system(size: reviewSize, weight: .semibold))
                     .foregroundStyle(.tint)
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 40)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 32)
                     .background {
                         if retro {
-                            RoundedRectangle(cornerRadius: 2).stroke(.tint, lineWidth: 1.5)
+                            RoundedRectangle(cornerRadius: 2).stroke(.tint, lineWidth: 1.2)
                         } else {
-                            Capsule().stroke(.tint, lineWidth: 1.5)
+                            Capsule().stroke(.tint, lineWidth: 1.2)
                         }
                     }
                     .contentShape(Rectangle())
                     .touchTarget()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Last Week")
+            .accessibilityLabel("Review Last Week")
             .accessibilityHint("Shows what got done last week, what carried over and what was left behind")
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 12)
@@ -315,9 +319,9 @@ struct WeekPanelPage: View {
                             .scrollBounceBehavior(.basedOnSize)
                     }
                 }
-                Text(group == .comingUp ? "Tap one to see it in its week."
-                     : isPast ? "Past week, view only. Tap a task to see it in its card."
-                     : "Checking one off here checks it off in its card. Tap a task to see it there.")
+                Text(group == .comingUp ? "Go shows one in its week."
+                     : isPast ? "Past week, view only. Go shows a task in its card."
+                     : "Checking one off here checks it off in its card. Go shows it there.")
                     .font(.caption)
                     .foregroundStyle(secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -375,7 +379,7 @@ struct WeekPanelPage: View {
         task.taskType == .goal ? task.goalWasMet : task.isCompleted
     }
 
-    /// Its checkbox (a goal: its ring), its name and card, and a chevron: a tap on the name
+    /// Its checkbox (a goal: its ring), its name and card, and Go: a tap on the name or Go
     /// shows it in its card.
     private func row(_ item: WeekOverview.Item) -> some View {
         let task = item.task
@@ -397,10 +401,7 @@ struct WeekPanelPage: View {
                 HStack(spacing: 8) {
                     names(item)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.textTertiary(theme, rc: rc))
-                        .hiddenFromVoiceOver()
+                    GoBadge(theme: theme, rc: rc)
                 }
                 .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
                 .contentShape(Rectangle())
@@ -555,6 +556,48 @@ struct WeekPanelPage: View {
     /// A date after this week: "Fri, Dec 25".
     private func dateText(_ date: DayKey) -> String {
         date.date(in: store.calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+    }
+}
+
+/// "Go" at the end of a drop-down row, where a chevron was (the user, 2026-12-12: "it's not
+/// clear that tapping on any of the tasks in the sheet will bring the user to that task"),
+/// drawn in the row's own button, so the whole row still goes there and VoiceOver hears the
+/// row once.
+struct GoBadge: View {
+    let theme: AppearanceMode
+    let rc: RetroColor
+
+    var body: some View {
+        RowBadge(title: "Go", color: Theme.accent(theme, rc: rc), theme: theme)
+            .hiddenFromVoiceOver()
+    }
+}
+
+/// A row's small action, the drop-down's Go and Last Week's Go, Drop and Bring (the user,
+/// 2026-12-12: Last Week styled as the drop-down): the words in `color` on a capsule of it at
+/// 15%; Retro's bracketed capitals in a square outline.
+struct RowBadge: View {
+    let title: String
+    let color: Color
+    let theme: AppearanceMode
+
+    var body: some View {
+        Group {
+            if Theme.isRetro(theme) {
+                Text("[\(title.uppercased())]")
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .overlay { RoundedRectangle(cornerRadius: 2).stroke(color, lineWidth: 1) }
+            } else {
+                Text(title)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(color.opacity(0.15)))
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(color)
+        .fixedSize()
     }
 }
 

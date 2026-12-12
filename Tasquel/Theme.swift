@@ -73,7 +73,9 @@ enum Theme {
     static func background(_ m: AppearanceMode) -> Color {
         switch m {
         case .retro: .black
-        case .dark: Color(red: 0, green: 0, blue: 20.0/255)
+        // Darker since 2026-12-12 (the user: "it's blue, but it's just a bit too light to be
+        // considered dark"): 0, 0, 20 and cards 55, 55, 84.
+        case .dark: Color(red: 0, green: 0, blue: 12.0/255)
         case .seasonal: season.bgBottom.color
         case .system, .light: Color(.systemBackground)
         }
@@ -88,10 +90,27 @@ enum Theme {
     static func cardFill(_ m: AppearanceMode) -> Color {
         switch m {
         case .retro: Color(white: 0.06)
-        case .dark: Color(red: 55.0/255, green: 55.0/255, blue: 84.0/255)
+        case .dark: Color(red: 40.0/255, green: 40.0/255, blue: 64.0/255)
         case .seasonal: season.card.color
         case .system, .light: Color(.secondarySystemGroupedBackground)
         }
+    }
+    /// `cardFill` as the screen itself draws it, for a sheet in a card's look (Last Week, as the
+    /// week's drop-down): a sheet is drawn "elevated", where the system's grouped color is lighter
+    /// in dark mode (#2C2C2E for the screen's #1C1C1E; the user, on the phone, 2026-12-12: "the bg
+    /// on the 'last week' sheet still has a lighter background"). Resolved once, so it compares
+    /// equal from one redraw to the next.
+    static func cardFillOnScreen(_ m: AppearanceMode, dark: Bool) -> Color {
+        switch m {
+        case .system, .light: dark ? baseLevelCardDark : baseLevelCardLight
+        default: cardFill(m)
+        }
+    }
+    private static let baseLevelCardDark = baseLevel(.secondarySystemGroupedBackground, style: .dark)
+    private static let baseLevelCardLight = baseLevel(.secondarySystemGroupedBackground, style: .light)
+    private static func baseLevel(_ color: UIColor, style: UIUserInterfaceStyle) -> Color {
+        Color(color.resolvedColor(with: UITraitCollection(traitsFrom: [
+            UITraitCollection(userInterfaceStyle: style), UITraitCollection(userInterfaceLevel: .base)])))
     }
     /// What tints the header's frost (the week's title and days, ContentView `weekHeader`): in
     /// Seasonal the season's card color, so the header is warm like the cards, not the system's
@@ -246,7 +265,7 @@ enum Theme {
         case .retro: retroPalette(rc).dim
         case .dark: .white.opacity(0.6)
         case .seasonal: season.text2.color
-        case .system, .light: Color(.secondaryLabel)
+        case .system, .light: lightModeSecondary
         }
     }
     static func textTertiary(_ m: AppearanceMode, rc: RetroColor = .green) -> Color {
@@ -254,9 +273,21 @@ enum Theme {
         case .retro: retroPalette(rc).faint
         case .dark: .white.opacity(0.35)
         case .seasonal: season.text3.color
-        case .system, .light: Color(.tertiaryLabel)
+        case .system, .light: lightModeTertiary
         }
     }
+    /// The System and Light looks' second and third text grays: the system's in dark mode,
+    /// darker in light mode (the user, 2026-12-12: "Text on light needs more contrast"; the
+    /// system's second gray is 3.4:1 on white, under the 4.5:1 text needs, now 6.4:1, and its
+    /// third 1.7:1, now 2.7:1). Made once, so they compare equal from one redraw to the next.
+    private static let lightModeSecondary = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor.secondaryLabel.resolvedColor(with: traits)
+            : UIColor(red: 95.0/255, green: 95.0/255, blue: 100.0/255, alpha: 1)
+    })
+    private static let lightModeTertiary = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor.tertiaryLabel.resolvedColor(with: traits)
+            : UIColor(red: 150.0/255, green: 150.0/255, blue: 156.0/255, alpha: 1)
+    })
 
     // Card
     static func cardCornerRadius(_ m: AppearanceMode) -> CGFloat { isRetro(m) ? 2 : 12 }
@@ -276,6 +307,26 @@ enum Theme {
     // Font
     static func bodyFont(_ m: AppearanceMode) -> Font { isRetro(m) ? .system(.subheadline, design: .monospaced) : .subheadline }
     static func captionFont(_ m: AppearanceMode) -> Font { isRetro(m) ? .system(.caption, design: .monospaced) : .caption }
+}
+
+// MARK: - Light and Dark Backdrops
+
+/// The Light and Dark themes' backgrounds: a soft shade from top to bottom, like light falling
+/// on a sheet of printer paper (the user, 2026-12-12: "More texture for light and dark", then,
+/// of a fine grain over it, "Lose the grain on dark and light. going for a printer-paper feel,
+/// not concrete"; flat white and flat navy before). Two fixed colors, drawn once.
+struct PaperBackdrop: View {
+    let dark: Bool
+
+    var body: some View {
+        LinearGradient(colors: dark ? Self.darkShade : Self.lightShade, startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private static let lightShade = [Color(red: 0.973, green: 0.973, blue: 0.980), Color(red: 0.918, green: 0.922, blue: 0.937)]
+    private static let darkShade = [Color(red: 14.0/255, green: 14.0/255, blue: 40.0/255), Color(red: 0, green: 0, blue: 8.0/255)]
 }
 
 // MARK: - Scanline Overlay (Retro)
@@ -648,7 +699,7 @@ extension View {
 
 // MARK: - Row Buttons and Lists
 
-/// Retro's small row button (Last Week's [GO], [DROP], [BRING]): the bracketed words in the
+/// Retro's small row button (the moved notice's [OK]; Last Week's badges are `RowBadge` now): the bracketed words in the
 /// color, a square outline; the system's bordered capsule in other looks (the review's C1).
 private struct RetroRowButtonStyle: ButtonStyle {
     let color: Color

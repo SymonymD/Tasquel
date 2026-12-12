@@ -67,6 +67,14 @@ struct SwipeToDelete: ViewModifier {
     /// user, 2026-12-08: "a second button next to the trash icon that only appears for
     /// repeating tasks"): out of this week only, back the week after (`skipThisWeek`).
     var onSkip: (() -> Void)? = nil
+    /// What the trash does, to VoiceOver ("Delete Milk"): a saved category's is "Remove", as
+    /// its confirmation says (the user, 2026-12-12: a saved category swipes as a task does).
+    var deleteWord = "Delete"
+    /// In a List row (a saved category), the buttons reach into the row's margins above and
+    /// below, so the trash is about as tall as a task's line rather than a thin pill at the
+    /// name's height; the row keeps its height.
+    var reachesRowMargins = false
+    @ScaledMetric(relativeTo: .body) private var rowMarginReach: CGFloat = 7
     /// How many buttons a swipe left shows: the trash, and a repeating task's Skip before it.
     private var endCount: Int { onSkip != nil ? 2 : 1 }
     private var canMove: Bool { onMove != nil && !moveTargets.isEmpty }
@@ -129,12 +137,13 @@ struct SwipeToDelete: ViewModifier {
                             startButtons(width: -reveal)
                         }
                     }
+                    .padding(.vertical, reachesRowMargins ? -rowMarginReach : 0)
                 }
             }
             // VoiceOver can't swipe a line: Delete, Move and Uncheck All are actions on it (the
             // 1.2 review's 17).
             .accessibilityActions {
-                if isEnabled { Button("Delete") { onDelete() } }
+                if isEnabled { Button(deleteWord) { onDelete() } }
                 if isEnabled, let onSkip { Button("Skip This Week") { onSkip() } }
                 if isEnabled, canMove {
                     ForEach(moveTargets) { card in Button("Move to \(card.name)") { onMove?(card.id) } }
@@ -182,7 +191,7 @@ struct SwipeToDelete: ViewModifier {
                     .background(Theme.destructive(theme), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Delete \(name)")
+            .accessibilityLabel("\(deleteWord) \(name)")
         }
     }
 

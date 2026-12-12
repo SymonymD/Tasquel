@@ -14,7 +14,7 @@ struct AppIconChoiceTests {
     }
 
     @Test func choicesAreInThePickersOrder() {
-        #expect(AppIconChoice.allCases.map(\.label) == ["Match Theme", "Tasquel", "Retro", "Notepad", "Goal", "Light"])
+        #expect(AppIconChoice.allCases.map(\.label) == ["Match Theme", "Tasquel", "Light", "Retro", "Notepad", "Goal"])
     }
 
     @Test func matchThemeIsRetrosIconWithRetroAndTasquelsOtherwise() {

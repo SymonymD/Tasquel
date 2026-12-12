@@ -148,6 +148,68 @@ final class PhoneFeedbackUITests: XCTestCase {
         keepShot("Dated at once")
     }
 
+    /// A saved category not being edited swipes as a task does: left shows the red trash,
+    /// which asks first (the user, 2026-12-12: "swiping left should have the same interaction
+    /// as for tasks, with the trash button that pops out"), in Settings and in Add Category.
+    @MainActor
+    func testSavedCategorySwipesToTheTrash() throws {
+        app.buttons["Settings"].tap()
+        app.settingsButton("Saved Categories").tap()
+        // Errands' row (the first cell is the list's heading).
+        let firstRow = app.collectionViews.cells.containing(NSPredicate(format: "value == %@", "Errands")).firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Remove Errands"].exists, "no trash until the swipe")
+        firstRow.swipeLeft()
+        let trash = app.buttons["Remove Errands"]
+        XCTAssertTrue(trash.waitForExistence(timeout: 3), "the swipe shows the trash")
+        XCTAssertLessThan(trash.frame.width, firstRow.frame.width / 3, "a button at the end, not a full swipe")
+        trash.tap()
+        XCTAssertTrue(app.buttons["Remove Saved Category"].waitForExistence(timeout: 3), "it asks first")
+        // iOS 26's dialog has no Cancel: a tap outside it puts it away.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
+        XCTAssertTrue(app.buttons["Remove Saved Category"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(firstRow.exists, "still there")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Done"].firstMatch.tap()
+
+        app.buttons["Edit"].tap()
+        let addCategory = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Add Category")).firstMatch
+        XCTAssertTrue(addCategory.waitForExistence(timeout: 3))
+        addCategory.tap()
+        let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Errands")).firstMatch
+        XCTAssertTrue(errands.waitForExistence(timeout: 3))
+        errands.swipeLeft()
+        XCTAssertTrue(app.buttons["Remove Errands"].waitForExistence(timeout: 3), "Add Category's too")
+    }
+
+    /// Opening Settings ends edit mode, the bar's and a card's own (the user, 2026-12-12:
+    /// back from Settings, the screen was still in edit mode).
+    @MainActor
+    func testSettingsEndsEditMode() throws {
+        let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch
+        XCTAssertTrue(errands.waitForExistence(timeout: 5))
+        errands.tap()
+        XCTAssertTrue(app.buttons["Close Errands"].waitForExistence(timeout: 3))
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.buttons["Add Category"].waitForExistence(timeout: 3))
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
+        sleep(1)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 3), "edit mode ended")
+        XCTAssertFalse(app.buttons["Add Category"].exists)
+        XCTAssertTrue(app.buttons["Close Errands"].waitForExistence(timeout: 3), "the card open again")
+
+        app.editCard("Errands")
+        XCTAssertTrue(app.buttons["Done editing Errands"].waitForExistence(timeout: 3))
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
+        sleep(1)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Done editing Errands"].exists, "the card's too")
+    }
+
     /// A goal's open settings close when the card's edit button is tapped. (Smart Add opened
     /// them until 2026-12-11; now its sliders do.)
     @MainActor
