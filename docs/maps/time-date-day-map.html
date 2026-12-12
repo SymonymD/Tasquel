@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasquel time and date map</title>
+<meta name="claude:search" content="An interactive map of how Tasquel's day, date, repeat, time and alert rules connect: where each is set, what a task holds, which rules run and when, and what the user sees. Click any part to light up its links and read its rule. A table below lists where two rules meet and which wins. Like a dependency graph or a systems map of an app's scheduling logic.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#111114,#f2f2f7);--sub:light-dark(#5b5b62,#a3a3aa);--line:light-dark(#c9c9d1,#3a3a3f);--acc:light-dark(#0a6cdc,#3b9bff);--accsoft:light-dark(#e3efff,#0d2a4d);--green:light-dark(#1d7d35,#34d15b);--late:light-dark(#c2410c,#ff8c42)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.in{max-width:1400px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;margin:0 0 12px;letter-spacing:-.01em}
+.lead{max-width:62ch;margin:0;color:var(--sub);font-size:17px}
+.lead b{color:var(--ink);font-weight:600}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px}
+.sec p.sub{margin:0 0 18px;color:var(--sub);max-width:70ch}
+.g{color:var(--green);font-weight:600}.o{color:var(--late);font-weight:600}
+code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;color:var(--sub)}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;margin-top:22px}
+#wrap{position:relative}
+#cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(36px,4.2vw,64px);position:relative;z-index:1}
+.col h3{font-size:13px;font-weight:600;color:var(--sub);margin:0 0 10px;padding-left:2px}
+.col h3 span{display:block;color:var(--ink);font-size:17px;margin-top:1px}
+.n{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid transparent;border-radius:14px;padding:10px 12px;margin:0 0 12px;font:inherit;cursor:pointer;box-shadow:0 1px 2px light-dark(rgba(0,0,0,.06),rgba(0,0,0,.4));transition:opacity .15s,border-color .15s}
+.n b{display:block;font-size:15px;line-height:1.25}
+.n small{display:block;font-size:13px;line-height:1.35;color:var(--sub);margin-top:3px}
+.n i{display:inline-block;font-style:normal;font-size:12px;font-weight:600;color:var(--acc);margin-bottom:3px}
+.n:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.n.sel{border-color:var(--acc);background:var(--accsoft)}
+.n.lnk{border-color:var(--acc)}
+#wrap.focus .n:not(.sel):not(.lnk){opacity:.32}
+svg.w{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#base{z-index:0}#top{z-index:2}
+#base path{fill:none;stroke:var(--line);stroke-width:1.2}
+#base path.back{stroke-dasharray:4 4}
+#wrap.focus #base path{opacity:.25}
+#top path{fill:none;stroke:var(--acc);stroke-width:2}
+#top path.back{stroke-dasharray:5 4}
+#top text{font:600 12px -apple-system,system-ui,sans-serif;fill:var(--acc);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+#panel{position:sticky;top:16px;background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 1px 3px light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5))}
+#panel h4{margin:0 0 2px;font-size:20px;line-height:1.2}
+#panel .k{font-size:13px;color:var(--sub);margin:0 0 8px}
+#panel .w8{font-size:12px;font-weight:600;color:var(--acc);margin:0 0 6px}
+#panel p{margin:0 0 12px;font-size:15px}
+#panel ul{list-style:none;margin:0 0 12px;padding:0}
+#panel li button{all:unset;cursor:pointer;display:block;padding:5px 0;min-height:24px;font-size:14px;border-bottom:1px solid var(--line)}
+#panel li button:focus-visible{outline:2px solid var(--acc)}
+#panel li button em{font-style:normal;color:var(--sub)}
+#panel h5{margin:10px 0 2px;font-size:12px;font-weight:600;color:var(--sub)}
+#panel .x{float:right;all:unset;float:right;cursor:pointer;color:var(--acc);font-size:14px;padding:4px 0 4px 10px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--sub);font-weight:600}
+td:first-child{font-weight:600;width:24%}
+td:last-child{color:var(--sub);white-space:nowrap;width:1%}
+tr:last-child td{border-bottom:0}
+.foot{color:var(--sub);font-size:13px}
+@media(max-width:1180px){#stage{grid-template-columns:minmax(0,1fr)}#panel{position:static}}
+@media(max-width:860px){#cols{grid-template-columns:minmax(0,1fr);gap:8px}svg.w{display:none}.col{margin-bottom:10px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start;width:auto!important;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub);font-weight:600}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){.n{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Tasquel's time and date rules</h1>
+<p class="lead">A task can hold <b>nine things about time</b>: its mode, a day, a date, a repeat, when the repeat comes back, a time and alert, goal days, a late-bill mark and skipped weeks. They're set in <b>eight places</b>, run through <b>nine rules</b> at fixed moments, and show up in <b>nine places</b> on screen. Click any part to light up what feeds it and what it feeds. Dashed lines are a rule writing back onto the task.</p>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="in">
+<div id="stage">
+<div id="wrap">
+<svg class="w" id="base" aria-hidden="true"></svg>
+<div id="cols"></div>
+<svg class="w" id="top" aria-hidden="true"></svg>
+</div>
+<aside id="panel" aria-live="polite"></aside>
+</div>
+</div></section>
+
+<section class="band sec" style="padding-top:8px"><div class="in">
+<h2>Where two rules meet, and which wins</h2>
+<p class="sub">Each of these came from a collision someone hit: a tester, a logic test or your phone. The date is when it was settled.</p>
+<div class="tw"><table class="stack" id="clash"><thead><tr><th>Where they meet</th><th>What happens</th><th>Since</th></tr></thead><tbody></tbody></table></div>
+<p class="foot">Drawn from CLAUDE.md and the code on Dec 12, 2026, including the uncommitted work on release-1.3 (Next Tue, Every 2 Weeks back a week before, “everyday”, goal settings' Time row).</p>
+</div></section>
+
+<script>
+{
+const COLS=[["Set in","Where it's set"],["Saved on the task","What a task holds"],["Run by the app","What runs, and when"],["On screen","What you see"]];
+const N=[
+// where it's set
+{id:"in_smart",c:0,t:"Smart Add and Return",s:"Reads days, dates, repeats, times and how often from the words.",d:"Days: “on Fri”, “tmrw”, “this weekend”. Dates: “Dec 15”, “the 20th”, “by Fri” (a deadline), holidays, “next Thursday”, “in two weeks”. Repeats: “every other Tue”, “first Sat every month”, “2nd and 4th Mon”, “every 40 days”, bills (“rent on the 1st”). How often: “every day”, “everyday”, “daily”, “Mon, Wed, Fri”, “3 days a week” make day dots. Times: “4pm”, “at 9:30”. Return reads a line the same way only when it holds a day or a date.",k:"TaskTextHints · RelativeDate · TypedDate · everydaySplit · timeOfDayFound"},
+{id:"in_day",c:0,t:"Day row",s:"Any or one weekday; Repeat: Every Week, Every 2 Weeks or Off.",d:"In a task's options. Repeat Every Week is the Repeating mode by another name: on picks Repeating, off puts the old mode back. Every 2 Weeks gives the day's next date with a two-week repeat.",k:"setTaskDay · repeatEveryWeek · repeatEveryTwoWeeks"},
+{id:"in_cal",c:0,t:"Date calendar",s:"A date or a whole week, its repeat, and when it comes back.",d:"From the options' calendar, a card's edit mode, or a tap on a date mark. Repeat: Every 2 Weeks, Every Month (on the date or on its weekday), Every Year; every N days or months shows while a task has it. Hide Until is asked once, for Every Month and Every Year.",k:"ExpiryPicker · setTaskDate · setDateRepeat"},
+{id:"in_time",c:0,t:"Time page",s:"A time of day and its alert.",d:"The options' Time page, or the popup from a day or date mark. Alert: at the time, 5, 15, 30 or 60 minutes before, 1 day before (with a day or date), 1 week before (with a date), or a Custom date and time. A new time alerts at the time.",k:"TaskTimePage · setTaskTime"},
+{id:"in_goal",c:0,t:"Goal settings",s:"Per Week or Per Day, which days; now its time and alert too.",d:"Per Week: a total made up on any day. Per Day: an amount on each of its days, shown as dots; Days is a count (3 Days a Week) or named days (Weekdays, Weekends, Pick Days). Since Dec 12, Time and Alert rows, saved with Save Goal; a tap anywhere outside the goal closes them as Cancel.",k:"switchGoalPeriod · goalWeekdays · goalTimeControls · goalEditorRows"},
+{id:"in_set",c:0,t:"Settings",s:"Week start, the date reminder, Time Alerts.",d:"Week: starts Sunday or Monday. Reminders: Expiration Reminders on or off, Remind (on the day up to 1 week before) and At (6 AM to 9 PM, 9 AM unless changed); Time Alerts on or off.",k:"weekStartsOnSunday · expiryReminderDaysBefore · expiryReminderTime · alertsAtTaskTimes"},
+{id:"in_skip",c:0,t:"Skip this week",s:"A repeating task left out of one week.",d:"Beside the trash on a swipe. The week after has it back in its place, and its line goes on.",k:"skipThisWeek"},
+{id:"in_note",c:0,t:"Notification buttons",s:"Mark Done, Remind Me in 1 Hour, Remind Me Tomorrow.",d:"Mark Done checks off a checkbox in the current week, whatever week is on screen; goals and lists don't get it. Remind Me brings the alert back once, at that moment.",k:"completeFromAlert · snoozeAlert · SnoozedAlert"},
+// what a task holds
+{id:"f_mode",c:1,t:"Mode",s:"Carry Over, Repeating or One-Time. It decides what a date means.",d:"Carry Over (the default) rolls on until done. Repeating comes back each week unchecked (a list keeps its checks). One-Time stays in its week. With a date, Carry Over carries until the date and is late after it; One-Time goes to its date's week.",k:"TaskMode · defaultMode"},
+{id:"f_day",c:1,t:"Day",s:"A weekday: each week's copy has that week's Tuesday.",d:"Saved as a weekday (1 Sunday … 7 Saturday), never a date, so a week-start change doesn't move it. In a week it's that week's date: the drop-down's Dates and “Today” read it that way.",k:"dayOfWeek · dueDay"},
+{id:"f_date",c:1,t:"Date",s:"Its last day, or a whole week.",d:"On a Carry Over task it's a deadline: late until checked off. On a One-Time task it's when it's for: “was Thu” until its week ends, then gone. A whole week is saved as its last day.",k:"expiresOn · expiresWithWeek · staysUntilDone · hasRunOut"},
+{id:"f_rep",c:1,t:"Date repeat",s:"Every 2 weeks, month or year, or every N days or months.",d:"Every Month on a date (the 31st falls on a short month's last day), on a weekday (“the 2nd Saturday”), or two places a month (“2nd and 4th Monday”); Every Year; every N days or months. A next date always counts from the task's own date, so the chain never drifts.",k:"dateRepeat · dateRepeatDay · dateRepeatWeek · nextRepeatDate"},
+{id:"f_hide",c:1,t:"Hide Until",s:"When the next one comes back.",d:"Every Month: 1 Week Before or Don't Hide. Every Year: 1 Month Before too (its default). Repeats under four weeks apart (Every 2 Weeks, two a month, every N days under 28) have no choice and come back a week before their date (since Dec 11).",k:"dateRepeatShows · comesBack · RepeatShows.choices"},
+{id:"f_time",c:1,t:"Time and alert",s:"A time of day; an alert before it, or at a moment of its own.",d:"Shown after the name with a bell. A task with its own alert gets no date reminder from Settings.",k:"timeOfDay · alertMinutesBefore · alertAt"},
+{id:"f_goal",c:1,t:"Goal days",s:"A week's total, or a day's amount on its days.",d:"Day goals keep progress per day. Set up partway through a week, only the days left count that week. A Day goal of 1 with no unit is a days task: dots to tick, with no − and +.",k:"goalPeriod · goalDays · goalWeekdays · goalOpenWeekdays · isDaysTask"},
+{id:"f_late",c:1,t:"Late bill",s:"An unpaid monthly date gone by.",d:"Set by the unpaid-bills rule: the task turns Carry Over and carries, “Dec 15 · late”, until checked off. A new date clears it.",k:"isPastDue"},
+{id:"f_skip",c:1,t:"Skipped week",s:"Which week a repeating task sits out.",d:"Kept with that week and followed by its source; its line's next date still counts it.",k:"skippedTasks"},
+// what runs
+{id:"p_add",c:2,w:"As you add",t:"Placing a new task",s:"A day gone by goes to next week; a date sets where it lives.",d:"A weekday already gone by this week goes into next week's card on that day; the screen stays, with a pop-up and the row counting down. A date with no mode picked: it carries over here until then (Dec 9). One-Time picked: into its date's week. A Day goal set up mid-week needs only the days left.",k:"placeParsedTask · dayHasGoneBy · noteLeaving"},
+{id:"p_move",c:2,w:"When a date or mode is set",t:"Moving to its date's week",s:"A One-Time task dated outside its week goes there.",d:"Back as well as ahead, into that week's card of the same name. A “Moved to …” note takes the row's place for 3 s. A one-time goal asks first: Repeat Every Week Until, or One-Time in that week. With no card of that name there, it carries over until then.",k:"moveToItsDatesWeek · noteMoved · repeatWeeklyUntil"},
+{id:"p_roll",c:2,w:"Each new week",t:"Rolling into a new week",s:"Carry Over unfinished, Repeating unchecked, One-Time stays.",d:"A week is built from the latest saved week before it. A later week already saved keeps following the week before until it's edited there. Past weeks are read only.",k:"rollForwardCategories · syncWithPreviousWeek"},
+{id:"p_exp",c:2,w:"On opening and each new day",t:"A date goes by",s:"Deadlines stay late; One-Time dates run out.",d:"Carry Over: “Thu · late”, carried until checked off. One-Time: “was Thu” through its week, then gone. Past weeks keep theirs as history.",k:"removeExpiredTasks · isExpired"},
+{id:"p_next",c:2,w:"On opening and each new day",t:"Placing the next date",s:"After a repeating date goes by, the next one is placed.",d:"Same mode. One-Time: in its date's week. Others: in the week Hide Until says, carrying until the date. Dates missed while the app was closed are skipped, except a paid bill's next one, which comes back late. A next one takes its line's place in the card (Dec 11).",k:"placeNextDates · nextDateHeads · placeLikeBefore"},
+{id:"p_bill",c:2,w:"On opening and each new day",t:"Unpaid bills",s:"Every Month, unchecked, past its date: late and carried.",d:"Checkboxes and lists only: not goals, not Repeating tasks. Two a month isn't a bill. Every 2 Weeks and Every Year dates still run out.",k:"markUnpaidBills · staysUntilPaid"},
+{id:"p_ahead",c:2,w:"When a later week is shown",t:"Looking ahead",s:"Later weeks show next dates where they'll come.",d:"Faded, read only, one per line in a week, never saved. The drop-down's Later group reads the same rule.",k:"withNextDates · comingUp"},
+{id:"p_shift",c:2,w:"When the week start changes",t:"Week start change",s:"The weeks move; real dates stay put.",d:"Every saved week moves one day (six on a Sunday). One-Time tasks with a day or date, and your own Carry Over ones, go to the week that now holds their date. Goal amounts keep their dates, a skip keeps its day, a Hide Until week is kept. A pop-up says what moved out of view.",k:"keepDatesAfterWeekShift · keepGoalDaysAfterWeekShift · keepSkipsAfterWeekShift"},
+{id:"p_notify",c:2,w:"Each time the app runs",t:"Scheduling notifications",s:"Date reminders and time alerts, 7 days ahead.",d:"Date reminders: the day Settings says before a date, at Settings' hour; for a repeating date's next one too, before it's placed; none once checked off. Time alerts: on its day or date; with neither, every day until done; a Day goal on its planned days until that day's amount is in. At most 48. If the app isn't opened for a week, they run out.",k:"expiryReminders · timeAlerts · alertsOn · TimeAlert.limit"},
+// what you see
+{id:"o_date",c:3,t:"Date mark",h:'<span class="g">Today</span> · <span class="g">Tue</span> · <span class="g">Next Tue</span> · <span class="g">Dec 29</span> · in 2 weeks',d:"This week: its day, or “Today”. Next week: “Next Tue” (Dec 11). Further off: “Dec 29 · in 2 weeks”. A whole week: “Next week”, “Week of Dec 14”. Gone by: “Thu · late” for a deadline, “was Thu” for One-Time, “Dec 15 · late” for a bill.",k:"dateMark · dateIsNextWeek · timeLeft"},
+{id:"o_day",c:3,t:"Day mark",h:'<span class="g">Today</span> · Fri · <span class="o">Tue · late</span> · Tue, Thu · 4:30 PM',d:"“Today” pulses green until done. A days task says its days and time: “Every day · 4:00 PM”.",k:"dayMark · daysTaskMark"},
+{id:"o_time",c:3,t:"Time and bell",s:"4:00 PM with a bell; orange once passed.",d:"The bell jingles from the alert's moment until done. The time turns orange once it has passed, unfinished, on the day it's for; with no day, each day.",k:"timeMark · timeHasPassed"},
+{id:"o_dots",c:3,t:"Goal dots",s:"The week as seven dots, today outlined.",d:"Filled when a day's amount is in; faint before the set-up day; its own days outlined for a days task; “2/3 days”.",k:"goalDots"},
+{id:"o_ahead",c:3,t:"Rows ahead",s:"Faded next dates in later weeks.",d:"A tap says “Not here yet, for …”. Its type and mode button shows too.",k:"isForeseen · foreseenIcons"},
+{id:"o_drop",c:3,t:"Week drop-down",s:"Dates this week, late first; Later.",d:"Dates: still to do this week from today, late ones first (“Tuesday · late”, “until Fri, Dec 25”). Later: dated after the week, soonest first.",k:"WeekPanel · WeekGroup"},
+{id:"o_last",c:3,t:"Last Week",s:"What carried over, ran out or was left behind.",d:"“ran out Dec 2 · back Jan 15” for a date that repeats. Bring brings a ran-out task back without its date.",k:"WeekRollUp"},
+{id:"o_notes",c:3,t:"Moved and added notes",s:"“Added to next week” with Show; the row counts down.",d:"The screen stays; the row stays faded, “Moving to next week · 3”, then leaves. After Hide Until or a date move, “Moved to …” sits in the row's place for 3 s.",k:"addedElsewhere · LeavingTask · isMovedNote"},
+{id:"o_notif",c:3,t:"Notifications",s:"“Gifts is due tomorrow”; time alerts with Mark Done.",d:"A deadline or a bill “is due”; any other date “expires”. Time alerts: Mark Done on checkboxes, Remind Me on all.",k:"TaskNotifications"}
+];
+// [from, to, label, writes back]
+const E=[
+["in_smart","f_mode","a mode word"],["in_smart","f_day","a day"],["in_smart","f_date","a date"],["in_smart","f_rep","a repeat"],["in_smart","f_time","a time"],["in_smart","f_goal","every day, Mon Wed Fri"],
+["in_day","f_mode","Every Week is Repeating"],["in_day","f_day","the day"],["in_day","f_rep","Every 2 Weeks"],
+["in_cal","f_date","date or week"],["in_cal","f_rep","repeat"],["in_cal","f_hide","Hide Until"],
+["in_time","f_time","time, alert"],
+["in_goal","f_time","time, alert"],["in_goal","f_goal","Week or Day, days"],
+["in_set","p_shift","week start"],["in_set","p_notify","reminder day, hour, on or off"],
+["in_skip","f_skip","this week"],
+["in_note","p_notify","snooze, once"],
+["f_mode","p_add","One-Time or not"],["f_day","p_add","gone by?"],["f_date","p_add","where it lives"],
+["f_mode","p_move","One-Time"],["f_date","p_move","outside its week"],
+["f_mode","p_roll","what carries"],["f_skip","p_roll","sits out"],
+["f_mode","p_exp","deadline or runs out"],["f_date","p_exp","gone by"],
+["f_rep","p_next","the next date"],["f_hide","p_next","which week"],["f_skip","p_next","still counts"],
+["f_rep","p_bill","every month"],
+["f_rep","p_ahead","next dates"],["f_hide","p_ahead","which week"],
+["f_day","p_shift","real day kept"],["f_date","p_shift","real date kept"],["f_goal","p_shift","amounts keep dates"],
+["f_day","p_notify","its day"],["f_date","p_notify","date reminder"],["f_time","p_notify","alerts"],["f_goal","p_notify","planned days, met"],
+["p_next","f_date","new date",1],["p_bill","f_late","marks late",1],["p_bill","f_mode","Carry Over",1],
+["f_date","o_date","its date"],["f_late","o_date","Dec 15 · late"],["p_exp","o_date","late, was"],
+["f_day","o_day","its day"],["f_goal","o_day","days task"],
+["f_time","o_time","time"],["f_goal","o_dots","its days"],
+["p_ahead","o_ahead","faded rows"],["p_ahead","o_drop","Later"],["f_day","o_drop","Dates"],["f_date","o_drop","Dates"],
+["p_exp","o_last","ran out"],["p_roll","o_last","carried, left"],["p_next","o_last","back on"],
+["p_add","o_notes","added to next week"],["p_move","o_notes","moved to"],["p_shift","o_notes","moved out of view"],
+["p_notify","o_notif","scheduled"]
+];
+const CLASH=[
+["Every 2 Weeks and Hide Until","No choice under four weeks apart: the next one comes back a week before its date, so the week between shows it as “Next Tue”. Two a month and every N days under 28 do the same.","Dec 11"],
+["A date on a Carry Over task","A deadline: “Thu · late”, carried until checked off. A Christmas list stays late after Christmas, knowingly.","Dec 8"],
+["A date on a One-Time task","When it's for: it lives in that week, says “was Thu” after the date, and is gone the next week.","Dec 8"],
+["A new task with a later date","With no mode picked it carries over here until the date. One-Time, picked or said, sends it to the date's week.","Dec 9"],
+["A day gone by and the screen","The task goes to next week on that day; the screen stays, with a pop-up and the row counting down.","Dec 8"],
+["Every Month and an unpaid bill","Gone by unchecked, it stays late and carries; its next one still comes. Two a month, Every 2 Weeks and Every Year still run out.","Nov 25 · Dec 11"],
+["A paid bill and weeks away","Its missed next date comes back late; any other missed date is skipped.","Nov 30"],
+["Its own alert and Settings' reminder","Its own alert wins: no Settings reminder before its date.","Dec 7"],
+["A Day goal's alert and its amount","No alert off its planned days, nor once that day's amount is in.","Dec 7"],
+["Mark Done and goals or lists","Checkboxes only: a repeating pill organizer's list had come back all checked.","Dec 7"],
+["A snooze and done","It comes once, and only if that copy still isn't done or past its last day.","Dec 7"],
+["The week start and every date","The weeks move; dates, goal amounts, skips and Hide Until weeks keep their real days.","Nov 15 – Dec 10"],
+["Repeat Weekly and the mode","One thing: on is Repeating (remembering the mode), off puts it back.","Nov 23"],
+["A one-time goal and a later date","It asks: Repeat Every Week Until the date, or One-Time in that week.","Nov 23"],
+["Hide Until changed to come back sooner","The task comes back now, in the week the new choice says.","Dec 10"],
+["A next date and the card's order","It takes its line's place in the card, week after week.","Dec 11"],
+["“every day” with and without an amount","No amount: dots to tick, with its time and alert (“study for CFP everyday at 4pm”). An amount: a Day goal with − and +.","Dec 10 – 12"],
+["A dated task and Just this week","A task dated after the week keeps its card coming back.","Dec 10"],
+["Time alerts and a week away","Scheduled 7 days ahead when the app runs: after a week unopened, a daily alert stops until the app is opened.","Not decided"]
+];
+const byId={};N.forEach(n=>byId[n.id]=n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cols=document.getElementById("cols"),wrap=document.getElementById("wrap"),base=document.getElementById("base"),top=document.getElementById("top"),panel=document.getElementById("panel");
+cols.innerHTML=COLS.map((h,c)=>`<div class="col"><h3>${h[0]}<span>${h[1]}</span></h3>${N.filter(n=>n.c===c).map(n=>`<button class="n" id="${n.id}" aria-pressed="false">${n.w?`<i>${esc(n.w)}</i>`:""}<b>${esc(n.t)}</b><small>${n.h||esc(n.s)}</small></button>`).join("")}</div>`).join("");
+document.querySelector("#clash tbody").innerHTML=CLASH.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
+let sel=null;
+const wide=()=>matchMedia("(min-width:861px)").matches;
+const defs=id=>`<defs><marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:${id==="ha"?"var(--acc)":"var(--line)"};stroke:none"/></marker></defs>`;
+let geo=[];
+function layout(){
+  const W=wrap.getBoundingClientRect(),R={};
+  N.forEach(n=>{const r=document.getElementById(n.id).getBoundingClientRect();R[n.id]={l:r.left-W.left,r:r.right-W.left,t:r.top-W.top,b:r.bottom-W.top,m:(r.top+r.bottom)/2-W.top}});
+  const ports={},key=(id,s)=>id+s;
+  E.forEach((e,i)=>{const back=byId[e[1]].c<byId[e[0]].c;(ports[key(e[0],back?"L":"R")]??=[]).push([i,"a",R[e[1]].m]);(ports[key(e[1],back?"R":"L")]??=[]).push([i,"b",R[e[0]].m])});
+  const Y={};
+  for(const k in ports){const id=k.slice(0,-1),list=ports[k].sort((x,y)=>x[2]-y[2]),r=R[id],h=r.b-r.t,n=list.length;list.forEach((p,j)=>{Y[p[0]+p[1]]=r.t+h*(.2+.6*(n===1?.5:j/(n-1)))})}
+  geo=E.map((e,i)=>{const a=R[e[0]],b=R[e[1]],back=byId[e[1]].c<byId[e[0]].c;const x1=back?a.l:a.r,x2=back?b.r:b.l,y1=Y[i+"a"],y2=Y[i+"b"];const dx=Math.max(30,Math.abs(x2-x1)*.45)*(back?-1:1);return{d:`M${x1.toFixed(1)},${y1.toFixed(1)} C${(x1+dx).toFixed(1)},${y1.toFixed(1)} ${(x2-dx).toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,mx:(x1+x2)/2,my:(y1+y2)/2,back}});
+}
+function draw(){
+  if(!wide()){base.innerHTML="";top.innerHTML="";return}
+  layout();
+  base.innerHTML=defs("hb")+geo.map(g=>`<path class="${g.back?"back":""}" d="${g.d}" marker-end="url(#hb)"/>`).join("");
+  drawTop();
+}
+function drawTop(){
+  if(!wide()||!sel){top.innerHTML="";return}
+  const on=E.map((e,i)=>e[0]===sel||e[1]===sel?i:-1).filter(i=>i>=0);
+  top.innerHTML=defs("ha")+on.map(i=>`<path class="${geo[i].back?"back":""}" d="${geo[i].d}" marker-end="url(#ha)"/>`).join("")+on.map(i=>`<text x="${geo[i].mx.toFixed(1)}" y="${(geo[i].my-5).toFixed(1)}" text-anchor="middle">${esc(E[i][2])}</text>`).join("");
+}
+function intro(){
+  panel.innerHTML=`<h4>Pick a part</h4><p class="k">Click any box in the map.</p><p>Its links light up with what they carry, and its rule shows here, with the names it has in the code.</p><p>Worth a look first: <b>Hide Until</b> (what Every 2 Weeks changed on Dec 11), <b>Placing the next date</b>, and <b>Date mark</b>.</p>`;
+}
+function show(id){
+  sel=id;
+  document.querySelectorAll(".n").forEach(b=>{b.classList.remove("sel","lnk");b.setAttribute("aria-pressed","false")});
+  wrap.classList.toggle("focus",!!id);
+  if(!id){intro();drawTop();if(!wide())document.getElementById("stage").append(panel);return}
+  const n=byId[id],me=document.getElementById(id);
+  me.classList.add("sel");me.setAttribute("aria-pressed","true");
+  const ins=E.filter(e=>e[1]===id),outs=E.filter(e=>e[0]===id);
+  [...ins.map(e=>e[0]),...outs.map(e=>e[1])].forEach(x=>document.getElementById(x).classList.add("lnk"));
+  const li=(x,l,w)=>`<li><button type="button" data-go="${x}">${esc(byId[x].t)} <em>· ${esc(l)}${w?" (writes back)":""}</em></button></li>`;
+  panel.innerHTML=`<button type="button" class="x" data-go="">Close</button>${n.w?`<p class="w8">${esc(n.w)}</p>`:""}<h4>${esc(n.t)}</h4><p class="k">${esc(COLS[n.c][1])}</p><p>${esc(n.d)}</p>${ins.length?`<h5>Fed by</h5><ul>${ins.map(e=>li(e[0],e[2],e[3])).join("")}</ul>`:""}${outs.length?`<h5>Feeds</h5><ul>${outs.map(e=>li(e[1],e[2],e[3])).join("")}</ul>`:""}<h5>In the code</h5><p><code>${esc(n.k)}</code></p>`;
+  if(!wide())me.after(panel);else document.getElementById("stage").append(panel);
+  drawTop();
+}
+cols.addEventListener("click",ev=>{const b=ev.target.closest(".n");if(b)show(sel===b.id?null:b.id)});
+panel.addEventListener("click",ev=>{const b=ev.target.closest("[data-go]");if(!b)return;const g=b.dataset.go;show(g||null);if(g){const t=document.getElementById(g);t.focus({preventScroll:true});if(!wide())t.scrollIntoView({block:"nearest"})}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&sel)show(null)});
+const ro=new ResizeObserver(draw);ro.observe(wrap);
+addEventListener("resize",()=>show(sel));
+intro();draw();
+}
+</script>
+</body>
+</html>
