@@ -1,0 +1,160 @@
+Optional(Attributes: Application, 0x103386d00, pid: 48238, label: 'Tasquel'
+Element subtree:
+ →Application, 0x103386d00, pid: 48238, label: 'Tasquel'
+    Window (Main), 0x103386e40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103386bc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103386f80, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x103387200, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x103387340, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1033870c0, {{0.0, 62.0}, {402.0, 484.0}}
+              Button, 0x103387480, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x103387700, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x103385e00, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x103385f40, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x103385cc0, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x103386080, {{44.0, 95.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 9, 2026, day 3 of 7'
+                StaticText, 0x103386300, {{80.9, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x103386440, {{117.9, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x1033861c0, {{152.5, 108.8}, {23.0, 16.0}}, label: '9th'
+                StaticText, 0x103386580, {{199.2, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x103386800, {{236.2, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x103387840, {{273.2, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x1033875c0, {{310.2, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x103387980, {{338.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x103387c00, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103387d40, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x103387ac0, {{-33.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103387e80, {{-6.0, 207.7}, {3.0, 279.3}}
+                Other, 0x1033848c0, {{-33.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x103384500, {{-6.0, 207.7}, {3.0, 279.3}}
+              ScrollView, 0x103210c80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103212bc0, {{0.0, -24.7}, {402.0, 908.7}}
+                  Button, 0x103212f80, {{16.0, -16.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x103213200, {{205.0, -16.7}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x103213340, {{16.0, 111.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x103213480, {{205.0, 111.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x1032135c0, {{32.0, 255.3}, {109.3, 27.7}}, label: 'Orders'
+                  Button, 0x103213840, {{306.0, 247.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Orders'
+                  StaticText, 0x103213700, {{32.1, 291.1}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  TextField, 0x103210dc0, {{66.7, 323.7}, {226.0, 24.0}}, identifier: 'Add task', label: 'Add task', placeholderValue: 'Add Task', Keyboard Focused
+                    Other, 0x107640000, {{66.7, 323.7}, {0.0, 0.0}}, identifier: '_UITextSelectionRangeAdjustmentContainerView'
+                      Other, 0x107640140, {{66.7, 323.7}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                        Other, 0x107640280, {{59.4, 310.2}, {16.5, 16.5}}
+                        Other, 0x1076403c0, {{66.7, 323.7}, {2.0, 0.0}}
+                      Other, 0x107640500, {{66.7, 323.7}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                        Other, 0x107640640, {{59.4, 310.2}, {16.5, 16.5}}
+                        Other, 0x107640780, {{66.7, 323.7}, {2.0, 0.0}}
+                    Other, 0x1076408c0, {{66.7, 332.7}, {226.0, 12.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                      Other, 0x107640a00, {{69.7, 341.7}, {283.3, 3.0}}
+                  Button, 0x107640b40, {{306.7, 313.7}, {63.3, 44.0}}, label: 'New task options: Checkbox, Carry Over'
+                    Image, 0x107640c80, {{315.3, 325.7}, {20.0, 20.0}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107640dc0, {{342.3, 326.7}, {18.3, 18.3}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107640f00, {{20.3, 375.3}, {44.0, 44.0}}, label: 'Complete Maya birthday cake Sat pickup'
+                  StaticText, 0x107641040, {{62.7, 386.7}, {163.3, 44.0}}, label: 'Maya birthday cake Sat pickup'
+                  Button, 0x107641180, {{269.3, 375.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Maya birthday cake Sat pickup'
+                  Button, 0x1076412c0, {{312.0, 375.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x107641400, {{320.7, 388.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x107641540, {{344.7, 389.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x107641680, {{62.7, 419.0}, {75.0, 44.0}}, label: 'Change day of Maya birthday cake Sat pickup'
+                  Image, 0x1076417c0, {{61.0, 456.7}, {12.7, 15.7}}, identifier: 'sparkles', label: 'Sparkle'
+                  StaticText, 0x107641900, {{82.9, 456.9}, {198.0, 33.0}}, label: 'Added Maya birthday cake Sat pickup · carry over'
+                  Button, 0x107641a40, {{330.0, 450.7}, {44.0, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x107641b80, {{334.0, 497.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Orders'
+                  Button, 0x107641cc0, {{16.0, 556.0}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x107641e00, {{205.0, 556.0}, {181.0, 120.0}}, label: 'Open Restock, 0 of 1 tasks complete'
+                  Button, 0x107641f40, {{16.0, 684.0}, {181.0, 120.0}}, label: 'Open Market, no tasks yet'
+                Other, 0x107642080, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1076421c0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x107642300, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107642440, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x107642580, {{369.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 3 pages', value: 29%
+                  Other, 0x1076426c0, {{396.0, 181.7}, {3.0, 228.7}}
+                Other, 0x107642800, {{369.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 3 pages', value: 29%
+                  Other, 0x107642940, {{396.0, 181.7}, {3.0, 228.7}}
+              ScrollView, 0x107642a80, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107642bc0, {{402.0, 136.3}, {402.0, 857.3}}
+                Other, 0x107642d00, {{771.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                  Other, 0x107642e40, {{798.0, 139.3}, {3.0, 235.7}}
+                Other, 0x107642f80, {{771.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                  Other, 0x1076430c0, {{798.0, 139.3}, {3.0, 235.7}}
+              Button, 0x107643200, {{338.0, 490.0}, {48.0, 48.0}}, identifier: 'keyboard.chevron.compact.down', label: 'Done'
+    Window, 0x107643340, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107643480, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1076435c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107643700, {{0.0, 546.0}, {402.0, 328.0}}
+          Other, 0x107643840, {{0.0, 546.0}, {402.0, 328.0}}, identifier: 'inputView'
+    Window, 0x107643980, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107643ac0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107643c00, {{0.0, 546.0}, {402.0, 328.0}}
+          Other, 0x107643d40, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x107643e80, {{0.0, 546.0}, {402.0, 44.0}}
+              Other, 0x107658000, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'CenterPageView'
+                Other, 0x107658140, {{0.0, -54.0}, {402.0, 1244.0}}
+                  ScrollView, 0x107658280, {{0.0, 546.0}, {402.0, 44.0}}
+                Other, 0x1076583c0, {{0.0, 546.0}, {402.0, 44.0}}
+                  Other, 0x107658500, {{0.0, 546.0}, {402.0, 44.0}}
+                    Other, 0x107658640, {{0.0, 546.0}, {402.0, 44.0}}, label: 'Typing Predictions'
+                      Other, 0x107658780, {{0.0, 546.0}, {402.0, 44.0}}
+                        Other, 0x1076588c0, {{0.0, 546.0}, {402.0, 44.0}}
+                          Button, 0x107658a00, {{0.0, 546.0}, {134.0, 44.0}}, label: 'I'
+                          Button, 0x107658b40, {{134.0, 546.0}, {134.0, 44.0}}, label: 'The'
+                          Button, 0x107658c80, {{268.0, 546.0}, {134.0, 44.0}}, label: 'I’m'
+          Other, 0x107658dc0, {{0.0, 546.0}, {402.0, 329.0}}
+            Other, 0x107658f00, {{0.0, 546.0}, {402.0, 329.0}}
+              Other, 0x107659040, {{0.0, 546.0}, {402.0, 329.0}}
+          Other, 0x107659180, {{0.0, 590.0}, {402.0, 226.0}}
+            Keyboard, 0x1076592c0, {{0.0, 590.0}, {402.0, 226.0}}
+              Other, 0x107659400, {{0.0, 590.0}, {402.0, 226.0}}
+                Other, 0x107659540, {{0.0, 590.0}, {402.0, 226.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Key, 0x107659680, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x1076597c0, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x107659900, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x107659a40, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x107659b80, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x107659cc0, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x107659e00, {{4.7, 597.0}, {39.3, 54.0}}, label: 'Q'
+                  Key, 0x107659f40, {{44.0, 597.0}, {39.7, 54.0}}, label: 'W'
+                  Key, 0x10765a080, {{83.7, 597.0}, {39.3, 54.0}}, label: 'E'
+                  Key, 0x10765a1c0, {{123.0, 597.0}, {39.7, 54.0}}, label: 'R'
+                  Key, 0x10765a300, {{162.7, 597.0}, {39.3, 54.0}}, label: 'T'
+                  Key, 0x10765a440, {{202.0, 597.0}, {39.7, 54.0}}, label: 'Y'
+                  Key, 0x10765a580, {{241.7, 597.0}, {39.3, 54.0}}, label: 'U'
+                  Key, 0x10765a6c0, {{281.0, 597.0}, {39.7, 54.0}}, label: 'I'
+                  Key, 0x10765a800, {{320.7, 597.0}, {39.3, 54.0}}, label: 'O'
+                  Key, 0x10765a940, {{360.0, 597.0}, {39.7, 54.0}}, label: 'P'
+                  Key, 0x10765aa80, {{24.3, 651.0}, {39.3, 54.0}}, label: 'A'
+                  Key, 0x10765abc0, {{63.7, 651.0}, {39.7, 54.0}}, label: 'S'
+                  Key, 0x10765ad00, {{103.3, 651.0}, {39.3, 54.0}}, label: 'D'
+                  Key, 0x10765ae40, {{142.7, 651.0}, {39.7, 54.0}}, label: 'F'
+                  Key, 0x10765af80, {{182.3, 651.0}, {39.3, 54.0}}, label: 'G'
+                  Key, 0x10765b0c0, {{221.7, 651.0}, {39.7, 54.0}}, label: 'H'
+                  Key, 0x10765b200, {{261.3, 651.0}, {39.3, 54.0}}, label: 'J'
+                  Key, 0x10765b340, {{300.7, 651.0}, {39.7, 54.0}}, label: 'K'
+                  Key, 0x10765b480, {{340.3, 651.0}, {39.3, 54.0}}, label: 'L'
+                  Button, 0x10765b5c0, {{4.7, 705.0}, {51.3, 54.0}}, identifier: 'shift', label: 'shift', Selected
+                  Key, 0x10765b700, {{63.7, 705.0}, {39.7, 54.0}}, label: 'Z'
+                  Key, 0x10765b840, {{103.3, 705.0}, {39.3, 54.0}}, label: 'X'
+                  Key, 0x10765b980, {{142.7, 705.0}, {39.7, 54.0}}, label: 'C'
+                  Key, 0x10765bac0, {{182.3, 705.0}, {39.3, 54.0}}, label: 'V'
+                  Key, 0x10765bc00, {{221.7, 705.0}, {39.7, 54.0}}, label: 'B'
+                  Key, 0x10765bd40, {{261.3, 705.0}, {39.3, 54.0}}, label: 'N'
+                  Key, 0x10765be80, {{300.7, 705.0}, {39.7, 54.0}}, label: 'M'
+                  Key, 0x10765c000, {{348.0, 705.0}, {51.7, 54.0}}, identifier: 'delete', label: 'delete'
+                  Key, 0x10765c140, {{4.7, 759.0}, {98.7, 54.0}}, identifier: 'more', label: 'numbers'
+                  Key, 0x10765c280, {{103.3, 759.0}, {197.3, 54.0}}, identifier: 'space', label: 'space'
+                  Button, 0x10765c3c0, {{300.7, 759.0}, {99.0, 54.0}}, identifier: 'Next:', label: 'next'
+          Other, 0x10765c500, {{0.0, 590.0}, {402.0, 284.0}}
+            Button, 0x10765c640, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Emoji'
+              StaticText, 0x10765c780, {{8.5, 805.7}, {0.0, 0.0}}
+            Button, 0x10765c8c0, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x10765ca00, {{325.4, 805.4}, {0.0, 0.0}}
+            Button, 0x10765cb40, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x10765cc80, {{325.4, 805.4}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x103386d00, pid: 48238, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10765cdc0, pid: 48238, label: 'Tasquel'
+  }
+)

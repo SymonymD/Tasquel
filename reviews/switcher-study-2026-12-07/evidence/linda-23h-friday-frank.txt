@@ -1,0 +1,92 @@
+Optional(Attributes: Application, 0x11212abc0, pid: 46698, label: 'Tasquel'
+Element subtree:
+ →Application, 0x11212abc0, pid: 46698, label: 'Tasquel'
+    Window (Main), 0x11212b480, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11212b980, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11212af80, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11212ae40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11212b840, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112954c80, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x112956300, {{0.0, 70.0}, {402.0, 42.0}}
+              Other, 0x112954f00, {{0.0, 70.0}, {230.7, 42.0}}
+              Button, 0x112956440, {{12.0, 69.0}, {44.0, 44.0}}, label: 'This Week'
+              StaticText, 0x112956800, {{85.7, 70.0}, {230.7, 42.0}}, label: 'Week of Dec 7'
+              Button, 0x1129566c0, {{346.0, 69.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Button, 0x112954b40, {{42.0, 111.7}, {318.0, 44.0}}, identifier: 'Week days', label: 'Today, Friday, December 11, 2026, day 5 of 7'
+                StaticText, 0x112956580, {{78.8, 127.0}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x112954dc0, {{115.8, 127.0}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x112954a00, {{152.8, 127.0}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x112956940, {{186.3, 127.0}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x1120f57c0, {{224.3, 125.5}, {27.3, 16.0}}, label: '11th'
+                StaticText, 0x1120e5540, {{275.4, 127.0}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x11218fac0, {{312.4, 127.0}, {14.3, 13.0}}, label: '13'
+                Image, 0x11218ed00, {{340.2, 123.2}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x11218e800, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11218e940, {{-402.0, 153.0}, {402.0, 359.7}}
+                Other, 0x11218ea80, {{-33.0, 153.0}, {30.0, 687.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11218ebc0, {{-6.0, 483.3}, {3.0, 353.7}}
+                Other, 0x11218ee40, {{-33.0, 153.0}, {30.0, 687.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11218fe80, {{-6.0, 483.3}, {3.0, 353.7}}
+              ScrollView, 0x11218f980, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11218f340, {{0.0, -472.0}, {402.0, 2060.0}}
+                  Button, 0x11218fd40, {{16.0, -464.0}, {370.0, 166.7}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x11218fc00, {{16.0, -289.3}, {370.0, 166.7}}, label: 'Open Work, no tasks yet'
+                  Button, 0x11218f840, {{16.0, -114.7}, {370.0, 168.3}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x11218f480, {{16.0, 61.7}, {370.0, 166.7}}, label: 'Open Study, no tasks yet'
+                  Button, 0x11218f700, {{16.0, 236.3}, {370.0, 167.7}}, label: 'Open Appointments, no tasks yet'
+                  StaticText, 0x11218f5c0, {{32.0, 428.0}, {156.7, 48.3}}, label: 'Frank'
+                  Button, 0x11218f0c0, {{282.0, 430.0}, {46.7, 44.3}}, label: 'Edit Frank'
+                    Image, 0x11218f200, {{286.3, 431.0}, {42.3, 42.3}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x11218ef80, {{32.1, 484.4}, {207.0, 37.0}}, label: '2 of 3 complete'
+                  Button, 0x112255040, {{30.3, 528.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x112255180, {{26.7, 593.7}, {44.0, 44.0}}, label: 'Mark Blood pressure incomplete', Selected
+                  StaticText, 0x1122552c0, {{75.0, 596.0}, {213.3, 40.0}}, label: 'Blood pressure'
+                  Button, 0x112254f00, {{75.0, 634.0}, {141.7, 44.0}}, label: 'Change day of Blood pressure'
+                  Button, 0x112254dc0, {{218.7, 680.0}, {66.0, 66.3}}, identifier: 'plus', label: 'Add sub-task to Blood pressure'
+                  Button, 0x112254780, {{284.7, 680.0}, {85.0, 66.3}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x112254000, {{294.0, 699.3}, {27.7, 27.7}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x112254280, {{330.3, 701.3}, {29.0, 24.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x112254500, {{26.7, 760.0}, {44.0, 44.0}}, label: 'Complete Evening pills'
+                  StaticText, 0x1122543c0, {{75.0, 762.3}, {177.7, 40.0}}, label: 'Evening pills'
+                  Button, 0x112254640, {{75.0, 800.3}, {142.3, 44.0}}, label: 'Change day of Evening pills'
+                  Button, 0x112254140, {{218.7, 846.3}, {66.0, 66.3}}, identifier: 'plus', label: 'Add sub-task to Evening pills'
+                  Button, 0x1122548c0, {{284.7, 846.3}, {85.0, 66.3}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x112254a00, {{294.0, 865.7}, {27.7, 27.7}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x112254b40, {{330.3, 867.7}, {29.0, 24.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x112254c80, {{26.7, 926.3}, {44.0, 44.0}}, label: 'Mark Morning pills incomplete', Selected
+                  StaticText, 0x112145680, {{75.0, 928.7}, {182.3, 40.0}}, label: 'Morning pills'
+                  Button, 0x112144140, {{75.0, 966.7}, {144.0, 44.0}}, label: 'Change day of Morning pills'
+                  Button, 0x112146440, {{218.7, 1012.7}, {66.0, 66.3}}, identifier: 'plus', label: 'Add sub-task to Morning pills'
+                  Button, 0x1121466c0, {{284.7, 1012.7}, {85.0, 66.3}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x1121461c0, {{294.0, 1032.0}, {27.7, 27.7}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x112146300, {{330.3, 1034.0}, {29.0, 24.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x112144500, {{323.0, 1096.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Frank'
+                  Button, 0x112144a00, {{16.0, 1165.7}, {370.0, 167.0}}, label: 'Open House, no tasks yet'
+                  Button, 0x1121448c0, {{16.0, 1340.7}, {370.0, 167.3}}, label: 'Open Church, no tasks yet'
+                Other, 0x112146580, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x112145e00, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x112146080, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x112146f80, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x1121443c0, {{369.0, 153.0}, {30.0, 659.0}}, label: 'Vertical scroll bar, 3 pages', value: 46%
+                  Other, 0x112144000, {{396.0, 391.7}, {3.0, 329.7}}
+                Other, 0x11296d180, {{369.0, 153.0}, {30.0, 659.0}}, label: 'Vertical scroll bar, 3 pages', value: 46%
+                  Other, 0x11296d2c0, {{396.0, 391.7}, {3.0, 329.7}}
+              ScrollView, 0x11296d400, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11296d540, {{402.0, 153.0}, {402.0, 2440.3}}
+                Other, 0x11296d680, {{771.0, 153.0}, {30.0, 687.0}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x11296d7c0, {{798.0, 156.0}, {3.0, 331.7}}
+                Other, 0x11296d900, {{771.0, 153.0}, {30.0, 687.0}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x11296f480, {{798.0, 156.0}, {3.0, 331.7}}
+              Button, 0x11296f980, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x11296fe80, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x11296fd40, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x11296fc00, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x11296fac0, {{305.3, 788.0}, {76.7, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x11212abc0, pid: 46698, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x11296f840, pid: 46698, label: 'Tasquel'
+  }
+)

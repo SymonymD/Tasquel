@@ -1,0 +1,75 @@
+Optional(Attributes: Application, 0x111b64000, pid: 67844, label: 'Tasquel'
+Element subtree:
+ →Application, 0x111b64000, pid: 67844, label: 'Tasquel'
+    Window (Main), 0x111b666c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x111b66800, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x111b66940, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x111b66a80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x111b66bc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x111b66d00, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x111b66e40, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x111b66f80, {{346.0, 60.7}, {44.0, 44.0}}, label: 'Close all cards'
+              Other, 0x111b67c00, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x111b67d40, {{0.0, 70.0}, {208.0, 25.3}}
+              StaticText, 0x111b67e80, {{97.0, 70.0}, {208.0, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x111a1d180, {{39.0, 95.0}, {324.0, 43.7}}, identifier: 'Week days', label: 'Today, Sunday, December 13, 2026, day 7 of 7'
+                StaticText, 0x111a1e6c0, {{76.3, 110.3}, {6.7, 13.0}}, label: '7'
+                StaticText, 0x111a1e580, {{113.3, 110.3}, {6.7, 13.0}}, label: '8'
+                StaticText, 0x111a1e440, {{150.3, 110.3}, {6.7, 13.0}}, label: '9'
+                StaticText, 0x111a1e080, {{183.9, 110.3}, {13.3, 13.0}}, label: '10'
+                StaticText, 0x111a1df40, {{220.9, 110.3}, {13.3, 13.0}}, label: '11'
+                StaticText, 0x111a1de00, {{257.9, 110.3}, {13.3, 13.0}}, label: '12'
+                StaticText, 0x111a1da40, {{295.5, 108.8}, {33.0, 16.0}}, label: '13th'
+                Image, 0x111a1d040, {{343.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x111a1ea80, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111a1e300, {{-402.0, 136.3}, {402.0, 349.3}}
+                Other, 0x111a1e1c0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111a1d680, {{-6.0, 557.7}, {3.0, 279.3}}
+                Other, 0x111a1e800, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111a1e940, {{-6.0, 557.7}, {3.0, 279.3}}
+              ScrollView, 0x111a1f0c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x108fc4f00, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x108fc70c0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x108fc75c0, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x1119408c0, {{0.0, 136.3}, {402.0, 659.3}}
+                  Button, 0x111940a00, {{16.0, 144.3}, {181.0, 123.3}}, label: 'Open Work, 0 of 2 tasks complete'
+                  Button, 0x111943d40, {{205.0, 144.3}, {181.0, 123.3}}, label: 'Open Bio 401, 0 of 2 tasks complete'
+                  Button, 0x111940780, {{16.0, 275.7}, {181.0, 125.0}}, label: 'Open Organic Chem, 0 of 1 tasks complete'
+                  Button, 0x111943840, {{205.0, 275.7}, {181.0, 125.0}}, label: 'Open Stats, no tasks yet'
+                  StaticText, 0x111943c00, {{32.0, 424.7}, {85.3, 27.7}}, label: 'Life'
+                  Button, 0x111943e80, {{291.7, 416.7}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Life'
+                  StaticText, 0x111940500, {{32.1, 460.4}, {96.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x1119403c0, {{18.0, 477.7}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x111875900, {{26.0, 534.0}, {44.0, 44.0}}, label: 'Complete Sunday Reset'
+                  StaticText, 0x111875680, {{74.0, 545.3}, {158.7, 38.7}}, label: 'Sunday Reset', value: today, 0 of 8 item...
+                  Button, 0x1118757c0, {{267.0, 534.0}, {44.0, 44.0}}, identifier: 'Fold Sunday Reset', label: 'Expand list', value: Sunday Reset
+                  Button, 0x108ff3840, {{309.7, 534.0}, {60.0, 44.0}}, label: 'Task options: List, Repeating'
+                    Image, 0x108ff3980, {{318.7, 550.0}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x108ff35c0, {{342.7, 548.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x108ff2a80, {{74.0, 572.3}, {85.7, 44.0}}, label: 'Change day of Sunday Reset'
+                  Button, 0x108ff3700, {{309.9, 605.0}, {60.0, 44.0}}, label: 'Close Life'
+                Other, 0x108ff3ac0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111af7e80, {{396.0, 139.3}, {3.0, 560.0}}
+                Other, 0x111af52c0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111af5900, {{396.0, 139.3}, {3.0, 560.0}}
+              ScrollView, 0x111af57c0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111af5680, {{402.0, 136.3}, {402.0, 659.3}}
+                Other, 0x111af5540, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111af5400, {{798.0, 247.7}, {3.0, 561.3}}
+                Other, 0x111af5040, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111af4f00, {{798.0, 247.7}, {3.0, 561.3}}
+              Button, 0x111af4000, {{304.7, 728.7}, {55.7, 44.0}}, label: 'Undo delete'
+              StaticText, 0x111af43c0, {{70.0, 741.5}, {222.7, 18.0}}, label: 'unchecked “Sunday Reset”'
+              Button, 0x111af4500, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'terminal', label: 'Settings'
+              Button, 0x111af4640, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x111af4780, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x111af48c0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x111af4a00, {{302.3, 788.0}, {79.7, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x111b64000, pid: 67844, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x111af4b40, pid: 67844, label: 'Tasquel'
+  }
+)

@@ -1,0 +1,100 @@
+Optional(Attributes: Application, 0x10f3cf700, pid: 23964, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10f3cf700, pid: 23964, label: 'Tasquel'
+    Window (Main), 0x10f3cf5c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10f3cf340, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10f3cfac0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10f3cf980, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10f3ccdc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10f3cd040, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x10f3ccf00, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10f3cca00, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x10f3cd180, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10f3cd2c0, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x10f3cf480, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x10f3cf200, {{41.0, 95.0}, {320.0, 43.7}}, identifier: 'Week days', label: 'Today, Saturday, December 12, 2026, day 6 of 7'
+                StaticText, 0x10f3cf0c0, {{77.9, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x10f3cef80, {{114.9, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x10f3cee40, {{151.9, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x10f3cfe80, {{185.4, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x102a83340, {{222.4, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x105874b40, {{260.5, 108.8}, {29.0, 16.0}}, label: '12th'
+                StaticText, 0x1069cc000, {{313.2, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x1069cc140, {{341.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10f336800, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106a05180, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x106a052c0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106a05400, {{-6.0, 557.7}, {3.0, 279.3}}
+                Other, 0x106a057c0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106a06080, {{-6.0, 557.7}, {3.0, 279.3}}
+              ScrollView, 0x106a05a40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106a07480, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x106a07ac0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x106a04280, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x106a04140, {{0.0, 136.3}, {402.0, 1064.0}}
+                  Button, 0x106a043c0, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x106a04500, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x106a04780, {{16.0, 272.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x106a04640, {{205.0, 272.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x106a048c0, {{16.0, 400.3}, {181.0, 123.3}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x106a04b40, {{205.0, 400.3}, {181.0, 123.3}}, label: 'Open Family, 0 of 2 tasks complete'
+                  StaticText, 0x106a04c80, {{32.0, 547.7}, {139.0, 27.7}}, label: 'Groceries'
+                  Button, 0x106a04dc0, {{306.0, 539.7}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Groceries'
+                  StaticText, 0x106a04f00, {{32.1, 583.4}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x106a05040, {{20.3, 600.7}, {44.0, 44.0}}, label: 'Add task'
+                  Other, 0x106a06e40, {{32.0, 658.3}, {337.7, 41.3}}
+                  Button, 0x106a07340, {{32.0, 658.3}, {48.3, 41.3}}, label: 'Move Groceries'
+                    Button, 0x106a07e80, {{32.0, 658.3}, {48.3, 41.3}}
+                      Image, 0x106a07d40, {{44.3, 669.0}, {23.3, 20.3}}, identifier: 'rectangle.2.swap', label: 'Two Rectangles Swapping Positions'
+                  Button, 0x106a07c00, {{84.3, 658.3}, {48.0, 41.3}}, identifier: 'Uncheck All', label: 'Uncheck All in Groceries'
+                  Button, 0x106a07980, {{100.0, 657.0}, {44.0, 44.0}}, label: 'Complete Groceries'
+                  StaticText, 0x106a075c0, {{142.3, 668.3}, {118.0, 22.0}}, label: 'Groceries'
+                  Button, 0x106a07840, {{269.0, 657.0}, {44.0, 44.0}}, identifier: 'Fold Groceries', label: 'Collapse list', value: Groceries
+                  Button, 0x106a06bc0, {{311.7, 657.0}, {58.0, 44.0}}, label: 'Task options: List, Carry Over'
+                    Image, 0x106a07200, {{320.7, 673.0}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x106a07700, {{344.7, 671.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x106a070c0, {{45.7, 703.3}, {44.0, 32.0}}, label: 'Complete yogurt'
+                  StaticText, 0x106a06f80, {{83.7, 709.7}, {286.0, 19.3}}, label: 'yogurt'
+                  Button, 0x106a066c0, {{45.7, 736.7}, {44.0, 32.0}}, label: 'Complete chicken'
+                  StaticText, 0x106a061c0, {{83.7, 743.0}, {286.0, 19.3}}, label: 'chicken'
+                  Button, 0x106a06d00, {{45.7, 770.0}, {44.0, 32.0}}, label: 'Complete rice'
+                  StaticText, 0x106a06940, {{83.7, 776.3}, {286.0, 19.3}}, label: 'rice'
+                  Button, 0x106a06a80, {{45.7, 803.3}, {44.0, 32.0}}, label: 'Complete coffee'
+                  StaticText, 0x106a06800, {{83.7, 809.7}, {286.0, 19.3}}, label: 'coffee'
+                  Button, 0x106a05b80, {{45.7, 836.7}, {44.0, 32.0}}, label: 'Mark cheese incomplete', Selected
+                  StaticText, 0x106a04a00, {{83.7, 843.0}, {286.0, 19.3}}, label: 'cheese'
+                  Button, 0x106a06440, {{45.7, 870.0}, {44.0, 32.0}}, label: 'Mark eggs incomplete', Selected
+                  StaticText, 0x106a06580, {{83.7, 876.3}, {286.0, 19.3}}, label: 'eggs'
+                  Button, 0x106a06300, {{45.7, 903.3}, {44.0, 32.0}}, label: 'Mark milk incomplete', Selected
+                  StaticText, 0x106a04000, {{83.7, 909.7}, {286.0, 19.3}}, label: 'milk'
+                  Button, 0x106a05f40, {{45.7, 936.7}, {44.0, 32.0}}, label: 'Mark bread incomplete', Selected
+                  StaticText, 0x106a05cc0, {{83.7, 943.0}, {286.0, 19.3}}, label: 'bread'
+                  Button, 0x106a05e00, {{45.7, 970.0}, {44.0, 32.0}}, label: 'Mark apples incomplete', Selected
+                  StaticText, 0x106a05900, {{83.7, 976.3}, {286.0, 19.3}}, label: 'apples'
+                  Button, 0x106168dc0, {{45.7, 1003.3}, {44.0, 32.0}}, label: 'Mark bananas incomplete', Selected
+                  StaticText, 0x10616b480, {{83.7, 1009.7}, {286.0, 19.3}}, label: 'bananas'
+                  Button, 0x1061697c0, {{46.0, 1028.7}, {44.0, 44.0}}, label: 'Add item to Groceries'
+                  Button, 0x106169a40, {{334.0, 1069.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Groceries'
+                Other, 0x106168c80, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106168b40, {{396.0, 139.3}, {3.0, 474.3}}
+                Other, 0x106168a00, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1061688c0, {{396.0, 139.3}, {3.0, 474.3}}
+              ScrollView, 0x106168780, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106168640, {{402.0, 136.3}, {402.0, 864.0}}
+                Other, 0x106169540, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106168000, {{798.0, 247.7}, {3.0, 589.3}}
+                Other, 0x106168500, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106168280, {{798.0, 247.7}, {3.0, 589.3}}
+              Button, 0x106168140, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1061683c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10f7c4000, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10f7c4140, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10f7c4280, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x10f3cf700, pid: 23964, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10f7c43c0, pid: 23964, label: 'Tasquel'
+  }
+)

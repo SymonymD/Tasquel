@@ -1,0 +1,109 @@
+Optional(Attributes: Application, 0x110e58c80, pid: 56232, label: 'Tasquel'
+Element subtree:
+ →Application, 0x110e58c80, pid: 56232, label: 'Tasquel'
+    Window (Main), 0x110e5aa80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x110e58000, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x110e58140, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x110e58280, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x110e583c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x110e58500, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x110e58640, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x110e58780, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x110e588c0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x110e58a00, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x110e58b40, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x110e5a300, {{41.0, 95.0}, {320.0, 43.7}}, identifier: 'Week days', label: 'Today, Saturday, December 12, 2026, day 6 of 7'
+                StaticText, 0x110e5a440, {{77.9, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x110e5a580, {{114.9, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x110e5a6c0, {{151.9, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x110e5a800, {{185.4, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x110e5a940, {{222.4, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x110e5abc0, {{260.5, 108.8}, {29.0, 16.0}}, label: '12th'
+                StaticText, 0x110e5ad00, {{313.2, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x110e5ae40, {{341.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x110e5af80, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x110e5b0c0, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x110e5b200, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x110e5b340, {{-6.0, 557.7}, {3.0, 279.3}}
+                Other, 0x110e5b480, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x110e5b5c0, {{-6.0, 557.7}, {3.0, 279.3}}
+              ScrollView, 0x110e5b700, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x110e5b840, {{0.0, -391.3}, {402.0, 1325.3}}
+                  Button, 0x110e5b980, {{16.0, -383.3}, {181.0, 190.0}}, label: 'Open Orders, pinned, 1 of 6 tasks complete'
+                  Button, 0x110e5bac0, {{205.0, -383.3}, {181.0, 190.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x110e5bc00, {{16.0, -185.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x110e5bd40, {{205.0, -185.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x110e5be80, {{16.0, -57.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x110dbda40, {{205.0, -57.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  StaticText, 0x110dbd900, {{32.0, 86.7}, {122.3, 27.7}}, label: 'Restock'
+                  Button, 0x110dbd7c0, {{306.0, 78.7}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Restock'
+                  StaticText, 0x110dbd400, {{32.1, 122.4}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x110dbd2c0, {{20.3, 139.7}, {44.0, 44.0}}, label: 'Add task'
+                  Other, 0x110dbd180, {{32.0, 197.3}, {337.7, 41.3}}
+                  Button, 0x110dbde00, {{32.0, 197.3}, {48.3, 41.3}}, label: 'Move Weekly restock'
+                    Button, 0x110dbf200, {{32.0, 197.3}, {48.3, 41.3}}
+                      Image, 0x110dbf0c0, {{44.3, 208.0}, {23.3, 20.3}}, identifier: 'rectangle.2.swap', label: 'Two Rectangles Swapping Positions'
+                  Button, 0x110dbef80, {{84.3, 197.3}, {48.0, 41.3}}, identifier: 'Uncheck All', label: 'Uncheck All in Weekly restock'
+                  Button, 0x110dbee40, {{100.0, 196.0}, {44.0, 44.0}}, label: 'Complete Weekly restock'
+                  StaticText, 0x110dbed00, {{142.3, 207.3}, {116.0, 22.3}}, label: 'Weekly restock', value: pinned
+                  Button, 0x110dbebc0, {{267.0, 196.0}, {44.0, 44.0}}, identifier: 'Fold Weekly restock', label: 'Collapse list', value: Weekly restock
+                  Button, 0x110dbea80, {{309.7, 196.0}, {60.0, 44.0}}, label: 'Task options: List, Repeating'
+                    Image, 0x110dbe940, {{318.7, 212.0}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'List'
+                    Image, 0x110dbe800, {{342.7, 210.3}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x110dbe6c0, {{45.7, 242.3}, {44.0, 32.0}}, label: 'Complete sugar'
+                  StaticText, 0x110dbe580, {{83.7, 248.7}, {286.0, 19.3}}, label: 'sugar'
+                  Button, 0x110dbe440, {{45.7, 275.7}, {44.0, 32.0}}, label: 'Complete vanilla'
+                  StaticText, 0x110dbe300, {{83.7, 282.0}, {286.0, 19.3}}, label: 'vanilla'
+                  Button, 0x110dbe1c0, {{45.7, 309.0}, {44.0, 32.0}}, label: 'Complete baking soda'
+                  StaticText, 0x110dbe080, {{83.7, 315.3}, {286.0, 19.3}}, label: 'baking soda'
+                  Button, 0x110dbdf40, {{45.7, 342.3}, {44.0, 32.0}}, label: 'Complete cocoa'
+                  StaticText, 0x110f58000, {{83.7, 348.7}, {286.0, 19.3}}, label: 'cocoa'
+                  Button, 0x110f58140, {{45.7, 375.7}, {44.0, 32.0}}, label: 'Complete piping bags'
+                  StaticText, 0x110f58280, {{83.7, 382.0}, {286.0, 19.3}}, label: 'piping bags'
+                  Button, 0x110f583c0, {{45.7, 409.0}, {44.0, 32.0}}, label: 'Complete cake boards'
+                  StaticText, 0x110f58500, {{83.7, 415.3}, {286.0, 19.3}}, label: 'cake boards'
+                  Button, 0x110f58640, {{45.7, 442.3}, {44.0, 32.0}}, label: 'Complete labels'
+                  StaticText, 0x110f58780, {{83.7, 448.7}, {286.0, 19.3}}, label: 'labels'
+                  Button, 0x110f588c0, {{45.7, 475.7}, {44.0, 32.0}}, label: 'Mark ribbon incomplete', Selected
+                  StaticText, 0x110f58a00, {{83.7, 482.0}, {286.0, 19.3}}, label: 'ribbon'
+                  Button, 0x110f58b40, {{45.7, 509.0}, {44.0, 32.0}}, label: 'Mark boxes incomplete', Selected
+                  StaticText, 0x110f58c80, {{83.7, 515.3}, {286.0, 19.3}}, label: 'boxes'
+                  Button, 0x110f58dc0, {{45.7, 542.3}, {44.0, 32.0}}, label: 'Mark eggs incomplete', Selected
+                  StaticText, 0x110f58f00, {{83.7, 548.7}, {286.0, 19.3}}, label: 'eggs'
+                  Button, 0x110f59040, {{45.7, 575.7}, {44.0, 32.0}}, label: 'Mark butter incomplete', Selected
+                  StaticText, 0x110f59180, {{83.7, 582.0}, {286.0, 19.3}}, label: 'butter'
+                  Button, 0x110f592c0, {{45.7, 609.0}, {44.0, 32.0}}, label: 'Mark flour incomplete', Selected
+                  StaticText, 0x110f59400, {{83.7, 615.3}, {286.0, 19.3}}, label: 'flour'
+                  Button, 0x110f59540, {{46.0, 634.3}, {44.0, 44.0}}, label: 'Add item to Weekly restock'
+                  Button, 0x110f59680, {{334.0, 675.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Restock'
+                  Button, 0x110f597c0, {{16.0, 734.0}, {181.0, 120.0}}, label: 'Open Market, no tasks yet'
+                Other, 0x110f59900, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x110f59a40, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x110f59b80, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x110f59cc0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x110f59e00, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 85%
+                  Other, 0x110f59f40, {{396.0, 375.7}, {3.0, 391.3}}
+                Other, 0x110f5a080, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 85%
+                  Other, 0x110f5a1c0, {{396.0, 375.7}, {3.0, 391.3}}
+              ScrollView, 0x110f5a300, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x110f5a440, {{402.0, 136.3}, {402.0, 1276.3}}
+                Other, 0x110f5a580, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x110f5a6c0, {{798.0, 230.0}, {3.0, 607.0}}
+                Other, 0x110f5a800, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x110f5a940, {{798.0, 230.0}, {3.0, 607.0}}
+              Button, 0x110f5aa80, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x110f5abc0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x110f5ad00, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x110f5ae40, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x110f5af80, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x110f5b0c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x110f5b200, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x110f5b340, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x110e58c80, pid: 56232, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x110f5b480, pid: 56232, label: 'Tasquel'
+  }
+)

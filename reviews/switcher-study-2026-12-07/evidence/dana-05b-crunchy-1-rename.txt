@@ -1,0 +1,198 @@
+Optional(Attributes: Application, 0x11369d680, pid: 77605, label: 'Tasquel'
+Element subtree:
+ →Application, 0x11369d680, pid: 77605, label: 'Tasquel'
+    Window (Main), 0x11369fac0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11369c280, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11369c000, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11369c140, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11369c780, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11369c8c0, {{0.0, 62.0}, {402.0, 484.0}}
+              Button, 0x11369ca00, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x11369cb40, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close all cards'
+              Other, 0x11369d7c0, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x11369da40, {{0.0, 70.0}, {139.3, 25.3}}
+              StaticText, 0x11369db80, {{131.3, 70.0}, {139.3, 25.3}}, label: 'Week of Dec 7'
+              Button, 0x11369dcc0, {{44.0, 95.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 9, 2026, day 3 of 7'
+                StaticText, 0x11369de00, {{80.9, 110.3}, {7.3, 13.0}}, label: '7'
+                StaticText, 0x11369e1c0, {{117.9, 110.3}, {7.3, 13.0}}, label: '8'
+                StaticText, 0x11369df40, {{152.5, 108.8}, {23.0, 16.0}}, label: '9th'
+                StaticText, 0x11369e080, {{199.2, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x11369e300, {{236.2, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x11369e440, {{273.2, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x11369e580, {{310.2, 110.3}, {14.3, 13.0}}, label: '13'
+                Image, 0x11369e6c0, {{338.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x11369ea80, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11369e800, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x11369e940, {{-33.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11369ebc0, {{-6.0, 207.7}, {3.0, 279.3}}
+                Other, 0x11369ed00, {{-33.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11369ee40, {{-6.0, 207.7}, {3.0, 279.3}}
+              ScrollView, 0x11369ef80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11369f0c0, {{0.0, -381.7}, {402.0, 1326.3}}
+                  Button, 0x11369f200, {{16.0, -373.7}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x11369f340, {{205.0, -373.7}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x11369f480, {{16.0, -245.7}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x11369f5c0, {{205.0, -245.7}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x11369f700, {{16.0, -117.7}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x11369c640, {{205.0, -117.7}, {181.0, 120.0}}, label: 'Open Money, no tasks yet'
+                  StaticText, 0x11369c500, {{32.0, 26.3}, {182.0, 27.7}}, label: 'Subscriptions'
+                  Button, 0x11369c3c0, {{306.0, 18.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Subscriptions'
+                  StaticText, 0x11369fd40, {{32.1, 62.1}, {119.3, 21.0}}, label: '0 of 7 complete'
+                  Button, 0x11369f980, {{20.3, 79.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x11369f840, {{20.3, 135.7}, {44.0, 44.0}}, label: 'Complete Spotify renews', value: expires in 13 days...
+                  StaticText, 0x11369fc00, {{62.7, 147.0}, {121.7, 22.0}}, label: 'Spotify renews', value: date repeats every...
+                  Button, 0x10ae8cb40, {{269.3, 135.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Spotify renews'
+                  Button, 0x10afcb480, {{312.0, 135.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x10afcb340, {{320.7, 149.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10afcbc00, {{344.7, 149.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10afcbd40, {{62.7, 165.3}, {148.7, 44.0}}, label: 'Change date of Spotify renews'
+                  Button, 0x10afcb980, {{20.3, 218.7}, {44.0, 44.0}}, label: 'Complete Netflix bill', value: expires in 9 days,...
+                  StaticText, 0x10afcbac0, {{62.7, 230.0}, {80.7, 22.0}}, label: 'Netflix bill', value: date repeats every...
+                  Button, 0x10afc9400, {{269.3, 218.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Netflix bill'
+                  Button, 0x10afc9540, {{312.0, 218.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x10afcad00, {{320.7, 232.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10afc92c0, {{344.7, 232.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10afc9180, {{62.7, 248.3}, {141.0, 44.0}}, label: 'Change date of Netflix bill'
+                  Button, 0x10afc9040, {{20.3, 301.7}, {44.0, 44.0}}, label: 'Complete Cancel Planet Fitness membership'
+                  StaticText, 0x10afc8f00, {{62.7, 313.0}, {180.0, 61.3}}, label: 'Cancel Planet Fitness membership'
+                  Button, 0x10afcb840, {{269.3, 301.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Cancel Planet Fitness membership'
+                  Button, 0x10afcabc0, {{312.0, 301.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10afcb5c0, {{320.7, 315.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10afcae40, {{344.7, 315.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10afcaa80, {{165.7, 333.7}, {44.0, 44.0}}, identifier: 'Open link Cancel Planet Fitness membership', label: 'Open link, planetfitness.com'
+                  Button, 0x10afca800, {{20.3, 389.3}, {44.0, 44.0}}, label: 'Complete Audible: stop', value: expires in 21 days...
+                  StaticText, 0x10afca6c0, {{62.7, 400.7}, {107.0, 22.0}}, label: 'Audible: stop'
+                  Button, 0x10afca580, {{62.7, 411.0}, {150.0, 44.0}}, label: 'Change date of Audible: stop'
+                  Button, 0x10afca440, {{269.3, 389.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Audible: stop'
+                  Button, 0x10afca940, {{312.0, 389.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x113694000, {{320.7, 402.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x113694140, {{344.7, 403.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x113694280, {{20.3, 456.0}, {44.0, 44.0}}, label: 'Complete Cancel Crunchyroll', value: expires in 24 days...
+                  TextField, 0x1136943c0, {{62.7, 464.7}, {188.0, 25.3}}, identifier: 'Task name', label: 'Task name', value: Cancel Crunchyroll, Keyboard Focused
+                    Other, 0x113694500, {{62.7, 464.7}, {0.0, 0.0}}, identifier: '_UITextSelectionRangeAdjustmentContainerView'
+                      Other, 0x113694640, {{62.7, 464.7}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                        Other, 0x113694780, {{55.4, 451.2}, {16.5, 16.5}}
+                        Other, 0x1136948c0, {{62.7, 464.7}, {2.0, 0.0}}
+                      Other, 0x113694a00, {{62.7, 464.7}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                        Other, 0x113694b40, {{55.4, 451.2}, {16.5, 16.5}}
+                        Other, 0x113694c80, {{62.7, 464.7}, {2.0, 0.0}}
+                    Other, 0x113694dc0, {{62.7, 474.3}, {188.0, 12.7}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                      Other, 0x113694f00, {{65.7, 484.0}, {182.0, 3.0}}
+                  Button, 0x113695040, {{269.3, 456.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Cancel Crunchyroll'
+                  Button, 0x113695180, {{312.0, 456.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x1136952c0, {{320.7, 469.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x113695400, {{344.7, 470.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x113695540, {{333.7, 456.0}, {44.0, 44.0}}, identifier: 'checkmark', label: 'Save Name', Selected
+                  Button, 0x113695680, {{20.3, 513.7}, {44.0, 44.0}}, label: 'Complete Peacock - cancel', value: expires in 2 days,...
+                  StaticText, 0x1136957c0, {{62.7, 514.7}, {177.7, 39.3}}, label: 'Peacock - cancel', value: Friday
+                  Button, 0x113695900, {{204.3, 513.7}, {44.0, 44.0}}, identifier: 'Open link Peacock - cancel', label: 'Open subscription page, Peacock'
+                  Button, 0x113695a40, {{269.3, 513.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Peacock - cancel'
+                  Button, 0x113695b80, {{312.0, 513.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x113695cc0, {{320.7, 527.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x113695e00, {{344.7, 527.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x113695f40, {{60.0, 542.3}, {44.0, 44.0}}, label: 'Change date of Peacock - cancel'
+                  Button, 0x113696080, {{20.3, 587.3}, {44.0, 44.0}}, label: 'Complete Cancel Paramount+ trial', value: expires in 6 days,...
+                  StaticText, 0x1136961c0, {{62.7, 598.7}, {165.3, 61.3}}, label: 'Cancel Paramount+ trial'
+                  Button, 0x113696300, {{269.3, 587.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Cancel Paramount+ trial'
+                  Button, 0x113696440, {{312.0, 587.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x113696580, {{320.7, 600.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1136966c0, {{344.7, 601.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x113696800, {{94.3, 619.3}, {44.0, 44.0}}, identifier: 'Open link Cancel Paramount+ trial', label: 'Open subscription page, Paramount+'
+                  Button, 0x113696940, {{62.7, 648.3}, {137.0, 44.0}}, label: 'Change date of Cancel Paramount+ trial'
+                  Button, 0x113696a80, {{334.0, 685.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Subscriptions'
+                  Button, 0x113696bc0, {{16.0, 744.7}, {181.0, 120.0}}, label: 'Open Home, no tasks yet'
+                Other, 0x113696d00, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x113696e40, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x113696f80, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1136970c0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x113697200, {{369.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 4 pages', value: 53%
+                  Other, 0x113697340, {{396.0, 236.7}, {3.0, 164.7}}
+                Other, 0x113697480, {{369.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 4 pages', value: 53%
+                  Other, 0x1136975c0, {{396.0, 236.7}, {3.0, 164.7}}
+              ScrollView, 0x113697700, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x113697840, {{402.0, 136.3}, {402.0, 1235.7}}
+                Other, 0x113697980, {{771.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x113697ac0, {{798.0, 139.3}, {3.0, 173.0}}
+                Other, 0x113697c00, {{771.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                  Other, 0x113697d40, {{798.0, 139.3}, {3.0, 173.0}}
+              Button, 0x113697e80, {{338.0, 490.0}, {48.0, 48.0}}, identifier: 'keyboard.chevron.compact.down', label: 'Done'
+    Window, 0x113698000, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113698140, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x113698280, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1136983c0, {{0.0, 546.0}, {402.0, 328.0}}
+          Other, 0x113698500, {{0.0, 546.0}, {402.0, 328.0}}, identifier: 'inputView'
+    Window, 0x113698640, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113698780, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1136988c0, {{0.0, 546.0}, {402.0, 328.0}}
+          Other, 0x113698a00, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x113698b40, {{0.0, 546.0}, {402.0, 44.0}}
+              Other, 0x113698c80, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'CenterPageView'
+                Other, 0x113698dc0, {{0.0, -54.0}, {402.0, 1244.0}}
+                  ScrollView, 0x113698f00, {{0.0, 546.0}, {402.0, 44.0}}
+                Other, 0x113699040, {{0.0, 546.0}, {402.0, 44.0}}
+                  Other, 0x113699180, {{0.0, 546.0}, {402.0, 44.0}}
+                    Other, 0x1136992c0, {{0.0, 546.0}, {402.0, 44.0}}, label: 'Typing Predictions'
+                      Other, 0x113699400, {{0.0, 546.0}, {402.0, 44.0}}
+                        Other, 0x113699540, {{0.0, 546.0}, {402.0, 44.0}}
+                          Button, 0x113699680, {{0.0, 546.0}, {134.0, 44.0}}, label: '“Crunchyroll”'
+                          Button, 0x1136997c0, {{134.0, 546.0}, {134.0, 44.0}}
+                          Button, 0x113699900, {{268.0, 546.0}, {134.0, 44.0}}
+          Other, 0x113699a40, {{0.0, 546.0}, {402.0, 329.0}}
+            Other, 0x113699b80, {{0.0, 546.0}, {402.0, 329.0}}
+              Other, 0x113699cc0, {{0.0, 546.0}, {402.0, 329.0}}
+          Other, 0x113699e00, {{0.0, 590.0}, {402.0, 226.0}}
+            Keyboard, 0x113699f40, {{0.0, 590.0}, {402.0, 226.0}}
+              Other, 0x11369a080, {{0.0, 590.0}, {402.0, 226.0}}
+                Other, 0x11369a1c0, {{0.0, 590.0}, {402.0, 226.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Key, 0x11369a300, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x11369a440, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x11369a580, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x11369a6c0, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x11369a800, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x11369a940, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x11369aa80, {{4.7, 597.0}, {39.3, 54.0}}, label: 'q'
+                  Key, 0x11369abc0, {{44.0, 597.0}, {39.7, 54.0}}, label: 'w'
+                  Key, 0x11369ad00, {{83.7, 597.0}, {39.3, 54.0}}, label: 'e'
+                  Key, 0x11369ae40, {{123.0, 597.0}, {39.7, 54.0}}, label: 'r'
+                  Key, 0x11369af80, {{162.7, 597.0}, {39.3, 54.0}}, label: 't'
+                  Key, 0x11369b0c0, {{202.0, 597.0}, {39.7, 54.0}}, label: 'y'
+                  Key, 0x11369b200, {{241.7, 597.0}, {39.3, 54.0}}, label: 'u'
+                  Key, 0x11369b340, {{281.0, 597.0}, {39.7, 54.0}}, label: 'i'
+                  Key, 0x11369b480, {{320.7, 597.0}, {39.3, 54.0}}, label: 'o'
+                  Key, 0x11369b5c0, {{360.0, 597.0}, {39.7, 54.0}}, label: 'p'
+                  Key, 0x11369b700, {{24.3, 651.0}, {39.3, 54.0}}, label: 'a'
+                  Key, 0x11369b840, {{63.7, 651.0}, {39.7, 54.0}}, label: 's'
+                  Key, 0x11369b980, {{103.3, 651.0}, {39.3, 54.0}}, label: 'd'
+                  Key, 0x11369bac0, {{142.7, 651.0}, {39.7, 54.0}}, label: 'f'
+                  Key, 0x11369bc00, {{182.3, 651.0}, {39.3, 54.0}}, label: 'g'
+                  Key, 0x11369bd40, {{221.7, 651.0}, {39.7, 54.0}}, label: 'h'
+                  Key, 0x11369be80, {{261.3, 651.0}, {39.3, 54.0}}, label: 'j'
+                  Key, 0x10ae58000, {{300.7, 651.0}, {39.7, 54.0}}, label: 'k'
+                  Key, 0x10ae58140, {{340.3, 651.0}, {39.3, 54.0}}, label: 'l'
+                  Button, 0x10ae58280, {{4.7, 705.0}, {51.3, 54.0}}, identifier: 'shift', label: 'shift'
+                  Key, 0x10ae583c0, {{63.7, 705.0}, {39.7, 54.0}}, label: 'z'
+                  Key, 0x10ae58500, {{103.3, 705.0}, {39.3, 54.0}}, label: 'x'
+                  Key, 0x10ae58640, {{142.7, 705.0}, {39.7, 54.0}}, label: 'c'
+                  Key, 0x10ae58780, {{182.3, 705.0}, {39.3, 54.0}}, label: 'v'
+                  Key, 0x10ae588c0, {{221.7, 705.0}, {39.7, 54.0}}, label: 'b'
+                  Key, 0x10ae58a00, {{261.3, 705.0}, {39.3, 54.0}}, label: 'n'
+                  Key, 0x10ae58b40, {{300.7, 705.0}, {39.7, 54.0}}, label: 'm'
+                  Key, 0x10ae58c80, {{348.0, 705.0}, {51.7, 54.0}}, identifier: 'delete', label: 'delete'
+                  Key, 0x10ae58dc0, {{4.7, 759.0}, {98.7, 54.0}}, identifier: 'more', label: 'numbers'
+                  Key, 0x10ae58f00, {{103.3, 759.0}, {197.3, 54.0}}, identifier: 'space', label: 'space'
+                  Button, 0x10ae59040, {{300.7, 759.0}, {99.0, 54.0}}, identifier: 'Return', label: 'return'
+          Other, 0x10ae59180, {{0.0, 590.0}, {402.0, 284.0}}
+            Button, 0x10ae592c0, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Emoji'
+              StaticText, 0x10ae59400, {{8.5, 805.7}, {0.0, 0.0}}
+            Button, 0x10ae59540, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x10ae59680, {{325.4, 805.4}, {0.0, 0.0}}
+            Button, 0x10ae597c0, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x10ae59900, {{325.4, 805.4}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x11369d680, pid: 77605, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10ae59a40, pid: 77605, label: 'Tasquel'
+  }
+)
