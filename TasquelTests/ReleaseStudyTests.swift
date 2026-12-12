@@ -75,8 +75,10 @@ struct ReleaseStudyTests {
         let rollUp = try #require(d.store.takeRollUpForNewWeek())
         #expect(rollUp.weekStart == day(2099, 3, 2), "from the week last opened")
         #expect(rollUp.throughWeek == day(2099, 3, 9), "through the latest saved week before this one")
-        #expect(rollUp.leftBehind.map(\.task.title).sorted() == ["Dentist", "Permission slips", "Report cards"],
+        // (A Carry Over task's date is a deadline since 2026-12-08: Permission slips carried on, late.)
+        #expect(rollUp.leftBehind.map(\.task.title).sorted() == ["Dentist", "Report cards"],
                 "the week last used too (it said \"Nothing left behind\")")
+        #expect(rollUp.carriedOver.map(\.task.title).contains("Permission slips"))
         #expect(rollUp.leftBehind.first { $0.task.title == "Report cards" }?.weekStart == day(2099, 3, 9), "each says its week")
         #expect(d.store.weekRollUp() == rollUp, "the same from the drop-down later that week")
 
@@ -120,7 +122,7 @@ struct ReleaseStudyTests {
         let options = TaskOptionsPicker(type: late.taskType, mode: late.mode, theme: .system, rc: .green,
                                         onSelectType: { _ in }, onSelectMode: { _ in },
                                         date: late.expiresOn, dateRepeat: late.dateRepeat,
-                                        lateSince: late.expiresOn, onSelectDate: { _, _, _ in })
+                                        lateSince: late.expiresOn, onSelectDate: { _, _, _, _ in })
         #expect(options.hint == "Late since Fri, Mar 6 · carries over until it's done", "was \"Carries over until Fri, Mar 6\"")
         let calendar = Calendar.weekDates()
         #expect(ExpiryPicker.summary(picked: late.expiresOn, wholeWeek: false, repeats: nil, lateSince: late.expiresOn, calendar: calendar)
@@ -136,7 +138,8 @@ struct ReleaseStudyTests {
     func ranOutFromAPastWeek() throws {
         let d = Day(2099, 3, 4)
         let card = d.firstCard.id
-        let slips = try #require(d.store.addTask(categoryID: card, title: "Permission slips", mode: .carryOver))
+        // One-Time: a Carry Over task's date is a deadline, carried here late (2026-12-08).
+        let slips = try #require(d.store.addTask(categoryID: card, title: "Permission slips", mode: .oneTime))
         d.store.setTaskDate(categoryID: card, taskID: slips, lastDay: day(2099, 3, 6))
         let plants = try #require(d.store.addTask(categoryID: card, title: "Water plants", mode: .oneTime))
         d.store.setTaskDate(categoryID: card, taskID: plants, lastDay: day(2099, 3, 5))

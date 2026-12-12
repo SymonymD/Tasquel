@@ -35,7 +35,11 @@ struct SettingsSheet: View {
     @State private var notificationsDenied = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var showTour = false
-    @AppStorage(AppIconSwitcher.matchesThemeKey) private var iconMatchesTheme = true
+    /// Settings ▸ App Icon's choice (`AppIconChoice`, UserDefaults).
+    @State private var iconChoice = AppIconChoice.stored()
+    /// An icon's width in the App Icon carousel: its picture, or its name where that's wider
+    /// (two lines at most); it grows with the text size, so names never break mid-word.
+    @ScaledMetric(relativeTo: .caption) private var appIconItemWidth: CGFloat = 74
 
     private var theme: AppearanceMode { store.appearanceMode }
     private var rc: RetroColor { store.retroColor }
@@ -92,17 +96,21 @@ struct SettingsSheet: View {
 
     private var standardSettings: some View {
         List {
-            Section {
+            Section("Appearance") {
                 appearanceRows
-                appIconToggle
-            } header: {
-                Text("Appearance")
-            } footer: {
-                if AppIconSwitcher.isSupported {
-                    Text("Uses the retro home-screen icon with the Retro theme. iOS confirms each icon change.")
-                }
             }
             .listRowBackground(rowBackground)
+            if AppIconSwitcher.isSupported {
+                Section {
+                    appIconCarousel
+                        .listRowInsets(EdgeInsets())
+                } header: {
+                    Text("App Icon")
+                } footer: {
+                    Text(Self.appIconFooter)
+                }
+                .listRowBackground(rowBackground)
+            }
             Section("Week") {
                 weekStartRow
             }
@@ -215,10 +223,17 @@ struct SettingsSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 retroSection("APPEARANCE") {
                     appearanceRows
-                    appIconToggle
                 }
                 retroSection("TERMINAL_COLOR") {
                     retroColorPalette
+                }
+                if AppIconSwitcher.isSupported {
+                    retroSection("APP_ICON") {
+                        appIconCarousel
+                        Text(Self.appIconFooter)
+                            .font(.system(.caption, design: .monospaced))
+                            .foregroundStyle(Theme.textTertiary(theme, rc: rc))
+                    }
                 }
                 retroSection("WEEK") {
                     weekStartRow
@@ -340,7 +355,7 @@ struct SettingsSheet: View {
         ForEach(AppearanceMode.allCases, id: \.self) { mode in
             Button {
                 store.setAppearance(mode)
-                AppIconSwitcher.update(for: mode, matchingTheme: iconMatchesTheme)
+                AppIconSwitcher.update(for: mode, choice: iconChoice)
             } label: {
                 HStack {
                     if retro {
@@ -404,7 +419,7 @@ struct SettingsSheet: View {
             settingsMenu("Remind", systemImage: "calendar.badge.clock",
                          selection: Binding(get: { store.expiryReminderDaysBefore },
                                             set: { store.setExpiryReminder(daysBefore: $0, time: store.expiryReminderTime) }),
-                         options: (0...3).map { ($0, Self.daysBeforeWords($0)) })
+                         options: ChecklistStore.reminderDaysBefore.map { ($0, Self.daysBeforeWords($0)) })
             settingsMenu("At", systemImage: "clock",
                          selection: Binding(get: { store.expiryReminderTime },
                                             set: { store.setExpiryReminder(daysBefore: store.expiryReminderDaysBefore, time: $0) }),
@@ -442,6 +457,7 @@ struct SettingsSheet: View {
         switch days {
         case 0: "On the Day"
         case 1: "1 Day Before"
+        case 7: "1 Week Before"
         default: "\(days) Days Before"
         }
     }
@@ -496,29 +512,90 @@ struct SettingsSheet: View {
         let days = switch store.expiryReminderDaysBefore {
         case 0: "on the day of"
         case 1: "the day before"
+        case 7: "a week before"
         default: "\(store.expiryReminderDaysBefore) days before"
         }
-        let what = "Time Alerts: a notification at a task's time, or the minutes before it its alert says, on its day or date, or every day until it's done; Mark Done on it checks the task off. Expiration Reminders: a notification at \(TaskTime.text(store.expiryReminderTime)) \(days) a task's date (set with the calendar in its options, or in a card's edit mode): its last day, or for a bill that repeats every month, the day it's due."
+        // (It read "or the minutes before it its alert says", and never named the snooze:
+        // Jordan, the switcher study 2026-12-07.)
+        let what = "Time Alerts: a notification at a task's time, or as many minutes before as its alert says, on its day or date (or every day until it's done). From it, Mark Done checks off a checkbox, and Remind Me in 1 Hour or Tomorrow brings it back. Expiration Reminders: a notification at \(TaskTime.text(store.expiryReminderTime)) \(days) a task's date (set with the calendar in its options, or in a card's edit mode): its last day, or for a bill that repeats every month, the day it's due. A task with an alert of its own (with its time: a day or a week before, or a date and time) gets that instead."
         return notificationsDenied && (store.remindsBeforeExpiry || store.alertsAtTaskTimes)
             ? what + " Notifications are off for Tasquel: turn them on in the Settings app." : what
     }
 
-    /// Whether the home-screen icon turns retro with the Retro theme.
-    @ViewBuilder
-    private var appIconToggle: some View {
-        if AppIconSwitcher.isSupported {
-            Toggle(isOn: $iconMatchesTheme) {
-                if retro {
-                    Text("> Match App Icon to Theme").font(Theme.bodyFont(theme)).accessibilityLabel("Match App Icon to Theme")
-                } else {
-                    Label("Match App Icon to Theme", systemImage: "app.badge")
+    /// Settings ▸ App Icon (the user, 2026-12-06, from the concepts page): Match Theme, the
+    /// default (the retro icon with Retro, Tasquel's otherwise), then the five icons; it replaced
+    /// the Match App Icon to Theme switch. One row of pictures with their names that slides
+    /// sideways, the picked one ringed and its name bold (the user, 2026-12-07: "a dropdown or a
+    /// carousel"; a list of six rows was most of a screen, and a menu would show names, not the
+    /// pictures). It opens on the picked one. "Retro" and "Light" are themes' names too, so each
+    /// icon's identifier says it's an icon.
+    private var appIconCarousel: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: retro ? 10 : 12) {
+                    ForEach(AppIconChoice.allCases) { choice in
+                        appIconItem(choice).id(choice)
+                    }
                 }
+                .padding(.horizontal, retro ? 0 : 16)
+                .padding(.vertical, retro ? 4 : 12)
             }
-            .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
-            .onChange(of: iconMatchesTheme) { _, matching in
-                AppIconSwitcher.update(for: store.appearanceMode, matchingTheme: matching)
-            }
+            .scrollIndicators(.hidden)
+            .accessibilityIdentifier("App Icon Carousel")
+            .onAppear { proxy.scrollTo(iconChoice, anchor: .center) }
         }
+    }
+
+    static let appIconFooter = "Match Theme: Retro's icon with the Retro theme, Tasquel's otherwise. iOS confirms each icon change."
+
+    private func appIconItem(_ choice: AppIconChoice) -> some View {
+        let picked = iconChoice == choice
+        let ring = retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : Color.blue
+        return Button {
+            iconChoice = choice
+            choice.save()
+            AppIconSwitcher.update(for: store.appearanceMode, choice: choice)
+        } label: {
+            VStack(spacing: 6) {
+                Image(choice.pictureName)
+                    .resizable()
+                    .frame(width: 60, height: 60)
+                    .clipShape(RoundedRectangle(cornerRadius: retro ? 3 : 13.5, style: .continuous))
+                    .overlay {
+                        if retro {
+                            RoundedRectangle(cornerRadius: 3).stroke(Theme.cardBorder(theme, rc: rc), lineWidth: 1)
+                        } else {
+                            // A hairline, so Light's pale edge doesn't fade into a light row.
+                            RoundedRectangle(cornerRadius: 13.5, style: .continuous)
+                                .strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5)
+                        }
+                    }
+                    .padding(4)
+                    .overlay {
+                        // The picked one's ring: a shape, not a color alone.
+                        RoundedRectangle(cornerRadius: retro ? 5 : 17, style: .continuous)
+                            .strokeBorder(picked ? ring : .clear, lineWidth: 2.5)
+                    }
+                    .hiddenFromVoiceOver()
+                Text(retro ? choice.label.uppercased() : choice.label)
+                    .font(retro ? .system(.caption, design: .monospaced).weight(picked ? .bold : .regular)
+                                : .caption.weight(picked ? .semibold : .regular))
+                    .foregroundStyle(retro ? (picked ? Theme.accent(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+                                           : (picked ? Color.primary : Color.secondary))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(width: max(68, appIconItemWidth))
+            .contentShape(Rectangle())
+        }
+        // Plain: in a List row, buttons of the automatic style all fire from one tap.
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(choice.label)
+        .accessibilityHint(choice.detail ?? "")
+        .accessibilityIdentifier("App Icon \(choice.label)")
+        .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
     }
 
     private var retroColorPalette: some View {

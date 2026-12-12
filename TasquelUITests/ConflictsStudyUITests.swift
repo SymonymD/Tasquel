@@ -1,7 +1,8 @@
 import XCTest
 
 /// The switcher study of 2026-11-25 (collisions between 1.2's features and 1.1's), as the
-/// testers met them on screen: dates typed line after line all stay offered; Coming Up; a Day
+/// testers met them on screen: dates typed line after line are all dated (offered until
+/// 2026-12-10); Coming Up; a Day
 /// goal's row at XXXL; a past week's checkbox; a long date mark at the default size.
 final class ConflictsStudyUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -36,10 +37,12 @@ final class ConflictsStudyUITests: XCTestCase {
     private var setDateButtons: XCUIElementQuery { XCUIApplication().buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Set date to")) }
 
     /// Three dated lines typed one after another (all four testers lost every date but the
-    /// last): each keeps its date offered on its own line; Set Date on the bill sets it,
-    /// monthly; Coming Up then lists the dates ahead, and a tap goes to one's week.
+    /// last, 2026-11-25, when the note offered them): each is dated at once (since 2026-12-10,
+    /// "just.. set the date for the user"), out of its name; the bill monthly, which asks Hide
+    /// Until in a pop-up as it's added (answered Don't Hide, so it stays here); Coming Up then
+    /// lists the dates ahead, and a tap goes to one's week.
     @MainActor
-    func testDatesTypedInARowStayOffered() throws {
+    func testDatesTypedInARowAreSet() throws {
         let app = XCUIApplication()
         launch(app)
         openErrands(app)
@@ -47,26 +50,24 @@ final class ConflictsStudyUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         for line in ["Cardiologist Dec 10", "pay electric bill dec 29th", "Dentist Dec 22"] {
-            field.typeText(line + "\n")
+            app.openAddTaskField().typeText(line + "\n")
             Thread.sleep(forTimeInterval: 3)  // Smart Add's rules take 2 s
+            let ask = app.alerts["Hide “pay electric bill” Until…"]
+            if line.contains("bill") {
+                XCTAssertTrue(ask.waitForExistence(timeout: 3), "a bill is every month: Hide Until asks")
+                ask.buttons["Don't Hide"].tap()
+                XCTAssertTrue(ask.waitForNonExistence(timeout: 2))
+                Thread.sleep(forTimeInterval: 0.6)
+            }
         }
         closeKeyboard(app)
-        XCTAssertEqual(setDateButtons.count, 3, "every date still offered")
-        let bill = app.buttons["Set date to Tuesday, December 29, every month"]
-        XCTAssertTrue(bill.exists, "a bill is offered every month")
-        shot("offers")
-
-        bill.tap()
-        Thread.sleep(forTimeInterval: 1)
-        XCTAssertFalse(bill.exists)
+        XCTAssertFalse(setDateButtons.firstMatch.exists, "nothing offered")
+        for name in ["Cardiologist", "pay electric bill", "Dentist"] {
+            XCTAssertTrue(app.buttons["Change date of \(name)"].exists, "\(name) is dated, the date out of its name")
+        }
         let named = NSPredicate(format: "label ==[c] %@", "pay electric bill")
-        XCTAssertTrue(app.staticTexts.matching(named).firstMatch.exists, "the date's words out of its name")
-        XCTAssertEqual(setDateButtons.count, 2, "the others still offered")
-        let dismiss = app.buttons["No date"].firstMatch
-        dismiss.tap()
-        Thread.sleep(forTimeInterval: 0.6)
-        XCTAssertEqual(setDateButtons.count, 1)
-        shot("after-set-and-dismiss")
+        XCTAssertTrue(app.staticTexts.matching(named).firstMatch.exists)
+        shot("dated")
 
         // Coming Up: the bill and its next ones.
         app.buttons["Week days"].tap()
@@ -102,7 +103,9 @@ final class ConflictsStudyUITests: XCTestCase {
         field.tap()
         field.typeText("Pills 2 a day")
         app.buttons["Smart Add"].tap()
-        Thread.sleep(forTimeInterval: 3.5)
+        // Its settings, opened by its sliders (Smart Add leaves them shut since 2026-12-11).
+        app.goalSliders(for: "Pills").tap()
+        Thread.sleep(forTimeInterval: 1.5)
         closeKeyboard(app)
         shot("xxxl-goal")
         let screen = app.windows.firstMatch.frame

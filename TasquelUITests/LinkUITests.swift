@@ -89,6 +89,13 @@ final class LinkUITests: XCTestCase {
     /// the link's numbers don't make it a goal.
     @MainActor
     func testSmartAddLeavesTheLinkAlone() throws {
+        // On a Monday: later in the week Monday has gone by, and the task goes to next week, its
+        // row counting down, with no Smart Add note here (since 2026-12-08).
+        app.terminate()
+        app.launchArguments += ["-demoToday", "2026-12-07"]
+        app.launch()
+        if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 3) { app.buttons["Skip"].tap() }
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
         let addTask = app.addTaskField
         XCTAssertTrue(addTask.waitForExistence(timeout: 3))
         addTask.typeText("Workout mix https://open.spotify.com/playlist/12345 every Monday")

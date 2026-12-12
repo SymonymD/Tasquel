@@ -134,8 +134,11 @@ struct LogicTest12FixTests {
         let p = LogicPhone(clock: TestClock(2099, 6, 22))
         p.store.addCategory(name: "Admin", symbol: "tray")
         p.pressReturn("Old receipt scan", in: "Admin")
-        p.smartAdd("Renew domain 7/15", in: "Admin")
+        // (Smart Add sets a date at once since 2026-12-10: an offer saved from before.)
         let admin = p.cardID("Admin")
+        let renewID = try #require(p.store.addTask(categoryID: admin, title: "Renew domain 7/15", mode: .carryOver))
+        p.store.offerDate(OfferedDate(day: DayKey(year: 2099, month: 7, day: 15), repeats: nil, title: "Renew domain",
+                                      typedTitle: "Renew domain 7/15", isDeadline: false, wordsSayMode: false), taskID: renewID)
         let old = try #require(p.task("Old receipt scan", in: "Admin"))
         let renew = try #require(p.tasks("Admin").first { $0.offeredDate != nil })
         p.store.deleteTask(categoryID: admin, taskID: old.id)
@@ -259,7 +262,9 @@ struct LogicTest12FixTests {
         let rent = try #require(p.pressReturn("Rent due on the 1st every month", in: "Bills"))
         p.store.setOfferedDate(categoryID: p.cardID("Bills"), taskID: rent.id)
         let again = try #require(p.addTyped("Rent", in: "Bills", date: p.day(2100, 2, 1), repeats: .monthly))
-        #expect(p.week.startDay == p.day(2100, 2, 1))
+        // Both carry over here until the 1st (a new task's date is "by then", 2026-12-09; the
+        // second went One-Time into Feb 1's week before, the screen following it).
+        #expect(p.week.startDay == p.day(2100, 1, 11))
         let rents = p.tasks("Bills").filter { $0.title == "Rent" }
         #expect(rents.count == 2)
         #expect(p.card("Bills").duplicateTaskIDs.contains(again.id), "marked Duplicate")

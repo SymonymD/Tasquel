@@ -29,9 +29,10 @@ final class TaskNotifications: NSObject, UNUserNotificationCenterDelegate {
     /// A tap on a time alert, with the task's line and the alert's day: the screen shows the
     /// task (TasquelApp, `store.alertTapped`).
     var onShow: ((UUID, DayKey) -> Void)?
-    /// Remind Me in 1 Hour or Tomorrow, with the task's line and when to come again
-    /// (TasquelApp: `store.snoozeAlert`).
-    var onSnooze: ((UUID, Date) -> Void)?
+    /// Remind Me in 1 Hour (true) or Tomorrow (false), with the task's line, the alert's day
+    /// and its moment: the store works out when it comes again, with its own clock and
+    /// calendar (TasquelApp: `store.snoozeAlert`).
+    var onSnooze: ((UUID, DayKey, Bool, Date) -> Void)?
     private var center: UNUserNotificationCenter { .current() }
 
     /// So a notification that comes while Tasquel is open still shows as a banner, and a time
@@ -129,7 +130,7 @@ final class TaskNotifications: NSObject, UNUserNotificationCenterDelegate {
         content.sound = .default
         content.threadIdentifier = "time-alerts"
         content.categoryIdentifier = alert.canMarkDone ? markDoneCategory : snoozeCategory
-        content.userInfo = ["line": alert.line.uuidString, "day": alert.day.description,
+        content.userInfo = ["line": alert.line.uuidString, "day": alert.from.description,
                             "moment": alert.moment.timeIntervalSince1970]
         var calendar = gregorian
         calendar.timeZone = .current
@@ -161,27 +162,16 @@ final class TaskNotifications: NSObject, UNUserNotificationCenterDelegate {
            let day = (info["day"] as? String).flatMap(DayKey.init(saved:)) {
             target = (line, day)
         }
-        let now = Date()
-        let moment = (info["moment"] as? Double).map(Date.init(timeIntervalSince1970:)) ?? now
-        let until = Self.snoozeUntil(hour: action == Self.snoozeHourAction, alertMoment: moment, now: now, calendar: .current)
+        let moment = (info["moment"] as? Double).map(Date.init(timeIntervalSince1970:)) ?? Date()
         Self.finishResponse(markingDone: target, markDone: { line, day in
             let notifications = TaskNotifications.shared
             switch action {
             case Self.markDoneAction: notifications.onMarkDone?(line, day)
-            case Self.snoozeHourAction, Self.snoozeTomorrowAction: notifications.onSnooze?(line, until)
+            case Self.snoozeHourAction, Self.snoozeTomorrowAction:
+                notifications.onSnooze?(line, day, action == Self.snoozeHourAction, moment)
             default: notifications.onShow?(line, day)
             }
         }, completion: completionHandler)
-    }
-
-    /// When a snoozed alert comes again: an hour from `now`, or tomorrow (the day after
-    /// today) at the alert's own time.
-    nonisolated static func snoozeUntil(hour: Bool, alertMoment: Date, now: Date, calendar: Calendar) -> Date {
-        if hour { return calendar.date(byAdding: .hour, value: 1, to: now) ?? now.addingTimeInterval(3600) }
-        let time = calendar.dateComponents([.hour, .minute], from: alertMoment)
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-        return calendar.date(bySettingHour: time.hour ?? 9, minute: time.minute ?? 0, second: 0, of: tomorrow)
-            ?? now.addingTimeInterval(86_400)
     }
 
     /// On the main thread, whatever thread it's called on: Mark Done (or showing the task)

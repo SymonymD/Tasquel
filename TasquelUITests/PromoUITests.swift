@@ -20,25 +20,22 @@ final class PromoUITests: XCTestCase {
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
-        app.buttons["List"].firstMatch.tap()
-        app.buttons["Done"].firstMatch.tap()
-        sleep(2)
-        let typing = app.addTaskField
-        XCTAssertTrue(typing.waitForExistence(timeout: 3))
-        if !app.keyboards.firstMatch.exists { typing.tap() }
         sleep(1)
+        let typing = app.addTaskField
 
         mark("type")
         typing.typeText("Thanksgiving groceries")
+        // List picked once there are words (the options wait for them, 2026-12-09).
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        app.buttons["List"].firstMatch.tap()
+        app.buttons["Done"].firstMatch.tap()
+        sleep(1)
         mark("smart")
         app.buttons["Smart Add"].tap()
-        let setDate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Set date to")).firstMatch
-        XCTAssertTrue(setDate.waitForExistence(timeout: 10))
-        mark("offer")
+        // Dated at once (Set Date went on 2026-12-10).
+        XCTAssertTrue(app.buttons["Change date of Thanksgiving groceries"].waitForExistence(timeout: 10))
+        mark("dated")
         sleep(1)
-        mark("set")
-        setDate.tap()
         let item = app.textFields["Add item"]
         XCTAssertTrue(item.waitForExistence(timeout: 3))
         sleep(1)

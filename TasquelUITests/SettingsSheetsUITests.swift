@@ -40,11 +40,33 @@ final class SettingsSheetsUITests: XCTestCase {
         open("How to Use Tasquel", shows: app.staticTexts["Is there a Someday list?"])
     }
 
+    /// Help's search (the user, 2026-12-08): the magnifying glass left of the tabs turns their
+    /// row into a field; an everyday word finds an entry in another tab ("remove" finds Delete,
+    /// in Tasks), and ✕ brings the tabs back, on Q&A as before.
+    @MainActor
+    func testHelpSearch() {
+        openSettings()
+        open("How to Use Tasquel", shows: app.staticTexts["Is there a Someday list?"])
+        let glass = app.buttons["Help Search"]
+        XCTAssertTrue(glass.exists)
+        XCTAssertLessThan(glass.frame.maxX, app.buttons["Q&A"].frame.minX, "left of Q&A")
+        glass.tap()
+        let field = app.textFields["Search field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Q&A"].exists, "the tabs give way to the field")
+        field.typeText("remove")
+        XCTAssertTrue(app.staticTexts["Rename, Reorder and Delete"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Is there a Someday list?"].exists, "only what the word finds")
+        app.buttons["Close Search"].tap()
+        XCTAssertTrue(app.buttons["Q&A"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Is there a Someday list?"].waitForExistence(timeout: 3))
+    }
+
     @MainActor
     func testWhatsNewOpensFromSettings() {
         openSettings()
-        open("What's New in 1.2", shows: app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Links in Tasks")).firstMatch)
+        open("What's New in 1.3", shows: app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Reminders at a Time")).firstMatch)
     }
 
     @MainActor

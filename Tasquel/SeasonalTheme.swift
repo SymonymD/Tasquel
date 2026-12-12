@@ -356,10 +356,11 @@ private struct SeededRandom {
 /// setting): a turkey's tail fanned out behind it in Thanksgiving's week (`Thanksgiving`:
 /// the US's, or Canada's there); string lights for the week before Christmas's week and
 /// Christmas's week, then confetti for the week after, New Year's Eve's (or, when
-/// Christmas's week holds New Year's Eve too, New Year's Day's). Picked by the week on screen;
-/// in the current week (`today` in it) only through the day after the holiday (`lastDay`:
-/// Thanksgiving's Friday, Dec 26, Jan 2; the user's V1.3 item, "end day after holiday, not run
-/// all week"). Debug `-demoHoliday <thanksgiving|holidaySeason|newYear>` shows one on any day.
+/// Christmas's week holds New Year's Eve too, New Year's Day's). Picked by the week on screen,
+/// and only through the day after the holiday by `today` (`lastDay`: Thanksgiving's Friday,
+/// Dec 26, Jan 2; the user's V1.3 item, "end day after holiday, not run all week"), so a week
+/// paged back to once it's over has none and one ahead has it. Debug
+/// `-demoHoliday <thanksgiving|holidaySeason|newYear>` shows one on any day.
 enum HolidayMark: String {
     case thanksgiving, holidaySeason, newYear
 
@@ -372,9 +373,9 @@ enum HolidayMark: String {
         }
         #endif
         guard let found = weekRule(day, firstWeekday: firstWeekday, calendar: calendar, region: region) else { return nil }
-        // This week's look ends after its last day; a week paged to keeps the week rule.
-        if let today, weekStart(today, firstWeekday: firstWeekday, calendar: calendar) == weekStart(day, firstWeekday: firstWeekday, calendar: calendar),
-           today > found.lastDay { return nil }
+        // The look ends after its last day in every week: a week paged back to once it's
+        // over has none (the user, 2026-12-06); a week ahead keeps it.
+        if let today, today > found.lastDay { return nil }
         return found.mark
     }
 

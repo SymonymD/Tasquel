@@ -16,6 +16,35 @@ extension ParsedTask {
         guard link != nil || itemLinks.contains(where: { $0 != nil }), mode == .oneTime, !keepsMode, !inThisWeekOnlyCard else { return }
         mode = .carryOver
     }
+
+    /// A task about ending a service's subscription or trial ("Cancel Netflix trial by Jan
+    /// 5th") gets its cancel or manage page as its link (`CancelLink`; the user, 2026-12-06),
+    /// read from `words` (Smart Add's, as typed) or its name. Not when one was typed, nor for
+    /// a list or a goal. Before `carryLinksOver`: something to cancel stays until it's done.
+    mutating func takeCancelPage(from words: String? = nil) {
+        guard link == nil, itemLinks.isEmpty, type == .checkbox, let page = CancelLink.page(for: words ?? title) else { return }
+        link = page
+    }
+    /// A date written in the words (`TypedDate`, "january 9", "12/22", "Thanksgiving") is the
+    /// task's at once, as Set Date gave it (the user, 2026-12-10: "drop the 'set date' button
+    /// and just.. set the date for the user; it already appears to know the date"). The name
+    /// is already without it (a holiday keeps its name); a deadline or a bill ("by", "due",
+    /// `isDeadline`) keeps a One-Time task here, carrying over until then, unless a mode was
+    /// picked; a task One-Time by the words goes into its date's week (`placeParsedTask`).
+    /// A days task as it will be (`ChecklistTask.isDaysTask`): Smart Add opens no goal settings.
+    var isDaysTask: Bool {
+        type == .goal && goalPeriod == .day && goalLimit != true && goalTarget == 1 && goalKind != .time
+            && goalUnit.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    mutating func takeTypedDate(_ found: TypedDate, in text: String, pickedMode: Bool) {
+        lastDay = found.day
+        lastDayIsWeek = false
+        dateRepeat = found.repeats
+        dateRepeatWeek = nil
+        dateRepeatDay = nil
+        if found.isDeadline(in: text), mode == .oneTime, !pickedMode { mode = .carryOver }
+    }
 }
 
 struct ParsedTask: Equatable {
@@ -55,6 +84,8 @@ struct ParsedTask: Equatable {
     /// nil, none).
     var timeOfDay: Int?
     var alertMinutesBefore: Int? = 0
+    /// Custom…: an alert at a date and time of its own, in place of `alertMinutesBefore`'s.
+    var alertAt: AlertMoment?
     /// A date picked in the type and mode popup: the task's last day (`expiresOn`), a whole
     /// week's with `lastDayIsWeek`.
     var lastDay: DayKey?
@@ -62,6 +93,12 @@ struct ParsedTask: Equatable {
     /// Every Month or Every Year for `lastDay` (the calendar's Repeat, or Smart Add's
     /// "monthly", "every year", a birthday): the task is One-Time in the week of each date.
     var dateRepeat: DateRepeat?
+    /// With Every Month on its weekday, which of it in the month (1…4, -1 the last): the
+    /// task's `dateRepeatWeek`. Nil: `lastDay`'s own place.
+    var dateRepeatWeek: Int?
+    /// The day of the month the date repeats on (the task's `dateRepeatDay`): 31 for "last
+    /// week of the month", so a 30-day month's end is followed by the 31st. Nil: `lastDay`'s own.
+    var dateRepeatDay: Int?
     /// The mode was picked in the type and mode popup: the date's rule doesn't change it (a
     /// One-Time picked after the date stays One-Time, with its warning).
     var keepsMode = false
@@ -105,9 +142,17 @@ extension ChecklistStore {
     func placeParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey? = nil,
                          after anchor: UUID? = nil) -> (id: UUID, weekStart: DayKey)? {
         var parsed = parsed
+        parsed.takeCancelPage()
         parsed.carryLinksOver(inThisWeekOnlyCard: selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true)
         let placed = placingParsedTask(parsed, categoryID: categoryID, weekStart: weekStart, after: anchor)
         guard let placed else { return nil }
+        // Gone into another week: the card keeps it a moment, first among the unpinned tasks
+        // where a new one goes, saying where it's going (`leaving`).
+        if let week = selectedWeek, placed.weekStart != week.startDay,
+           let task = weeks.first(where: { $0.startDay == placed.weekStart })?.categories.flatMap(\.tasks).first(where: { $0.id == placed.id }) {
+            let pinned = week.categories.first { $0.id == categoryID }?.orderedTasks(firstWeekday: firstWeekday).last { $0.isPinned }
+            noteLeaving(task, from: categoryID, to: placed.weekStart, after: pinned?.id, canUndo: true)
+        }
         // A link alone names the task for its site until the page's own name is found; so do
         // a list's items.
         if let link = parsed.link {
@@ -130,7 +175,8 @@ extension ChecklistStore {
         task.link = parsed.link
         task.dayOfWeek = parsed.day.flatMap { (1...7).contains($0) ? $0 : nil }
         task.timeOfDay = parsed.timeOfDay
-        task.alertMinutesBefore = parsed.timeOfDay == nil ? nil : parsed.alertMinutesBefore
+        task.alertMinutesBefore = parsed.timeOfDay == nil || parsed.alertAt != nil ? nil : parsed.alertMinutesBefore
+        task.alertAt = parsed.timeOfDay == nil ? nil : parsed.alertAt
         // A date before the week on screen: the task goes into its date's week, so its rules
         // are that week's.
         let earlierWeek = parsed.dateWeek.flatMap { week in selectedWeek.map { week < $0.startDay } == true ? week : nil }
@@ -146,7 +192,13 @@ extension ChecklistStore {
             // (`setTaskDate`, `placeNextDates`).
             if let repeats = parsed.dateRepeat, !parsed.lastDayIsWeek {
                 task.dateRepeat = repeats
-                task.dateRepeatDay = lastDay.day
+                task.dateRepeatDay = parsed.dateRepeatDay.flatMap { (1...31).contains($0) ? $0 : nil } ?? lastDay.day
+                task.dateRepeatWeek = repeats.week(parsed.dateRepeatWeek, for: lastDay)
+                // Every N Days or Months with no number: no repeat to go by.
+                if (repeats == .everyDays || repeats == .everyMonths) && task.dateRepeatWeek == nil {
+                    task.dateRepeat = nil
+                    task.dateRepeatDay = nil
+                }
             }
             if task.mode == .oneTime, let start, lastDay > start.adding(days: 6) {
                 let week = weekOfDate(lastDay)
@@ -165,6 +217,9 @@ extension ChecklistStore {
                 }
             }
         }
+        // Every Month or Every Year (not One-Time, whose dates go into their own weeks): its line
+        // asks when its dates show (Hide Until), until it's answered.
+        if ChecklistTask.newlyAsksHideUntil(task.dateRepeat, week: task.dateRepeatWeek, had: nil, mode: task.mode) { task.asksHideUntil = true }
         switch parsed.type {
         case .goal:
             // The unit is kept even without an amount, ready for the target to be typed.
@@ -197,12 +252,14 @@ extension ChecklistStore {
         }
         if let datesWeek, let name = selectedWeek?.categories.first(where: { $0.id == categoryID })?.name {
             if let id = addTask(task, toWeekStarting: datesWeek, categoryNamed: name, onTop: true) { return (id, datesWeek) }
-            // No such card there (This week only): it carries over until its date instead,
-            // and so doesn't repeat by it.
+            // No such card there (This week only): it carries over until its date instead, which
+            // turns a Just this week card off (`keepCategory`), so the card comes back for it and
+            // its date still repeats (the user's pick 10a, the 1.3 logic test of 2026-12-10: a
+            // monthly line typed there lost its repeat). Its line asks Hide Until, as a carry-over
+            // task's does.
             task.mode = .carryOver
             task.dayOfWeek = nil
-            task.dateRepeat = nil
-            task.dateRepeatDay = nil
+            task.asksHideUntil = ChecklistTask.newlyAsksHideUntil(task.dateRepeat, week: task.dateRepeatWeek, had: nil, mode: .carryOver) ? true : nil
         } else if let earlierWeek, let name = selectedWeek?.categories.first(where: { $0.id == categoryID })?.name,
                   let id = addTask(task, toWeekStarting: earlierWeek, categoryNamed: name, onTop: true) {
             return (id, earlierWeek)
@@ -333,10 +390,11 @@ enum TaskTextHints {
             task.goalDays = nil
             // "Run 20 km a week": the week's total, every week; "6 hours this week" is this
             // week's. Either way the words go with the amount ("Run a week" was its name,
-            // 2026-11-22).
-            let week = #"(\s+((a|per|each|every|this)\s+(week|wk)\b|weekly\b))?"#
+            // 2026-11-22). A comma between too: "Run 20 miles, this week" was "Run , this week"
+            // (the 1.3 logic test).
+            let week = #"(\s*,?\s+((a|per|each|every|this)\s+(week|wk)\b|weekly\b))?"#
             if !matched, let at = amounts.range(of: amount.phrase),
-               amounts[at.upperBound...].range(of: #"^\s+((a|per|each|every)\s+(week|wk)\b|weekly\b)"#, options: .regularExpression) != nil {
+               amounts[at.upperBound...].range(of: #"^\s*,?\s+((a|per|each|every)\s+(week|wk)\b|weekly\b)"#, options: .regularExpression) != nil {
                 task.mode = .repeating
             }
             let phrase = (amount.kind == .time ? #"(\bfor\s+)?"# : "") + NSRegularExpression.escapedPattern(for: amount.phrase) + week
@@ -361,9 +419,13 @@ enum TaskTextHints {
             task.items = list.items
         }
         // A bill is never a goal, by the rules either ("Pay $150 electric bill" isn't $150 to
-        // reach; `dropInvented` for the model's): the name as typed.
+        // reach; `dropInvented` for the model's): the name as typed. Nor a price or a length
+        // of time (`isPriceOrTimeSpan`).
         if task.type == .goal, TypedDate.isBill(lower) {
             task = notAGoal(task, title: cleanTitle(text, fallback: text))
+        } else if task.type == .goal, isPriceOrTimeSpan(task, lower) {
+            task = notAGoal(task, title: cleanTitle(text, fallback: text))
+            task.mode = modeWithoutPrice(task, lower)
         }
         // "Remind me to call the plumber": the reminding is the app's job (a tester's task
         // kept the words, 2026-11-14). Whether or not a rule matched.
@@ -399,18 +461,23 @@ enum TaskTextHints {
     /// read (the dates study, 2026-11-23).
     static func holdsDayOrDate(_ text: String, today: DayKey, earliest: DayKey, firstWeekday: Int, calendar: Calendar) -> Bool {
         weekdayNamed(text.lowercased()) != nil
+            // Several days too ("Gym Mon Wed Fri" stayed as typed on Return while ✨ made a
+            // Mon/Wed/Fri goal: Marcus, the switcher study 2026-12-07).
+            || namedWeekdays(text.lowercased()) != nil
             || relativeDate(text, today: today, calendar: calendar) != nil
             || RelativeDate.find(in: text, today: today, firstWeekday: firstWeekday, calendar: calendar) != nil
             || TypedDate.find(in: text, earliest: earliest, today: today, calendar: calendar) != nil
     }
 
     /// Whether Return reads one typed line with Smart Add: a day or a date in it
-    /// (`holdsDayOrDate`), or a time of day ("Call Mom 7pm", "at 3"; 1.3, the user's time on
-    /// a task). The caller fixes typos first (`AppleIntelligenceTaskParser.correctingTypos`,
-    /// which this platform-neutral file doesn't call).
+    /// (`holdsDayOrDate`), a time of day ("Call Mom 7pm", "at 3"; 1.3, the user's time on
+    /// a task), or a list's name ("Grocery list", `endsInAList`; the user, 2026-12-12: Return
+    /// made a checkbox where ✨ made a list). The caller fixes typos first
+    /// (`AppleIntelligenceTaskParser.correctingTypos`, which this platform-neutral file doesn't
+    /// call).
     static func readsOnReturn(_ text: String, today: DayKey, firstWeekday: Int, calendar: Calendar) -> Bool {
         holdsDayOrDate(text, today: today, earliest: today, firstWeekday: firstWeekday, calendar: calendar)
-            || holdsTimeOfDay(text)
+            || holdsTimeOfDay(text) || endsInAList(text)
     }
 
     /// The weekday of `relativeDate` (1 Sunday … 7 Saturday).
@@ -604,6 +671,33 @@ enum TaskTextHints {
     private static let describing: Set<String> = ["new", "more", "extra", "long", "short", "big", "small", "easy",
                                                   "hard", "full", "fresh", "different", "old", "good", "quick", "slow"]
 
+    /// A goal that's a price or a length of time, not an amount to reach (the phrasing test,
+    /// 2026-12-06): a unit of weeks, months or years ("ps plus 12 mo runs out", "push dog food
+    /// back 2 wks"), or dollars beside a deal's words ("nyt $1/wk deal ends jan 5", "patreon -
+    /// drop to the $3 tier"). "Save $150 for the trip" is still a goal.
+    private static func isPriceOrTimeSpan(_ task: ParsedTask, _ lower: String) -> Bool {
+        let unit = task.goalUnit.lowercased().trimmingCharacters(in: .whitespaces)
+        // Its first word: "12 mo runs out" was a unit of "mo runs".
+        if timeSpanUnits.contains(unit.split(separator: " ").first.map(String.init) ?? "") { return true }
+        guard unit == "dollars" || lower.contains("$") else { return false }
+        // Money to put by is a goal whatever it's for ("Save $500 for the deal on a couch").
+        if lower.range(of: #"\b(save|saving|raise|earn|set\s+aside|put\s+(aside|away))\b"#, options: .regularExpression) != nil { return false }
+        return lower.range(of: #"\b(deals?|tiers?|plans?|promo|price|prices|renews?|renewal|charges?|charged|fees?|rate|discount|subscriptions?|memberships?|trials?)\b"#,
+                           options: .regularExpression) != nil
+    }
+
+    /// The mode of a price or a length of time that isn't a goal: One-Time, as the price's own
+    /// "/wk" or "a year" isn't how often ("nyt $1/wk deal" was Repeating), unless the rest of
+    /// the words say how often ("pay $20 weekly fee to the gym" stays weekly).
+    private static func modeWithoutPrice(_ task: ParsedTask, _ lower: String) -> TaskMode {
+        let rest = lower.replacing(#/\$?\d[\d,.]*\s*(\/|per|an?|each)?\s*(wks?|weeks?|mos?|months?|yrs?|years?)\b/#, with: " ")
+        return hasScheduleCue(rest) ? task.mode : .oneTime
+    }
+
+    private static let timeSpanUnits: Set<String> = [
+        "wk", "wks", "week", "weeks", "mo", "mos", "month", "months", "yr", "yrs", "year", "years",
+    ]
+
     /// `task` as a plain task named `title`: everything of a goal cleared, the rest kept.
     private static func notAGoal(_ task: ParsedTask, title: String) -> ParsedTask {
         var task = task
@@ -629,7 +723,25 @@ enum TaskTextHints {
     static func dropInvented(_ parsed: ParsedTask, from text: String) -> ParsedTask {
         var task = parsed
         let lower = text.lowercased()
-        if task.type == .goal, !hasAmount(lower), goalCount(lower) == nil {
+        // A name with none of the words typed is made up: the words go to the model as
+        // "Note: …", and it named "Don list" "Note" (the user, 2026-12-12). The name is the
+        // words as typed, for `refine` to take a schedule it reads out of.
+        if !sharesAWord(task.title, with: text) {
+            let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            task.title = words.prefix(1).uppercased() + words.dropFirst()
+        }
+        // A time of day is never an amount: the model made "return U-Haul by Sunday 6pm" a goal
+        // of 6, kept as a goal by its deadline (the 1.3 logic test).
+        let amounts = withoutTimesOfDay(lower)
+        if task.type == .goal, !hasAmount(amounts), goalCount(amounts) == nil {
+            // Its number was a time of day, or the model took what it counted out of the name:
+            // the name is the words as typed, as `goalByWhen` gave it before times were left out
+            // here ("Team dinner 6pm Thursday" came back a goal of 6 "dinner" named "Team").
+            let unit = loose(task.goalUnit.lowercased()).trimmingCharacters(in: .whitespaces)
+            if hasAmount(lower) || goalCount(lower) != nil
+                || (!unit.isEmpty && loose(lower).contains(unit) && !loose(task.title.lowercased()).contains(unit)) {
+                task.title = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
             task.goalTarget = nil
             task.goalStep = nil
             task.goalDays = nil
@@ -640,6 +752,9 @@ enum TaskTextHints {
         // user, on the phone, 2026-11-28). The name keeps every word.
         if task.type == .goal, TypedDate.isBill(lower) {
             task = notAGoal(task, title: text.trimmingCharacters(in: .whitespacesAndNewlines))
+        } else if task.type == .goal, isPriceOrTimeSpan(task, lower) {
+            task = notAGoal(task, title: text.trimmingCharacters(in: .whitespacesAndNewlines))
+            task.mode = modeWithoutPrice(task, lower)
         }
         // "Exam 3", "chapter 4", "week 2": a number that names the thing, not an amount to
         // reach (the model made "Exam 3" a goal of 3 named "Exam", and "exam 1" and "exam 2"
@@ -655,10 +770,17 @@ enum TaskTextHints {
         }
         // Days aren't a list: "Podcast episode mon, wed, fri" came back from the model on the
         // user's phone as a list of "wed" and "fri" (2026-11-24). As typed, for `refine` to read
-        // the days.
-        if task.type == .list, !task.items.isEmpty,
-           task.items.allSatisfy({ $0.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-               .range(of: "^" + weekday + "$", options: [.regularExpression, .caseInsensitive]) != nil }) {
+        // the days. A time among them is the task's time, read apart ("gym mon wed fri 6am" as a
+        // list of "wed", "fri" and "6am" lost Monday: the 1.3 logic test of 2026-12-10).
+        let isDay = { (item: String) in
+            item.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+                .range(of: "^" + weekday + "$", options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        let isTime = { (item: String) in
+            let word = item.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return word == "at" || word == "@" || word.range(of: "^(?:" + timeOfDay + ")$", options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        if task.type == .list, task.items.contains(where: isDay), task.items.allSatisfy({ isDay($0) || isTime($0) }) {
             task.type = .checkbox
             task.items = []
             task.title = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -737,6 +859,21 @@ enum TaskTextHints {
             .split(separator: "\u{1F}")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
+    }
+
+    /// Whether two texts have a word in common, capitals and accents aside.
+    private static func sharesAWord(_ one: String, with other: String) -> Bool {
+        let words = { (text: String) in
+            Set(loose(text.lowercased()).split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        }
+        return !words(one).isDisjoint(with: words(other))
+    }
+
+    /// Words naming a list: "list" or "checklist" ending them, after a word of their own ("Don
+    /// list", "Packing checklist"; not "Make a list of gifts", "Blacklist" or "list" alone).
+    static func endsInAList(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .range(of: #"\S\s+(?:check)?list[.!]?$"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// A list word: "list", "groceries", "packing", "supplies"…
@@ -933,10 +1070,12 @@ enum TaskTextHints {
     /// Two or more weekdays: "Mondays and Thursdays", "Mon, Wed, Fri", "Tue/Thu".
     /// Spaces alone too ("Gym Mon Wed Fri" wasn't read, 2026-11-14).
     private static let weekdayList = weekday + #"(?:(?:\s*,\s*(?:(?:and|&)\s+)?|\s+and\s+|\s*&\s*|\s*/\s*|\s+)"# + weekday + ")+"
-    /// A list of days after "on", "every" or "each", or ending the words.
+    /// A list of days after "on", "every" or "each", or ending the words, maybe with a time
+    /// after it, as a single day may (`endOrTime`; "gym mon wed fri 6am" was One-Time on Friday
+    /// alone, "Gym mon", the 1.3 logic test of 2026-12-10).
     private static let weekdayListPatterns = [
         #"\b(?:on|every|each)\s+"# + weekdayList,
-        #"\b"# + weekdayList + #"\s*$"#,
+        #"\b"# + weekdayList + endOrTime,
     ]
     /// Words that make an amount the most: "no more than 4 hours", "under 2,300", "max 2300".
     static let limitWords = #"\b(?:no\s+more\s+than|not\s+more\s+than|at\s+most|max(?:imum)?|under|less\s+than|fewer\s+than|below|up\s+to)\b"#
@@ -1016,6 +1155,9 @@ enum TaskTextHints {
             #"\b(?:on|every|each|this|by|due|until|till|before)\s+(sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)\b"#,
             #"\bfor\s+(mon|tues|tue|wed|thurs|thur|thu|fri)\b"#,
             #"(?<!\bother\s)(?<!\b2nd\s)(?<!\bsecond\s)(?:(?<!\bfor\s)(?<!\bthe\s)\b(sun|sat)|\b(mon|tues|tue|wed|thurs|thur|thu|fri))\.?"# + dayTail + #"\s*$"#,
+            // Just before a time, words after it or not ("Maya birthday cake Sat 10am pickup"
+            // kept 10 AM with no day, so it would alert every day: Priya, 2026-12-07).
+            #"(?<!\bother\s)(?<!\b2nd\s)(?<!\bsecond\s)(?:(?<!\bfor\s)(?<!\bthe\s)\b(sun|sat)|\b(mon|tues|tue|wed|thurs|thur|thu|fri))\.?(?=\s+"# + timeOfDay + ")",
         ]
         for source in shortPatterns {
             guard let pattern = try? NSRegularExpression(pattern: source) else { continue }
@@ -1048,8 +1190,13 @@ enum TaskTextHints {
     /// Today, tomorrow and their short forms, and the day after tomorrow.
     private static let nearDay = #"(?:(?:the\s+)?day\s+after\s+(?:tomorrow|tmrw)|today|tonight|tonite|tomorrow|tmrw|tmrow|tmr)"#
 
+    /// A day just before a time, wherever it is ("cake Sat 10am pickup", "Dentist Thursday 3pm
+    /// for Ava"): the day, and it leaves the name, the time going to the task's time.
+    private static let dayBeforeTime = #"(?<!\bother\s)(?<!\bto\s)(?<!\b2nd\s)(?<!\bsecond\s)(?:\b"# + oneWeekday + "|" + shortEndingDay + ")" + #"(?=\s+"# + timeOfDay + ")"
+
     private static let oneTimeDayPatterns = [
         #"\b"# + nearDay + #"\b"#,
+        dayBeforeTime,
         #"\b(?:this|the)\s+(?:weekend|wknd)\b"#,
         #"\bthis\s+"# + oneWeekday,
         #"\bon\s+"# + oneWeekday,
@@ -1197,6 +1344,8 @@ enum TaskTextHints {
             // or before a time ("Dentist Thursday 3 PM" is "Dentist 3 PM"): only at the end, so
             // "Friday team lunch" keeps its name (testers, 2026-11-14).
             #"\b((by|before|until|till|til|for|due)\s+)?("# + nearDay + partOfDay + #"|(?:this|the)\s+(?:weekend|wknd)|(this|on)\s+(?:"# + oneWeekday + "|" + shortWeekday + ")" + partOfDay + "|" + bareEndingDay + ")" + endOrTime,
+            // And one just before a time, wherever it is.
+            #"\b((by|before|until|till|til|for|due|on)\s+)?"# + dayBeforeTime,
             untilDone,
         ] + oneTimePatterns
         for pattern in removals {

@@ -71,34 +71,67 @@ final class AppleIntelligenceTaskParser: TaskTextParser {
 
     // MARK: Spelling
 
-    /// The words with close typos corrected ("on wensday" → "on Wednesday", "tomorow" →
-    /// "tomorrow"), as `fixingTypos` corrects a title: Smart Add reads the days and dates in
-    /// them after this, so a misspelled day is still a day (it was corrected in the name with
-    /// no day set, the dates study, 2026-11-23). Words typed with a capital are left as typed.
+    /// The words with close typos of day and date words corrected ("on wensday" → "on
+    /// Wednesday", "tomorow" → "tomorrow"): Smart Add reads the days and dates in them after
+    /// this, so a misspelled day is still a day (it was corrected in the name with no day set,
+    /// the dates study, 2026-11-23). Only those: any other word stays as typed, as the checker
+    /// takes a brand or a name for a typo of a word and its guesses differ by device ("hulu"
+    /// was "hull" on one simulator and "hula" on another, "jake" "jade" and "joke"; the
+    /// phrasing test, 2026-12-06). Words typed with a capital are left as typed. "Everyday" said
+    /// for "every day" is split first (`everydaySplit`).
     static func correctingTypos(_ text: String) -> String {
-        text.split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
+        everydaySplit(text).split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
             let word = String(word)
-            return word.first?.isUppercase == true ? word : corrected(word)
+            guard word.first?.isUppercase != true else { return word }
+            let fixed = corrected(word)
+            return isDateWord(fixed) ? fixed : word
         }.joined(separator: " ")
     }
 
-    /// A backstop for the model: the system spell checker corrects a word in the title or
-    /// unit when its first suggestion is a close match ("pishups" → "pushups"). Words the
-    /// user capitalised (names) and short words are left alone.
+    /// "Everyday" where it means "every day", as two words, so Smart Add reads it as "daily"
+    /// (the user, 2026-12-12: "study for CFP everyday at 4pm" was a checkbox named with it):
+    /// first in the words, last, or before a time, a number, punctuation or a word that isn't
+    /// a thing ("at", "for", "until", "morning"…). Not before a thing it describes ("buy
+    /// everyday essentials").
+    static func everydaySplit(_ text: String) -> String {
+        guard text.range(of: "everyday", options: .caseInsensitive) != nil,
+              let regex = try? NSRegularExpression(pattern: everydayAsDays, options: .caseInsensitive) else { return text }
+        var result = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            let first = match.range(withName: "word")
+            guard let range = Range(first.location != NSNotFound ? first : match.range(withName: "later"), in: result) else { continue }
+            result.replaceSubrange(range, with: result[range].first?.isUppercase == true ? "Every day" : "every day")
+        }
+        return result
+    }
+
+    private static let everydayAsDays = #"(?:^\s*(?<word>everyday)\b|\b(?<later>everyday)\b(?=\s*(?:$|[,.;:!?)\-–—@]|\d|(?:at|from|for|until|till|by|before|after|in|on|around|starting|this|next|and|then|to|morning|mornings|evening|evenings|night|nights|afternoon|afternoons|am|pm)\b)))"#
+
+    private static func isDateWord(_ word: String) -> Bool {
+        dateWords.contains(word.trimmingCharacters(in: .punctuationCharacters).lowercased())
+    }
+
+    /// A backstop for the model: the system spell checker corrects a close typo in what Smart
+    /// Add reads, a goal's unit ("pishups" → "pushups", in the name too) and day and date
+    /// words. Every other word of the name stays as typed (see `correctingTypos`: a brand,
+    /// "hulu", was "hull"). Words the user capitalised (names) and short words are left alone.
     static func fixingTypos(_ parsed: ParsedTask, typed: String) -> ParsedTask {
         var task = parsed
         // Words typed with a capital (names, or the first word) are kept as typed.
         let capitalised = Set(typed.split(separator: " ").filter { $0.first?.isUppercase == true }
             .map { $0.trimmingCharacters(in: .punctuationCharacters).lowercased() })
-        let fix = { (text: String) in
+        let unitWords = Set(task.goalUnit.lowercased().split(separator: " ").map(String.init))
+        let fix = { (text: String, everyWord: Bool) in
             text.split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
                 let word = String(word)
                 let key = word.trimmingCharacters(in: .punctuationCharacters).lowercased()
-                return capitalised.contains(key) ? word : corrected(word)
+                guard !capitalised.contains(key) else { return word }
+                let fixed = corrected(word)
+                return everyWord || unitWords.contains(key) || isDateWord(fixed) ? fixed : word
             }.joined(separator: " ")
         }
-        task.title = fix(task.title)
-        task.goalUnit = fix(task.goalUnit)
+        task.title = fix(task.title, false)
+        task.goalUnit = fix(task.goalUnit, true)
         return task
     }
 

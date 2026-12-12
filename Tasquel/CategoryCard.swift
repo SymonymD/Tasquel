@@ -105,29 +105,17 @@ struct CategoryGridCard: View {
                     .foregroundStyle(Theme.destructive(theme))
             }
 
-            // At accessibility sizes the chip goes under the line: beside it, it ran off the
-            // card and squeezed the line to nothing (the 2026-11-15 review).
-            let chipUnder = isRenaming && dynamicTypeSize.isAccessibilitySize
-            let completedLine = chipUnder ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-            completedLine {
-                completionLine
-                    .accessibilityLabel("\(category.completedCount) of \(category.totalCount) complete\(category.isThisWeekOnly ? ", just this week" : "")\(category.isPinned ? ", pinned" : "")")
-                    .modifier(AnimatableFont(size: isExpanded ? expandedCaptionSize : collapsedCaptionSize, design: design))
-                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-                    // Two lines at accessibility sizes in the card's edit mode, where "· Just this
-                    // week" made it "Completed: 1/4 · J…".
-                    .lineLimit(chipUnder ? 2 : 1)
-                    .minimumScaleFactor(0.8)
-                // In the card's own edit mode, up by the checkmark and the same size as this
-                // line, so no row below moves as editing starts (the user, 2026-11-15: the
-                // switch at the card's bottom, "This week only", wasn't clear).
-                if isRenaming {
-                    if !chipUnder { Spacer(minLength: 0) }
-                    justThisWeekChip
-                        .modifier(AnimatableFont(size: expandedCaptionSize, design: design))
-                }
-            }
+            // (Just this week's chip, at this line's right in the card's edit mode, went on
+            // 2026-12-10: the user, "somewhat confusing"; a card that's still just this week says
+            // so here.)
+            completionLine
+                .accessibilityLabel("\(category.completedCount) of \(category.totalCount) complete\(category.isThisWeekOnly ? ", just this week" : "")\(category.isPinned ? ", pinned" : "")")
+                .modifier(AnimatableFont(size: isExpanded ? expandedCaptionSize : collapsedCaptionSize, design: design))
+                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                // Two lines at accessibility sizes, where "· Just this week" made it
+                // "Completed: 1/4 · J…".
+                .lineLimit(isRenaming && dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.8)
 
             // Both contents stay in place so they move with the card; only the
             // visible one takes up space.
@@ -350,36 +338,6 @@ struct CategoryGridCard: View {
                        isDone: category.totalCount > 0 && category.completedCount == category.totalCount)
     }
 
-    /// "◯ Just this week" / "✓ Just this week": the card won't come back next week.
-    private var justThisWeekChip: some View {
-        let on = category.isThisWeekOnly
-        let retro = Theme.isRetro(theme)
-        return Button {
-            withAnimation(.snappy(duration: 0.2)) { store.setCategoryThisWeekOnly(category.id, !on) }
-        } label: {
-            HStack(spacing: 4) {
-                if retro {
-                    Text(on ? "[x]" : "[ ]")
-                } else {
-                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                }
-                Text(retro ? "just_this_week" : "Just this week")
-            }
-            .foregroundStyle(on ? Theme.accent(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
-            // On its own line at accessibility sizes, where it may wrap to stay on the card.
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-            .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
-            .contentShape(Rectangle())
-            .touchTarget()
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Just this week")
-        .accessibilityIdentifier("Just this week chip")
-        .accessibilityValue(on ? "On" : "Off")
-        .accessibilityAddTraits(.isToggle)
-        .accessibilityHint(on ? "It won't come back next week." : "Makes this card this week's only.")
-    }
-
     /// Hidden during global edit mode, which already covers every card.
     private var showsEditButton: Bool { isExpanded && !isPastWeek && !isEditing }
 
@@ -525,14 +483,11 @@ private struct ThisWeekOnlyNote: View {
     private var rc: RetroColor { store.retroColor }
     private var design: Font.Design { Theme.isRetro(theme) ? .monospaced : .default }
 
-    /// What Just this week does beyond its name, when there's something to say.
+    /// What Just this week does, for a card that's still just this week's (no new ones since
+    /// 2026-12-10, and no switch: those set end after their week).
     private var note: String? {
-        if category.isThisWeekOnly {
-            return "Just this week: it won't come back next week. Adding a carry-over or repeating task turns this off."
-        }
-        return category.tasks.contains { $0.mode != .oneTime }
-            ? "Just this week would make its carry-over and repeating tasks one-time."
-            : nil
+        guard category.isThisWeekOnly else { return nil }
+        return "Just this week: it won't come back next week. Adding a carry-over or repeating task keeps it coming back."
     }
 
     var body: some View {
@@ -766,6 +721,19 @@ private struct ExpandedCategoryContent: View {
     /// What the Add task row just added, said with Undo (`AddNoteView`): kept here, so it can
     /// sit under the task it's about.
     @State private var addNote: AddTaskRowCard.AddNote?
+    @State private var hideNoteAction = EnvironmentAction<(taskID: UUID, hidden: Bool)>()
+    /// The task whose note is hidden in its place while the task slides away to another week
+    /// (Hide Until): left showing, it stayed behind as the row went, and the rows below came up
+    /// through it as it faded (the slide's recording, 2026-12-10). Its place closes with the
+    /// row's, once the task has gone, and the note then ends (`AddTaskRowCard`).
+    @State private var noteHiddenFor: UUID?
+
+    private func hideNote(_ change: (taskID: UUID, hidden: Bool)) {
+        guard change.hidden || noteHiddenFor == change.taskID else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+            noteHiddenFor = change.hidden ? change.taskID : nil
+        }
+    }
 
     /// The task the note sits under: the one it's about, when it's listed here. Else (it went
     /// into another week, or the day strip's day hides it) the note is under the Add task row.
@@ -783,7 +751,8 @@ private struct ExpandedCategoryContent: View {
         if isEditing {
             line.opacity(0).allowsHitTesting(false).hiddenFromVoiceOver()
         } else {
-            line
+            let hidden = note.taskID == noteHiddenFor
+            line.opacity(hidden ? 0 : 1).allowsHitTesting(!hidden)
         }
     }
 
@@ -794,6 +763,12 @@ private struct ExpandedCategoryContent: View {
         withAnimation(hold || reduceMotion ? nil : .snappy(duration: 0.25)) {
             frozenOrder = hold ? listedTasks.map(\.id) : nil
         }
+    }
+
+    /// Tasks just gone from this card into another week (`ChecklistStore.leaving`), each shown
+    /// where it was, after the task it followed, until its countdown ends (`LeavingTaskRow`).
+    private var leavingHere: [ChecklistStore.LeavingTask] {
+        store.leaving.filter { $0.categoryID == category.id }
     }
 
     /// Pinned first, each group in its saved order (`shownTasks`), unless a task's options are open.
@@ -829,7 +804,14 @@ private struct ExpandedCategoryContent: View {
             // that day's and those with no day.
             let duplicates = category.duplicateTaskIDs
             let notedTaskID = notedTaskID
-            ForEach(listedTasks) { task in
+            let listed = listedTasks
+            let leaving = leavingHere
+            let listedIDs = Set(listed.map(\.id))
+            // First, or after a task no longer listed: at the top.
+            ForEach(leaving.filter { $0.after.map { !listedIDs.contains($0) } ?? true }) { gone in
+                LeavingTaskRow(leaving: gone, store: store).transition(.opacity)
+            }
+            ForEach(listed) { task in
                 let isLifted = reorder?.taskID == task.id
                 VStack(alignment: .leading, spacing: 6) {
                     TaskRowCard(
@@ -850,6 +832,12 @@ private struct ExpandedCategoryContent: View {
                     if task.id == notedTaskID, let note = addNote {
                         noteUnderTask(note).transition(.opacity)
                     }
+                    // A task gone into another week that sat after this one, in its place.
+                    ForEach(leaving.filter { $0.after == task.id }) { gone in
+                        LeavingTaskRow(leaving: gone, store: store)
+                            .padding(.top, taskSpacing - 6)
+                            .transition(.opacity)
+                    }
                 }
                 // A lifted task sits over the others on its own card, a little larger.
                 .background {
@@ -865,10 +853,11 @@ private struct ExpandedCategoryContent: View {
                 // grid scrolled were drawn over it.
                 .zIndex(isLifted ? 1 : 0)
                 .environment(\.freezesTaskOrder, freezeOrderAction.calling(freezeOrder))
+                .environment(\.hidesAddNote, hideNoteAction.calling(hideNote))
             }
 
-            // In edit mode, under the tasks: what Just this week (beside Completed, up top)
-            // does, where it says more. Below every row, so none moves as it comes.
+            // In edit mode, under the tasks: what Just this week does, for a card that's still
+            // just this week's. Below every row, so none moves as it comes.
             if !isPastWeek && isEditing {
                 ThisWeekOnlyNote(category: category, store: store)
                     .padding(.top, 8 * expandedCardScale)
@@ -1165,6 +1154,7 @@ final class EnvironmentAction<Value>: Equatable, @unchecked Sendable {
 
 /// The environment's default: one instance, not a new one each time it's read.
 private let noBoolAction = EnvironmentAction<Bool>()
+private let noNoteAction = EnvironmentAction<(taskID: UUID, hidden: Bool)>()
 
 extension EnvironmentValues {
     /// Whether the card holding a view is open. An open card's contents stay in place
@@ -1178,6 +1168,9 @@ extension EnvironmentValues {
     /// Told when a task's options or date calendar open (true) and close (false): its card
     /// keeps its order meanwhile (see `ExpandedCategoryContent.frozenOrder`).
     @Entry var freezesTaskOrder = noBoolAction
+    /// Told by a row sliding away to another week (Hide Until) to hide the add note under it,
+    /// keeping its place (true), or to show it again as the row comes back (false).
+    @Entry var hidesAddNote = noNoteAction
     /// The day picked in the week's day strip (1 Sunday … 7 Saturday): cards show that day's
     /// tasks and the ones with no day, and tasks added get that day. Nil: every task.
     @Entry var taskDayFilter: Int? = nil

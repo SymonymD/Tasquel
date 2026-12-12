@@ -117,7 +117,7 @@ struct DateRepeatScenarioTests {
 
     // MARK: Every Year
 
-    @Test("The Christmas list: there every week until Dec 25, ran out until its week ends, back a month before next Christmas with every item, unchecked")
+    @Test("The Christmas list: there every week until Dec 25, then late until it's checked off, back a month before next Christmas with every item, unchecked")
     func christmasList() throws {
         let s = Scenario(2099, 11, 20)
         let list = try #require(s.store.addTask(categoryID: s.cardID, title: "Xmas Shopping", mode: .carryOver, type: .list))
@@ -140,10 +140,15 @@ struct DateRepeatScenarioTests {
                 "in the drop-down's Dates in Christmas week")
 
         s.open(2099, 12, 26)
-        #expect(s.here("Xmas Shopping").map(\.expiresOn) == [day(2099, 12, 25)], "ran out, here until the week ends (Saturday)")
+        #expect(s.here("Xmas Shopping").map(\.expiresOn) == [day(2099, 12, 25)], "here, late")
         #expect(s.here("Xmas Shopping").first?.dateRepeat == nil, "no longer repeating: the next one does")
+        // A Carry Over task's date is a deadline (2026-12-08; the user took this case on: "a
+        // Christmas gift list would also stay late after Christmas until you check it off").
+        #expect(s.here("Xmas Shopping").first?.isOverdue(today: s.store.currentDay) == true)
         s.open(2099, 12, 28)
-        #expect(s.here("Xmas Shopping").isEmpty, "not in the week after its date")
+        let late = try #require(s.here("Xmas Shopping").first, "still here the week after, late, until it's checked off")
+        #expect(late.expiresOn == day(2099, 12, 25))
+        s.store.toggleTask(categoryID: s.cardID, taskID: late.id)
         let next = s.upcoming("Xmas Shopping")
         #expect(next.count == 1, "one next one for the list and all its weekly copies")
         let coming = try #require(next.first)
@@ -166,7 +171,7 @@ struct DateRepeatScenarioTests {
             #expect(s.here("Xmas Shopping").count == 1, "there on \(today)")
         }
         s.open(2100, 12, 26)
-        #expect(s.here("Xmas Shopping").map(\.expiresOn) == [day(2100, 12, 25)], "ran out, until its week ends (Sunday)")
+        #expect(s.here("Xmas Shopping").map(\.expiresOn) == [day(2100, 12, 25)], "late, until it's checked off")
         #expect(s.upcoming("Xmas Shopping").map(\.week) == [s.week(of: 2101, 11, 25)], "and the year after")
     }
 
@@ -304,25 +309,34 @@ struct DateRepeatScenarioTests {
         #expect(s.upcoming("Bridge club").map(\.task.expiresOn) == [day(2027, 1, 14)])
     }
 
-    @Test("Budget review every other Tuesday, carrying over: until its date, then back in the week of the next")
+    @Test("Budget review every other Tuesday, carrying over, done on its day: until its date, then back a week before the next")
     func everyOtherTuesdayCarriesOver() throws {
         let s = Scenario(2026, 12, 2)
         let id = try #require(s.store.addTask(categoryID: s.cardID, title: "Budget review", mode: .carryOver))
         s.store.setTaskDate(categoryID: s.cardID, taskID: id, lastDay: day(2026, 12, 8), repeats: .everyTwoWeeks)
         #expect(s.here("Budget review").count == 1, "this week, until next Tuesday")
         var seen: [DayKey: Int] = [:]
-        s.openEveryDay(through: 2027, 1, 3) { _ in seen[s.store.selectedWeek!.startDay] = s.here("Budget review").count }
+        // Done on its day each time (left undone, it stays late beside the next one, as a bill
+        // does: `DeadlinesStayTests.repeatingDateStaysLate`).
+        s.openEveryDay(through: 2027, 1, 3) { today in
+            for task in s.here("Budget review") where task.expiresOn == today && !task.isCompleted {
+                s.store.toggleTask(categoryID: s.cardID, taskID: task.id)
+            }
+            seen[s.store.selectedWeek!.startDay] = s.here("Budget review").count
+        }
+        // Every week: the week between has the next one, "Next Tue" (the user, 2026-12-11; it was
+        // without it until then).
         #expect(seen[day(2026, 12, 7)] == 1, "its date's week")
-        #expect(seen[day(2026, 12, 14)] == 0, "not the week between")
+        #expect(seen[day(2026, 12, 14)] == 1, "the week between: Dec 22's, back a week before")
         #expect(seen[day(2026, 12, 21)] == 1, "Dec 22's week")
-        #expect(seen[day(2026, 12, 28)] == 0)
+        #expect(seen[day(2026, 12, 28)] == 1, "Jan 5's, a week before")
     }
 
-    @Test("Every 2 weeks is 14 days on, back in its own week")
+    @Test("Every 2 weeks is 14 days on, back a week before")
     func everyTwoWeeksSteps() {
         #expect(DateRepeat.everyTwoWeeks.next(after: day(2026, 12, 3), day: 3) == day(2026, 12, 17))
         #expect(DateRepeat.everyTwoWeeks.next(after: day(2026, 12, 3), day: 3, onOrAfter: day(2027, 1, 1)) == day(2027, 1, 14))
-        #expect(DateRepeat.everyTwoWeeks.comesBack(before: day(2026, 12, 17)) == day(2026, 12, 17))
+        #expect(DateRepeat.everyTwoWeeks.comesBack(before: day(2026, 12, 17)) == day(2026, 12, 10))
     }
 
     // MARK: Every Month
@@ -458,9 +472,11 @@ struct DateRepeatScenarioTests {
         }
         #expect(s.here(title).first?.subtasks.contains { $0.title == "Stocking stuffers" } == true)
         s.open(2099, 12, 26)
-        #expect(s.here(title).map(\.expiresOn) == [day(2099, 12, 25)], "ran out, here until the week ends")
+        let late = try #require(s.here(title).first)
+        #expect(late.expiresOn == day(2099, 12, 25), "late, here until it's checked off (2026-12-08)")
+        s.store.toggleTask(categoryID: s.cardID, taskID: late.id)
         s.open(2099, 12, 28)
-        #expect(s.here(title).isEmpty, "not in the week after Christmas")
+        #expect(s.here(title).isEmpty, "checked off: not in the week after Christmas")
         let next = s.upcoming(title)
         #expect(next.count == 1, "one next one")
         let coming = try #require(next.first)

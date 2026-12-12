@@ -51,6 +51,8 @@ struct LinkLineField: View {
     let theme: AppearanceMode
     let rc: RetroColor
     var size: CGFloat = 14
+    /// What the empty line says: "Link", or for a cancel link being added, where to paste it.
+    var placeholder = "Link"
     let onSubmit: () -> Void
     let onFocusChange: () -> Void
 
@@ -60,7 +62,7 @@ struct LinkLineField: View {
                 .font(.expandedCard(size: size - 1))
                 .foregroundStyle(Theme.link(theme))
                 .hiddenFromVoiceOver()
-            TextField("Link", text: Binding(get: { address ?? "" }, set: { address = $0 }))
+            TextField(placeholder, text: Binding(get: { address ?? "" }, set: { address = $0 }))
                 .font(Theme.isRetro(theme) ? .expandedCard(size: size, design: .monospaced) : .expandedCard(size: size))
                 .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                 .keyboardType(.URL)
@@ -130,6 +132,7 @@ extension LinkKind {
         case .article: "newspaper"
         case .document: "doc.text"
         case .meeting: "video"
+        case .subscription: "creditcard"
         case .link: "link"
         }
     }

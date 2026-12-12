@@ -47,19 +47,21 @@ final class SwipeToDeleteUITests: XCTestCase {
         XCTAssertTrue(alpha.waitForNonExistence(timeout: 3), "Delete deletes")
         XCTAssertTrue(app.buttons["Undo delete"].waitForExistence(timeout: 3), "with Undo")
 
-        // A long pull across the line only shows the trash, at a fifth of the screen at most,
-        // and the line stays where it is (the user, 2026-11-24: no full swipe to delete).
+        // A pull past the trash only shows it, at a fifth of the screen at most, and the line
+        // stays where it is (the user, 2026-11-24: no full swipe to delete). (Further, the week
+        // takes over: `testLongSwipeGoesOnToTheNextWeek`.)
         let bravo = app.staticTexts["Bravo"]
         let screen = app.windows.firstMatch.frame
         let bravoX = bravo.frame.minX
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.maxX - 40, dy: bravo.frame.midY))
-        let end = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 30, dy: bravo.frame.midY))
+        let end = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.maxX - 150, dy: bravo.frame.midY))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
         XCTAssertTrue(delete.waitForExistence(timeout: 3))
         sleep(1)
-        XCTAssertTrue(bravo.exists, "a long pull doesn't delete")
+        XCTAssertTrue(bravo.exists, "a pull doesn't delete")
         XCTAssertEqual(bravo.frame.minX, bravoX, accuracy: 1, "the name stays in place")
         XCTAssertLessThanOrEqual(delete.frame.width, screen.width / 5 + 1, "a fifth of the screen at most")
+        XCTAssertGreaterThan(delete.frame.width, 60, "a task's trash stays wider than an item's")
         XCTAssertEqual(title.label, week)
         // Swiped back to the right, it hides.
         let back = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.maxX - 120, dy: bravo.frame.midY))
@@ -75,6 +77,10 @@ final class SwipeToDeleteUITests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: to)
         XCTAssertTrue(delete.waitForExistence(timeout: 3), "Delete shows for the item")
         XCTAssertTrue(milk.exists)
+        // An item's trash is a 44pt tap, not a task's fifth of the screen (the user, 2026-12-06:
+        // "at the very least I think we could halve the width of it"; "44pt works").
+        sleep(1)
+        XCTAssertEqual(delete.frame.width, 44, accuracy: 1, "an item's trash is 44pt wide")
         delete.tap()
         XCTAssertTrue(app.staticTexts["milk"].waitForNonExistence(timeout: 3), "the item goes")
         XCTAssertTrue(app.staticTexts["eggs"].exists, "the rest of the list stays")
@@ -141,5 +147,48 @@ final class SwipeToDeleteUITests: XCTestCase {
         app.staticTexts["Errands"].firstMatch.swipeLeft()
         let moved = NSPredicate { _, _ in title.label != week }
         wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5)
+    }
+
+    /// A swipe left on a line that goes on past half the line goes on to the next week (the
+    /// user, 2026-12-08: "a longer swipe that opens the trash button and swipes to the next
+    /// week"): one swipe, nothing deleted, the trash closed. Let go just past that point, it
+    /// still goes on (at first it needed more after it: on the user's phone the thumb was at
+    /// the edge by then, and the next week only nudged in and went back).
+    @MainActor
+    func testLongSwipeGoesOnToTheNextWeek() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-isolatedData", "-demoToday", "2026-12-02"]
+        app.launch()
+        let skip = app.buttons["Skip"]
+        if skip.waitForExistence(timeout: 3) { skip.tap() }
+        let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch
+        XCTAssertTrue(errands.waitForExistence(timeout: 5))
+        errands.tap()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Alpha\n")
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        sleep(1)
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
+        let week = title.label
+
+        let alpha = app.staticTexts["Alpha"]
+        let screen = app.windows.firstMatch.frame
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.maxX - 40, dy: alpha.frame.midY))
+        // Half the line (338pt) is 169, the least 170: 215 goes 45 past it, then stops.
+        let end = start.withOffset(CGVector(dx: -215, dy: 0))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        let later = NSPredicate { _, _ in title.label != week }
+        wait(for: [XCTNSPredicateExpectation(predicate: later, object: nil)], timeout: 5)
+        XCTAssertEqual(title.label, "Week of Dec 7", "the next week")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Delete ")).firstMatch.exists,
+                       "no trash showing")
+
+        app.buttons["Bar Back to This Week"].tap()
+        let home = NSPredicate { _, _ in title.label == week }
+        wait(for: [XCTNSPredicateExpectation(predicate: home, object: nil)], timeout: 5)
+        XCTAssertTrue(app.staticTexts["Alpha"].waitForExistence(timeout: 3), "nothing deleted")
+        XCTAssertFalse(app.buttons["Undo delete"].exists)
     }
 }

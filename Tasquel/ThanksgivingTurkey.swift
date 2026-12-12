@@ -35,17 +35,17 @@ enum CameoKind: String, Equatable {
     case turkey, raccoon
 
     /// The character of the week holding `day`: the turkey in Thanksgiving's (by region), the
-    /// raccoon in Christmas's. In the current week (`today` in it), only through the day after
-    /// the holiday (Friday, Dec 26; the user's V1.3 item), as the mark's look (`HolidayMark`).
+    /// raccoon in Christmas's. Only through the day after the holiday (Friday, Dec 26; the
+    /// user's V1.3 item), as the mark's look (`HolidayMark`), whichever week is on screen: a
+    /// holiday's week paged back to once that's gone by has no character (the user, 2026-12-06:
+    /// the turkey still ran in last week); one ahead has it.
     static func of(_ day: DayKey, firstWeekday: Int, calendar: Calendar, region: String?, today: DayKey) -> CameoKind? {
-        let thisWeek = HolidayMark.weekStart(today, firstWeekday: firstWeekday, calendar: calendar)
-            == HolidayMark.weekStart(day, firstWeekday: firstWeekday, calendar: calendar)
         if Thanksgiving.isWeek(of: day, firstWeekday: firstWeekday, calendar: calendar, region: region),
            let thanksgiving = Thanksgiving.day(in: day.year, region: region) {
-            return thisWeek && today > thanksgiving.adding(days: 1) ? nil : .turkey
+            return today > thanksgiving.adding(days: 1) ? nil : .turkey
         }
         if Christmas.isWeek(of: day, firstWeekday: firstWeekday, calendar: calendar) {
-            return thisWeek && today > DayKey(year: day.year, month: 12, day: 26) ? nil : .raccoon
+            return today > DayKey(year: day.year, month: 12, day: 26) ? nil : .raccoon
         }
         return nil
     }

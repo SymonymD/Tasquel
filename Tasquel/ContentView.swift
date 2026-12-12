@@ -7,6 +7,9 @@ struct ContentView: View {
     let store: ChecklistStore
     let calendarService: CalendarService
     @State private var showDatePicker = false
+    /// The calendar's house was tapped: the sheet closes once the cards are back on this week
+    /// (`closeCalendarIfOnThisWeek`).
+    @State private var closesCalendarOnThisWeek = false
     @State private var showSettings = false
     @State private var showAddCategory = false
     /// A category was added in the open Add Category sheet (Edit ends when it closes).
@@ -65,6 +68,13 @@ struct ContentView: View {
     @State private var showStartFreshConfirmation = false
     /// While the keyboard is up, the bottom bar turns into a Done button.
     @State private var isKeyboardVisible = false
+    /// Hide Until's pop-up (`hideUntilAsker`): the question last asked (kept while the pop-up goes,
+    /// so its words don't change under it), whether it's up, tasks answered whose store change
+    /// waits for their row's slide, and a wait for whatever else is on screen to go.
+    @State private var hideUntilAsk: HideUntilQuestion?
+    @State private var isAskingHideUntil = false
+    @State private var hideUntilAnswered: Set<UUID> = []
+    @State private var isWaitingToAskHideUntil = false
     private var isSheetPresented: Bool {
         showSettings || showAddCategory || showDatePicker || showOnboarding || showLastWeek || whatsNewFromButton != nil
     }
@@ -112,6 +122,11 @@ struct ContentView: View {
     @State private var currentWeekStart: DayKey?
     /// "Moved to the week of Dec 14": the screen just went to another week with a task.
     @State private var movedNotice: MovedNotice?
+    /// The header's magnifying glass asking the drop-down to search: above zero, it opens
+    /// searching, and each one more while it's down starts searching (`WeekPanel`).
+    @State private var weekPanelSearchRequest = 0
+    /// The drop-down is searching (`WeekPanel.isSearching`).
+    @State private var weekPanelIsSearching = false
     /// A week to go to without animation (Reduce Motion), set from a dispatched block and
     /// gone to in `onChange`: store changes from async code inside an animation could be
     /// drawn from the week as it was (see CLAUDE.md, "Store changes from async code").
@@ -174,14 +189,18 @@ struct ContentView: View {
     /// change redrew the whole screen, every card and task row on all three pages, twice a
     /// scroll (2026-11-12). The pages only need to know about a sideways one (`isSwipingWeeks`).
     @State private var weekSwipe = WeekSwipeTracker()
+    /// Where a line hands its long swipe, the trash's way gone on past it (`rowWeekSwiped`).
+    @State private var rowWeekSwipeAction = EnvironmentAction<RowWeekSwipe>()
     /// A sideways drag is moving the weeks: the pages are disabled until it ends.
     @State private var isSwipingWeeks = false
     /// The grid of cards' width (the same on every page), for open cards' contents.
     @State private var cardGridWidth: CGFloat?
     @State private var isChangingWeek = false
+    /// What to show once the week it's in is on screen (`reveal(inWeek:_:)`).
+    @State private var pendingReveal: PendingReveal?
     @State private var weekPageWidth: CGFloat = 400
-    /// Whether the window is wider than tall (an iPad in landscape, or a wide window).
-    @State private var isLandscape = false
+    /// The window's width, for the columns (`gridColumns`).
+    @State private var windowWidth: CGFloat = 10_000
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
@@ -223,8 +242,7 @@ struct ContentView: View {
                             store.setAsideUnreadableData()
                             // Settings set aside start over on System: the icon follows,
                             // or the Retro icon would stay on the home screen.
-                            AppIconSwitcher.update(for: store.appearanceMode,
-                                                   matchingTheme: UserDefaults.standard.object(forKey: AppIconSwitcher.matchesThemeKey) as? Bool ?? true)
+                            AppIconSwitcher.update(for: store.appearanceMode)
                             if store.persistenceError == nil && store.shouldShowWelcome {
                                 showOnboarding = true
                             }
@@ -257,6 +275,7 @@ struct ContentView: View {
                                 .disabled(page.week.startDay == lockedPage)
                         }
                     }
+                    .environment(\.rowWeekSwipe, rowWeekSwipeAction.calling(rowWeekSwiped))
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { weekPageWidth = $0 }
                     // Its own shape for the swipe: while a week change finishes, the page on screen
                     // is the arriving one, which takes no touches until the handover, so a swipe
@@ -267,8 +286,9 @@ struct ContentView: View {
                         #if DEBUG
                         FrameProbe.mark("drag-cancelled axis=\(weekSwipe.axis.map { "\($0)" } ?? "none")")
                         #endif
-                        // Cancelled rather than ended: put the page back.
-                        guard weekSwipe.axis != nil else { return }
+                        // Cancelled rather than ended: put the page back. (A line's long swipe
+                        // has the week: it ends it, `rowWeekSwiped`.)
+                        guard weekSwipe.axis != nil, !weekSwipe.fromRow else { return }
                         endWeekSwipe()
                         if !isChangingWeek { withAnimation(.snappy(duration: 0.25)) { pager.offset = 0 } }
                     })
@@ -354,6 +374,7 @@ struct ContentView: View {
         // other tap, so the tap still does what it does.
         .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {
             endCardEditing(outside: $0.location)
+            closeGoalEditors(outside: $0.location)
             endTyping(at: $0.location)
         })
         .foregroundStyle(Theme.textPrimary(theme, rc: rc))
@@ -363,17 +384,21 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             withAnimation(.snappy(duration: 0.3)) { isKeyboardVisible = false }
         }
-        .sheet(isPresented: $showDatePicker) {
+        // Closed another way while its house's week change runs, it's down already.
+        .sheet(isPresented: $showDatePicker, onDismiss: { closesCalendarOnThisWeek = false }) {
             CalendarSheet(selectedDate: store.selectedDate, firstWeekday: store.firstWeekday, today: today,
                           theme: theme, rc: rc, showsEvents: showsEventsToggle,
                           eventsWeek: (arrivingWeek ?? store.selectedWeek)?.startDay,
-                          onSelectWeek: { changeWeek(to: $0) },
+                          onSelectWeek: { goFromCalendar(to: $0) },
+                          onBackToThisWeek: { backToThisWeekThenCloseCalendar() },
                           onSwipeWeek: { changeWeek(by: $0, velocity: $1) },
                           marks: { store.calendarMarks(weekStartingOn: $0) }) { week in
                 eventsList(for: week)
             }
-            // Full height on iPad, where half a form sheet cut the content off.
-            .presentationDetents(horizontalSizeClass == .regular ? [.large] : [.medium, .large])
+            // Full height on iPad, where half a form sheet cut the content off. On an iPhone, at
+            // most three quarters: at full height Go, at the top, was out of a thumb's reach (the
+            // user, 2026-12-09).
+            .presentationDetents(horizontalSizeClass == .regular ? [.large] : [.medium, .fraction(0.75)])
             .preferredColorScheme(store.colorScheme)
         }
         .sheet(isPresented: $showLastWeek) {
@@ -501,6 +526,11 @@ struct ContentView: View {
         .onChange(of: store.alertTapped?.token, initial: true) {
             if let tap = store.alertTapped { showAlertTask(tap) }
         }
+        .onChange(of: isChangingWeek) { _, changing in
+            guard !changing else { return }
+            runPendingReveal()
+            closeCalendarIfOnThisWeek()
+        }
         .onChange(of: pendingWeekDate) { _, date in
             guard let date else { return }
             pendingWeekDate = nil
@@ -517,6 +547,7 @@ struct ContentView: View {
             addedElsewhereFollower
             columnsFollower
             schemeFollower
+            hideUntilAsker
         }
         // Midnight (or a time zone change) while the app is open.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
@@ -529,6 +560,62 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(store.saveError ?? "")
+        }
+        // Hide Until, asked in a pop-up with no Cancel: every Every Month or Every Year task in a
+        // mode that keeps it here is answered (the user, 2026-12-10: "a popup that the user can't
+        // just skip or ignore"; it was a line under the name). Its title says what it's for, the
+        // message the task's date and repeat, a button each choice.
+        .alert(Text(hideUntilAsk.map { "Hide “\($0.title)” Until…" } ?? ""), isPresented: $isAskingHideUntil,
+               presenting: hideUntilAsk) { question in
+            ForEach(question.choices, id: \.self) { shows in
+                Button(shows.label) { answerHideUntil(question, shows) }
+            }
+        } message: { question in
+            Text("\(question.when).")
+        }
+    }
+
+    /// Asks Hide Until (`ChecklistStore.hideUntilQuestion`) for the week on screen once nothing
+    /// else is: no sheet, popover or other pop-up presented (a task's calendar, whose Set gave the
+    /// repeat, is still going down), the week's drop-down shut, the app open. Looked at again
+    /// every half second while something's in the way, and whenever the question changes, a sheet
+    /// closes or the app comes back, so it's asked again on each open until it's answered.
+    private var hideUntilAsker: some View {
+        Color.clear
+            .onChange(of: store.hideUntilQuestion?.taskID, initial: true) { askHideUntilWhenCalm() }
+            .onChange(of: isSheetPresented) { askHideUntilWhenCalm() }
+            .onChange(of: showWeekPanel) { askHideUntilWhenCalm() }
+            .onChange(of: scenePhase) { askHideUntilWhenCalm() }
+    }
+
+    private func askHideUntilWhenCalm() {
+        guard !isAskingHideUntil, !isWaitingToAskHideUntil, store.persistenceError == nil,
+              let question = store.hideUntilQuestion, !hideUntilAnswered.contains(question.taskID) else { return }
+        let presenting = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).contains { $0.rootViewController?.presentedViewController != nil }
+        guard scenePhase == .active, !presenting, !isSheetPresented, !showWeekPanel else {
+            isWaitingToAskHideUntil = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                isWaitingToAskHideUntil = false
+                askHideUntilWhenCalm()
+            }
+            return
+        }
+        hideUntilAsk = question
+        isAskingHideUntil = true
+    }
+
+    /// The pop-up's answer. Where the task's row is on screen it slides away first (its own
+    /// `answerHideUntil`, a moment on, once the pop-up has gone); else the store takes it now.
+    private func answerHideUntil(_ question: HideUntilQuestion, _ shows: RepeatShows) {
+        hideUntilAnswered.insert(question.taskID)
+        if let row = store.hideUntilRows[question.taskID] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { row.answer(shows) }
+            return
+        }
+        let moved = store.setHideUntil(categoryID: question.categoryID, taskID: question.taskID, shows)
+        if moved, let week = store.weeks.first(where: { $0.categories.contains { $0.tasks.contains { $0.id == question.taskID } } }) {
+            AccessibilityNotification.Announcement("\(question.title) moved to \(store.weekPhrase(week.startDay))").post()
         }
     }
 
@@ -588,6 +675,7 @@ struct ContentView: View {
 
     private func closeWeekPanel() {
         guard showWeekPanel else { return }
+        weekPanelSearchRequest = 0
         // Its search field's keyboard goes with it, not after its way up.
         dismissKeyboard()
         withAnimation(cardAnimation.map { _ in Self.panelClose } ?? .easeInOut(duration: 0.2)) { showWeekPanel = false }
@@ -618,6 +706,15 @@ struct ContentView: View {
         withAnimation(.snappy(duration: 0.25)) { editingCategoryKeys.subtract(ending) }
     }
 
+    /// A tap outside a goal's row closes its open settings, as Cancel does (the user,
+    /// 2026-12-12), by the rule for a card's edit mode: not the Undo message's Undo, and not
+    /// while typing (that tap ends the typing first, a typed Target kept until the next).
+    private func closeGoalEditors(outside point: CGPoint) {
+        guard !store.goalEditorRows.isEmpty, !isKeyboardVisible,
+              cardFrameStore.undoFrame.map({ !$0.contains(point) }) ?? true else { return }
+        store.closeGoalEditors(outside: point)
+    }
+
     /// The drop-down, hanging from the header's bottom edge, over the cards and the bar. A tap
     /// anywhere outside it puts it away: over the header clear, below it dimmed a little.
     private var weekPanelLayer: some View {
@@ -639,6 +736,7 @@ struct ContentView: View {
             if showWeekPanel, let week = store.selectedWeek {
                 WeekPanel(store: store, week: week,
                           maxListHeight: max(132, (screenHeight - headerBottom) * 0.72 - 120),
+                          searchRequest: weekPanelSearchRequest, isSearchingOut: $weekPanelIsSearching,
                           onShow: { showInCard($0) }, onClose: { closeWeekPanel() },
                           onLastWeek: store.isCurrentWeek(week) && store.weekRollUp() != nil ? {
                               closeWeekPanel()
@@ -771,6 +869,12 @@ struct ContentView: View {
     /// drags are left to the scroll view (`WeekSwipeGesture`).
     private func weekSwipeChanged(_ value: DragGesture.Value) {
         if weekSwipe.axis == nil {
+            // A line's long swipe whose end never came (its line went mid-swipe) is over: a new
+            // drag starts afresh, or this one's end would be left to it.
+            if weekSwipe.fromRow {
+                weekSwipe.fromRow = false
+                if isSwipingWeeks { isSwipingWeeks = false }
+            }
             // A lifted card owns the touch: treating it as a week swipe would disable
             // the page (below), cancelling the card's drag. So does a task moved by
             // its handle, which a sideways wobble turned into a week swipe.
@@ -826,6 +930,8 @@ struct ContentView: View {
     }
 
     private func weekSwipeEnded(_ value: DragGesture.Value) {
+        // A line's long swipe has the week: it ends it (`rowWeekSwiped`).
+        guard !weekSwipe.fromRow else { return }
         defer { endWeekSwipe() }
         // A swipe while the last change is still sliding in or handing over (about a second
         // after a swipe's release, `isChangingWeek`) is played once it's done: it used to be
@@ -861,6 +967,56 @@ struct ContentView: View {
         guard abs(distance) > weekPageWidth * 0.25 || abs(predicted) > weekPageWidth * 0.5 else { return nil }
         return (abs(distance) > weekPageWidth * 0.25 ? distance : predicted) < 0 ? 1 : -1
     }
+
+    /// A line's swipe gone on past half the line, the week following it from there (the long
+    /// swipe, `SwipeToDelete`; the user, 2026-12-08: "a longer swipe that opens the trash button
+    /// and swipes to the next week"; a prototype to try). As a week swipe that starts on the
+    /// grid, but the page isn't disabled (`lockedPage`): the finger is the line's pan, which a
+    /// disabled page would cancel, and no button can take it. The page jumps a little ahead
+    /// as it takes over, so it shows, and follows on a quick spring; let go, the line has
+    /// decided where it goes (on, unless the finger came back).
+    private func rowWeekSwiped(_ event: RowWeekSwipe) {
+        switch event {
+        case .changed(let distance, let weeks):
+            if !weekSwipe.fromRow {
+                weekSwipe.fromRow = true
+                #if DEBUG
+                FrameProbe.mark("row-handover")
+                #endif
+                finishWeekChange()
+                buildNeighborPages()
+                followOpenCardsOnNeighbors(now: true)
+                isSwipingWeeks = true
+                if !editingCategoryKeys.isEmpty { editingCategoryKeys.removeAll() }
+                if isKeyboardVisible {
+                    store.keyboardDoneRequests += 1
+                    dismissKeyboard()
+                }
+            }
+            guard !isChangingWeek, cardDrag == nil else { return }
+            let ahead = -CGFloat(weeks) * Self.rowHandOverLead
+            withAnimation(.interactiveSpring(duration: 0.15)) { pager.offset = distance + ahead }
+        case .ended(let weeks, let velocity):
+            guard weekSwipe.fromRow else { return }
+            weekSwipe.fromRow = false
+            defer { endWeekSwipe() }
+            #if DEBUG
+            FrameProbe.mark("row-release \(weeks.map(String.init) ?? "back")")
+            #endif
+            if isChangingWeek {
+                if let weeks { weekSwipe.queued = weeks }
+                return
+            }
+            if let weeks {
+                changeWeek(by: weeks, velocity: velocity)
+            } else {
+                withAnimation(pagingSpring(to: 0, velocity: velocity)) { pager.offset = 0 }
+            }
+        }
+    }
+
+    /// How far the page jumps ahead as a line's long swipe hands it the week.
+    private static let rowHandOverLead: CGFloat = 32
 
     /// Makes the week that slid in the current one, if a change is waiting to (once only: the
     /// slide's completion and the next swipe both call it). `only`: if it's that change.
@@ -908,11 +1064,49 @@ struct ContentView: View {
         withTransaction(instant) { unbuiltPages = [] }
     }
 
-    /// A swipe made while the last change was still going on, now that it's done.
+    /// A swipe made while the last change was still going on, now that it's done; or a week
+    /// tapped in the calendar sheet meanwhile.
     private func playQueuedWeekSwipe() {
+        if let date = weekSwipe.queuedDate {
+            weekSwipe.queuedDate = nil
+            weekSwipe.queued = nil
+            changeWeek(to: date)
+            return
+        }
         guard let weeks = weekSwipe.queued else { return }
         weekSwipe.queued = nil
         changeWeek(by: weeks)
+    }
+
+    /// The calendar's house (the user, 2026-12-09: "return to week first, then collapse the
+    /// calendar"): the cards slide back to this week behind the sheet, and once they're there it
+    /// goes down (`closeCalendarIfOnThisWeek`). Both at once, the week change held the main thread
+    /// as the sheet started down, and on the phone it vanished rather than sliding.
+    private func backToThisWeekThenCloseCalendar() {
+        closesCalendarOnThisWeek = true
+        goFromCalendar(to: today)
+        closeCalendarIfOnThisWeek()  // no change to wait for
+    }
+
+    /// The house's week change is done (none queued after it): the neighbor pages are built now,
+    /// so their work is done before the sheet moves rather than during its slide (`settleAfterWeekChange`
+    /// would build them 0.3 s on), and the sheet goes down in the next run loop, apart from the
+    /// handover's update, whose changes are made without animation.
+    private func closeCalendarIfOnThisWeek() {
+        guard closesCalendarOnThisWeek, !isChangingWeek, weekSwipe.queuedDate == nil else { return }
+        closesCalendarOnThisWeek = false
+        buildNeighborPages()
+        DispatchQueue.main.async { showDatePicker = false }
+    }
+
+    /// A week tapped in the calendar sheet: the cards go there at once, behind the sheet (the
+    /// user, 2026-12-09). One tapped while the last change still slides goes once it's done.
+    private func goFromCalendar(to date: Date) {
+        if isChangingWeek {
+            weekSwipe.queuedDate = date
+        } else {
+            changeWeek(to: date)
+        }
     }
 
     /// The drag is over (ended or cancelled): the next one decides its direction afresh.
@@ -1073,7 +1267,7 @@ struct ContentView: View {
                 }
             // Landscape from the window itself, which keyboards don't change: measured in
             // SwiftUI, the space above an iPad's keyboard made portrait "landscape" (4 columns).
-            WindowSizeReader { size in isLandscape = size.width > size.height }
+            WindowSizeReader { size in windowWidth = size.width }
         }
     }
 
@@ -1103,7 +1297,7 @@ struct ContentView: View {
     private func undoDeleteMessage(_ deletion: ChecklistStore.UndoableDelete) -> some View {
         HStack(spacing: 12) {
             Group {
-                Image(systemName: "trash")
+                Image(systemName: deletion.symbol)
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                     .hiddenFromVoiceOver()
                 Text(Theme.isRetro(theme) ? "\(deletion.verb.lowercased()) \(deletion.description)" : "\(deletion.verb) \(deletion.description)")
@@ -1166,46 +1360,46 @@ struct ContentView: View {
             .accessibilityHint("Free up storage on your device; everything is saved again with your next change.")
     }
 
-    // MARK: - Expand / Collapse All
+    // MARK: - Header Search
 
-    /// Collapses every card when any is open; otherwise opens them all.
+    /// The magnifying glass at the header's top right: the week's drop-down, searching (1.3,
+    /// the user, 2026-12-08: in the drop-down alone it was found by one tester in five). It
+    /// took Open/Close All's place: pulling the cards down closes them all, as Help says, and
+    /// VoiceOver has Close All Cards on the week's title.
     @ViewBuilder
-    private var expandAllButton: some View {
-        if store.persistenceError == nil, !isEditing, let week = store.selectedWeek, !gridEntries(for: week).isEmpty {
-            let anyExpanded = gridEntries(for: week).contains { expandedCategoryKeys.contains($0.id) }
-            Button {
-                if anyExpanded {
-                    collapseAllCards()
-                } else {
-                    withAnimation(cardAnimation) {
-                        expandedCategoryKeys = Set(gridEntries(for: week).map(\.id))
-                        categoryDisplayOrder.removeAll()
-                        lastToggledCategory = nil
-                    }
-                }
-            } label: {
-                Group {
-                    if Theme.isRetro(theme) {
-                        Text(anyExpanded ? "[-]" : "[+]")
-                            .font(.system(.body, design: .monospaced).bold())
-                            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    } else {
-                        Image(systemName: anyExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                            .font(.title3)
-                            .contentTransition(.symbolEffect(.replace))
-                            // Grows no further at the largest text sizes, so it stays clear of
-                            // the week title.
-                            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    }
-                }
-                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+    private var headerSearchButton: some View {
+        if store.persistenceError == nil, store.selectedWeek != nil {
+            Button { searchFromHeader() } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.title3)
+                    // Grows no further at the largest text sizes, so it stays clear of the
+                    // week title.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(.trailing, 12)
-            .accessibilityLabel(anyExpanded ? "Close all cards" : "Open all cards")
+            // "Search Tasks": the drop-down's own is "Search".
+            .accessibilityLabel("Search Tasks")
+            .accessibilityHint("Finds a task in any week")
+            .accessibilityIdentifier("Header Search")
         }
+    }
+
+    /// The header's magnifying glass: the week's drop-down, searching (its own magnifying glass
+    /// still there too). Open and searching already, it goes, as the strip does.
+    private func searchFromHeader() {
+        if showWeekPanel {
+            if weekPanelSearchRequest > 0 && weekPanelIsSearching { closeWeekPanel() } else { weekPanelSearchRequest += 1 }
+            return
+        }
+        guard !isChangingWeek else { return }
+        dismissKeyboard()
+        endEditing()
+        weekPanelSearchRequest += 1
+        withAnimation(cardAnimation ?? .easeInOut(duration: 0.2)) { showWeekPanel = true }
     }
 
     /// The Tasquel mark (the app icon's ring and t), in one color, at the top left: back to
@@ -1287,7 +1481,7 @@ struct ContentView: View {
     }
 
     /// The character of the week starting `day`, if it's a holiday's: Thanksgiving's, by region,
-    /// or Christmas's, in this week only through the day after (`CameoKind.of`). Debug
+    /// or Christmas's, only through the day after, in any week (`CameoKind.of`). Debug
     /// `-demoTurkey`, `-demoRaccoon`: every week.
     private func cameoKind(_ day: DayKey) -> CameoKind? {
         #if DEBUG
@@ -1977,7 +2171,7 @@ struct ContentView: View {
         return max(12, windowControlsInset + (holiday == nil ? 0 : 10))
     }
 
-    /// The viewed week, between the Tasquel mark (back to this week) and Open/Close All.
+    /// The viewed week, between the Tasquel mark (back to this week) and the search button.
     private var weekTitleRow: some View {
         let font = Font.system(size: weekTitleSize, weight: .bold, design: Theme.isRetro(theme) ? .monospaced : .default)
         // Measured without animating, so a new week's title or a rotation doesn't slide it.
@@ -2015,7 +2209,7 @@ struct ContentView: View {
                     homeButton
                 }
             }
-            .overlay(alignment: .trailing) { expandAllButton }
+            .overlay(alignment: .trailing) { headerSearchButton }
             .background { WindowControlsInsetReader { windowControlsInset = $0 } }
             .padding(.top, 8)
     }
@@ -2079,7 +2273,16 @@ struct ContentView: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityActions {
                 if store.lastDelete != nil { Button("Undo delete") { undoDelete() } }
+                // Pulling the cards down closes them all; VoiceOver can't pull (Open/Close All
+                // at the top right made way for search, the user, 2026-12-08).
+                if anyCardOpen { Button("Close All Cards") { collapseAllCards() } }
             }
+    }
+
+    /// Some card of the week on screen is open.
+    private var anyCardOpen: Bool {
+        guard let week = store.selectedWeek else { return false }
+        return gridEntries(for: week).contains { expandedCategoryKeys.contains($0.id) }
     }
 
     // MARK: - Week Content
@@ -2109,18 +2312,20 @@ struct ContentView: View {
     /// At accessibility text sizes every card takes a full row, so names and tasks fit.
     private var usesSingleColumn: Bool { dynamicTypeSize.isAccessibilitySize }
 
-    /// In four columns (iPad landscape) an open card takes two, half the width, and the closed
-    /// cards go two across beside it (`CategoryGridLayout.halfWidthOpen`), so the rest of the
-    /// week stays in view (the user, 2026-11-15; prototyped 2026-11-13/14). Portrait keeps
-    /// three columns and full-width open cards; at accessibility sizes every card has a row.
+    /// In four columns (an iPad wider than ~720pt, either way round) an open card takes two,
+    /// half the width, and the closed cards fill in beside it (`CategoryGridLayout.middleFrames`),
+    /// so the rest of the week stays in view (the user, 2026-11-15; their website logic since
+    /// 2026-12-10); at accessibility sizes every card has a row.
     private var halfWidthOpen: Bool { gridColumns >= 4 && !usesSingleColumn }
 
-    /// Three columns of closed cards on iPad (a full-width window), two on iPhone.
-    /// Columns of closed cards: 2 on iPhone (portrait only), 3 on iPad in portrait and 4 in
-    /// landscape. A narrow iPad window (compact width) gets 2 like an iPhone.
+    /// Columns of closed cards: 2 on iPhone (portrait only), 4 on iPad, and 2 in an iPad
+    /// window narrower than ~720pt or of compact width, like an iPhone.
     private var gridColumns: Int {
         guard horizontalSizeClass == .regular else { return 2 }
-        return isLandscape ? 4 : 3
+        // Four in portrait too (three until 2026-12-10, the user's website logic, kept
+        // 2026-12-11), and two, as on an iPhone, in a window too narrow for four columns as
+        // wide as an iPhone SE's (~166pt).
+        return windowWidth < 720 ? 2 : 4
     }
 
     @ViewBuilder
@@ -2403,14 +2608,30 @@ struct ContentView: View {
         }
     }
 
+    /// A task gone into another week than the one on screen (`store.addedElsewhere`): a pop-up
+    /// says where, with Show, and the screen stays; the card keeps the task a moment, counting
+    /// down once the pop-up has gone (`LeavingTaskRow`; the user, 2026-12-08: the screen used
+    /// to follow it, and a task that went had them asking where). Show goes there, where the
+    /// card's note has Undo (`AddTaskRowCard.handedOver`, from `store.addedElsewhere`, kept
+    /// for it); otherwise the pop-up going clears it. Undo on the leaving row takes it, and
+    /// the pop-up, away.
     private var addedElsewhereFollower: some View {
         Color.clear.onChange(of: store.addedElsewhere?.token) {
-            guard let note = store.addedElsewhere, note.weekStart != store.selectedWeek?.startDay else { return }
-            let title = note.title ?? "\(note.canUndo ? "Added" : "Moved") to \(weekPhrase(note.weekStart))"
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
-                movedNotice = MovedNotice(title: title, detail: note.detail)
+            guard let note = store.addedElsewhere else {
+                if movedNotice?.isAddedElsewhere == true { dismissMovedNotice() }
+                return
             }
-            changeWeek(to: note.weekStart.adding(days: 3).date(in: store.calendar))
+            guard note.weekStart != store.selectedWeek?.startDay else { return }
+            let title = note.title ?? "\(note.canUndo ? "Added" : "Moved") to \(store.weekPhrase(note.weekStart))"
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+                movedNotice = MovedNotice(title: title, detail: note.detail,
+                                          show: (note.weekStart, note.categoryName, note.taskID), isAddedElsewhere: true)
+            }
+            AccessibilityNotification.Announcement("\(title). \(note.detail)").post()
+        }
+        // What left this week counts down once the pop-up has gone.
+        .onChange(of: movedNotice == nil) { _, gone in
+            if gone { store.startLeavingCountdown() }
         }
         // A past week's task that stayed there: the same pop-up, in that week. Not under a
         // sheet: one from Settings (a week-start change moving tasks) waits until it's closed.
@@ -2435,8 +2656,7 @@ struct ContentView: View {
         store.alertTapped = nil
         closeWeekPanel()
         let weekStart = store.weekStartDay(containing: tap.day.date(in: store.calendar))
-        if store.selectedWeek?.startDay != weekStart { changeWeek(to: weekStart.adding(days: 3).date(in: store.calendar)) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+        reveal(inWeek: weekStart) {
             guard let week = store.selectedWeek, week.startDay == weekStart,
                   let found = store.shownTask(ofLine: tap.line),
                   let key = gridEntries(for: week).first(where: { $0.category.id == found.categoryID })?.id else { return }
@@ -2445,12 +2665,42 @@ struct ContentView: View {
         }
     }
 
+    /// Something to show once the screen is on `weekStart` (`reveal(inWeek:_:)`).
+    private struct PendingReveal {
+        let weekStart: DayKey
+        let action: () -> Void
+    }
+
+    /// Goes to `weekStart`, then runs `action` (open a card, light a row) once that week is
+    /// the one on screen: when the week change hands over, however long that takes. It waited
+    /// a fixed 0.45 s and gave up when the week hadn't changed by then, which a busy main thread
+    /// made it every time: a search result in another week went there with its card shut (five
+    /// testers, the switcher study 2026-12-07). Already on that week: a moment for the
+    /// drop-down to go up first.
+    private func reveal(inWeek weekStart: DayKey, _ action: @escaping () -> Void) {
+        if store.selectedWeek?.startDay != weekStart,
+           changeWeek(to: weekStart.adding(days: 3).date(in: store.calendar)) {
+            pendingReveal = PendingReveal(weekStart: weekStart, action: action)
+        } else {
+            pendingReveal = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: action)
+        }
+    }
+
+    /// The week change ended: what was waiting for its week runs, if that's the week now.
+    private func runPendingReveal() {
+        guard let pending = pendingReveal, !isChangingWeek else { return }
+        pendingReveal = nil
+        guard store.selectedWeek?.startDay == pending.weekStart else { return }
+        // After the handover's own transaction.
+        DispatchQueue.main.async { pending.action() }
+    }
+
     /// A task in another week (moved there, or listed in Coming Up): the screen goes to its
     /// week, its card opens, and its row is lit (`store.revealTaskID`).
     private func showTask(_ taskID: UUID, categoryName: String, weekStart: DayKey) {
         closeWeekPanel()
-        if store.selectedWeek?.startDay != weekStart { changeWeek(to: weekStart.adding(days: 3).date(in: store.calendar)) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+        reveal(inWeek: weekStart) {
             guard let week = store.selectedWeek, week.startDay == weekStart,
                   let card = week.categories.first(where: { $0.name.caseInsensitiveCompare(categoryName) == .orderedSame }),
                   let key = gridEntries(for: week).first(where: { $0.category.id == card.id })?.id else { return }
@@ -2460,28 +2710,30 @@ struct ContentView: View {
         }
     }
 
-    /// The screen just went to another week with a task: a pop-up says so, where it can't be
-    /// missed (the user, 2026-11-15: right after Set Date, the slide alone was a blink, and
-    /// they might not notice they'd been taken to the future). OK, or Back to This Week.
+    /// A task went into another week: a pop-up says so, where it can't be missed, with Show
+    /// (the user, 2026-11-15: right after Set Date the screen followed the task, and the slide
+    /// alone was a blink; since 2026-12-08 the screen stays, `addedElsewhereFollower`). Also
+    /// why a past week's task stayed there (`stayedNote`). OK, Show, or Back to This Week.
     private struct MovedNotice: Equatable {
         let title: String
         let detail: String
-        /// Where Show goes: something moved out of sight (`ChecklistStore.StayedNote.show`).
+        /// Where Show goes: something moved out of sight (`ChecklistStore.StayedNote.show`), or
+        /// gone into another week (`store.addedElsewhere`).
         var show: (weekStart: DayKey, categoryName: String, taskID: UUID)? = nil
+        /// About `store.addedElsewhere`, which it clears as it goes, unless Show goes there.
+        var isAddedElsewhere = false
         let token = UUID()
 
         static func == (a: MovedNotice, b: MovedNotice) -> Bool { a.token == b.token }
     }
 
-    /// "next week", or "the week of Dec 14", with the year when it isn't this year's ("the
-    /// week of Nov 6, 2028", as the week's title has it).
-    private func weekPhrase(_ start: DayKey) -> String {
-        if let currentWeekStart, start == currentWeekStart { return "this week" }
-        if let currentWeekStart, start == currentWeekStart.adding(days: 7) { return "next week" }
-        let date = start.date(in: store.calendar)
-        let style = start.year == store.currentDay.year ? Date.FormatStyle().month(.abbreviated).day().locale(.gregorian)
-            : Date.FormatStyle().month(.abbreviated).day().year().locale(.gregorian)
-        return "the week of " + date.formatted(style)
+    /// The pop-up goes: by OK, Show, its time, or Undo on what it's about. One about a task
+    /// gone into another week clears `store.addedElsewhere`, unless Show is going there.
+    private func dismissMovedNotice(showing: Bool = false) {
+        if let notice = movedNotice, notice.isAddedElsewhere, !showing, store.addedElsewhere != nil {
+            store.addedElsewhere = nil
+        }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { movedNotice = nil }
     }
 
     @ViewBuilder
@@ -2498,7 +2750,7 @@ struct ContentView: View {
             .task(id: notice.token) {
                 try? await Task.sleep(for: .seconds(6))
                 guard !Task.isCancelled else { return }
-                withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
+                dismissMovedNotice()
             }
         }
     }
@@ -2524,15 +2776,13 @@ struct ContentView: View {
             // Show and Back to This Week are the main button (`PrimaryButton`: words in the look's
             // on-accent color; they were white on Retro's and Seasonal's pale fills, the review's A7).
             HStack(spacing: 12) {
-                Button(retro ? "[OK]" : "OK") {
-                    withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
-                }
+                Button(retro ? "[OK]" : "OK") { dismissMovedNotice() }
                 .font(retro ? .system(.headline, design: .monospaced) : .headline)
                 .rowActionStyle(theme, color: Theme.accent(theme, rc: rc))
                 .accessibilityIdentifier("Moved OK")
                 if let show = notice.show {
                     PrimaryButton(title: "Show", theme: theme, rc: rc) {
-                        withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
+                        dismissMovedNotice(showing: true)
                         showTask(show.taskID, categoryName: show.categoryName, weekStart: show.weekStart)
                     }
                     .accessibilityIdentifier("Moved Show")
@@ -2540,7 +2790,7 @@ struct ContentView: View {
                     // Not when it already is this week: a task brought from a past week takes you
                     // along to it (the button did nothing there, 2026-11-22).
                     PrimaryButton(title: "Back to This Week", theme: theme, rc: rc, retroTitle: "Back") {
-                        withAnimation(.snappy(duration: 0.25)) { movedNotice = nil }
+                        dismissMovedNotice()
                         changeWeek(to: today)
                     }
                     .accessibilityIdentifier("Moved Back to This Week")
@@ -3069,8 +3319,14 @@ private final class WeekSwipeTracker {
     var axis: Axis?
     /// The drag's translation when its direction was decided.
     var origin: CGFloat = 0
+    /// A line's long swipe has the week (`ContentView.rowWeekSwiped`): the grid's own drag,
+    /// which took it as up and down, leaves its end to it.
+    var fromRow = false
     /// A swipe released while the last week change was still going on: played after it.
     var queued: Int?
+    /// A week tapped in the calendar sheet while the last change was still going on: gone to
+    /// after it (`goFromCalendar`), ahead of a queued swipe.
+    var queuedDate: Date?
     /// The week change's handover, waiting for its slide (and the bar's house) to finish, and
     /// which change it is (`changes` counts them).
     var pendingHandOver: (change: Int, handOver: () -> Void)?
@@ -3338,7 +3594,7 @@ private struct PullToCloseAll: ViewModifier {
             } action: { _, overscroll in
                 pull = overscroll
             }
-            .onScrollPhaseChange { old, phase in
+            .onScrollPhaseChange { _, phase in
                 #if DEBUG
                 if phase == .interacting { FrameProbe.mark("scroll") }
                 if phase == .decelerating { FrameProbe.mark("scroll-flung") }

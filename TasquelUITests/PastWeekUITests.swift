@@ -14,9 +14,9 @@ final class PastWeekUITests: XCTestCase {
         openErrands(app)
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
-        pickOneTime(app)
         field.tap()
-        field.typeText("Wallpapers\n")
+        field.typeText("Wallpapers")
+        addOneTime(app)
         XCTAssertTrue(app.staticTexts["Wallpapers"].waitForExistence(timeout: 3))
         app.terminate()
 
@@ -36,8 +36,11 @@ final class PastWeekUITests: XCTestCase {
         XCTAssertFalse(app.buttons["List"].exists, "not the type: a past week is history")
         app.buttons["Carry Over"].firstMatch.tap()
 
-        XCTAssertTrue(app.staticTexts["Brought to this week"].waitForExistence(timeout: 5), "the screen goes to this week and says so")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of Nov 16")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Brought to this week"].waitForExistence(timeout: 5), "a pop-up says so")
+        // The screen stays (2026-12-08); Show goes there.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of Nov 9")).firstMatch.exists)
+        app.buttons["Moved Show"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of Nov 16")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Wallpapers"].exists, "it's here")
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over")
     }
@@ -54,9 +57,9 @@ final class PastWeekUITests: XCTestCase {
         openErrands(app)
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
-        pickOneTime(app)
         field.tap()
-        field.typeText("Wallpapers\n")
+        field.typeText("Wallpapers")
+        addOneTime(app)
         let complete = app.buttons["Complete Wallpapers"]
         XCTAssertTrue(complete.waitForExistence(timeout: 3))
         if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
@@ -87,20 +90,21 @@ final class PastWeekUITests: XCTestCase {
         carryOver.tap()
         app.buttons["Repeating"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Brought to this week"].waitForExistence(timeout: 5))
-        // It took you along to this week, so there's no way back to offer (2026-11-22).
-        XCTAssertFalse(app.buttons["Moved Back to This Week"].exists, "already on this week: OK alone")
+        // The screen stays on that week (2026-12-08): Show, not the way back.
+        XCTAssertTrue(app.buttons["Moved Show"].exists, "Show goes to it")
+        XCTAssertFalse(app.buttons["Moved Back to This Week"].exists, "Show, not Back to This Week")
         app.buttons["Moved OK"].tap()
         sleep(1)
 
-        previous.tap()
-        sleep(1)
         let repeating = app.buttons["Task options: Checkbox, Repeating"].firstMatch
         if !repeating.waitForExistence(timeout: 2) { openErrands(app) }
         XCTAssertTrue(repeating.waitForExistence(timeout: 3))
         repeating.tap()
         app.buttons["Repeating"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Already in this week"].waitForExistence(timeout: 5), "not a second one: the one here")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of Nov 16")).firstMatch.exists)
+        app.buttons["Moved Show"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of Nov 16")).firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Wallpapers")).count, 1, "once")
     }
 
@@ -116,9 +120,9 @@ final class PastWeekUITests: XCTestCase {
         openErrands(app)
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
-        pickOneTime(app)
         field.tap()
-        field.typeText("Wallpapers\n")
+        field.typeText("Wallpapers")
+        addOneTime(app)
         XCTAssertTrue(app.staticTexts["Wallpapers"].waitForExistence(timeout: 3))
         app.terminate()
 
@@ -146,18 +150,21 @@ final class PastWeekUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Make That One Repeating"].exists)
         keepBoth.tap()
         XCTAssertTrue(app.staticTexts["Brought to this week"].waitForExistence(timeout: 5))
+        app.buttons["Moved Show"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of Nov 16")).firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Wallpapers")).count, 2, "both here")
     }
 
-    /// New tasks carry over (1.2): these start from a One-Time task, picked.
+    /// New tasks carry over (1.2): these start from a One-Time task, picked for the words typed
+    /// (the options wait for words, the user, 2026-12-09) and added from the options.
     @MainActor
-    private func pickOneTime(_ app: XCUIApplication) {
+    private func addOneTime(_ app: XCUIApplication) {
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch
         XCTAssertTrue(options.waitForExistence(timeout: 3))
         options.tap()
         app.buttons["One-Time"].firstMatch.tap()
-        let dismiss = app.otherElements["PopoverDismissRegion"]
-        if dismiss.exists { dismiss.tap() }
+        app.buttons["Add Task"].firstMatch.tap()
         sleep(1)
     }
 

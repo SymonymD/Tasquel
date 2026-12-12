@@ -449,3 +449,256 @@ struct GoalStepsAnimation: View {
 #Preview("Goal steps") {
     GoalStepsAnimation()
 }
+
+// MARK: - Dates Animation
+//
+// Help ▸ Dates' graphic (2026-12-06): a task's options give it a day, "Fri" showing after its
+// name; another gets a date from a small month, "Dec 25"; a third shows its time, and its bell
+// jingles.
+
+struct DatesAnimation: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if reduceMotion {
+            content(.finished)
+        } else {
+            KeyframeAnimator(initialValue: Values(), repeating: true) { values in
+                content(values)
+            } keyframes: { _ in
+                Self.timeline
+            }
+        }
+    }
+
+    struct Values {
+        var opacity = 0.0
+        var tapDayOptions = 0.0
+        var dayMenu = 0.0
+        var tapDay = 0.0
+        var dayPick = 0.0
+        var dayMark = 0.0
+        var tapDateOptions = 0.0
+        var monthMenu = 0.0
+        var tapDate = 0.0
+        var datePick = 0.0
+        var dateMark = 0.0
+        var timeMark = 0.0
+        var bell = 0.0
+
+        static let finished = Values(opacity: 1, dayMark: 1, dateMark: 1, timeMark: 1)
+    }
+
+    // One loop is 7 seconds. Every track sums to the same length so they stay aligned.
+    @KeyframesBuilder<Values>
+    static var timeline: some Keyframes<Values> {
+        KeyframeTrack(\.opacity) {
+            LinearKeyframe(1, duration: 0.3)
+            LinearKeyframe(1, duration: 6.2)
+            LinearKeyframe(0, duration: 0.4)
+            LinearKeyframe(0, duration: 0.1)
+        }
+        // The first task's options: its day row, Friday picked, "Fri" after its name.
+        KeyframeTrack(\.tapDayOptions) {
+            LinearKeyframe(0, duration: 0.6)
+            LinearKeyframe(1, duration: 0.4)
+            LinearKeyframe(0, duration: 0.01)
+            LinearKeyframe(0, duration: 5.99)
+        }
+        KeyframeTrack(\.dayMenu) {
+            LinearKeyframe(0, duration: 0.8)
+            SpringKeyframe(1, duration: 0.3, spring: .snappy)
+            LinearKeyframe(1, duration: 0.9)
+            CubicKeyframe(0, duration: 0.2)
+            LinearKeyframe(0, duration: 4.8)
+        }
+        KeyframeTrack(\.tapDay) {
+            LinearKeyframe(0, duration: 1.2)
+            LinearKeyframe(1, duration: 0.4)
+            LinearKeyframe(0, duration: 0.01)
+            LinearKeyframe(0, duration: 5.39)
+        }
+        KeyframeTrack(\.dayPick) {
+            LinearKeyframe(0, duration: 1.3)
+            SpringKeyframe(1, duration: 0.25, spring: .bouncy)
+            LinearKeyframe(1, duration: 5.45)
+        }
+        KeyframeTrack(\.dayMark) {
+            LinearKeyframe(0, duration: 2.15)
+            SpringKeyframe(1, duration: 0.35, spring: .bouncy)
+            LinearKeyframe(1, duration: 4.5)
+        }
+        // The second task's calendar: a day of the month picked, "Dec 25" after its name.
+        KeyframeTrack(\.tapDateOptions) {
+            LinearKeyframe(0, duration: 2.8)
+            LinearKeyframe(1, duration: 0.4)
+            LinearKeyframe(0, duration: 0.01)
+            LinearKeyframe(0, duration: 3.79)
+        }
+        KeyframeTrack(\.monthMenu) {
+            LinearKeyframe(0, duration: 3.0)
+            SpringKeyframe(1, duration: 0.3, spring: .snappy)
+            LinearKeyframe(1, duration: 0.9)
+            CubicKeyframe(0, duration: 0.2)
+            LinearKeyframe(0, duration: 2.6)
+        }
+        KeyframeTrack(\.tapDate) {
+            LinearKeyframe(0, duration: 3.5)
+            LinearKeyframe(1, duration: 0.4)
+            LinearKeyframe(0, duration: 0.01)
+            LinearKeyframe(0, duration: 3.09)
+        }
+        KeyframeTrack(\.datePick) {
+            LinearKeyframe(0, duration: 3.6)
+            SpringKeyframe(1, duration: 0.25, spring: .bouncy)
+            LinearKeyframe(1, duration: 3.15)
+        }
+        KeyframeTrack(\.dateMark) {
+            LinearKeyframe(0, duration: 4.35)
+            SpringKeyframe(1, duration: 0.35, spring: .bouncy)
+            LinearKeyframe(1, duration: 2.3)
+        }
+        // The third task's time shows, and its bell jingles.
+        KeyframeTrack(\.timeMark) {
+            LinearKeyframe(0, duration: 4.9)
+            SpringKeyframe(1, duration: 0.35, spring: .bouncy)
+            LinearKeyframe(1, duration: 1.75)
+        }
+        KeyframeTrack(\.bell) {
+            LinearKeyframe(0, duration: 5.4)
+            LinearKeyframe(16, duration: 0.08)
+            LinearKeyframe(-14, duration: 0.08)
+            LinearKeyframe(11, duration: 0.08)
+            LinearKeyframe(-8, duration: 0.08)
+            LinearKeyframe(4, duration: 0.08)
+            LinearKeyframe(0, duration: 0.08)
+            LinearKeyframe(0, duration: 1.12)
+        }
+    }
+
+    // The card is 196 wide, centered; its rows' middles are at y 64.5, 89.5 and 114.5, and
+    // their icons at x 202.
+    private func content(_ v: Values) -> some View {
+        ZStack {
+            card(v).position(x: 120, y: 80)
+            Illustration.ripple(v.tapDayOptions).position(x: 202, y: 64.5)
+            dayMenu(v).position(x: 152, y: 88).opacity(v.dayMenu).scaleEffect(0.85 + 0.15 * v.dayMenu)
+            Illustration.ripple(v.tapDay).position(x: 167, y: 88)
+            Illustration.ripple(v.tapDateOptions).position(x: 202, y: 89.5)
+            monthMenu(v).position(x: 168, y: 127).opacity(v.monthMenu).scaleEffect(0.85 + 0.15 * v.monthMenu)
+            Illustration.ripple(v.tapDate).position(x: 178, y: 134)
+        }
+        .frame(width: 240, height: 160)
+        .opacity(v.opacity)
+        .accessibilityHidden(true)
+    }
+
+    private func card(_ v: Values) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Illustration.label("ERRANDS")
+            row(icon: "1.circle") {
+                Illustration.bar(width: 50)
+                mark("calendar", "Fri").shown(v.dayMark)
+            }
+            row(icon: "calendar") {
+                Illustration.bar(width: 44)
+                mark("calendar", "Dec 25").shown(v.dateMark)
+            }
+            row(icon: "arrow.uturn.forward") {
+                Illustration.bar(width: 58)
+                HStack(spacing: 2) {
+                    Image(systemName: "bell.fill")
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(.tint)
+                        .rotationEffect(.degrees(v.bell), anchor: .top)
+                    Text(verbatim: "7 PM").font(.system(size: 7.5, weight: .bold)).foregroundStyle(.secondary)
+                }
+                .fixedSize()
+                .shown(v.timeMark)
+            }
+        }
+        .padding(12)
+        .frame(width: 196, alignment: .leading)
+        .background(Illustration.cardBackground())
+    }
+
+    private func row<Content: View>(icon: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 8) {
+            IllustrationCheck(check: 0)
+            HStack(spacing: 5) { content() }
+            Spacer(minLength: 0)
+            Illustration.icon(icon).foregroundStyle(.secondary)
+        }
+        .frame(height: 16)
+    }
+
+    /// A day or date after a task's name, green as in the app.
+    private func mark(_ symbol: String, _ text: String) -> some View {
+        HStack(spacing: 2) {
+            Image(systemName: symbol).font(.system(size: 7, weight: .bold))
+            Text(verbatim: text).font(.system(size: 7.5, weight: .bold))
+        }
+        .foregroundStyle(Illustration.doneColor)
+        .fixedSize()
+    }
+
+    /// The options' Day row: a letter a day, Friday picked.
+    private func dayMenu(_ v: Values) -> some View {
+        HStack(spacing: 3) {
+            ForEach(0..<7, id: \.self) { index in
+                dayLetter(index, picked: index == 4 ? v.dayPick : 0)
+            }
+        }
+        .padding(5)
+        .background(popoverBackground)
+    }
+
+    private func dayLetter(_ index: Int, picked: Double) -> some View {
+        Text(verbatim: ["M", "T", "W", "T", "F", "S", "S"][index])
+            .font(.system(size: 7, weight: .bold))
+            .foregroundStyle(picked > 0.5 ? AnyShapeStyle(TourOnAccentStyle()) : AnyShapeStyle(.secondary))
+            .frame(width: 12, height: 12)
+            .background { Circle().fill(.tint).scaleEffect(picked) }
+    }
+
+    /// The date calendar, shrunk to a month of small squares, one picked.
+    private func monthMenu(_ v: Values) -> some View {
+        VStack(spacing: 3) {
+            ForEach(0..<5, id: \.self) { week in
+                HStack(spacing: 3) {
+                    ForEach(0..<7, id: \.self) { day in
+                        monthDay(picked: week == 3 && day == 4 ? v.datePick : 0)
+                    }
+                }
+            }
+        }
+        .padding(6)
+        .background(popoverBackground)
+    }
+
+    private func monthDay(picked: Double) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 1.5).fill(Color.primary.opacity(0.14))
+            RoundedRectangle(cornerRadius: 1.5).fill(.tint).opacity(picked)
+        }
+        .frame(width: 7, height: 7)
+        .scaleEffect(1 + 0.35 * picked)
+    }
+
+    private var popoverBackground: some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(TourCardStyle())
+            .shadow(color: .black.opacity(0.2), radius: 5, y: 2)
+    }
+}
+
+private extension View {
+    /// A mark growing in after a task's name as `progress` goes from 0 to 1.
+    func shown(_ progress: Double) -> some View {
+        scaleEffect(0.6 + 0.4 * progress, anchor: .leading).opacity(min(1, max(0, progress)))
+    }
+}
+
+#Preview("Dates") {
+    DatesAnimation()
+}

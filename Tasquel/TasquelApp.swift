@@ -25,8 +25,8 @@ struct TasquelApp: App {
             store.completeFromAlert(line: line, day: day)
             TaskNotifications.shared.update(alerts: store.timeAlerts)
         }
-        TaskNotifications.shared.onSnooze = { line, until in
-            store.snoozeAlert(line: line, until: until)
+        TaskNotifications.shared.onSnooze = { line, day, hour, moment in
+            store.snoozeAlert(line: line, from: day, hour: hour, alertMoment: moment)
             TaskNotifications.shared.update(alerts: store.timeAlerts)
         }
         // A tap on one: ContentView shows the task, now or once it appears (a cold launch).

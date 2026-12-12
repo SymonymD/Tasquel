@@ -135,6 +135,9 @@ nonisolated enum TaskLink {
     /// sign-in page or a "no robots" page (Google Docs, Amazon, Instagram…), where the request
     /// would bring back nothing.
     static func isWorthAsking(_ url: URL) -> Bool {
+        // A cancel page Tasquel ships (`CancelLink`) is named for its service already, and
+        // shows apps only a sign-in page.
+        if CancelLink.isPage(url) { return false }
         let host = (url.host() ?? "").lowercased()
         let closed = ["docs.google.com", "drive.google.com", "amazon.com", "a.co", "instagram.com", "facebook.com", "x.com",
                       "twitter.com", "nytimes.com", "zoom.us", "meet.google.com", "teams.microsoft.com", "webex.com", "icloud.com"]
@@ -161,6 +164,7 @@ nonisolated enum TaskLink {
     /// What a link is, from its address alone (no request): a song, an episode, a video, a
     /// place… Its icon is the row's link button (`LinkKind.symbol`, in LinkViews.swift).
     static func kind(_ url: URL) -> LinkKind {
+        if CancelLink.isPage(url) { return .subscription }
         let host = (url.host() ?? "").lowercased()
         let parts = url.pathComponents.map { $0.lowercased() }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -273,6 +277,7 @@ nonisolated enum TaskLink {
         let path = url.path().lowercased()
         let bare = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         if isOn(bare, "google.com"), path.hasPrefix("/maps") { return "Google Maps" }
+        if let service = CancelLink.service(for: url) { return service.name }
         for (domain, name) in sites where isOn(bare, domain) { return name }
         return bare
     }
@@ -412,12 +417,13 @@ nonisolated enum TaskLink {
 /// What a link is, from its address (`TaskLink.kind`). Platform-neutral: its icon is the
 /// view layer's (`symbol`).
 nonisolated enum LinkKind: String, CaseIterable {
-    case song, album, playlist, artist, podcast, episode, audiobook, video, show, place, shopping, article, document, meeting, link
+    case song, album, playlist, artist, podcast, episode, audiobook, video, show, place, shopping, article, document, meeting, subscription, link
 
     /// For VoiceOver: "Open song, Spotify".
     var noun: String {
         switch self {
         case .shopping: "item"
+        case .subscription: "subscription page"
         default: rawValue
         }
     }

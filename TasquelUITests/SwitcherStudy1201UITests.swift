@@ -86,8 +86,12 @@ final class SwitcherStudy1201UITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
 
         // The delete message, then the add row on next week.
+        // A short pull from the line's end: `swipeLeft` goes by the element's width, and on this
+        // wide, two-line name it went past half the line, where the week takes over (the
+        // user's long swipe to the next week, 2026-12-08).
         let row = app.staticTexts["Refill Frank's prescription"].firstMatch
-        row.swipeLeft()
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.maxX - 40, dy: row.frame.midY))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -110, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.1)
         let trash = app.buttons["Delete Refill Frank's prescription"].firstMatch
         XCTAssertTrue(trash.waitForExistence(timeout: 3))
         trash.tap()

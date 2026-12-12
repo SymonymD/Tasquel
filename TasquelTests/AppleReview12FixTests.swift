@@ -428,12 +428,13 @@ struct LastWeekSummaryLimitTests {
 
 @MainActor
 struct RepeatingDateReminderTests {
-    @Test("A monthly bill's reminder says it's due tomorrow; a plain date still expires")
+    @Test("A monthly bill's reminder says it's due tomorrow; a One-Time date still expires")
     func monthlyBillIsDue() throws {
         let d = ReviewDay(2099, 11, 26)
         let rent = try #require(d.store.addTask(categoryID: d.card.id, title: "Rent", mode: .carryOver))
         d.store.setTaskDate(categoryID: d.card.id, taskID: rent, lastDay: day(2099, 11, 28), repeats: .monthly)
-        let gifts = try #require(d.store.addTask(categoryID: d.card.id, title: "Gifts", mode: .carryOver))
+        // (A Carry Over task's date is a deadline, "due", since 2026-12-08: `DeadlinesStayTests`.)
+        let gifts = try #require(d.store.addTask(categoryID: d.card.id, title: "Gifts", mode: .oneTime))
         d.store.setTaskDate(categoryID: d.card.id, taskID: gifts, lastDay: day(2099, 11, 28))
         let reminders = d.store.expiryReminders
         let rentReminder = try #require(reminders.first { $0.title.hasPrefix("Rent") })

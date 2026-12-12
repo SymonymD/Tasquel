@@ -16,8 +16,6 @@ struct AddCategorySheet: View {
     @State private var newSymbol = "folder"
     @State private var templateToRemove: CategoryTemplate?
     @State private var isEditingSaved = false
-    /// The category being created is just this week's (off: it comes back every week).
-    @State private var thisWeekOnly = false
     @FocusState private var isNameFocused: Bool
     /// The category added last: the sheet stays open to add several, and says so.
     @State private var lastAdded: String?
@@ -109,28 +107,13 @@ struct AddCategorySheet: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.destructive(theme))
                 }
-                // For the category being created, just before Add Category (the user's flow,
-                // 2026-11-15: name, icon, this, Add); off each time. At the sheet's top it was
-                // the first thing new users met, and stayed on for every add after. A saved
-                // category tapped below comes back every week; its card's edit mode can make
-                // it just this week's.
-                Toggle(isOn: $thisWeekOnly) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Just this week")
-                        // Only when on (the user's wording, 2026-11-15).
-                        if thisWeekOnly {
-                            Text("It won't come back next week. Also saved for later use.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
+                // (Just this week's switch went on 2026-12-10, the user: "the user can just remove
+                // the card when they're done with it if they want, and it's somewhat confusing".)
                 // Cancel in words, Add Category filled (`PrimaryButton`, the review's B2; Retro's
                 // [ADD_CATEGORY] outlined, C1). Plain styles, so a List row doesn't take both.
                 HStack {
                     CancelButton(theme: theme, rc: rc) {
                         isCreatingNew = false
-                        thisWeekOnly = false
                         newName = ""
                     }
                     Spacer()
@@ -290,12 +273,11 @@ struct AddCategorySheet: View {
         if isNew {
             store.addSavedCategory(name: name, symbol: symbol)
         }
-        onAdd?(name, symbol, isNew && thisWeekOnly)
+        onAdd?(name, symbol, false)
         withAnimation(.snappy(duration: 0.2)) { lastAdded = name }
         if isNew {
             newName = ""
             newSymbol = "folder"
-            thisWeekOnly = false
             isNameFocused = true
         }
         AccessibilityNotification.Announcement("Added \(name)").post()

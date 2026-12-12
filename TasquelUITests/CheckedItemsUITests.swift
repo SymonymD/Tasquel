@@ -1,7 +1,8 @@
 import XCTest
 
 /// Settings ▸ Sort Checked Items (the user's ask, 2026-11-18, as Notes does): a checked item
-/// moves below the unchecked ones a moment after it's checked, and back to its place unchecked.
+/// moves below the unchecked ones at once, first among the checked (the user, 2026-12-06: it
+/// waited a second, and went by the list's order), and back to its place unchecked.
 final class CheckedItemsUITests: XCTestCase {
     var app: XCUIApplication!
 
@@ -31,20 +32,29 @@ final class CheckedItemsUITests: XCTestCase {
         item.typeText("Eggs\n")
         item.typeText("Milk\n")
         item.typeText("Bread\n")
-        app.buttons["Done"].firstMatch.tap()  // the keyboard
+        endTyping()
         XCTAssertEqual(order(), ["Eggs", "Milk", "Bread"])
 
         app.buttons["Complete Eggs"].tap()
-        sleep(2)  // it moves a moment after the check
-        XCTAssertEqual(order(), ["Milk", "Bread", "Eggs"], "checked, it goes last")
+        usleep(600_000)  // moved by now: it went with the check (it waited a second, then glided)
+        XCTAssertEqual(order(), ["Milk", "Bread", "Eggs"], "checked, it goes after the rest at once")
 
         app.buttons["Complete Bread"].tap()
-        sleep(2)
-        XCTAssertEqual(order(), ["Milk", "Eggs", "Bread"], "checked ones keep their saved order")
+        usleep(600_000)
+        XCTAssertEqual(order(), ["Milk", "Bread", "Eggs"], "the latest check first among the checked")
 
         app.buttons["Mark Eggs incomplete"].tap()
-        sleep(2)
+        usleep(600_000)
         XCTAssertEqual(order(), ["Eggs", "Milk", "Bread"], "unchecked, back to its place")
+    }
+
+    /// The keyboard's Done. With no software keyboard there's none (the iOS 27.2 simulator
+    /// switches to its hardware one while a test types), and nothing covers the items: the
+    /// first check ends the typing. (A tap on "Week of …" opened the week's drop-down.)
+    @MainActor
+    private func endTyping() {
+        let done = app.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 1) { done.tap() }
     }
 
     /// The three items' names, top to bottom.

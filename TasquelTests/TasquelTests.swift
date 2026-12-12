@@ -1718,7 +1718,8 @@ struct ExpiryTests {
         let clock = TestClock(2099, 3, 4)
         let store = makeIsolatedStore(clock: clock)
         let categoryID = store.selectedWeek!.categories[0].id
-        let id = store.addTask(categoryID: categoryID, title: "Gifts")!
+        // One-Time: a Carry Over task's date is a deadline, staying late (`DeadlinesStayTests`).
+        let id = store.addTask(categoryID: categoryID, title: "Gifts", mode: .oneTime)!
         store.setTaskExpiry(categoryID: categoryID, taskID: id, lastDay: day(5))
         let task = store.selectedWeek!.categories[0].tasks[0]
         #expect(task.expiresOn == day(5) && task.expirySetOn == day(4) && !task.expiresWithWeek)
@@ -1758,7 +1759,9 @@ struct ExpiryTests {
 
         clock.now = clock.weeks(1, from: clock.now)
         store.navigateToDate(clock.now)
-        #expect(store.selectedWeek!.categories[0].tasks.map(\.title) == ["Taxes"])
+        // Gifts, Carry Over, past its week's date unfinished, stays now, late (a deadline,
+        // 2026-12-08); Gym, Repeating, doesn't repeat past its date.
+        #expect(store.selectedWeek!.categories[0].tasks.map(\.title).sorted() == ["Gifts", "Taxes"])
         let lastWeek = store.weeks.first { $0.startDay == day(2) }!
         #expect(lastWeek.categories[0].tasks.map(\.title) == ["Gifts", "Gym", "Taxes"], "last week keeps its history")
     }
@@ -1800,9 +1803,11 @@ struct ExpiryTests {
         add("Memo", .oneTime, lastDay: 8)                        // Saturday the 7th
         add("Report", lastDay: 10, checked: true)                // finished: doesn't carry on
         let reminders = store.expiryReminders
-        #expect(reminders.map(\.title) == ["Gifts expires tomorrow", "Trip expires tomorrow", "Memo expires tomorrow"])
+        // A Carry Over task's date is a deadline, due (2026-12-08); others expire.
+        #expect(reminders.map(\.title) == ["Gifts is due tomorrow", "Trip expires tomorrow", "Memo expires tomorrow"])
         #expect(reminders.map(\.day) == [day(5), day(10), day(7)])
-        #expect(reminders[0].body.hasSuffix("is its last day in \(name)."))
+        #expect(reminders[0].body.hasSuffix("in \(name)."))
+        #expect(reminders[2].body.hasSuffix("is its last day in \(name)."))
         #expect(Set(reminders.map(\.id)).count == 3)
     }
 
@@ -1816,7 +1821,7 @@ struct ExpiryTests {
         store.navigateToDate(clock.weeks(1, from: clock.now))
         store.addTask(categoryID: store.selectedWeek!.categories[0].id, title: "Saved")
         #expect(store.selectedWeek!.categories[0].tasks.map(\.title) == ["Plan", "Saved"], "next week is saved, with its copy")
-        #expect(store.expiryReminders.map(\.title) == ["Plan expires tomorrow"])
+        #expect(store.expiryReminders.map(\.title) == ["Plan is due tomorrow"])
         #expect(store.expiryReminders.first?.day == day(11))
 
         store.setRemindsBeforeExpiry(false)
@@ -2170,7 +2175,7 @@ struct LogicTestFixesTests {
         _ = home.add("Family", "Wrap the gift", .oneTime)  // next week saved, its copy as it was
         home.view(4)
         store.renameTask(categoryID: home.card("Family").id, taskID: mom, newTitle: "Mom's 60th birthday")
-        #expect(store.expiryReminders.map(\.title) == ["Mom's 60th birthday expires tomorrow"])
+        #expect(store.expiryReminders.map(\.title) == ["Mom's 60th birthday is due tomorrow"])
         store.setTaskDate(categoryID: home.card("Family").id, taskID: mom, lastDay: d(26))
         #expect(store.expiryReminders.map(\.day) == [d(25)])
         store.toggleTask(categoryID: home.card("Family").id, taskID: mom)
@@ -2192,9 +2197,9 @@ struct LogicTestFixesTests {
         let second = home.add("Family", "Call")
         store.setTaskDate(categoryID: home.card("Family").id, taskID: first, lastDay: d(6))
         store.setTaskDate(categoryID: home.card("Family").id, taskID: second, lastDay: d(6))
-        #expect(store.expiryReminders.filter { $0.title == "Call expires tomorrow" }.count == 2)
+        #expect(store.expiryReminders.filter { $0.title == "Call is due tomorrow" }.count == 2)
         store.toggleTask(categoryID: home.card("Family").id, taskID: first)
-        #expect(store.expiryReminders.filter { $0.title == "Call expires tomorrow" }.count == 1, "the second keeps its own")
+        #expect(store.expiryReminders.filter { $0.title == "Call is due tomorrow" }.count == 1, "the second keeps its own")
     }
 
     @Test("5: sync and Undo never make a third pinned task")
@@ -2243,6 +2248,28 @@ struct LogicTestFixesTests {
         store.setTaskDay(categoryID: errands, taskID: gym, day: 2)  // Monday
         store.setTaskDate(categoryID: errands, taskID: gym, lastDay: d(25))
         #expect(task(gym)?.dayOfWeek == 2, "every Monday until its date")
+    }
+
+    @Test("Taking a date away takes the day it gave (the user, 2026-12-09); a repeating task keeps its own day")
+    func removingADateTakesItsDay() {
+        let home = Home(), store = home.store
+        let errands = home.card("Errands").id
+        func task(_ id: UUID) -> ChecklistTask? { home.card("Errands").tasks.first { $0.id == id } }
+        let gift = home.add("Errands", "Gift", .carryOver)
+        store.setTaskDate(categoryID: errands, taskID: gift, lastDay: d(6))  // Friday this week
+        #expect(task(gift)?.dayOfWeek == 6, "a date this week is its day")
+        store.setTaskDate(categoryID: errands, taskID: gift, lastDay: nil)
+        #expect(task(gift)?.expiresOn == nil)
+        #expect(task(gift)?.dayOfWeek == nil, "no Fri left behind by ✕ Date")
+        let call = home.add("Errands", "Call", .oneTime)
+        store.setTaskDate(categoryID: errands, taskID: call, lastDay: d(5))
+        store.setTaskDate(categoryID: errands, taskID: call, lastDay: nil)
+        #expect(task(call)?.dayOfWeek == nil, "one-time too")
+        let gym = home.add("Errands", "Gym", .repeating)
+        store.setTaskDay(categoryID: errands, taskID: gym, day: 2)  // Monday
+        store.setTaskDate(categoryID: errands, taskID: gym, lastDay: d(25))
+        store.setTaskDate(categoryID: errands, taskID: gym, lastDay: nil)
+        #expect(task(gym)?.dayOfWeek == 2, "every Monday still: its day is its own")
     }
 
     @Test("Jumping weeks ahead finds a task dated there, though next week was saved before it existed")
@@ -3743,73 +3770,55 @@ func smartAddHints(text: String, title: String, type: TaskType, mode: TaskMode, 
     #expect(CategoryGridLayout.rows(fullWidth: [false, true, false, false, false, false], columns: 3) == [[0], [1], [2, 3, 4], [5]])
 }
 
-/// Four columns (iPad landscape), open cards half the width: the lanes as the grid lays them
-/// out pass after pass. Closed cards are 80 tall; open ones 400 + 50 per card index.
+/// Four columns (an iPad), open cards two columns wide, as the grid lays them out pass after
+/// pass (`middleFrames`, the user's logic from the website, kept 2026-12-11). Cards are 244 wide
+/// (252 apart), open ones 496; closed cards are 80 tall, open ones 400.
 @MainActor
-private struct LaneGrid {
+private struct FourColumnGrid {
     let layout = CategoryGridLayout(spacing: 8, columns: 4, halfWidthOpen: true)
     let cards = (0..<6).map { _ in UUID() }
-    var lanes: [UUID: Int] = [:]
+    var starts: [UUID: Int] = [:]
+    var last: [UUID: CGRect] = [:]
 
-    /// Each card's frame with `open` (card indices) open, carrying the lanes over.
+    init() { _ = pass(open: []) }
+
+    /// Each card's frame with `open` (card indices) open, carrying the last pass over.
     mutating func pass(open: Set<Int>) -> [CGRect] {
         let wide: CGFloat = (1000 - 8 * 3) / 4 * 2 + 8
-        return layout.laneFrames(open: cards.indices.map(open.contains), cards: cards, width: 1000,
-                                 lanes: &lanes) { i, w in w >= wide ? 400 + 50 * CGFloat(i) : 80 }.frames
+        return layout.middleFrames(open: cards.indices.map(open.contains), cards: cards, names: [], memory: nil, width: 1000,
+                                   starts: &starts, last: &last) { _, w in w >= wide ? 400 : 80 }.frames
     }
 }
 
-@Test("Four columns: an open card stays in its lane when another card opens or closes")
-@MainActor func openCardKeepsItsLane() {
-    var grid = LaneGrid()
-    // The first card opened (Work, second) takes the left lane; Errands (first) goes right.
-    let workAlone = grid.pass(open: [1])
-    #expect(workAlone[1].minX == 0 && workAlone[1].minY == 0)
-    #expect(workAlone[0].minX > 400)
-    // Errands opens where it sits, on the right; Work doesn't move.
-    let both = grid.pass(open: [0, 1])
-    #expect(both[1] == workAlone[1])
-    #expect(both[0].minX > 400 && both[0].minY == 0)
-    // Errands closes; Work still doesn't move.
-    let workAgain = grid.pass(open: [1])
-    #expect(workAgain[1] == workAlone[1])
-    // Every pass the same with nothing changing.
-    #expect(grid.pass(open: [1]) == workAgain)
+@Test("Four columns: a card opens toward the middle from the column it sat in")
+@MainActor func cardOpensTowardTheMiddle() {
+    var first = FourColumnGrid()
+    #expect(first.pass(open: [0])[0] == CGRect(x: 0, y: 0, width: 496, height: 400), "the first column: 1–2")
+    var second = FourColumnGrid()
+    #expect(second.pass(open: [1])[1].minX == 252, "the second column: 2–3")
+    var fourth = FourColumnGrid()
+    #expect(fourth.pass(open: [3])[3].minX == 504, "the fourth column: 3–4")
 }
 
-@Test("Four columns: opened together, cards go in order into the shorter lane, left on a tie")
-@MainActor func cardsOpenedTogetherTakeTheShorterLane() {
-    var grid = LaneGrid()
-    let frames = grid.pass(open: [0, 1])
-    #expect(frames[0].minX == 0 && frames[1].minX > 400)
-    // Closing every card forgets the lanes: opened again together, the same.
-    _ = grid.pass(open: [])
-    #expect(grid.lanes.isEmpty)
-    _ = grid.pass(open: [1])
-    _ = grid.pass(open: [])
-    #expect(grid.pass(open: [0, 1]) == frames)
+@Test("Four columns: an open card stays where it is while another opens or closes")
+@MainActor func openCardStaysPut() {
+    var grid = FourColumnGrid()
+    let alone = grid.pass(open: [0])
+    let both = grid.pass(open: [0, 3])
+    #expect(both[0] == alone[0])
+    #expect(both[3].minX == 504 && both[3].minY == 0, "the other half, at the top")
+    #expect(grid.pass(open: [0])[0] == alone[0])
 }
 
-@Test("Four columns: a card opening above an open card in its lane pushes it down, not across")
-@MainActor func openCardStaysInLaneBelowANewOne() {
-    var grid = LaneGrid()
-    _ = grid.pass(open: [0])
-    // Card 4 opens on the right, below closed card 1.
-    let before = grid.pass(open: [0, 4])
-    #expect(before[0].minX == 0 && before[4].minX > 400)
-    #expect(before[1].minX > 400 && before[1].maxY < before[4].minY)
-    // Card 1 opens where it sits, above card 4, which moves down its lane (the left one
-    // is shorter there now, but it stays).
-    let after = grid.pass(open: [0, 1, 4])
-    #expect(after[0] == before[0])
-    #expect(after[1].minX == before[4].minX && after[1].minY == 0)
-    #expect(after[4].minX == before[4].minX && after[4].minY > before[4].minY)
+@Test("Four columns: closed cards fill in beside the open ones")
+@MainActor func closedCardsFillIn() {
+    var grid = FourColumnGrid()
+    let frames = grid.pass(open: [0])
+    #expect(frames[1].minX == 504 && frames[1].minY == 0)
+    #expect(frames[2].minX == 756 && frames[2].minY == 0)
+    #expect(frames.indices.filter { $0 != 0 }.allSatisfy { frames[$0].minX >= 504 || frames[$0].minY >= 408 })
 }
 
-// MARK: - Polish Batch
-
-/// Deleting a category whose saved category was removed (and renamed since) saves it
-/// again as a template, and can still be undone; Undo takes the template back out.
 @Test func deleteCategoryWithoutTemplateCanBeUndone() {
     let store = makeIsolatedStore()
     let category = store.selectedWeek!.categories[0]
@@ -5570,17 +5579,22 @@ struct PastWeekModeTests {
     }
 }
 
-/// Settings ▸ Sort Checked Items (the user's ask, 2026-11-18, as Notes does).
+/// Settings ▸ Sort Checked Items (the user's ask, 2026-11-18, as Notes does); the latest check
+/// first among the checked (2026-12-06, `CheckedOrderTests`).
 struct CheckedItemsTests {
     private func items(_ checks: [Bool]) -> [SubTask] {
         checks.enumerated().map { SubTask(title: "Item \($0.offset)", isCompleted: $0.element) }
     }
 
-    @Test("Checked items go after the unchecked, each in their saved order")
+    @Test("Checked items go after the unchecked, the latest check first; ones checked before 1.3 (no number) after them, in their saved order")
     func checkedLast() {
-        let list = items([true, false, true, false, false])
+        var list = items([true, false, false, true, false])
+        list[1].isCompleted = true
+        list[1].checkNumber = 1
+        list[4].isCompleted = true
+        list[4].checkNumber = 2
         let shown = SubTask.shown(list, checkedLast: true).map(\.title)
-        #expect(shown == ["Item 1", "Item 3", "Item 4", "Item 0", "Item 2"])
+        #expect(shown == ["Item 2", "Item 4", "Item 1", "Item 0", "Item 3"])
         #expect(SubTask.shown(list, checkedLast: false).map(\.title) == list.map(\.title), "off: as saved")
     }
 
@@ -5590,16 +5604,6 @@ struct CheckedItemsTests {
         #expect(SubTask.shown(list, checkedLast: true).map(\.title) == ["Item 0", "Item 2", "Item 1"])
         list[1].isCompleted = false
         #expect(SubTask.shown(list, checkedLast: true).map(\.title) == ["Item 0", "Item 1", "Item 2"])
-    }
-
-    @Test("A held order keeps items where they were; ones it lacks go after")
-    func heldOrder() {
-        var list = items([false, false, false])
-        let held = SubTask.shown(list, checkedLast: true).map(\.id)
-        list[0].isCompleted = true
-        list.append(SubTask(title: "New"))
-        let shown = SubTask.shown(list, checkedLast: true, held: held).map(\.title)
-        #expect(shown == ["Item 0", "Item 1", "Item 2", "New"])
     }
 
     @Test("On by default, and saved")

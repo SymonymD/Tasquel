@@ -27,7 +27,9 @@ final class DesignConsistencyUITests: XCTestCase {
 
     /// A6 (the user, on the phone): the week picker opened on the month the picked week starts
     /// in, so the week of Nov 30 was November's sixth row, under the half-height sheet's bar.
-    /// It opens on the month the week ends in, the picked week in view.
+    /// The bar went to the top (2026-12-09), and it opens on the month the week starts in again,
+    /// scrolled to show its row there: November's last row, the 30th alone (December has the
+    /// rest of the week, highlighted too).
     @MainActor
     func testWeekPickerOpensWithThePickedWeekInView() throws {
         let app = launch()
@@ -37,11 +39,12 @@ final class DesignConsistencyUITests: XCTestCase {
         app.buttons["Weeks"].firstMatch.tap()
         let picked = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND selected == true", "Week of")).firstMatch
         XCTAssertTrue(picked.waitForExistence(timeout: 3))
-        let firstMonth = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}$")).firstMatch
-        XCTAssertEqual(firstMonth.label, "December 2026", "the month the week of Nov 30 ends in")
+        sleep(1)
+        let november = app.staticTexts["November 2026"]
+        XCTAssertTrue(november.exists, "the month the week of Nov 30 starts in")
+        XCTAssertGreaterThan(picked.frame.minY, november.frame.minY, "its row in November")
         XCTAssertTrue(picked.isHittable, "the picked week is in view")
-        let go = app.buttons["Go"]
-        XCTAssertLessThan(picked.frame.maxY, go.frame.minY, "above the Cancel / Go bar")
+        XCTAssertTrue(app.navigationBars.buttons["Go"].exists, "Go is at the top, no bar under the months")
     }
 
     /// A4: the link's button follows the name like a word, so a name that fits on one line

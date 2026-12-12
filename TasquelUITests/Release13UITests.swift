@@ -1,7 +1,8 @@
 import XCTest
 
-/// 1.3 steps 4, 7 and 8 on screen: a list's Uncheck All (a swipe right), Search from the week's drop-down, and
-/// Settings ▸ Support's Rate and Share rows (only looked at: a link's button is never tapped).
+/// 1.3 steps 4, 7 and 8 on screen: a list's Uncheck All (a swipe right), Search from the week's drop-down and
+/// the header, a repeating task's Skip, and Settings ▸ Support's Rate and Share rows (only looked at: a link's
+/// button is never tapped).
 final class Release13UITests: XCTestCase {
     var app: XCUIApplication!
 
@@ -151,6 +152,75 @@ final class Release13UITests: XCTestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 3), "one tap")
         XCTAssertTrue(dates.waitForExistence(timeout: 3), "the groups again")
         XCTAssertTrue(panel.exists, "the drop-down stays down")
+    }
+
+    /// The header's magnifying glass, in Open/Close All's place (the user, 2026-12-08): the
+    /// drop-down, searching, the keyboard with it; tapped again, it goes.
+    @MainActor
+    func testSearchFromTheHeader() throws {
+        XCTAssertFalse(app.buttons["Close all cards"].exists, "Open/Close All made way")
+        XCTAssertFalse(app.buttons["Open all cards"].exists)
+        let search = app.buttons["Header Search"]
+        XCTAssertTrue(search.exists)
+        XCTAssertGreaterThan(search.frame.minX, app.windows.firstMatch.frame.midX, "at the top right")
+        search.tap()
+        let field = app.textFields["Search field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "the drop-down, searching")
+        XCTAssertTrue(app.descendants(matching: .any)["Week panel"].exists)
+        field.typeText("zzz")  // the keyboard came with it
+        XCTAssertTrue(app.staticTexts["Nothing matches “zzz”"].waitForExistence(timeout: 3))
+        search.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 3), "tapped again, it goes")
+        // From the strip, the groups as before.
+        app.buttons["Week days"].tap()
+        XCTAssertTrue(app.buttons["Dates"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(field.exists)
+    }
+
+    /// Skip beside the trash, a repeating task's only, the two the same size (the user,
+    /// 2026-12-08): gone this week with Undo, back next week.
+    @MainActor
+    func testSkipThisWeek() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText("Alpha\n")
+        addTask.typeText("Water plants")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        app.buttons["Repeating"].firstMatch.tap()
+        app.buttons["Add Task"].tap()
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        let plants = app.staticTexts["Water plants"]
+        XCTAssertTrue(plants.waitForExistence(timeout: 3))
+        sleep(1)
+
+        // A carry-over task: the trash alone.
+        app.staticTexts["Alpha"].swipeLeft()
+        XCTAssertTrue(app.buttons["Delete Alpha"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Skip This Week"].exists, "not for a carry-over task")
+        app.staticTexts["Alpha"].swipeRight()
+        XCTAssertTrue(app.buttons["Delete Alpha"].waitForNonExistence(timeout: 3))
+
+        plants.swipeLeft()
+        let skip = app.buttons["Skip This Week"]
+        let trash = app.buttons["Delete Water plants"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 3))
+        XCTAssertTrue(trash.exists)
+        sleep(1)  // settled
+        XCTAssertEqual(skip.frame.width, trash.frame.width, accuracy: 1, "the same size")
+        XCTAssertLessThan(skip.frame.maxX, trash.frame.minX, "Skip, then the trash")
+        XCTAssertEqual(skip.label, "Skip Water plants This Week")
+        skip.tap()
+        XCTAssertTrue(plants.waitForNonExistence(timeout: 3), "gone this week")
+        XCTAssertTrue(app.buttons["Undo delete"].waitForExistence(timeout: 3), "with Undo")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Skipped")).firstMatch.exists)
+
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
+        let thisWeek = title.label
+        app.buttons["Next week"].tap()
+        let deadline = Date().addingTimeInterval(5)
+        while title.label == thisWeek && Date() < deadline { usleep(200_000) }
+        XCTAssertTrue(plants.waitForExistence(timeout: 3), "back next week")
     }
 
     @MainActor

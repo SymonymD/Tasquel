@@ -38,13 +38,7 @@ struct OnboardingSheet: View {
 
     /// The drawings' colors in this look (`TourLook`; the review's A8). Light, Dark and System
     /// keep the drawings' own green.
-    private var tourLook: TourLook {
-        var look = TourLook()
-        if retro || Theme.isSeasonal(theme) { look.done = Theme.dotComplete(theme, rc: rc) }
-        look.onAccent = Theme.onAccent(theme)
-        if Theme.hasOwnBackground(theme) { look.card = Theme.cardFill(theme) }
-        return look
-    }
+    private var tourLook: TourLook { TourLook.of(theme, rc: rc) }
 
     var body: some View {
         NavigationStack {

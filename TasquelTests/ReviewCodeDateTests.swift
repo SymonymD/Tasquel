@@ -170,7 +170,8 @@ struct ReviewCodeDSTWeekTests {
             let clock = TestClock(monday.year, monday.month, monday.day)  // the Monday before, noon
             let store = reviewStore(clock)
             let card = try #require(store.selectedWeek?.categories.first)
-            let id = try #require(store.addTask(categoryID: card.id, title: "Ends Sunday"))
+            // One-Time: a Carry Over task's date is a deadline, staying late (2026-12-08).
+            let id = try #require(store.addTask(categoryID: card.id, title: "Ends Sunday", mode: .oneTime))
             store.setTaskDate(categoryID: card.id, taskID: id, lastDay: sunday)
             clock.now = moment(clock, sunday.year, sunday.month, sunday.day, 23, 30)
             store.navigateToDate(clock.now)
@@ -194,7 +195,7 @@ struct ReviewCodeDSTWeekTests {
             clock.now = moment(clock, sunday.year, sunday.month, sunday.day, 8, 59)
             let due = store.expiryReminders
             #expect(due.count == 1 && due.first?.day == sunday, "\(sunday) 8:59: one reminder for today, got \(due)")
-            #expect(due.first?.title == "Return library books expires tomorrow")
+            #expect(due.first?.title == "Return library books is due tomorrow")
             clock.now = moment(clock, sunday.year, sunday.month, sunday.day, 9, 1)
             #expect(store.expiryReminders.isEmpty, "\(sunday) 9:01: its time has passed")
         }

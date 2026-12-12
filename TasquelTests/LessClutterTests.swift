@@ -102,7 +102,7 @@ struct LessClutterTests {
         #expect(titles(inWeek: nextWeek, card: name).first == "Call dentist")
     }
 
-    @Test("A date's next one, placed by the app, keeps its place at the end")
+    @Test("A date's next one, placed by the app, takes its line's place (the user, 2026-12-11: no order change week to week)")
     func nextDateKeepsItsPlace() throws {
         let name = store.selectedWeek!.categories[0].name
         _ = store.addTask(categoryID: cardID, title: "Gym", mode: .repeating)
@@ -115,8 +115,9 @@ struct LessClutterTests {
         store.navigateToDate(clock.now)
         let week = store.selectedWeek!.startDay
         // Every Month: the one gone by unchecked comes in late, beside the next one (unpaid
-        // bills, `markUnpaidBills`). Both placed by the app, after Gym.
-        #expect(titles(inWeek: week, card: name) == ["Gym", "Haircut", "Haircut"])
+        // bills, `markUnpaidBills`). Both placed by the app where Haircut was, above Gym (at the
+        // end until 2026-12-11).
+        #expect(titles(inWeek: week, card: name) == ["Haircut", "Haircut", "Gym"])
     }
 
     @Test("A saved later week's untouched copies follow the new order")

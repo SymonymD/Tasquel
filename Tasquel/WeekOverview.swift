@@ -245,15 +245,14 @@ extension ChecklistStore {
         }
         // The next ones of dates that repeat, beyond the saved weeks: from the week each comes in.
         for head in nextDateHeads() where !repeating.contains(repeatKey(head.category, head.task.title)) {
-            guard let repeats = head.task.dateRepeat, var date = head.task.expiresOn else { continue }
-            let day = head.task.dateRepeatDay ?? date.day
+            guard head.task.dateRepeat != nil, var date = head.task.expiresOn else { continue }
             for _ in 0..<60 {
-                let next = repeats.next(after: date, day: day)
+                guard let next = head.task.nextRepeatDate(after: date) else { break }
                 guard next <= horizon else { break }
                 defer { date = next }
                 guard next > after else { continue }
                 let placed = max(weekOfDate(date.adding(days: 1)), thisWeek)
-                let comes = head.task.syncMode == .oneTime ? weekOfDate(next) : max(weekOfDate(repeats.comesBack(before: next)), placed)
+                let comes = head.task.syncMode == .oneTime ? weekOfDate(next) : max(head.task.comesBack(before: next).map(weekOfDate) ?? placed, placed)
                 let shown = previewWeek(for: midweek(max(comes, from)))
                 guard let card = shown.categories.first(where: { $0.name.caseInsensitiveCompare(head.category) == .orderedSame }),
                       let task = card.tasks.first(where: { $0.expiresOn == next && DuplicateNames.key($0.title) == DuplicateNames.key(head.task.title) })

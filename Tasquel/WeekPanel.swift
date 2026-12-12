@@ -20,6 +20,11 @@ struct WeekPanel: View {
     let week: Week
     /// How tall its list may be before it scrolls.
     let maxListHeight: CGFloat
+    /// The header's magnifying glass (`ContentView.searchFromHeader`): above zero it opens
+    /// searching, and a new one while it's down starts searching.
+    var searchRequest = 0
+    /// Whether it's searching, for the header's magnifying glass.
+    var isSearchingOut: Binding<Bool>? = nil
     /// Shows a task in its card.
     let onShow: (WeekOverview.Item) -> Void
     let onClose: () -> Void
@@ -91,6 +96,12 @@ struct WeekPanel: View {
         .onChange(of: week.startDay) { _, newStart in
             if !isPaging, shownStart != nil, shownStart == newStart { shownStart = nil }
         }
+        // Opened from the header's magnifying glass: searching from the start, or once asked.
+        .onAppear { if searchRequest > 0 { isSearching = true } }
+        .onChange(of: searchRequest) { _, request in
+            if request > 0, !isSearching { withAnimation(.snappy(duration: 0.2)) { isSearching = true } }
+        }
+        .onChange(of: isSearching, initial: true) { _, searching in isSearchingOut?.wrappedValue = searching }
         .fontDesign(retro ? .monospaced : nil)
         .tint(retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : nil)
         .animation(.snappy(duration: 0.25), value: group)
@@ -471,7 +482,7 @@ struct WeekPanelPage: View {
     }
 
     /// After the card's name: "checked off" for one checked here, else a goal's total, its
-    /// day ("today", "tomorrow", "Friday", "Tuesday · late", "Thursday · ran out": a day or a date in this week, as
+    /// day ("today", "tomorrow", "Friday", "Tuesday · late", "was Thursday": a day or a date in this week, as
     /// the cards say it, no date), or a later date ("until Fri, Dec 25"), and "every year";
     /// a list's count.
     func detail(_ item: WeekOverview.Item) -> [String] {
@@ -483,7 +494,7 @@ struct WeekPanelPage: View {
                 ? "week of " + date.adding(days: -6).date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
                 : dateText(date)]
             if let away = task.timeLeft(from: store.currentDay) { parts.append(away) }
-            if let repeats = task.dateRepeat { parts.append(repeats.words) }
+            if let repeats = task.repeatWords { parts.append(repeats) }
             return parts
         }
         var parts: [String] = []
@@ -496,11 +507,12 @@ struct WeekPanelPage: View {
         }
         let first = store.firstWeekday
         if let day = task.dueDay(inWeekStarting: week.startDay, firstWeekday: first) {
-            parts.append(dayText(day))
             if task.hasRunOut(inWeekStarting: week.startDay, today: store.currentDay) {
-                parts.append("ran out")
-            } else if task.isLate(inWeekStarting: week.startDay, firstWeekday: first, today: store.currentDay) {
-                parts.append("late")
+                // A One-Time task's date gone by: "was Thursday" (not "ran out", 2026-12-08).
+                parts.append("was " + dayText(day))
+            } else {
+                parts.append(dayText(day))
+                if task.isLate(inWeekStarting: week.startDay, firstWeekday: first, today: store.currentDay) { parts.append("late") }
             }
             if let date = task.expiresOn, date != day {
                 parts.append(task.expiresWithWeek ? "until the week's end" : "until \(dateText(date))")
@@ -512,7 +524,7 @@ struct WeekPanelPage: View {
         } else if let date = task.expiresOn {
             parts.append(task.expiresWithWeek ? weekText(date) : "until \(dateText(date))")
         }
-        if let repeats = task.dateRepeat { parts.append(repeats.words) }
+        if let repeats = task.repeatWords { parts.append(repeats) }
         if task.taskType == .list, !task.subtasks.isEmpty {
             parts.append("\(task.subtasks.filter(\.isCompleted).count) of \(task.subtasks.count)")
         }

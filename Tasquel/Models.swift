@@ -47,13 +47,27 @@ enum DateRepeat: String, Codable, CaseIterable {
     /// 2026-11-23: all four testers asked). An older build reads it as no repeat.
     case everyTwoWeeks
     case monthly
+    /// Every month on its date's weekday and place in the month: the 2nd Saturday, the last
+    /// Friday (`ChecklistTask.dateRepeatWeek`), or two places, the 2nd and 4th Monday
+    /// (`places`; the user, 2026-12-11, "Scouts on the 2nd and 4th Monday"). An older build
+    /// reads it as no repeat.
+    case monthlyWeekday
     case yearly
+    /// Every so many days, the task's `dateRepeatWeek` (2…3650): "cut hair every 40 days",
+    /// "wash the car every 6 weeks" (42). The user, 2026-12-10: "every 40 days" made a goal of
+    /// 40. An older build reads it as no repeat.
+    case everyDays
+    /// Every so many months on the day of the month, the task's `dateRepeatWeek` (2…120):
+    /// "every 3 months", "quarterly", "every 2 years" (24). An older build reads it as no repeat.
+    case everyMonths
 
     var label: String {
         switch self {
         case .everyTwoWeeks: "Every 2 Weeks"
-        case .monthly: "Every Month"
+        case .monthly, .monthlyWeekday: "Every Month"
         case .yearly: "Every Year"
+        case .everyDays: "Every Few Days"
+        case .everyMonths: "Every Few Months"
         }
     }
 
@@ -61,24 +75,178 @@ enum DateRepeat: String, Codable, CaseIterable {
     var words: String {
         switch self {
         case .everyTwoWeeks: "every 2 weeks"
-        case .monthly: "every month"
+        case .monthly, .monthlyWeekday: "every month"
         case .yearly: "every year"
+        case .everyDays: "every few days"
+        case .everyMonths: "every few months"
         }
     }
 
-    /// After a date on a task's row: "Dec 1 · monthly".
-    var markWord: String {
+    /// Whether the kind keeps a number in the task's `dateRepeatWeek`: a weekday's place in
+    /// the month, or the days or months between dates.
+    var hasNumber: Bool { self == .monthlyWeekday || self == .everyDays || self == .everyMonths }
+
+    /// `number` where `self` keeps it (`dateRepeatWeek`), else nil: a weekday's place 1…4 or -1,
+    /// 2…3650 days, 2…120 months.
+    func number(_ number: Int?) -> Int? {
+        guard let number else { return nil }
         switch self {
-        case .everyTwoWeeks: "every 2 weeks"
-        case .monthly: "monthly"
-        case .yearly: "yearly"
+        case .monthlyWeekday: return Self.places(number) != nil ? number : nil
+        case .everyDays: return (2...3650).contains(number) ? number : nil
+        case .everyMonths: return (2...120).contains(number) ? number : nil
+        case .everyTwoWeeks, .monthly, .yearly: return nil
         }
+    }
+
+    /// The places in the month an Every Month on its weekday keeps (`ChecklistTask.dateRepeatWeek`):
+    /// one, 1…4 or -1 (the last), or two a month, written as two digits, the earlier first and 5
+    /// for the last (24: the 2nd and 4th; 35: the 3rd and the last). Nil for any other number.
+    nonisolated static func places(_ week: Int?) -> [Int]? {
+        guard let week else { return nil }
+        if [1, 2, 3, 4, -1].contains(week) { return [week] }
+        let first = week / 10, second = week % 10
+        guard (1...4).contains(first), (2...5).contains(second), first < second else { return nil }
+        return [first, second == 5 ? -1 : second]
+    }
+
+    /// Two places a month as `dateRepeatWeek` keeps them (`places`), in either order; nil for
+    /// the same place twice.
+    nonisolated static func twoAMonth(_ one: Int, _ other: Int) -> Int? {
+        let digits = [one, other].map { $0 == -1 ? 5 : $0 }.sorted()
+        guard digits[0] < digits[1] else { return nil }
+        return places(digits[0] * 10 + digits[1]) != nil ? digits[0] * 10 + digits[1] : nil
+    }
+
+    /// Two places a month (`places`): dates about two weeks apart.
+    func isTwoAMonth(_ week: Int?) -> Bool {
+        self == .monthlyWeekday && (Self.places(week)?.count ?? 0) == 2
+    }
+
+    /// "every 40 days", "every 6 weeks", "every 3 months", "every 2 years" for `.everyDays` and
+    /// `.everyMonths` with their number; nil otherwise.
+    private func everyWords(_ week: Int?) -> String? {
+        guard let n = number(week) else { return nil }
+        switch self {
+        case .everyDays: return n % 7 == 0 ? "every \(n / 7) weeks" : "every \(n) days"
+        case .everyMonths: return n % 12 == 0 ? "every \(n / 12) years" : "every \(n) months"
+        default: return nil
+        }
+    }
+
+    /// The same, capitalized: "Every 40 Days".
+    private func everyLabel(_ week: Int?) -> String? {
+        everyWords(week)?.split(separator: " ").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+    }
+
+    /// Roughly how many days apart its dates are, for the Hide Until choices.
+    func daysApart(_ week: Int?) -> Int {
+        switch self {
+        case .everyTwoWeeks: 14
+        case .monthly: 30
+        case .monthlyWeekday: isTwoAMonth(week) ? 14 : 30
+        case .yearly: 365
+        case .everyDays: number(week) ?? 0
+        case .everyMonths: (number(week) ?? 0) * 30
+        }
+    }
+
+    // MARK: Words for a date (Every Month on its weekday says which)
+
+    /// "every month on the second Saturday" for a date on its weekday's place in the month
+    /// (`week`, else `date`'s own), for hints and VoiceOver; else `words`.
+    func words(on date: DayKey?, week: Int?) -> String {
+        if let every = everyWords(week) { return every }
+        guard let (places, weekday) = weekdayPlace(on: date, week: week) else { return words }
+        return "every month on the \(places.map(Self.spokenPlace).joined(separator: " and ")) \(Weekday.name(weekday, short: false))"
+    }
+
+    /// After the date in the calendar's summary and the options' hint: "every 2nd Saturday",
+    /// "every last Saturday" ("Sat, Dec 12, then …"), on one line; else `words`. ("The 2nd
+    /// Saturday of every month" took a second line on a 17 Pro, and the calendar's month went
+    /// into scrolling, its last week cut off: the Task 6 review, 2026-12-10.) VoiceOver hears
+    /// `words(on:week:)`, "every month on the second Saturday".
+    func summaryWords(on date: DayKey?, week: Int?) -> String {
+        if let every = everyWords(week) { return every }
+        guard let (places, weekday) = weekdayPlace(on: date, week: week) else { return words }
+        return "every \(Self.shortPlaces(places)) \(Weekday.name(weekday, short: false))"
+    }
+
+    /// The calendar's Repeat menu item for `date`: "Every Month (on the 12th)", "Every Month (on
+    /// the 2nd Saturday)", like Google Calendar's (the design, 2026-12-09); else `label`. `day`:
+    /// the day of the month Every Month repeats on where it isn't the date's (`dateRepeatDay`: a
+    /// rent for the 31st is dated Nov 30 in November, and is "on the 31st"); nil, the date's.
+    func menuLabel(on date: DayKey, week: Int?, day: Int? = nil) -> String {
+        switch self {
+        case .monthly: return "Every Month (on the \(WeekDayStrip.ordinal(day.flatMap { (1...31).contains($0) ? $0 : nil } ?? date.day)))"
+        case .monthlyWeekday:
+            guard let (places, weekday) = weekdayPlace(on: date, week: week) else { return label }
+            return "Every Month (on the \(Self.shortPlaces(places)) \(Weekday.name(weekday, short: false)))"
+        case .everyTwoWeeks, .yearly: return label
+        case .everyDays, .everyMonths: return everyLabel(week) ?? label
+        }
+    }
+
+    /// The closed menu's words: "Every 2nd Sat", "Every last Fri", short enough to keep Reminder
+    /// beside it on an SE; else `label`.
+    func closedLabel(on date: DayKey?, week: Int?) -> String {
+        if let every = everyLabel(week) { return every }
+        guard let (places, weekday) = weekdayPlace(on: date, week: week) else { return label }
+        return "Every \(Self.shortPlaces(places)) \(Weekday.name(weekday))"
+    }
+
+    /// For `.monthlyWeekday` on `date`: its places in the month (`week`'s when it's one, else the
+    /// date's own) and its weekday (1 Sunday … 7 Saturday), in the Gregorian calendar like every
+    /// date shown. Nil for the other kinds, or with no date.
+    private func weekdayPlace(on date: DayKey?, week: Int?) -> (places: [Int], weekday: Int)? {
+        guard self == .monthlyWeekday, let date, let places = Self.places(self.week(week, for: date)) else { return nil }
+        let calendar = Calendar.weekDates(in: TimeZone(identifier: "UTC")!)
+        return (places, calendar.component(.weekday, from: date.date(in: calendar)))
+    }
+
+    /// "2nd", "2nd & 4th": places in the month, written.
+    private static func shortPlaces(_ places: [Int]) -> String {
+        places.map(shortPlace).joined(separator: " & ")
+    }
+
+    /// "second", "last": a place in the month, spoken.
+    private static func spokenPlace(_ place: Int) -> String {
+        switch place {
+        case 1: "first"
+        case 2: "second"
+        case 3: "third"
+        case 4: "fourth"
+        default: "last"
+        }
+    }
+
+    /// "2nd", "last": a place in the month, written.
+    private static func shortPlace(_ place: Int) -> String {
+        place == -1 ? "last" : WeekDayStrip.ordinal(place)
+    }
+
+    /// A weekday repeat's place for a newly picked date (the calendar keeps the kind as the date
+    /// changes): the date's own, except that the last stays the last where the new date is
+    /// its month's last of its weekday (the 26th, both the 4th and the last Saturday).
+    nonisolated static func week(following old: Int?, to date: DayKey) -> Int {
+        let utc = Calendar.weekDates(in: TimeZone(identifier: "UTC")!)
+        // Two a month stay two a month while the new date is on one of them.
+        if let old, let places = places(old), places.count == 2,
+           places.contains(weekOfMonth(date)) || (places.contains(-1) && isLastOfItsWeekday(date, calendar: utc)) {
+            return old
+        }
+        return old == -1 && isLastOfItsWeekday(date, calendar: utc) ? -1 : weekOfMonth(date)
     }
 
     /// The next date after `date` for a task set for the `day`th (1–31): a month later, or
     /// a year. A day the month doesn't have falls on its last day, so the 31st is Apr 30 and
     /// Feb 28 (29), then the 31st again; Feb 29 is Feb 28 in other years.
     func next(after date: DayKey, day: Int) -> DayKey {
+        next(after: date, day: day, week: nil)
+    }
+
+    /// As `next(after:day:)`; `week` (1…4, or -1 for the last) is the place of the weekday in
+    /// its month for `.monthlyWeekday`, else read from `date`.
+    func next(after date: DayKey, day: Int, week: Int?) -> DayKey {
         switch self {
         case .everyTwoWeeks:
             return date.adding(days: 14)
@@ -86,45 +254,112 @@ enum DateRepeat: String, Codable, CaseIterable {
             let month = date.month == 12 ? 1 : date.month + 1
             let year = date.month == 12 ? date.year + 1 : date.year
             return Self.clamped(year: year, month: month, day: day)
+        case .monthlyWeekday:
+            let calendar = Calendar.weekDates(in: TimeZone(identifier: "UTC")!)
+            let weekday = calendar.component(.weekday, from: date.date(in: calendar))
+            let month = date.month == 12 ? 1 : date.month + 1
+            let year = date.month == 12 ? date.year + 1 : date.year
+            // Two a month: the next of either place, later this month or in the next.
+            if let places = Self.places(week), places.count == 2 {
+                let later = [(date.year, date.month), (year, month)].flatMap { year, month in
+                    places.compactMap { RelativeDate.weekdayOfMonth($0, weekday: weekday, month: month, year: year, calendar: calendar) }
+                }
+                if let next = later.filter({ $0 > date }).min() { return next }
+            }
+            // 1…4 and -1 always exist; the same weekday on the 1st-7th, and so on.
+            return RelativeDate.weekdayOfMonth(Self.places(week)?.first ?? Self.weekOfMonth(date), weekday: weekday, month: month,
+                                               year: year, calendar: calendar)
+                ?? Self.clamped(year: year, month: month, day: day)
         case .yearly:
             return Self.clamped(year: date.year + 1, month: date.month, day: day)
+        case .everyDays:
+            return date.adding(days: number(week) ?? 1)
+        case .everyMonths:
+            let months = date.month - 1 + (number(week) ?? 1)
+            return Self.clamped(year: date.year + months / 12, month: months % 12 + 1, day: day)
         }
+    }
+
+    /// The place in the month a task repeating this way keeps (`ChecklistTask.dateRepeatWeek`):
+    /// for `.monthlyWeekday`, `week` when it's one (1…4, or -1 for the last), else `date`'s own
+    /// (`weekOfMonth`); nil for the other kinds, which go by the day of the month.
+    func week(_ week: Int?, for date: DayKey) -> Int? {
+        if self == .everyDays || self == .everyMonths { return number(week) }
+        guard self == .monthlyWeekday else { return nil }
+        if let week, Self.places(week) != nil { return week }
+        return Self.weekOfMonth(date)
+    }
+
+    /// Where `date`'s weekday falls in its month: 1…4 for days 1–28, -1 (the last) for 29–31.
+    nonisolated static func weekOfMonth(_ date: DayKey) -> Int {
+        date.day > 28 ? -1 : (date.day - 1) / 7 + 1
+    }
+
+    /// Whether no later day of the month has `date`'s weekday (the 4th Saturday that's also the last).
+    nonisolated static func isLastOfItsWeekday(_ date: DayKey, calendar: Calendar) -> Bool {
+        let utc = Calendar.weekDates(in: calendar.timeZone)
+        let length = utc.range(of: .day, in: .month, for: date.date(in: calendar))?.count ?? 28
+        return date.day + 7 > length
     }
 
     /// The first date after `date` that's `earliest` or later (months the app wasn't opened
     /// in are skipped).
     func next(after date: DayKey, day: Int, onOrAfter earliest: DayKey) -> DayKey {
-        var next = next(after: date, day: day)
+        next(after: date, day: day, week: nil, onOrAfter: earliest)
+    }
+
+    func next(after date: DayKey, day: Int, week: Int?, onOrAfter earliest: DayKey) -> DayKey {
+        // A weekday's place is read once, from the date it started from, so a 5th-week date
+        // stays "the last" as it moves month to month.
+        let week = week ?? (self == .monthlyWeekday ? Self.weekOfMonth(date) : nil)
+        var next = self.next(after: date, day: day, week: week)
         // (At most a few hundred steps even for years away; bounded anyway.)
-        for _ in 0..<2400 where next < earliest { next = self.next(after: next, day: day) }
+        for _ in 0..<2400 where next < earliest { next = self.next(after: next, day: day, week: week) }
         return next
     }
 
     /// When the next one comes back, for a task that carries over until its date (or repeats
-    /// weekly until then): in its own week for Every 2 Weeks, a week before an Every Month date, a month before an Every Year one
-    /// (Dec 25's on Nov 25; Mar 31's on the last day of February). It's in its cards from that
+    /// weekly until then): a week before an Every Month or Every 2 Weeks date, a month before an
+    /// Every Year one (Dec 25's on Nov 25; Mar 31's on the last day of February). It's in its cards from that
     /// day's week on. (A one-time one comes back in its date's week, `ChecklistStore.placeNextDates`.)
     func comesBack(before date: DayKey) -> DayKey {
-        switch self {
-        // In its own week: a week before would be every week.
-        case .everyTwoWeeks:
-            return date
-        case .monthly:
+        comesBack(before: date, shows: nil) ?? date
+    }
+
+    /// The same with the task's Hide Until (`RepeatShows`): nil `shows` is the rule above;
+    /// `.weekBefore` a week, `.monthBefore` a month (clamped); `.always` nil, at once. A repeat
+    /// with no choice (Every 2 Weeks, two a month, every N days under four weeks) ignores it and
+    /// comes back a week before, so the task is there in the week between: "Next Tue", then "Tue"
+    /// (the user, 2026-12-11, "jump rope every other tuesday"; in its own week until then, the
+    /// week between without it).
+    func comesBack(before date: DayKey, shows: RepeatShows?, week: Int? = nil) -> DayKey? {
+        if RepeatShows.choices(for: self, week: week).isEmpty { return date.adding(days: -7) }
+        switch shows {
+        case .always:
+            return nil
+        case .weekBefore:
             return date.adding(days: -7)
-        case .yearly:
-            let month = date.month == 1 ? 12 : date.month - 1
-            let year = date.month == 1 ? date.year - 1 : date.year
-            return Self.clamped(year: year, month: month, day: date.day)
+        case .monthBefore:
+            return Self.monthBefore(date)
+        case nil:
+            return self == .yearly ? Self.monthBefore(date) : date.adding(days: -7)
         }
+    }
+
+    private nonisolated static func monthBefore(_ date: DayKey) -> DayKey {
+        let month = date.month == 1 ? 12 : date.month - 1
+        let year = date.month == 1 ? date.year - 1 : date.year
+        return clamped(year: year, month: month, day: date.day)
     }
 
     /// "a week", "a month": how far ahead the next one comes back (`comesBack(before:)`), for Help
     /// and hints.
     var lead: String {
         switch self {
-        case .everyTwoWeeks: "in its week"
-        case .monthly: "a week"
+        case .everyTwoWeeks: "a week"
+        case .monthly, .monthlyWeekday: "a week"
         case .yearly: "a month"
+        case .everyDays, .everyMonths: "a week"
         }
     }
 
@@ -134,6 +369,72 @@ enum DateRepeat: String, Codable, CaseIterable {
         let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)) ?? .distantPast
         let length = calendar.range(of: .day, in: .month, for: first)?.count ?? 28
         return DayKey(year: year, month: month, day: min(max(day, 1), length))
+    }
+}
+
+// MARK: - Hide Until
+
+/// When the next one of a date that repeats shows in its cards (a task's `dateRepeatShows`):
+/// a week or a month before its date, or at once. Nil on a task: the kind's own rule
+/// (`DateRepeat.comesBack`). Every 2 Weeks has no choice.
+/// Hide Until's question, for ContentView's pop-up (`ChecklistStore.hideUntilQuestion`): the task
+/// asking, its choices, and its date and repeat in words ("Sun, Jan 10, then every month").
+nonisolated struct HideUntilQuestion: Equatable, Identifiable {
+    let categoryID: UUID
+    let taskID: UUID
+    let title: String
+    let choices: [RepeatShows]
+    let when: String
+    var id: UUID { taskID }
+}
+
+nonisolated enum RepeatShows: String, Codable, CaseIterable {
+    case weekBefore, monthBefore, always
+
+    var label: String {
+        switch self {
+        case .weekBefore: "1 Week Before"
+        case .monthBefore: "1 Month Before"
+        // "Don't Hide", not "Show Always" (the user, 2026-12-10). The case keeps its name.
+        case .always: "Don't Hide"
+        }
+    }
+
+    /// The choices `repeats` offers (`week`: its number, for Every N Days and Every N Months):
+    /// none under four weeks apart (Every 2 Weeks, every 3 days: each comes a week before,
+    /// `DateRepeat.comesBack`), a week before from four weeks, a month before too from about two
+    /// months.
+    static func choices(for repeats: DateRepeat, week: Int? = nil) -> [RepeatShows] {
+        switch repeats {
+        // Two a month are about two weeks apart: each a week before, as Every 2 Weeks.
+        case .monthlyWeekday where repeats.isTwoAMonth(week): return []
+        case .monthly, .monthlyWeekday: return [.weekBefore, .always]
+        case .yearly: return [.weekBefore, .monthBefore, .always]
+        case .everyTwoWeeks: return []
+        case .everyDays, .everyMonths:
+            let days = repeats.daysApart(week)
+            return days < 28 ? [] : days < 60 ? [.weekBefore, .always] : [.weekBefore, .monthBefore, .always]
+        }
+    }
+
+    /// The choice no choice saved reads as (`DateRepeat.comesBack(before:shows: nil)`): a week
+    /// before for Every Month, a month before for Every Year; nil for a kind with no choice.
+    static func defaultChoice(for repeats: DateRepeat, week: Int? = nil) -> RepeatShows? {
+        switch repeats {
+        case .monthlyWeekday where repeats.isTwoAMonth(week): nil
+        case .monthly, .monthlyWeekday: .weekBefore
+        case .yearly: .monthBefore
+        case .everyTwoWeeks: nil
+        case .everyDays, .everyMonths: choices(for: repeats, week: week).isEmpty ? nil : .weekBefore
+        }
+    }
+
+    /// `shows` where `repeats` offers it, else nil (the kind's default): a choice outlives a
+    /// change of kind only where the new kind has it (an Every Year task's 1 Month Before, made
+    /// Every Month, reads as a week before).
+    static func kept(_ shows: RepeatShows?, for repeats: DateRepeat?, week: Int? = nil) -> RepeatShows? {
+        guard let shows, let repeats, choices(for: repeats, week: week).contains(shows) else { return nil }
+        return shows
     }
 }
 
@@ -280,6 +581,11 @@ struct SubTask: Codable, Identifiable, Equatable {
     /// 2026-11-19). Copies keep it; an untouched copy's item follows a new one
     /// (`ChecklistStore.itemPairs`).
     var link: URL? = nil
+    /// Its check's place in the order its task's items were checked (1, 2, 3…; the latest
+    /// highest), for its place among the checked: the latest first (the user, 2026-12-06).
+    /// Nil while unchecked, and for checks from before 1.3. A number, not a time: saved
+    /// times keep whole seconds, and two checks in one second came back tied.
+    var checkNumber: Int? = nil
 
     /// A following copy's item, taking its source item's link and Keep Both (the Duplicate
     /// mark's); its own ID, name and check stay.
@@ -291,19 +597,19 @@ struct SubTask: Codable, Identifiable, Equatable {
     }
 
     /// Items as shown (Settings ▸ Sort Checked Items, the user's ask, 2026-11-18, as Notes
-    /// does): with `checkedLast`, the unchecked ones first and then the checked, each in their
-    /// saved order, so an unchecked item goes back to its place. `held` (the order on screen a
-    /// moment ago, while checks are coming) wins over both: items it lacks go after. Only how
-    /// they're shown: `subtasks` never moves.
-    static func shown(_ items: [SubTask], checkedLast: Bool, held: [UUID]? = nil) -> [SubTask] {
-        if let held {
-            let place = Dictionary(held.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-            return items.enumerated()
-                .sorted { (place[$0.element.id] ?? Int.max, $0.offset) < (place[$1.element.id] ?? Int.max, $1.offset) }
-                .map(\.element)
-        }
+    /// does): with `checkedLast`, the unchecked ones first in their saved order, so an
+    /// unchecked item goes back to its place, then the checked, the latest check first (the
+    /// user, 2026-12-06: "the checked-off item should be moved to the top of the checked list
+    /// items"); ones checked together (the list's own check), and ones from before 1.3 (no
+    /// number, after the rest), in their saved order. Only how they're shown: `subtasks`
+    /// never moves.
+    static func shown(_ items: [SubTask], checkedLast: Bool) -> [SubTask] {
         guard checkedLast else { return items }
-        return items.filter { !$0.isCompleted } + items.filter(\.isCompleted)
+        let checked = items.enumerated().filter { $0.element.isCompleted }.sorted { a, b in
+            let (na, nb) = (a.element.checkNumber ?? 0, b.element.checkNumber ?? 0)
+            return na != nb ? na > nb : a.offset < b.offset
+        }
+        return items.filter { !$0.isCompleted } + checked.map(\.element)
     }
 }
 
@@ -409,6 +715,13 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     var timeOfDay: Int? = nil
     /// With a time: an alert that many minutes before it (0 at the time). Nil: no alert.
     var alertMinutesBefore: Int? = nil
+    /// With a time: an alert at a date and time of its own (Custom… on the Time page), in
+    /// place of `alertMinutesBefore`'s (1.3; the user, 2026-12-08). One notification then.
+    var alertAt: AlertMoment? = nil
+
+    /// An alert of its own, before its time or at a date and time: in place of Settings'
+    /// reminder before its date (`ChecklistStore.expiryReminders`).
+    var hasOwnAlert: Bool { timeOfDay != nil && (alertMinutesBefore != nil || alertAt != nil) }
     /// Kept beside another task of its name in its card (the Duplicate mark's Keep Both, the
     /// user's ask, 2026-11-18): not marked while every task of that name and day is kept, and a
     /// new one marks them all again. Not an edit, like a pin; copies take it, so next week's
@@ -417,6 +730,15 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// Its link (`TaskLink`, 1.2): opened from the button after its name. Copies keep it and
     /// follow it, like the name. Nil: none.
     var link: URL? = nil
+    /// Add Cancel Link's ✕ (`offersCancelLink`): no more offers. Not an edit; copies take it.
+    var skipsCancelLink = false
+
+    /// A checkbox still to do, with no link, whose name is about ending a subscription or
+    /// trial of a service Tasquel has no page for (`CancelLink.offersLink`): its row offers
+    /// Add Cancel Link, until one is added or its ✕ is tapped (1.3; the user, 2026-12-06).
+    var offersCancelLink: Bool {
+        taskType == .checkbox && link == nil && !skipsCancelLink && !isCompleted && CancelLink.offersLink(for: title)
+    }
     /// Every Month or Every Year (1.2 step 4): once its date (`expiresOn`) has gone by, a new,
     /// unchecked task like it goes into the week of its next date, with that date, and this one
     /// stops repeating (it's history in its own week). Only with a date, and only One-Time: the
@@ -425,6 +747,24 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// The day of the month it was set for, so a task for the 31st falls on Apr 30 and comes
     /// back to the 31st in May. Nil: `expiresOn`'s day.
     var dateRepeatDay: Int? = nil
+    /// The repeat's number (`DateRepeat.number`): with `.monthlyWeekday`, which of its weekday
+    /// in the month, 1…4 or -1 for the last (nil: read from the date's day, a 29th–31st is the
+    /// last); with `.everyDays` and `.everyMonths`, the days or months between its dates.
+    /// (The key kept its first name, from 1.3's weekday repeats.)
+    var dateRepeatWeek: Int? = nil
+    /// Hide Until: when the next one of a date that repeats shows. Nil: the kind's own rule
+    /// (a week before an Every Month date, a month before an Every Year one).
+    var dateRepeatShows: RepeatShows? = nil
+    /// Hide Until's question (a pop-up since 2026-12-10, `ChecklistStore.hideUntilQuestion`; a
+    /// line under the name before, the user's sketch): asked once the task gets Every Month (either kind) or Every Year in a
+    /// mode other than One-Time (`newlyAsksHideUntil`), from Smart Add, Return or the add row's
+    /// calendar (`ChecklistStore.placeParsedTask`), or its own calendar and a date offered
+    /// (`ChecklistStore.setDateRepeat`), and kept until it's answered
+    /// (`ChecklistStore.setHideUntil`) or the repeat ends. Saved; copies don't take it (not in
+    /// `takeExpiry`). Nil: not asked. Kept through a change to One-Time on purpose (Just this
+    /// week turned off puts the mode back, and the question with it), so the row asks only
+    /// while the task isn't One-Time.
+    var asksHideUntil: Bool? = nil
     /// Its date, which repeats, went by with it unfinished: an unpaid bill. It doesn't run out;
     /// it carries over, late, until it's checked off, and the next one still comes (Rosa, the
     /// conflicts study, 2026-11-25: a bill that "ran out" was a dealbreaker). Set when its next
@@ -456,10 +796,24 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// follows (or leaves with) its source by the mode it had, and stays deleted like one.
     var syncMode: TaskMode { modeBeforeThisWeekOnly?.mode ?? mode }
 
-    /// A bill: an Every Month date on a checkbox task that isn't Repeating. Unpaid, it stays
-    /// past its date, late (`markUnpaidBills`), so its reminder says it's due. Any other date
-    /// runs out on its day.
-    var staysUntilPaid: Bool { dateRepeat == .monthly && syncMode != .repeating && taskType != .goal }
+    /// A bill: an Every Month date, by the day of the month or on its weekday, on a task that
+    /// isn't Repeating or a goal. Unpaid, it stays past its date, late (`markUnpaidBills`), so
+    /// its reminder says it's due. Any other date runs out on its day, two a month too ("Scouts
+    /// on the 2nd and 4th Monday", 2026-12-11: a meeting, about two weeks apart like Every 2 Weeks).
+    var staysUntilPaid: Bool {
+        (dateRepeat == .monthly || (dateRepeat == .monthlyWeekday && dateRepeat?.isTwoAMonth(dateRepeatWeek) == false))
+            && syncMode != .repeating && taskType != .goal
+    }
+
+    /// A deadline: a Carry Over task with a date. Past it, it stays, late, until it's done,
+    /// as an unpaid bill does, and carries over with it (the user's pick, 2026-12-08, after
+    /// the switcher study: Dana's "Return library books by Thu" ran out while she was away).
+    /// A One-Time task's date is when it's for: past it, it goes after its week ("was Dec 17").
+    /// A date that repeats too, as a bill does: the one gone by stays, late, and its next one
+    /// still comes. The user took that on knowingly: "a Christmas gift list would also stay
+    /// late after Christmas until you check it off" (it went after its date before, the
+    /// user's call of 2026-11-22).
+    var staysUntilDone: Bool { expiresOn != nil && syncMode == .carryOver }
 
     /// The goal's unit kind. Older goals count a quantity, or a custom unit if one was typed.
     var goalKind: GoalUnitKind {
@@ -556,6 +910,26 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
 
     /// A goal counted per day (`goalPeriod`).
     var isDayGoal: Bool { taskType == .goal && goalPeriod == .day }
+
+    /// A days task: a Day goal of once a day with no unit, from days alone ("soccer practice
+    /// tues thurs 4:30pm", "Meditate daily", "Gym 3 days a week"). Its row has the week's dots,
+    /// its days outlined, a tap ticking one, and no steps; Smart Add opens no goal settings for it
+    /// (the user, 2026-12-10: "the user just wants to look at it and say 'oh right, soccer
+    /// practice is at 4:30 on tuesday and thursday'").
+    var isDaysTask: Bool {
+        isDayGoal && !isLimitGoal && goalTarget == 1 && goalKind != .time
+            && (goalUnit ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// A days task's days in words, after its name: "Tue, Thu", "Mon–Fri", "Every day", "3 days
+    /// a week".
+    func daysTaskWords(firstWeekday: Int, short: Bool = true) -> String {
+        if let days = goalWeekdays, !days.isEmpty {
+            return days.count == 7 ? "Every day" : Weekday.list(days, firstWeekday: firstWeekday, short: short)
+        }
+        let count = goalDays ?? 7
+        return count >= 7 ? "Every day" : count == 1 ? "1 day a week" : "\(count) days a week"
+    }
 
     /// The days a Day goal needs: its planned days, else `goalDays` (else 7). In the week it
     /// was set up partway through, only what that week has left (`goalOpenWeekdays`): its
@@ -783,6 +1157,7 @@ extension SubTask {
         isCompleted = try container.decodeIfPresent(Bool.self, forKey: .isCompleted) ?? false
         keepsDuplicate = (try? container.decodeIfPresent(Bool.self, forKey: .keepsDuplicate)) ?? false
         link = (try? container.decodeIfPresent(URL.self, forKey: .link)) ?? nil
+        checkNumber = (try? container.decodeIfPresent(Int.self, forKey: .checkNumber)) ?? nil
     }
 }
 
@@ -838,11 +1213,19 @@ extension ChecklistTask {
         // (Left out until 2026-12-02: a time and its alert were gone after a relaunch.)
         timeOfDay = (try? container.decodeIfPresent(Int.self, forKey: .timeOfDay)).flatMap { (0..<24 * 60).contains($0) ? $0 : nil }
         alertMinutesBefore = timeOfDay == nil ? nil
-            : (try? container.decodeIfPresent(Int.self, forKey: .alertMinutesBefore)).flatMap { (0...24 * 60).contains($0) ? $0 : nil }
+            : (try? container.decodeIfPresent(Int.self, forKey: .alertMinutesBefore)).flatMap { (0...TaskTime.weekBefore).contains($0) ? $0 : nil }
+        alertAt = timeOfDay == nil ? nil
+            : (try? container.decodeIfPresent(AlertMoment.self, forKey: .alertAt)).flatMap { (0..<24 * 60).contains($0.minute) ? $0 : nil }
         keepsDuplicate = (try? container.decodeIfPresent(Bool.self, forKey: .keepsDuplicate)) ?? false
         link = (try? container.decodeIfPresent(URL.self, forKey: .link)) ?? nil
+        skipsCancelLink = (try? container.decodeIfPresent(Bool.self, forKey: .skipsCancelLink)) ?? false
         dateRepeat = (try? container.decodeIfPresent(DateRepeat.self, forKey: .dateRepeat)) ?? nil
         dateRepeatDay = (try? container.decodeIfPresent(Int.self, forKey: .dateRepeatDay)).flatMap { (1...31).contains($0) ? $0 : nil }
+        dateRepeatWeek = dateRepeat?.number((try? container.decodeIfPresent(Int.self, forKey: .dateRepeatWeek)) ?? nil)
+        // Every N Days or Months with no number to go by: no repeat.
+        if dateRepeat == .everyDays || dateRepeat == .everyMonths, dateRepeatWeek == nil { dateRepeat = nil }
+        dateRepeatShows = (try? container.decodeIfPresent(RepeatShows.self, forKey: .dateRepeatShows)) ?? nil
+        asksHideUntil = (try? container.decodeIfPresent(Bool.self, forKey: .asksHideUntil)).flatMap { $0 == true ? true : nil }
         isPastDue = (try? container.decodeIfPresent(Bool.self, forKey: .isPastDue)).flatMap { $0 == true ? true : nil }
         checksChangedHere = (try? container.decodeIfPresent(Bool.self, forKey: .checksChangedHere)).flatMap { $0 == true ? true : nil }
         offeredDate = (try? container.decodeIfPresent(OfferedDate.self, forKey: .offeredDate)) ?? nil
@@ -869,13 +1252,67 @@ extension ChecklistTask {
     /// later. Nil when it doesn't repeat.
     func nextRepeatDate(onOrAfter earliest: DayKey) -> DayKey? {
         guard let dateRepeat, let date = expiresOn else { return nil }
-        return dateRepeat.next(after: date, day: dateRepeatDay ?? date.day, onOrAfter: earliest)
+        return dateRepeat.next(after: date, day: dateRepeatDay ?? date.day, week: dateRepeatWeek, onOrAfter: earliest)
+    }
+
+    /// Its next date after `date`, whatever today is: the one way every part of the store
+    /// steps a date that repeats on, one after another. Nil when it doesn't repeat. A day of
+    /// the month or a place not kept are its own date's, not `date`'s, so a chain of dates
+    /// doesn't drift (the 31st falls on Apr 30 and is the 31st again in May; a last Saturday
+    /// that falls on the 4th stays the last).
+    func nextRepeatDate(after date: DayKey) -> DayKey? {
+        guard let dateRepeat else { return nil }
+        let own = expiresOn ?? date
+        return dateRepeat.next(after: date, day: dateRepeatDay ?? own.day, week: dateRepeat.week(dateRepeatWeek, for: own))
+    }
+
+    /// When the next one, dated `next`, shows in its cards (`DateRepeat.comesBack`, by its Hide Until).
+    func comesBack(before next: DayKey) -> DayKey? {
+        dateRepeat?.comesBack(before: next, shows: dateRepeatShows, week: dateRepeatWeek)
+    }
+
+    /// Whether a task in `mode` given `repeats`, having had `old`, asks Hide Until
+    /// (`asksHideUntil`): a repeat that offers the choice, new to it (not when `old` offered it
+    /// already: Every Month made Every Year keeps its answer), and not One-Time, whose dates
+    /// each go into their own week.
+    static func newlyAsksHideUntil(_ repeats: DateRepeat?, week: Int? = nil, had old: DateRepeat?, oldWeek: Int? = nil,
+                                   mode: TaskMode) -> Bool {
+        guard mode != .oneTime, let repeats, !RepeatShows.choices(for: repeats, week: week).isEmpty else { return false }
+        return old.map { RepeatShows.choices(for: $0, week: oldWeek).isEmpty } ?? true
+    }
+
+    /// Whether Hide Until picked in the date's calendar (`ExpiryPicker.HideUntil`) answers, read
+    /// against the task as Set left it (the date and its repeat saved first): a choice its repeat
+    /// offers that changes the one in effect (the one saved, else the kind's default,
+    /// `RepeatShows.defaultChoice`, which is what none saved reads as: `setHideUntil` takes nil
+    /// and the default as different, and would mark the task edited, or move one, for a pick
+    /// that changes nothing), or answers its line's question, or was picked with a new repeat
+    /// in the same Set (`repeatChanged`): Every Year's 1 Month Before made Every Month reads as
+    /// a week before, so 1 Week Before picked with it looked like no change, and the task was
+    /// left where it was (the final review, 2026-12-10).
+    func calendarPickAnswers(_ shows: RepeatShows, repeatChanged: Bool) -> Bool {
+        guard let kind = dateRepeat, RepeatShows.choices(for: kind, week: dateRepeatWeek).contains(shows) else { return false }
+        return repeatChanged || asksHideUntil == true
+            || shows != (dateRepeatShows ?? RepeatShows.defaultChoice(for: kind, week: dateRepeatWeek))
+    }
+
+    /// "every month on the second Saturday" for VoiceOver and hints, else the repeat's words
+    /// (`DateRepeat.words(on:week:)`: weekday names in the Gregorian calendar, as every date shown).
+    var repeatWords: String? {
+        dateRepeat?.words(on: expiresOn, week: dateRepeatWeek)
     }
 
     /// Gone from a week once its last day is before `cutoff`: the week's first day
     /// (`ChecklistStore.expiryCutoff`).
-    /// An unpaid bill (`isPastDue`) never is: it carries over until it's checked off.
-    func isExpired(before cutoff: DayKey) -> Bool { isPastDue != true && (expiresOn.map { $0 < cutoff } ?? false) }
+    /// An unpaid bill (`isPastDue`) never is, nor a deadline (`staysUntilDone`) whose date has
+    /// really gone by (before `today`): it carries over until it's checked off. A deadline still
+    /// ahead of today is gone from later weeks past it, as if it will be done by then: a later
+    /// week's preview showed March's bill beside April's (`ConflictsStudyTests`), as bills
+    /// stay only once their date has gone by unpaid.
+    func isExpired(before cutoff: DayKey, today: DayKey) -> Bool {
+        guard isPastDue != true, let date = expiresOn, date < cutoff else { return false }
+        return !(staysUntilDone && date < today)
+    }
 
     /// Roughly how far off its date is from `today`, for its date mark: "tomorrow", "in 9
     /// days", "in 3 weeks", "in 4 months". Nil without a date, or on or after it. (It replaced
@@ -918,10 +1355,13 @@ extension ChecklistTask {
         dayOfWeek = source.dayOfWeek
         timeOfDay = source.timeOfDay
         alertMinutesBefore = source.alertMinutesBefore
+        alertAt = source.alertAt
         // A carried copy repeats by its date as its source does (one next one for them all,
         // `ChecklistStore.placeNextDates`).
         dateRepeat = source.dateRepeat
         dateRepeatDay = source.dateRepeatDay
+        dateRepeatWeek = source.dateRepeatWeek
+        dateRepeatShows = source.dateRepeatShows
         // An unpaid bill stays one, and a date offered stays offered, in its copies.
         isPastDue = source.isPastDue
         offeredDate = source.offeredDate
@@ -955,25 +1395,33 @@ extension ChecklistTask {
         return hasRunOut(inWeekStarting: start, today: today) || isOverdue(today: today)
     }
 
-    /// An unpaid bill (`isPastDue`) in a week whose today is after its date: late, wherever it
-    /// has carried to.
+    /// An unpaid bill (`isPastDue`) or a deadline (`staysUntilDone`) in a week whose today is
+    /// after its date: late, wherever it has carried to.
     func isOverdue(today: DayKey) -> Bool {
-        guard isPastDue == true, !isCompleted, let date = expiresOn else { return false }
+        guard isPastDue == true || staysUntilDone, !isCompleted, !(taskType == .goal && goalIsComplete),
+              let date = expiresOn else { return false }
         return date < today
     }
 
-    /// Its date has gone by in the current week, unfinished: it stays in its card, "ran out",
-    /// until the week ends, and Last Week then lists it (the user, 2026-11-23: deleted the
-    /// day after, it went without a word).
     /// Whether its time's alert comes on `day`, in the week starting `start` (the user,
     /// 2026-12-02: alerts that notify): on its day, or its date; with neither (or a whole
-    /// week's date), every day until it's done, as the bell jingles. None without a time
+    /// week's date), every day until it's done, as the bell jingles; a Day goal only on its
+    /// planned days, until that day's amount is in. None without a time
     /// and an alert, once done, past its last day, or on a day outside that week (next week's
     /// copy, on screen beside this week's, doesn't jingle today).
     func alertsOn(_ day: DayKey, inWeekStarting start: DayKey, firstWeekday: Int) -> Bool {
         guard timeOfDay != nil, alertMinutesBefore != nil, !isCompleted, !(taskType == .goal && goalIsComplete),
               day >= start, day < start.adding(days: 7) else { return false }
         if let last = expiresOn, last < day { return false }
+        // A Day goal on its planned days only (any when it has none), and not once that day's
+        // amount is in: "Morning run" on Mon, Wed, Fri nudged every morning, and after the run
+        // was logged (the 1.3 logic test). A limit's day isn't met by reaching its most.
+        if isDayGoal {
+            let calendar = Calendar.weekDates()
+            let weekday = calendar.component(.weekday, from: day.date(in: calendar))
+            guard goalPlans(weekday: weekday), goalCounts(weekday: weekday) else { return false }
+            if !isLimitGoal, goalIsMet(onWeekday: weekday) { return false }
+        }
         if let own = self.day(inWeekStarting: start, firstWeekday: firstWeekday) { return own == day }
         if let date = expiresOn, !expiresWithWeek { return date == day }
         return true
@@ -982,8 +1430,34 @@ extension ChecklistTask {
     /// Something to uncheck: the task, or one of its items (Uncheck All, 1.3 step 4).
     var hasCheckedItems: Bool { isCompleted || subtasks.contains(where: \.isCompleted) }
 
+    /// The day its time is for in the week starting `start`, seen on `today` (the row's time
+    /// turns orange once it has passed; the user, 2026-12-08): its day, or its date (one before
+    /// the week too: it's late); with neither, or a whole week's date, today, every day until
+    /// it's done, as its alert; a Day goal's today only on its planned days, until that day's
+    /// amount is in. Nil without a time, once done, for a date after the week, or with no day
+    /// for a week that isn't `today`'s.
+    func timeDay(today: DayKey, inWeekStarting start: DayKey, firstWeekday: Int) -> DayKey? {
+        guard timeOfDay != nil, !isCompleted, !(taskType == .goal && goalIsComplete) else { return nil }
+        let end = start.adding(days: 7)
+        if let own = day(inWeekStarting: start, firstWeekday: firstWeekday) { return own }
+        if let date = expiresOn, !expiresWithWeek { return date < end ? date : nil }
+        guard today >= start, today < end else { return nil }
+        if let last = expiresOn, last < today { return nil }
+        if isDayGoal {
+            let calendar = Calendar.weekDates()
+            let weekday = calendar.component(.weekday, from: today.date(in: calendar))
+            guard goalPlans(weekday: weekday), goalCounts(weekday: weekday) else { return nil }
+            if !isLimitGoal, goalIsMet(onWeekday: weekday) { return nil }
+        }
+        return today
+    }
+
+    /// Its date has gone by in the current week, unfinished: it stays in its card, "ran out",
+    /// until the week ends, and Last Week then lists it (the user, 2026-11-23: deleted the
+    /// day after, it went without a word).
     func hasRunOut(inWeekStarting start: DayKey, today: DayKey) -> Bool {
-        guard !isCompleted, !(taskType == .goal && goalIsComplete), isPastDue != true, let date = expiresOn, date < today else { return false }
+        guard !isCompleted, !(taskType == .goal && goalIsComplete), isPastDue != true, !staysUntilDone,
+              let date = expiresOn, date < today else { return false }
         return date >= start && today < start.adding(days: 7)
     }
 }
@@ -1005,12 +1479,31 @@ struct ExpiryReminder: Equatable {
     let time: Int
 }
 
+/// A task's alert at a date and time of its own (`ChecklistTask.alertAt`, Custom… on the
+/// Time page): the day, and the clock time in minutes after midnight, so it follows the
+/// phone's zone as a task's time does.
+struct AlertMoment: Codable, Equatable, Hashable {
+    var day: DayKey
+    var minute: Int
+}
+
 /// A time alert snoozed from its notification ("Remind Me in 1 Hour", "Remind Me Tomorrow"):
-/// it comes once more `until`, while the task of `line` isn't done (`ChecklistStore.timeAlerts`).
+/// it comes once more, while the task of `line` isn't done (`ChecklistStore.timeAlerts`).
 /// Saved in settings.json, so it outlasts the app being closed.
 struct SnoozedAlert: Codable, Equatable {
     let line: UUID
+    /// When it comes: in 1 Hour's moment; for Tomorrow, the moment as it was snoozed (`day`
+    /// and `minute` decide where the phone is then).
     let until: Date
+    /// The day of the alert snoozed: that week's copy of the task decides whether it still
+    /// comes (a one-time task snoozed on the week's last day has none in the next, and never
+    /// came; the 1.3 logic test). Nil in one saved before: the week `until` falls in.
+    var from: DayKey? = nil
+    /// Remind Me Tomorrow: the day it comes, and the alert's clock time (minutes after
+    /// midnight), so it follows the phone's zone as the task's own alerts do (a moment, it came
+    /// beside the task's own alert after a flight west; the 1.3 logic test). Nil for in 1 Hour.
+    var day: DayKey? = nil
+    var minute: Int? = nil
 }
 
 /// A notification at a task's time, less its alert's minutes, on a day it alerts
@@ -1023,12 +1516,16 @@ struct TimeAlert: Equatable {
     let id: String
     /// The task's line (`TaskLines`): Mark Done finds that day's copy by it.
     let line: UUID
+    /// The day it comes.
     let day: DayKey
+    /// The day of the alert it's for, whose week's copy Mark Done and a tap find: `day` for a
+    /// task's own alert; for a snoozed one, the day of the alert snoozed (`SnoozedAlert.from`).
+    let from: DayKey
     let title: String
     /// "7:00 PM, in Family"; "In 15 minutes, at 7:00 PM, in Family" (`TaskTime.alertBody`).
     let body: String
     let moment: Date
-    /// A checkbox or a list: the notification offers Mark Done (a goal isn't done by a tap).
+    /// The notification offers Mark Done: a checkbox's, in its own week.
     let canMarkDone: Bool
 }
 
@@ -1103,6 +1600,14 @@ enum Weekday {
     /// The seven weekdays in the week's order.
     static func ordered(firstWeekday: Int) -> [Int] {
         (0..<7).map { (firstWeekday - 1 + $0) % 7 + 1 }
+    }
+
+    /// "Mon, Wed, Fri", "Mon–Fri", "Sat, Sun", in the week's order; not short, as VoiceOver
+    /// says them, "Monday, Wednesday, Friday", "Monday to Friday".
+    static func list(_ weekdays: [Int], firstWeekday: Int, short: Bool = true) -> String {
+        let days = ordered(firstWeekday: firstWeekday).filter(weekdays.contains)
+        if days == [2, 3, 4, 5, 6] { return short ? "Mon–Fri" : "Monday to Friday" }
+        return days.map { name($0, short: short) }.joined(separator: ", ")
     }
 
     /// "M", "T", in the user's language.
@@ -1363,6 +1868,31 @@ struct Week: Codable, Identifiable, Equatable {
     /// task comes again (unchecked), its copy comes back with that name
     /// (`ChecklistStore.syncTasks`; the 1.2 logic test's 7, a mis-tap).
     var ownNames: [String: String]? = nil
+    /// Repeating tasks skipped for this week (`ChecklistStore.skipThisWeek`): out of their
+    /// cards here, kept so the week after is built and synced from this one as if they were
+    /// in them (`withSkippedTasks`), and their lines go on (`TaskLines`).
+    var skippedTasks: [SkippedTask]? = nil
+
+    /// A repeating task skipped for its week: its card there (a card keeps its ID through a
+    /// rename), its place in it, and the task as it was.
+    struct SkippedTask: Codable, Equatable {
+        var categoryID: UUID
+        var index: Int
+        var task: ChecklistTask
+    }
+
+    /// This week with its skipped tasks back in their cards, where they were: what the week
+    /// after is built and synced from.
+    var withSkippedTasks: Week {
+        guard let skipped = skippedTasks, !skipped.isEmpty else { return self }
+        var week = self
+        for item in skipped {
+            guard let ci = week.categories.firstIndex(where: { $0.id == item.categoryID }),
+                  !week.categories[ci].tasks.contains(where: { $0.id == item.task.id }) else { continue }
+            week.categories[ci].tasks.insert(item.task, at: min(max(item.index, 0), week.categories[ci].tasks.count))
+        }
+        return week
+    }
 
     init(id: UUID = UUID(), startDay: DayKey, categories: [Category] = []) {
         self.id = id
@@ -1398,7 +1928,7 @@ struct Week: Codable, Identifiable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case id, startDay, startDate, categories, dismissedCarryOvers, dismissedRepeating, dismissedCategories, didFinalSync
-        case userOrderedCategories, ownNames
+        case userOrderedCategories, ownNames, skippedTasks
     }
 
     /// Weeks saved before `startDay` existed only have `startDate`, a moment; their day
@@ -1419,6 +1949,7 @@ struct Week: Codable, Identifiable, Equatable {
         didFinalSync = try container.decodeIfPresent(Bool.self, forKey: .didFinalSync)
         userOrderedCategories = try? container.decodeIfPresent([String].self, forKey: .userOrderedCategories)
         ownNames = try? container.decodeIfPresent([String: String].self, forKey: .ownNames)
+        skippedTasks = try? container.decodeIfPresent([SkippedTask].self, forKey: .skippedTasks)
     }
 
     /// Also writes `startDate`, so an older build of the app can still open the file.
@@ -1434,6 +1965,7 @@ struct Week: Codable, Identifiable, Equatable {
         try container.encodeIfPresent(didFinalSync, forKey: .didFinalSync)
         try container.encodeIfPresent(userOrderedCategories, forKey: .userOrderedCategories)
         try container.encodeIfPresent(ownNames, forKey: .ownNames)
+        try container.encodeIfPresent(skippedTasks, forKey: .skippedTasks)
     }
 
     // Whether a week is past, current or future depends on today, so the store answers
@@ -1564,6 +2096,9 @@ enum TaskTime {
 
     /// The alert choices, in minutes before the time (0 at the time).
     static let alertChoices = [0, 5, 15, 30, 60]
+    /// 1 Day Before and 1 Week Before, for a task with a day or a date.
+    static let dayBefore = 24 * 60
+    static let weekBefore = 7 * 24 * 60
 
     /// A time alert's words under the task's name: "7:00 PM, in Family" at the time, else
     /// "In 15 minutes, at 7:00 PM, in Family" or "In 1 hour, …".
@@ -1572,16 +2107,30 @@ enum TaskTime {
         switch before {
         case ...0: return "\(at), in \(category)"
         case 60: return "In 1 hour, at \(at), in \(category)"
+        case dayBefore: return "Tomorrow at \(at), in \(category)"
+        case weekBefore: return "In 1 week, at \(at), in \(category)"
         default: return "In \(before) minutes, at \(at), in \(category)"
         }
     }
 
-    static func alertWords(_ before: Int?) -> String {
+    /// A Custom… alert's words under the task's name: "Your reminder, in Errands".
+    static func customBody(category: String) -> String { "Your reminder, in \(category)" }
+
+    /// A Custom… alert's date and time: "Sat, Mar 7, 6:00 PM".
+    static func text(_ moment: AlertMoment, calendar: Calendar = .current) -> String {
+        let day = moment.day.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+        return "\(day), \(text(moment.minute, calendar: calendar))"
+    }
+
+    static func alertWords(_ before: Int?, at moment: AlertMoment? = nil) -> String {
+        if let moment { return text(moment) }
         switch before {
-        case nil: "No alert"
-        case 0: "At the time"
-        case 60: "1 hour before"
-        case let minutes?: "\(minutes) min before"
+        case nil: return "No alert"
+        case 0: return "At the time"
+        case 60: return "1 hour before"
+        case dayBefore: return "1 day before"
+        case weekBefore: return "1 week before"
+        case let minutes?: return "\(minutes) min before"
         }
     }
 }

@@ -153,8 +153,13 @@ struct ConflictsStudyTests {
         // Once March's date has gone by, April's is placed for real: still one.
         d.open(2099, 3, 16)
         d.look(2099, 4, 8)
-        #expect(d.here("Water bill").count == 1)
-        #expect(d.here("Water bill").first.map { d.store.isForeseen($0.id) } == false)
+        // April's once; March's, unpaid, is there too, late beside it (unpaid bills carry until
+        // they're checked off; the week saved ahead catches up before April's is placed, the
+        // 1.3 logic test of 2026-12-10).
+        let aprils = d.here("Water bill").filter { $0.expiresOn == day(2099, 4, 15) }
+        #expect(aprils.count == 1)
+        #expect(aprils.first.map { d.store.isForeseen($0.id) } == false)
+        #expect(d.here("Water bill").contains { $0.expiresOn == day(2099, 3, 15) && $0.isPastDue == true })
     }
 
     // MARK: 4–5. A Day goal's first week
@@ -280,7 +285,9 @@ struct ConflictsStudyTests {
 
     // MARK: Rec 2. A date offered on the task's line
 
-    @Test("A date found stays offered on its task through other adds and a relaunch; Set Date sets it, ✕ drops it")
+    // Since 2026-12-10 a date found is set at once (no Set Date), and one saved offered is set at
+    // the next launch (`setSavedOffers`).
+    @Test("A date offered and saved is set at the next launch; Set Date sets it, ✕ drops it")
     func offeredDateStays() throws {
         let d = Day(2099, 3, 4)
         let card = d.firstCard.id
@@ -289,11 +296,10 @@ struct ConflictsStudyTests {
                                       isDeadline: false, wordsSayMode: false), taskID: cardiologist)
         _ = try #require(d.store.addTask(categoryID: card, title: "Groceries", mode: .carryOver))
         d.relaunch()
-        #expect(d.store.viewedTask(card, cardiologist)?.offeredDate?.day == day(2099, 3, 20), "still offered")
-        d.store.setOfferedDate(categoryID: card, taskID: cardiologist)
-        #expect(d.here("Cardiologist Mar 20").isEmpty && d.here("Cardiologist").isEmpty, "a date alone, weeks off: into its week")
-        let moved = try #require(d.saved(2099, 3, 16)?.categories.flatMap(\.tasks).first { $0.title == "Cardiologist" })
-        #expect(moved.expiresOn == day(2099, 3, 20) && moved.mode == .oneTime && moved.offeredDate == nil)
+        // A date weeks off stays here, carrying over until then (the user's pick (a), 2026-12-09;
+        // it went into its date's week, One-Time, until then).
+        let kept = try #require(d.here("Cardiologist").first, "a date weeks off: it stays")
+        #expect(kept.expiresOn == day(2099, 3, 20) && kept.mode == .carryOver && kept.offeredDate == nil)
 
         let rent = try #require(d.store.addTask(categoryID: card, title: "Pay rent Apr 1", mode: .carryOver))
         d.store.offerDate(OfferedDate(day: day(2099, 4, 1), repeats: .monthly, title: "Pay rent", typedTitle: "Pay rent Apr 1",

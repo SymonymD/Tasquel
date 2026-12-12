@@ -1,0 +1,198 @@
+import XCTest
+
+/// The user's phone feedback of 2026-12-10 on screen: a date typed is set at once (no Set Date);
+/// the card's edit button closes a goal's open settings; a days task ("soccer practice tues thurs
+/// 4:30pm") is its dots, its days outlined and ticked by a tap, "Tue, Thu · 4:30 PM" after its
+/// name, with no goal settings opening. Today is Thursday, Dec 10, 2026; weeks start on Monday.
+final class PhoneFeedbackUITests: XCTestCase {
+    var app: XCUIApplication!
+
+    @MainActor
+    override func setUp() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchArguments = ["-demoData", "-smartAddRules", "-demoToday", "2026-12-10", "-demoFirstCard", "Errands"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func smartAdd(_ words: String) {
+        let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch
+        if errands.waitForExistence(timeout: 3) {
+            errands.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText(words)
+        app.buttons["Smart Add"].tap()
+    }
+
+    @MainActor
+    private func keepShot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// "study for CFP everyday at 4pm" (the user, 2026-12-12): a day-dot goal at 4:00 PM, alerting
+    /// then; its settings (the sliders) have its time and alert, saved with Save Goal: another
+    /// alert, then the time taken away and added again (9:00 AM, at the time).
+    @MainActor
+    func testDailyGoalTimeInItsSettings() throws {
+        smartAdd("study for CFP everyday at 4pm")
+        let plain = { (text: String?) in text?.replacingOccurrences(of: "\u{202F}", with: " ") }
+        let mark = app.buttons["Change day of Study for CFP"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 8), "a day-dot goal, its days and time after its name")
+        XCTAssertEqual(plain(mark.value as? String), "Every day, 4:00 PM")
+        XCTAssertFalse(app.buttons["Save Goal"].exists, "Smart Add leaves its settings shut")
+
+        app.goalSliders(for: "Study for CFP").tap()
+        let save = app.buttons["Save Goal"]
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        let time = app.buttons["Time"]
+        XCTAssertTrue(time.waitForExistence(timeout: 3), "its time in its settings")
+        XCTAssertEqual(plain(time.value as? String), "4:00 PM")
+        let alert = app.buttons["Alert"]
+        XCTAssertEqual(alert.value as? String, "At the time")
+        keepShot("Time in the goal settings")
+        alert.tap()
+        let fifteen = app.buttons["15 min before"]
+        XCTAssertTrue(fifteen.waitForExistence(timeout: 3))
+        fifteen.tap()
+        XCTAssertEqual(alert.value as? String, "15 min before")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(plain(mark.value as? String), "Every day, 4:00 PM", "the time kept")
+
+        app.goalSliders(for: "Study for CFP").tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertEqual(alert.value as? String, "15 min before", "the alert saved")
+        app.buttons["Remove time"].tap()
+        XCTAssertFalse(alert.exists, "no alert without a time")
+        let addTime = app.buttons["Add time"]
+        XCTAssertTrue(addTime.waitForExistence(timeout: 2))
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(plain(mark.value as? String), "Every day", "the time taken away")
+
+        app.goalSliders(for: "Study for CFP").tap()
+        XCTAssertTrue(addTime.waitForExistence(timeout: 3))
+        addTime.tap()
+        XCTAssertTrue(app.datePickers["Time"].waitForExistence(timeout: 2), "Add Time opens its wheel")
+        XCTAssertEqual(alert.value as? String, "At the time", "a new time alerts at it")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(plain(mark.value as? String), "Every day, 9:00 AM")
+    }
+
+    /// A goal's open settings close on a tap outside its row, as Cancel (the user, 2026-12-12:
+    /// "tap into a different task, or really anywhere else on the screen"): an item from its
+    /// menus and its time's wheel (in the settings: a pop-up's, put away by a tap, closed them)
+    /// leave them open; a tap on the card's empty space, or on another task, closes them.
+    @MainActor
+    func testGoalSettingsCloseOnATapOutside() throws {
+        smartAdd("study for CFP everyday at 4pm")
+        let plain = { (text: String?) in text?.replacingOccurrences(of: "\u{202F}", with: " ") }
+        let save = app.buttons["Save Goal"]
+        let sliders = app.goalSliders(for: "Study for CFP")
+        sliders.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        let alert = app.buttons["Alert"]
+        alert.tap()
+        let fifteen = app.buttons["15 min before"]
+        XCTAssertTrue(fifteen.waitForExistence(timeout: 3))
+        fifteen.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 2), "its menu's item keeps them open")
+        XCTAssertEqual(alert.value as? String, "15 min before")
+        // Its time's wheel, under the Time row.
+        let time = app.buttons["Time"]
+        time.tap()
+        let hour = app.pickerWheels.element(boundBy: 0)
+        XCTAssertTrue(hour.waitForExistence(timeout: 3), "its time's wheel")
+        hour.adjust(toPickerWheelValue: "5")
+        XCTAssertEqual(plain(time.value as? String), "5:00 PM", "the wheel sets it")
+        keepShot("Time wheel")
+        time.tap()
+        XCTAssertTrue(hour.waitForNonExistence(timeout: 3), "a tap on the time puts the wheel away")
+        XCTAssertTrue(save.exists, "the wheel and the time keep them open")
+        // The card's empty space, beside its Completed line.
+        // ("Completed: 1/4" is "1 of 4 complete" to VoiceOver; the open card's is the nearest
+        // above the goal.)
+        let lines = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+ of [0-9]+ complete"))
+            .allElementsBoundByIndex.filter { $0.frame.maxY < save.frame.minY }
+        let completed = try XCTUnwrap(lines.max { $0.frame.minY < $1.frame.minY }, "the card's Completed line")
+        completed.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 120, dy: 0)).tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3), "a tap outside the goal closed them")
+        XCTAssertEqual(plain(app.buttons["Change day of Study for CFP"].value as? String),
+                       "Every day, 4:00 PM", "closed as Cancel: the time picked wasn't saved")
+        // Another task.
+        app.goalSliders(for: "Study for CFP").tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertEqual(alert.value as? String, "At the time", "Cancel's: the alert picked wasn't saved")
+        app.staticTexts["Groceries"].firstMatch.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3), "a tap on another task closed them")
+    }
+
+    /// "test 2 january 9": named "test 2" (as typed), dated Jan 9 at once; nothing offered.
+    @MainActor
+    func testTypedDateIsSetAtOnce() throws {
+        smartAdd("test 2 january 9")
+        let date = app.buttons["Change date of test 2"]
+        XCTAssertTrue(date.waitForExistence(timeout: 8), "dated, its date's button after the name")
+        XCTAssertFalse(app.buttons["Set Date"].exists, "no Set Date")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Jan 9")).firstMatch.exists, "Jan 9")
+        keepShot("Dated at once")
+    }
+
+    /// A goal's open settings close when the card's edit button is tapped. (Smart Add opened
+    /// them until 2026-12-11; now its sliders do.)
+    @MainActor
+    func testCardEditClosesGoalSettings() throws {
+        smartAdd("read 300 pages this week")
+        // Its own sliders: Errands has a goal of the demo's further down.
+        let editGoal = app.goalSliders(for: "Read")
+        XCTAssertFalse(app.buttons["Save Goal"].exists, "Smart Add leaves them shut")
+        editGoal.tap()
+        let save = app.buttons["Save Goal"]
+        XCTAssertTrue(save.waitForExistence(timeout: 3), "its sliders opened them")
+        app.editCard("Errands")
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3), "the card's edit mode closed them")
+        XCTAssertTrue(app.buttons["Done editing Errands"].exists)
+    }
+
+    /// "soccer practice tues thurs 4:30pm": no goal settings; its days after its name with the
+    /// time; Thursday's dot (today) ticked by a tap, and unticked by another.
+    @MainActor
+    func testDaysTaskIsDotsToTick() throws {
+        smartAdd("soccer practice tues thurs 4:30pm")
+        // Smart Add's note doesn't word it as a goal.
+        let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Added soccer practice")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 8))
+        // (A time's "PM" follows a narrow no-break space.)
+        let plain = { (text: String) in text.replacingOccurrences(of: "\u{202F}", with: " ") }
+        XCTAssertTrue(plain(note.label).hasSuffix("· repeating · Tue, Thu · 4:30 PM"), note.label)
+        // Its days and time after its name, said in full to VoiceOver.
+        let mark = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Change day of soccer practice")).firstMatch
+        XCTAssertTrue(mark.waitForExistence(timeout: 3), "its days after its name")
+        XCTAssertEqual((mark.value as? String).map(plain), "Tuesday, Thursday, 4:30 PM")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(app.buttons["Save Goal"].exists, "no goal settings")
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        Thread.sleep(forTimeInterval: 0.6)
+        let thursday = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Thursday", "today")).firstMatch
+        XCTAssertTrue(thursday.waitForExistence(timeout: 3))
+        XCTAssertEqual(thursday.value as? String, "today, not done")
+        keepShot("Days task")
+        thursday.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Thursday", "today, done"))
+            .firstMatch.waitForExistence(timeout: 3), "a tap ticks it")
+        keepShot("Thursday ticked")
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Thursday", "today, done")).firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Thursday", "today, not done"))
+            .firstMatch.waitForExistence(timeout: 3), "another unticks it")
+    }
+}

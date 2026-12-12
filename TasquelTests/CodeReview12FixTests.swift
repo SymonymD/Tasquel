@@ -204,7 +204,7 @@ struct CodeReviewRollUpTests {
 
 @MainActor
 struct CodeReviewReminderTests {
-    @Test("CR7: only a monthly bill is \"due\"; a yearly date, a monthly goal and a Repeating task's date still expire")
+    @Test("CR7: a monthly bill and any Carry Over date are \"due\"; a One-Time date and a Repeating task's still expire")
     func dueOnlyForBills() throws {
         let d = CRDay(2099, 11, 26)
         func dated(_ title: String, mode: TaskMode = .carryOver, type: TaskType = .checkbox, repeats: DateRepeat) throws {
@@ -218,8 +218,11 @@ struct CodeReviewReminderTests {
         try dated("Water filter", mode: .repeating, repeats: .monthly)
         let titles = d.store.expiryReminders.map(\.title)
         #expect(titles.contains("Rent is due tomorrow"))
-        #expect(titles.contains("Gift expires tomorrow"), "\(titles)")
-        #expect(titles.contains("Savings expires tomorrow"), "\(titles)")
+        // A Carry Over task's date is a deadline since 2026-12-08, a goal's too.
+        #expect(titles.contains("Gift is due tomorrow"), "\(titles)")
+        #expect(titles.contains("Savings is due tomorrow"), "\(titles)")
+        try dated("Card", mode: .oneTime, repeats: .yearly)
+        #expect(d.store.expiryReminders.map(\.title).contains("Card expires tomorrow"))
         #expect(titles.contains("Water filter expires tomorrow"), "\(titles)")
     }
 }

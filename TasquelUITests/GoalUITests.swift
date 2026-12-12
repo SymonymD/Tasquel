@@ -298,6 +298,38 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Bank"].waitForExistence(timeout: 2), "Done keeps the name")
     }
 
+    /// A date picked for a new task, no mode picked: it stays here, carrying over until then
+    /// (the user's pick (a), 2026-12-09: "I want it to stay on the list"; it went One-Time into
+    /// its date's week).
+    @MainActor
+    func testNewTaskDatedLaterStaysHere() throws {
+        let app = launchFresh(["-isolatedDataID", "stays-\(UUID().uuidString)"])
+        let openErrands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch
+        XCTAssertTrue(openErrands.waitForExistence(timeout: 5))
+        openErrands.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.tap()
+        addTask.typeText("Lollipops for Gus")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options:")).firstMatch.tap()
+        let addDate = app.buttons["Add a date"]
+        XCTAssertTrue(addDate.waitForExistence(timeout: 3))
+        addDate.tap()
+        let day = Calendar.current.date(byAdding: .day, value: 16, to: Date())!
+        if !Calendar.current.isDate(day, equalTo: Date(), toGranularity: .month) { app.buttons["Next month"].tap() }
+        app.buttons[day.formatted(.dateTime.weekday(.wide).month(.wide).day())].tap()
+        XCTAssertFalse(app.staticTexts["As a One-Time task, it moves to that week."].exists, "it isn't One-Time")
+        app.buttons["Set"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Due ", "carries over until it's done")).firstMatch.waitForExistence(timeout: 3),
+                      "the hint says it stays")
+        app.buttons["Add Task"].firstMatch.tap()
+        let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Lollipops for Gus", "expires in 16 days")).firstMatch
+        XCTAssertTrue(checkbox.waitForExistence(timeout: 3), "here, with its date")
+        XCTAssertFalse(app.buttons["Moved OK"].exists, "nothing moved")
+        app.buttons["Done"].firstMatch.tap()  // the keyboard
+        XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].waitForExistence(timeout: 3), "carrying over")
+    }
+
     /// A date from the type and mode popup while adding a task (watching someone add a
     /// birthday, 2026-11-14): the calendar opens in the popup, the date shows in its Date
     /// row, a one-time task dated after this week turns Carry Over, and the task added has
@@ -331,9 +363,9 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Moves to the week of ")).firstMatch.exists, "and so does the hint")
         XCTAssertTrue(app.buttons["Add Task"].firstMatch.isHittable, "Add Task stays in the popover, keyboard and all")
         XCTAssertTrue(app.buttons["One-Time"].firstMatch.isSelected, "it stays One-Time")
-        // Carry Over keeps it here until then.
+        // Carry Over keeps it here, its date a deadline (2026-12-08: past it, late until done).
         app.buttons["Carry Over"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Carries over until ")).firstMatch.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Due ", "carries over until it's done")).firstMatch.waitForExistence(timeout: 2))
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "date-in-popup"
         shot.lifetime = .keepAlways
@@ -699,7 +731,7 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["What's New?"].exists, "no question mark (the design review's A12)")
         button.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Links in Tasks")).firstMatch
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Reminders at a Time")).firstMatch
             .waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["You can also find this anytime in Settings ▸ Help ▸ What's New."].exists)
         app.buttons["Continue"].tap()
@@ -711,9 +743,9 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(button.waitForNonExistence(timeout: 3), "gone after twice")
 
         app.buttons["Settings"].tap()
-        let row = app.settingsButton("What's New in 1.2")
+        let row = app.settingsButton("What's New in 1.3")
         row.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Links in Tasks")).firstMatch
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Reminders at a Time")).firstMatch
             .waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Settings ▸ What's New")).firstMatch.exists,
                        "no note from Settings")
@@ -757,43 +789,41 @@ final class GoalUITests: XCTestCase {
         let addTask = app.addTaskField
         XCTAssertTrue(addTask.waitForExistence(timeout: 3))
         addTask.tap()
+        // The options wait for words (the user, 2026-12-09): typed, then Monday, added from them.
+        addTask.typeText("Call dentist")
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3))
         app.buttons["Monday"].tap()
-        app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["DAY"].waitForNonExistence(timeout: 3))
-        // On iPad the options close the keyboard first, and the empty field folds back to its
-        // +: open it again (`addTaskField` taps the + when it must).
-        let field = app.addTaskField
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
-        XCTAssertEqual(field.placeholderValue, "Add Task for Next Mon", "the field says where it will go")
         let thisWeek = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch.label
+        app.buttons["Add Task"].firstMatch.tap()
+        // A pop-up says so, where it can't be missed. On a Sunday, Monday is tomorrow, and it's
+        // said so (the 2026-11-15 review). The screen stays on this week (the user, 2026-12-08:
+        // it followed the task, and "where did it go?").
+        let isSunday = Calendar(identifier: .gregorian).component(.weekday, from: Date()) == 1
+        XCTAssertTrue(app.staticTexts["Added to next week"].waitForExistence(timeout: 5), "the pop-up says where it went")
+        XCTAssertTrue(app.staticTexts[isSunday ? "Tomorrow is the first day of next week." : "Monday had already gone by this week."].exists)
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
+        XCTAssertEqual(title.label, thisWeek, "the screen stays on this week")
+        // The card keeps it a moment, saying where it's going.
+        let leaving = app.staticTexts["Leaving Call dentist"]
+        XCTAssertTrue(leaving.exists, "still in its card, leaving")
+        XCTAssertEqual(leaving.label, "Call dentist, moving to next week")
+        XCTAssertTrue(app.buttons["Moved Show"].exists, "Show goes there")
 
-        field.tap()
-        field.typeText("Call dentist\n")
-        // The screen goes with it to next week, where its note is (2026-11-15: left behind
-        // on this week, it seemed to vanish).
-        // The note says what was added and the week it's in (the user, on the phone, 2026-11-28:
-        // "here, as Monday had gone by" was confusing); the pop-up says why.
-        let nextWeekTitle = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
-        XCTAssertTrue(nextWeekTitle.waitForExistence(timeout: 5))
-        XCTAssertNotEqual(nextWeekTitle.label, thisWeek, "next week is on screen")
-        let note = app.staticTexts["Added Call dentist · carry over · \(nextWeekTitle.label)"]
+        // Show: next week, where its note says what was added and the week it's in (the user,
+        // on the phone, 2026-11-28: "here, as Monday had gone by" was confusing).
+        app.buttons["Moved Show"].tap()
+        let deadline = Date().addingTimeInterval(5)
+        while title.label == thisWeek && Date() < deadline { usleep(200_000) }
+        XCTAssertNotEqual(title.label, thisWeek, "next week is on screen")
+        let note = app.staticTexts["Added Call dentist · carry over · \(title.label)"]
         XCTAssertTrue(note.waitForExistence(timeout: 5), "next week's card says what was added, and its week")
         let dentist = app.staticTexts["Call dentist"]
         XCTAssertTrue(dentist.exists, "the task is there")
         XCTAssertEqual(dentist.value as? String, "Monday", "on Monday, and not late")
-        // The bar was away with the keyboard as the week changed; the house still comes out.
+        XCTAssertFalse(leaving.exists, "nothing leaving here")
         let house = app.buttons.matching(NSPredicate(format: "identifier == %@", "Bar Back to This Week")).firstMatch
         XCTAssertTrue(house.waitForExistence(timeout: 3), "the way back to this week is there")
-
-        // A pop-up says so, where it can't be missed; OK closes it. On a Sunday, Monday is
-        // tomorrow, and it's said so (the 2026-11-15 review).
-        let isSunday = Calendar(identifier: .gregorian).component(.weekday, from: Date()) == 1
-        XCTAssertTrue(app.staticTexts["Added to next week"].exists, "the pop-up says where the screen went")
-        XCTAssertTrue(app.staticTexts[isSunday ? "Tomorrow is the first day of next week." : "Monday had already gone by this week."].exists)
-        app.buttons["Moved OK"].tap()
-        XCTAssertTrue(app.staticTexts["Added to next week"].waitForNonExistence(timeout: 3))
 
         // Undo there takes it back.
         app.buttons["Undo adding Call dentist"].tap()
@@ -802,10 +832,9 @@ final class GoalUITests: XCTestCase {
         // The day was for that task only: back on this week the field is plain again (it
         // still said "Add Task for Next Sat", the user, 2026-11-15).
         house.tap()
-        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 3))
-        let deadline = Date().addingTimeInterval(5)
-        while title.label != thisWeek && Date() < deadline { usleep(200_000) }
+        let back = Date().addingTimeInterval(5)
+        while title.label != thisWeek && Date() < back { usleep(200_000) }
         XCTAssertEqual(title.label, thisWeek, "back on this week")
         let again = app.addTaskField
         XCTAssertTrue(again.waitForExistence(timeout: 3))
@@ -830,13 +859,12 @@ final class GoalUITests: XCTestCase {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US")
         formatter.dateFormat = "EEEE"
+        addTask.typeText("Gamma")
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3))
         app.buttons[formatter.string(from: Date())].tap()  // today: a day task comes first
-        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Add Task"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["DAY"].waitForNonExistence(timeout: 3))
-        addTask.tap()
-        addTask.typeText("Gamma\n")
 
         let alpha = app.staticTexts["Alpha"], beta = app.staticTexts["Beta"], gamma = app.staticTexts["Gamma"]
         XCTAssertTrue(gamma.waitForExistence(timeout: 3))
@@ -1049,7 +1077,7 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.buttons["Task options: Goal, Repeating"].exists, "3x per week is a repeating goal")
         XCTAssertTrue(app.staticTexts["0/3"].exists)
-        XCTAssertTrue(app.buttons["Save Goal"].exists, "a goal opens its settings")
+        XCTAssertFalse(app.buttons["Save Goal"].exists, "its settings stay shut (the user, 2026-12-11)")
         // It says what it did, with Undo, which takes the task back entirely: no
         // "Deleted … · Undo" of its own, and nothing left in the field.
         let message = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Added Run")).firstMatch
@@ -1344,7 +1372,8 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("Drink 8 glasses of water a day")
         app.buttons["Smart Add"].tap()
-        // Smart Add opens the new goal's editor itself (2026-11-23).
+        // Smart Add leaves its settings shut (the user, 2026-12-11): its own button opens them.
+        app.goalSliders(for: "Drink").tap()
         let unitName = app.textFields["Unit name, for example pages"]
         XCTAssertTrue(unitName.waitForExistence(timeout: 10))
         sleep(1)
@@ -1370,18 +1399,9 @@ final class GoalUITests: XCTestCase {
         // 1.3), so it's the card's last row.
         addTask.typeText("Practice 90 min")
         app.buttons["Smart Add"].tap()
-        let edit = app.buttons["Edit goal"].firstMatch
-        XCTAssertTrue(edit.waitForExistence(timeout: 10))
-        // The editor Smart Add opened, closed, to open it again low on the screen.
-        let cancel = app.buttons["Cancel editing goal"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        sleep(1)  // its scroll into view, and any after it, are done
-        // Clear of the bar as Smart Add opens it too: the note's own scroll, kept from when it
-        // sat under the editor, took the editor back under the bar (the tap on Cancel hit it).
-        XCTAssertLessThanOrEqual(app.buttons["Save Goal"].frame.maxY, app.buttons["Settings"].frame.minY,
-                                 "Smart Add's editor is clear of the bottom bar")
-        cancel.tap()
-        XCTAssertTrue(cancel.waitForNonExistence(timeout: 3), "Cancel closed it")
+        let edit = app.goalSliders(for: "Practice")
+        // Its settings stay shut (the user, 2026-12-11), to be opened low on the screen.
+        XCTAssertFalse(app.buttons["Cancel editing goal"].exists)
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
@@ -1693,11 +1713,12 @@ final class GoalUITests: XCTestCase {
         XCTAssertEqual(parts(count.label) - parts(before), 5)
     }
 
-    /// A goal Smart Add makes opens its settings, with what it read: "jog 3hrs this week" is
-    /// 3 hours, Step on Auto, over 7 days; Save Goal closes them, the goal as read (the user,
-    /// 2026-11-23: it was a goal of 3, and checking it meant finding the sliders).
+    /// A goal Smart Add makes leaves its settings shut (the user, 2026-12-11: "When smart adding
+    /// any goal, the goal settings should not open"; they opened from 2026-11-23): "jog 3hrs this
+    /// week" is a goal of 3 hours, the keyboard staying for the next task, and its sliders open
+    /// what was read, Step on Auto.
     @MainActor
-    func testSmartAddGoalOpensItsSettings() throws {
+    func testSmartAddGoalLeavesItsSettingsShut() throws {
         let app = launchFresh(["-smartAddRules"])
         let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch
         XCTAssertTrue(errands.waitForExistence(timeout: 5))
@@ -1707,16 +1728,15 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("jog 3hrs this week")
         app.buttons["Smart Add"].tap()
+        XCTAssertTrue(app.staticTexts["0m / 3h"].waitForExistence(timeout: 10), "a goal of 3 hours")
         let hours = app.textFields["Target hours"]
-        XCTAssertTrue(hours.waitForExistence(timeout: 10), "its settings open")
+        sleep(1)
+        XCTAssertFalse(hours.exists, "its settings stay shut")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stays for the next task")
+        app.goalSliders(for: "jog").tap()
+        XCTAssertTrue(hours.waitForExistence(timeout: 3), "its sliders open them")
         XCTAssertEqual(hours.value as? String, "3")
         XCTAssertTrue(app.textFields["Auto minutes"].exists, "Step on Auto")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard is down, so all of it shows")
-        let save = app.buttons["Save Goal"]
-        XCTAssertTrue(save.isHittable)
-        save.tap()
-        XCTAssertTrue(hours.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["0m / 3h"].exists, "a goal of 3 hours")
     }
 
     /// A one-time goal dated after this week asks first: Repeat Every Week until then (it stays
@@ -1732,9 +1752,8 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("jog 3hrs this week")
         app.buttons["Smart Add"].tap()
-        let save = app.buttons["Save Goal"]
-        XCTAssertTrue(save.waitForExistence(timeout: 10))
-        save.tap()
+        XCTAssertTrue(app.staticTexts["0m / 3h"].waitForExistence(timeout: 10))
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
         let week = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch.label
 
         app.buttons["Task options: Goal, One-Time"].tap()
@@ -1774,6 +1793,8 @@ final class GoalUITests: XCTestCase {
         addTask.tap()
         addTask.typeText("Admin no more than 4 hours this week")
         app.buttons["Smart Add"].tap()
+        // Smart Add leaves its settings shut (the user, 2026-12-11): its own button opens them.
+        app.goalSliders(for: "Admin").tap()
         let save = app.buttons["Save Goal"]
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Stay Under"].isSelected, "a limit")
@@ -1791,26 +1812,29 @@ final class GoalUITests: XCTestCase {
         app.openAddTaskField()
         addTask.typeText("Podcast episode Mon, Wed, Fri")
         app.buttons["Smart Add"].tap()
+        // Days alone are a days task since 2026-12-10 (`isDaysTask`; the user's soccer practice):
+        // dots to tick, no −/+ row. Its sliders still show its days.
+        app.goalSliders(for: "Podcast").tap()
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons["Days"].value as? String, "Mon, Wed, Fri", "its days, not any 3")
         // Once the editor has stopped opening: tapped while it still slid open, Save missed,
-        // the editor stayed, and "Add 1" was never there (a flake since 2026-12-01).
+        // the editor stayed (a flake since 2026-12-01).
         save.waitUntilStill()
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 3), "saved: the editor closed")
-        // Monday's dot picks Monday: + counts for it (the user, 2026-11-24: no dialog, "select
-        // a dot to then change the amount in the existing −/+N/+").
-        let monday = app.descendants(matching: .any)["Monday"].firstMatch
-        XCTAssertTrue(monday.waitForExistence(timeout: 3))
-        monday.tap()
-        XCTAssertTrue(app.staticTexts["Monday: nothing yet"].waitForExistence(timeout: 3), "Monday picked")
-        app.buttons["Add 1"].firstMatch.tap()
-        // Set up on a Wednesday: its first week asks for Wed and Fri only (2026-11-25), and a
-        // Monday logged still counts.
-        XCTAssertTrue(app.staticTexts["1/2 days"].waitForExistence(timeout: 3), "Monday counted")
-        XCTAssertTrue(app.staticTexts["Monday: 1, done"].exists)
-        monday.tap()
-        XCTAssertTrue(app.staticTexts["Today: 0 of 1"].waitForExistence(timeout: 3), "back to today, still to do")
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        // Monday's dot, a day gone by, ticks Monday: set up on a Wednesday, its first week asks
+        // for Wed and Fri only (2026-11-25), and Monday ticked still counts.
+        func monday(_ value: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Monday", value)).firstMatch
+        }
+        XCTAssertTrue(monday("not done").waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["0/2 days"].exists, "Wed and Fri left this week")
+        monday("not done").tap()
+        XCTAssertTrue(monday("done").waitForExistence(timeout: 3), "Monday ticked")
+        XCTAssertTrue(app.staticTexts["1/2 days"].exists, "Monday counted")
+        monday("done").tap()
+        XCTAssertTrue(monday("not done").waitForExistence(timeout: 3), "and unticked")
     }
 
     /// The demo's week with Fitness open first (Yoga: 1h 30m, no step).

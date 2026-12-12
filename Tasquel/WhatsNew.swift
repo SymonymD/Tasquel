@@ -6,7 +6,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version these items are for. A later version with its own items changes it, and
     /// those who update to it get the button again.
-    static let version = "1.2"
+    static let version = "1.3"
     /// Opened this many times from the header's button, the button goes; Settings keeps it.
     static let buttonOpens = 2
 
@@ -19,35 +19,35 @@ enum WhatsNew {
     }
 
     static let items: [Item] = [
-        Item(symbol: "link", title: "Links in Tasks",
-             detail: "Paste a link into Add Task, or a list's Add Item, and a button after its name opens it, in its own app where there is one. With no words, a song, video or page names the task itself. Paste several links at once for a list of them.",
-             color: .purple),
-        Item(symbol: "target", title: "Goals by the Week or the Day",
-             detail: "A goal can be a total for the week, made up on any day, or a daily one shown as seven dots: tap an earlier day's dot to log for it. Pick its days, set a limit with Stay Under, or tap the small + to type an exact amount.",
-             color: .pink),
-        Item(symbol: "list.bullet.below.rectangle", title: "The Week at a Glance",
-             detail: "Tap the days under the week's title for what's dated this week, goals not met yet, One-Time and Carry Over tasks, and what's coming up later. Check them off there, or tap one to go straight to it.",
-             color: .blue),
-        Item(symbol: "clock.arrow.circlepath", title: "Last Week",
-             detail: "When a new week starts, see what got done, what carried over, how far your goals got and what was left behind, and bring anything back. Tap the days under the week's title to find it again.",
+        Item(symbol: "bell.badge", title: "Reminders at a Time",
+             detail: "Give a task a time and an alert: at the time, a few minutes before, a day or a week before, or on a date and time of your own. Check a task off right from its notification, or have it remind you again in an hour or tomorrow. Settings ▸ Reminders sets when reminders before a date come.",
              color: .orange),
-        Item(symbol: "repeat", title: "Every 2 Weeks, Month or Year",
-             detail: "Repeat a task every other week from its day, or every month or year from its date, like rent or a birthday. Each time it comes back by itself, unchecked, and later weeks show it coming. A bill left unpaid stays until you check it off.",
-             color: .green),
-        Item(symbol: "arrow.forward.circle", title: "New Tasks Stay Until Done",
-             detail: "New tasks carry over until they're checked off, unless you pick another mode. A task with a date stays until then, and if it runs out, Last Week tells you.",
-             color: .teal),
-        Item(symbol: "trash", title: "Swipe to Delete",
-             detail: "Swipe a task or list item left to show its trash button, then tap it. A swipe never deletes on its own, and Undo brings it back.",
+        Item(symbol: "magnifyingglass", title: "Search",
+             detail: "Tap the magnifying glass at the top right to find a task, or an item in a list, in any week. Tap one to go straight to it.",
+             color: .blue),
+        Item(symbol: "calendar.badge.exclamationmark", title: "Dates That Wait for You",
+             detail: "A Carry Over task with a date stays after it, marked late, until you check it off. A task you send to another week shows where it went, and you stay where you are.",
              color: .red),
-        Item(symbol: "sparkles", title: "Smarter Smart Add",
-             detail: "It reads more of how you write: “next Thursday”, “in two weeks”, “by Friday”, “every other Tuesday”, “3 hrs”, “150 g”, “no more than 4 hours”, and bills like “pay electric bill dec 29th”. Return runs it when you type a day or a date, a date it finds waits on the task until you set it, and a goal it makes opens its settings for you to check.",
+        Item(symbol: "repeat", title: "Repeats Your Way",
+             detail: "Type “haircut every 6 weeks”, “book club first Saturday of the month” or “car insurance quarterly”, and the date and how often are set. Then pick when it shows up: a week or a month before, or always.",
+             color: .cyan),
+        Item(symbol: "rectangle.2.swap", title: "Move to Another Card",
+             detail: "Swipe a task to the right and tap Move to put it in another card.",
              color: .indigo),
-        Item(symbol: "bolt.fill", title: "Quicker Weeks",
-             detail: "Swiping between weeks is smoother, and the week you land on is ready for taps sooner.",
-             color: .yellow),
+        Item(symbol: "forward.end", title: "Skip a Week",
+             detail: "Swipe a Repeating task to the left and tap Skip: it's gone for this week only, and back next week.",
+             color: .teal),
+        Item(symbol: "creditcard", title: "Cancel Links",
+             detail: "Type “Cancel Netflix by Friday” and the task gets a button to Netflix's cancel page. It knows nearly 50 common subscriptions; for others, paste the page's link yourself.",
+             color: .purple),
+        Item(symbol: "checklist.unchecked", title: "Uncheck All",
+             detail: "Swipe a list to the right and tap Uncheck All to start it over.",
+             color: .green),
+        Item(symbol: "app.badge", title: "Choose Your App Icon",
+             detail: "Pick one of five in Settings ▸ App Icon, or let it match your theme.",
+             color: .pink),
         Item(symbol: "ellipsis.circle", title: "And More",
-             detail: "Checked items move to the end of a list (a switch in Settings), you can pin as many cards as you like, and the week's day pills are bigger. Fixes throughout.",
+             detail: "Add Task is at the top of each card, with new tasks first. A date you type is the task's at once. Lists fold when you close their card. Checked items move below the rest at once, the latest first. A long swipe across a task goes on to the next week. Help shows how things work, with pictures. Fixes throughout.",
              color: .mint),
     ]
 

@@ -253,6 +253,74 @@ struct SmartAddDatePhraseTests {
         #expect(found?.repeats == .everyTwoWeeks)
     }
 
+    // MARK: Every 30 days (the user, 2026-12-09: "cut hair every 30 days" was a plain Carry Over)
+
+    /// Every 30 days and every 4 weeks start one period on, so the first isn't due the day it's
+    /// typed and late the next (the user's pick 9a, the 1.3 logic test of 2026-12-10: Lena had
+    /// three piano lessons by Dec 7); every 14 days from today, as before.
+    @Test("Every 30 days, every 4 weeks: one period on, repeating every month; every 14 days every 2 weeks, from today", arguments: [
+        ("cut hair every 30 days", "cut hair", DateRepeat.monthly, 30),
+        ("Change the furnace filter every 4 weeks", "Change the furnace filter", .monthly, 28),
+        ("Flea meds every four weeks", "Flea meds", .monthly, 28),
+        ("Water the orchid every 28 days", "Water the orchid", .monthly, 28),
+        ("Check the smoke alarms every 31 days", "Check the smoke alarms", .monthly, 31),
+        ("Haircut every thirty days", "Haircut", .monthly, 30),
+        ("Clean the fish tank every 14 days", "Clean the fish tank", .everyTwoWeeks, 0),
+    ])
+    func everyFewDays(text: String, title: String, repeats: DateRepeat, days: Int) {
+        let found = RelativeDate.find(in: text, today: today, firstWeekday: 2, calendar: calendar)
+        #expect(found?.day == today.adding(days: days), "\(text)")
+        #expect(found?.titleWithoutDate == title)
+        #expect(found?.repeats == repeats)
+    }
+
+    // "Water the plants every 3 days" and "Vacuum every 10 days" repeat since 2026-12-10
+    // (`.everyDays`, PhoneFeedbackEveryNTests).
+    @Test("A count of days that isn't a schedule is left alone", arguments: [
+        "Read 30 days in a row", "30 day challenge",
+    ])
+    func otherDaysLeftAlone(text: String) {
+        #expect(RelativeDate.find(in: text, today: today, firstWeekday: 2, calendar: calendar)?.repeats == nil, "\(text)")
+    }
+
+    @Test("Monthly, every month, once a month, with no day: a month on, repeating every month (the user, 2026-12-09; a month on since 2026-12-10)", arguments: [
+        ("cut hair monthly", "cut hair"),
+        ("Water the plants every month", "Water the plants"),
+        ("Call grandma once a month", "Call grandma"),
+        ("Each month back up the laptop", "back up the laptop"),
+    ])
+    func monthlyFromToday(text: String, title: String) {
+        let found = RelativeDate.find(in: text, today: today, firstWeekday: 2, calendar: calendar)
+        #expect(found?.day == DateRepeat.monthly.next(after: today, day: today.day), "\(text)")
+        #expect(found?.titleWithoutDate == title)
+        #expect(found?.repeats == .monthly)
+    }
+
+    @Test("Monthly words left to the other rules: a day of the month, an amount, a name, a plan ended", arguments: [
+        "Pay rent on the 1st of every month", "Water the ferns the fifteenth of each month", "Run 100 km every month",
+        "Write the monthly report", "Cancel my monthly subscription", "Pick up the Fruit of the Month box",
+    ])
+    func monthlyLeftAlone(text: String) {
+        #expect(RelativeDate.find(in: text, today: today, firstWeekday: 2, calendar: calendar)?.repeats != .monthly, "\(text)")
+    }
+
+    @Test("“cut hair every 30 days”, the whole way: Carry Over, dated 30 days on, every month, no goal of 30")
+    func cutHairEndToEnd() throws {
+        let p = LogicPhone(clock: TestClock(2099, 3, 4))
+        let placed = p.smartAdd("cut hair every 30 days", in: "Errands", model: { _ in ParsedTask(title: "Cut hair", mode: .carryOver) })
+        let task = try #require(p.tasks("Errands").first { $0.id == placed?.id })
+        #expect(task.title.lowercased() == "cut hair")
+        #expect(task.taskType == .checkbox)
+        #expect(task.mode == .carryOver)
+        #expect(task.expiresOn == p.store.currentDay.adding(days: 30))
+        #expect(task.dateRepeat == .monthly)
+        p.checkAll("cut hair")
+        p.pass(days: 1)
+        #expect(p.tasks("Errands").filter { $0.title.lowercased() == "cut hair" }.allSatisfy { $0.isPastDue != true && !$0.isLate(inWeekStarting: p.week.startDay, firstWeekday: p.store.firstWeekday, today: p.today) },
+                "not late the day after")
+        p.checkAll("cut hair, the day after")
+    }
+
     // MARK: Return
 
     @Test("Return reads words with a day or a date in them", arguments: [

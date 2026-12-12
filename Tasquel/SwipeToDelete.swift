@@ -26,6 +26,11 @@ import UIKit
 ///   every line, made scrolling an open card take a few tries, and once a drag was cancelled
 ///   its leftover state handed the next swipes to the week (the user, on the phone).
 /// - A hold of 0.4s before moving is a card's drag, not a swipe.
+/// - A swipe that goes on past half the line is the week's from there, as Mail's full swipe
+///   (the user, 2026-12-08: "a longer swipe that opens the trash button and swipes to the next
+///   week"; a prototype to try): a tick, the trash closes, the page follows the finger
+///   (`\.rowWeekSwipe`, ContentView's `rowWeekSwiped`), and let go it goes on to the week,
+///   unless the finger came back.
 struct SwipeToDelete: ViewModifier {
     let id: UUID
     /// The task's or item's name, for VoiceOver ("Delete Milk").
@@ -53,6 +58,17 @@ struct SwipeToDelete: ViewModifier {
     /// where it's looked for (the user found it only on the one list with a check).
     var onUncheckAll: (() -> Void)? = nil
     var canUncheckAll = false
+    /// The trash's width where it isn't a fifth of the window's: a list item's is a 44pt tap
+    /// (`itemTrashWidth`; the user, 2026-12-06: a task's 80pt was too much on an item's short
+    /// line, "at the very least I think we could halve the width of it").
+    var trashWidth: CGFloat? = nil
+    static let itemTrashWidth: CGFloat = 44
+    /// A repeating task's Skip, beside the trash and its size, the trash smaller for it (the
+    /// user, 2026-12-08: "a second button next to the trash icon that only appears for
+    /// repeating tasks"): out of this week only, back the week after (`skipThisWeek`).
+    var onSkip: (() -> Void)? = nil
+    /// How many buttons a swipe left shows: the trash, and a repeating task's Skip before it.
+    private var endCount: Int { onSkip != nil ? 2 : 1 }
     private var canMove: Bool { onMove != nil && !moveTargets.isEmpty }
     /// How many buttons a swipe right shows: Move, then a list's Uncheck All.
     private var startCount: Int { (canMove ? 1 : 0) + (onUncheckAll != nil ? 1 : 0) }
@@ -63,16 +79,34 @@ struct SwipeToDelete: ViewModifier {
     /// How much shows: the trash at the end (positive), or Move at the start (negative).
     @State private var reveal: CGFloat = 0
     @State private var startReveal: CGFloat = 0
-    /// Its full width: a fifth of the window's, at most 96pt (set as a swipe begins; on an
+    /// Its full width: a fifth of the window's, at most 96pt, or `trashWidth` (set as a swipe begins; on an
     /// iPad a fifth of the window covered half a name in a half-width lane: the 1.2 review's 19).
     @State private var fullWidth: CGFloat = 80
     @State private var touch = SwipeTouch()
+    /// The long swipe: where the finger was when the week took it over, and which way it goes
+    /// (1 the week after, from the trash's side; -1 the week before, from Move's). Else nil.
+    @State private var handedToWeek: (from: CGFloat, weeks: Int)?
+    /// The line's width, for where the week takes over.
+    @State private var lineWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.rowWeekSwipe) private var rowWeekSwipe
 
     /// How far past its full width the trash stretches, then springs back from: a swipe on to
     /// the end stretches it, and one let go short of it shoots past and settles (the user,
     /// 2026-11-28: its opening was "too linear"; "a bounce-back, expanding an additional 15%").
     static let stretch: CGFloat = 1.15
+    /// How far the finger goes before the week takes over: half the line, 170pt at least, and
+    /// past nearly all of the trash's stretch (or Move's). A quick flick to show the trash goes
+    /// 144–160pt in about 0.18s (XCUITest's `swipeLeft` on a 338pt line, measured 2026-12-08):
+    /// at 45% one went on to the week now and then. At 60% it came with the thumb nearly off
+    /// the user's Pro Max, and a further twelfth of the width before it changed the week, which
+    /// a thumb at the edge couldn't give: "it only nudges the next week into place".
+    static let handOverPast: CGFloat = 16
+    static let handOverShare: CGFloat = 0.5
+    static let handOverLeast: CGFloat = 170
+    /// How far back toward its start the finger can come, once the week has it, and still go on
+    /// to the week when let go.
+    static let handBackSlack: CGFloat = 24
 
     func body(content: Content) -> some View {
         content
@@ -90,19 +124,7 @@ struct SwipeToDelete: ViewModifier {
                             .onTapGesture { close() }
                             .accessibilityHidden(true)
                         if reveal > 0 {
-                            // An outline glyph in the fill's own words color, as Move's and Uncheck
-                            // All's (the review's A10: a filled glyph fixed white, so Retro had
-                            // white on red beside black on phosphor).
-                            Button(action: delete) {
-                                Image(systemName: "trash")
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(Theme.onDestructive(theme))
-                                    .frame(width: reveal)
-                                    .frame(maxHeight: .infinity)
-                                    .background(Theme.destructive(theme), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Delete \(name)")
+                            endButtons(width: reveal)
                         } else {
                             startButtons(width: -reveal)
                         }
@@ -113,16 +135,18 @@ struct SwipeToDelete: ViewModifier {
             // 1.2 review's 17).
             .accessibilityActions {
                 if isEnabled { Button("Delete") { onDelete() } }
+                if isEnabled, let onSkip { Button("Skip This Week") { onSkip() } }
                 if isEnabled, canMove {
                     ForEach(moveTargets) { card in Button("Move to \(card.name)") { onMove?(card.id) } }
                 }
                 if isEnabled, canUncheckAll, let onUncheckAll { Button("Uncheck All") { onUncheckAll() } }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lineWidth = $0 }
             .gesture(RowTouchTracker(touch: touch, isEnabled: isEnabled) { touching in
                 store.swipeRowTouch = !touching ? .none : side
             })
             .gesture(RowSwipePan(touch: touch, isEnabled: isEnabled, side: side,
-                                 began: began, changed: changed, ended: ended))
+                                 began: began, changed: changed, ended: ended, cancelled: cancelled))
             .onChange(of: store.openSwipeRowID) { _, open in
                 if open != id, reveal != 0 { withAnimation(.snappy(duration: 0.2)) { reveal = 0 } }
             }
@@ -138,6 +162,51 @@ struct SwipeToDelete: ViewModifier {
     /// Which swipes are the line's (`SwipeRowTouch`).
     private var side: SwipeRowTouch {
         reveal > 0 ? .open : reveal < 0 ? .moveOpen : hasStart ? .closedMovable : .closed
+    }
+
+    /// What a swipe left shows, sharing its width: a repeating task's Skip, then the trash.
+    private func endButtons(width: CGFloat) -> some View {
+        let count = CGFloat(endCount)
+        let each = max(0, (width - Self.startGap * (count - 1)) / count)
+        return HStack(spacing: Self.startGap) {
+            if onSkip != nil { skipButton(width: each) }
+            // An outline glyph in the fill's own words color, as Move's and Uncheck All's (the
+            // review's A10: a filled glyph fixed white, so Retro had white on red beside black
+            // on phosphor).
+            Button(action: delete) {
+                Image(systemName: "trash")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.onDestructive(theme))
+                    .frame(width: each)
+                    .frame(maxHeight: .infinity)
+                    .background(Theme.destructive(theme), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Delete \(name)")
+        }
+    }
+
+    /// Skip, the trash's size, in the accent: this week only (`store.skipThisWeek`), with Undo.
+    private func skipButton(width: CGFloat) -> some View {
+        Button(action: skip) {
+            Image(systemName: "forward.end")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.onAccent(theme))
+                .frame(width: width)
+                .frame(maxHeight: .infinity)
+                .background(Theme.accent(theme, rc: store.retroColor), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Skip \(name) This Week")
+        .accessibilityIdentifier("Skip This Week")
+        .accessibilityInputLabels(["Skip", "Skip This Week", "Skip \(name)"])
+        .accessibilityHint("Back next week. Undo is offered.")
+    }
+
+    private func skip() {
+        if store.openSwipeRowID == id { store.openSwipeRowID = nil }
+        onSkip?()
+        reveal = 0
     }
 
     /// What a swipe right shows, sharing its width: Move, then a list's Uncheck All, 4pt apart.
@@ -206,8 +275,9 @@ struct SwipeToDelete: ViewModifier {
     }
 
     private func began(_ windowWidth: CGFloat) {
-        fullWidth = min(max(60, (windowWidth > 0 ? windowWidth : 400) / 5), 96)
+        fullWidth = trashWidth ?? min(max(60, (windowWidth > 0 ? windowWidth : 400) / 5), 96)
         startReveal = reveal
+        handedToWeek = nil
         store.openSwipeRowID = id
     }
 
@@ -215,29 +285,65 @@ struct SwipeToDelete: ViewModifier {
     /// 44pt tap; as wide, it covered too much of the line, the user, 2026-12-02), and a list's
     /// Uncheck All as much again beside it.
     private func width(_ sign: CGFloat) -> CGFloat {
-        guard sign < 0 else { return fullWidth }
+        // The trash alone is its full width; with Skip, each is Move's size.
+        guard sign < 0 else { return endCount == 1 ? fullWidth : max(44, fullWidth * 0.6) * 2 + Self.startGap }
         let count = CGFloat(max(startCount, 1))
         return max(44, fullWidth * 0.6) * count + Self.startGap * (count - 1)
     }
 
     private func changed(_ dx: CGFloat) {
+        // The week has it: the page follows the finger from where it took over.
+        if let handed = handedToWeek { return rowWeekSwipe(.changed(dx - handed.from, weeks: handed.weeks)) }
         // The trash's way is positive, Move's negative; from either, only back to closed.
         var pulled = startReveal - dx
         if startReveal > 0 || !hasStart { pulled = max(pulled, 0) }
         if startReveal < 0 { pulled = min(pulled, 0) }
         let size = abs(pulled), sign: CGFloat = pulled < 0 ? -1 : 1
         let full = width(sign)
+        let room = full * (Self.stretch - 1)
+        // Opened from closed and gone on past half the line: the week's from here, with a tick.
+        // The buttons close as the week goes, as a swipe left with the trash showing does.
+        if startReveal == 0, rowWeekSwipe != noRowWeekSwipe,
+           size > max(full + room * 2 + Self.handOverPast, lineWidth * Self.handOverShare, Self.handOverLeast) {
+            let weeks = sign > 0 ? 1 : -1
+            handedToWeek = (dx, weeks)
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            if store.openSwipeRowID == id { store.openSwipeRowID = nil }
+            withAnimation(.snappy(duration: 0.2)) { reveal = 0 }
+            return rowWeekSwipe(.changed(0, weeks: weeks))
+        }
         guard size > full, !reduceMotion else { return reveal = sign * min(size, full) }
         // Past its width it stretches, ever more slowly, to 15% more at most.
-        let room = full * (Self.stretch - 1)
         reveal = sign * (full + room * (1 - exp(-(size - full) / room)))
     }
 
+    /// Cancelled (by iOS, or the line no longer swipes): a week following the finger goes back.
+    private func cancelled() {
+        guard handedToWeek == nil else {
+            handedToWeek = nil
+            return rowWeekSwipe(.ended(weeks: nil, velocity: 0))
+        }
+        ended(0, 0)
+    }
+
     private func ended(_ dx: CGFloat, _ velocity: CGFloat) {
+        #if DEBUG
+        // How far and fast a line's swipes go, for where the long swipe arms (`-frameProbe`).
+        FrameProbe.mark(String(format: "row-swipe-end dx=%.0f v=%.0f t=%.2f line=%.0f week=%@", dx, velocity,
+                               touch.downAt.map { Date.now.timeIntervalSince($0) } ?? -1, lineWidth,
+                               handedToWeek == nil ? "no" : "yes"))
+        #endif
+        if let handed = handedToWeek {
+            handedToWeek = nil
+            // On to the week, unless the finger came back (or flicked back) toward its start.
+            let back = (dx - handed.from) * CGFloat(handed.weeks)
+            let goesOn = back < Self.handBackSlack && velocity * CGFloat(handed.weeks) < 300
+            return rowWeekSwipe(.ended(weeks: goesOn ? handed.weeks : nil, velocity: velocity))
+        }
         // The side this swipe was on: the one it started open on, else the one it pulled out.
         let trashSide = startReveal != 0 ? startReveal > 0 : reveal != 0 ? reveal > 0 : velocity < 0
         if trashSide {
-            if velocity < -300 || (velocity <= 300 && reveal > fullWidth / 2) { open(1) } else { close() }
+            if velocity < -300 || (velocity <= 300 && reveal > width(1) / 2) { open(1) } else { close() }
         } else {
             if hasStart, velocity > 300 || (velocity >= -300 && reveal < -width(-1) / 2) { open(-1) } else { close() }
         }
@@ -314,6 +420,23 @@ struct KeepsLinesWhileSqueezed: ViewModifier {
                 if atWidth { height = new }
             }
     }
+}
+
+/// A line's swipe gone on past half the line, which the week follows (the long swipe): the
+/// finger's distance from where the week took over (negative: left) and the way it goes (1 the
+/// week after); let go, the week to go to (nil: back) and the finger's speed. ContentView moves
+/// the pages by it (`rowWeekSwiped`).
+enum RowWeekSwipe {
+    case changed(CGFloat, weeks: Int)
+    case ended(weeks: Int?, velocity: CGFloat)
+}
+
+/// The environment's default: no week to hand a swipe to, so a line keeps it.
+let noRowWeekSwipe = EnvironmentAction<RowWeekSwipe>()
+
+extension EnvironmentValues {
+    /// Where a line hands a long swipe (`SwipeToDelete`): the week's pages.
+    @Entry var rowWeekSwipe = noRowWeekSwipe
 }
 
 /// A finger on a swipe-to-delete line, for the week swipe: none; on a closed line (a swipe left
@@ -397,6 +520,7 @@ private struct RowSwipePan: UIGestureRecognizerRepresentable {
     let began: (CGFloat) -> Void
     let changed: (CGFloat) -> Void
     let ended: (CGFloat, CGFloat) -> Void
+    let cancelled: () -> Void
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let pan = UIPanGestureRecognizer()
@@ -418,7 +542,7 @@ private struct RowSwipePan: UIGestureRecognizerRepresentable {
         case .began: began(recognizer.view?.window?.bounds.width ?? 0)
         case .changed: changed(dx)
         case .ended: ended(dx, recognizer.velocity(in: recognizer.view).x)
-        case .cancelled, .failed: ended(0, 0)
+        case .cancelled, .failed: cancelled()
         default: break
         }
     }

@@ -89,6 +89,7 @@ final class ScreenshotTests: XCTestCase {
         let showEvents = app.buttons["Calendar and events"]
         XCTAssertTrue(showEvents.waitForExistence(timeout: 5))
         showEvents.tap()
+        app.buttons["Events"].tap()  // it opens on Weeks
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Dentist")).firstMatch
             .waitForExistence(timeout: 5))
         snap("09-calendar-events")
@@ -139,8 +140,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         let keyboardDone = app.buttons["keyboard.chevron.compact.down"]
         if keyboardDone.exists { keyboardDone.tap() }
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Set date to")).firstMatch
-            .waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Change date of Dentist"].waitForExistence(timeout: 3))
         snap("seasonal-4-winter-smart-add")
 
         systemAppearance("light")
@@ -168,8 +168,10 @@ final class ScreenshotTests: XCTestCase {
         field.typeText("Swim 3 times a week")
         snap("01-goal-typed")
 
-        // 2. Smart Add made it a repeating goal of 3, its settings open to check.
+        // 2. Smart Add made it a repeating goal of 3, its settings opened to check (they stay
+        // shut after Smart Add since 2026-12-11).
         app.buttons["Smart Add"].tap()
+        app.goalSliders(for: "Swim").tap()
         let save = app.buttons["Save Goal"]
         XCTAssertTrue(save.waitForExistence(timeout: 10), "its settings open")
         snap("02-goal-made")
@@ -237,7 +239,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertNotEqual(title.label, thisWeek, "on next week")
         open("Fitness", in: app)
         snap("09a-next-week-fitness")
-        app.buttons["Close all cards"].tap()
+        app.closeAllCards()
         sleep(1)
         open("Errands", in: app)
         snap("09b-next-week-errands")

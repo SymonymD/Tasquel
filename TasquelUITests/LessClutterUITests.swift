@@ -25,11 +25,11 @@ final class LessClutterUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit \(card)"].waitForExistence(timeout: 3))
     }
 
-    /// By the header's Close All: an open Errands, with Groceries, is taller than the screen,
-    /// its close arrow under it.
+    /// By pulling the cards down (the header's Close All made way for search, 2026-12-08): an
+    /// open Errands, with Groceries, is taller than the screen, its close arrow under it.
     @MainActor
     private func close(_ card: String, in app: XCUIApplication) {
-        app.buttons["Close all cards"].tap()
+        app.closeAllCards()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open \(card),")).firstMatch
             .waitForExistence(timeout: 3))
     }
@@ -52,6 +52,27 @@ final class LessClutterUITests: XCTestCase {
         let run = app.staticTexts["Run"]
         XCTAssertTrue(run.exists)
         XCTAssertLessThan(plus.frame.maxY, run.frame.minY, "above the card's tasks")
+    }
+
+    /// Nothing typed, nothing to set: the add row's type and mode button is dimmed and does
+    /// nothing, the keyboard staying (the user, 2026-12-09: "should not be able to enter into
+    /// type/mode select when task is empty"). Typed, it opens the options.
+    @MainActor
+    func testOptionsWaitForWords() throws {
+        let app = launch("Fitness")
+        open("Fitness", in: app)
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch
+        XCTAssertTrue(options.waitForExistence(timeout: 3))
+        XCTAssertFalse(options.isEnabled, "nothing typed")
+        options.tap()
+        XCTAssertFalse(app.staticTexts["DAY"].waitForExistence(timeout: 2), "the options don't open")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "and the keyboard stays")
+        field.typeText("Stretch")
+        XCTAssertTrue(options.isEnabled, "typed")
+        options.tap()
+        XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3), "the options open")
     }
 
     @MainActor
@@ -113,7 +134,7 @@ final class LessClutterUITests: XCTestCase {
         let field = app.textFields["Add item"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText("Butter")
-        app.buttons["Close all cards"].tap()
+        app.closeAllCards()
         sleep(3)
         open("Errands", in: app)
         app.buttons["Expand list"].firstMatch.tap()
@@ -127,13 +148,16 @@ final class LessClutterUITests: XCTestCase {
         let app = launch("Errands")
         open("Errands", in: app)
         XCTAssertTrue(app.staticTexts["Oat milk"].waitForExistence(timeout: 3))
-        // Close All, then at once the same button (Open All by then).
-        let toggle = app.buttons["Close all cards"]
-        let frame = toggle.frame
+        // A tap on the open card's name closes it, and at once one at the same spot (the
+        // closed card, first in the grid) opens it again. (Open/Close All, which did this,
+        // made way for search, 2026-12-08.)
+        let name = app.staticTexts.matching(NSPredicate(format: "label == %@", "Errands")).firstMatch
+        XCTAssertTrue(name.exists)
+        let frame = name.frame
         let spot = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.midX, dy: frame.midY))
         let closed = Date()
-        toggle.tap()
+        spot.tap()
         spot.tap()
         let took = Date().timeIntervalSince(closed)
         try XCTSkipIf(took > 1.4, "reopened \(took) s later: too slow to tell 0.1 s from the old 1.5 s")

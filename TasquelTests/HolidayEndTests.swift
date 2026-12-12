@@ -4,8 +4,9 @@
 //
 //  1.3 step 6, the user's V1.3 item "Set holiday animations to end day after holiday, not run
 //  all week": in the current week, the mark's holiday look and the character stop the day
-//  after the holiday (Thanksgiving's Friday, Dec 26, Jan 2). A week paged to keeps the week
-//  rule.
+//  after the holiday (Thanksgiving's Friday, Dec 26, Jan 2). The same date ends them in a week
+//  paged back to (the user, 2026-12-06: the turkey still ran in last week); a week ahead keeps
+//  them.
 //
 
 import Testing
@@ -57,10 +58,25 @@ struct HolidayEndTests {
         #expect(mark(week: d(2026, 12, 28), today: d(2027, 1, 3)) == nil)
     }
 
-    @Test("A week paged to, ahead or back, keeps the week rule")
-    func otherWeeksKeepTheWeekRule() {
-        #expect(mark(week: d(2026, 11, 23), today: d(2026, 12, 2)) == .thanksgiving, "looked back at")
-        #expect(mark(week: d(2026, 12, 21), today: d(2026, 12, 2)) == .holidaySeason, "looked ahead at")
+    private func cameo(week: DayKey, today: DayKey) -> CameoKind? {
+        CameoKind.of(week, firstWeekday: monday, calendar: calendar, region: "US", today: today)
+    }
+
+    @Test("A holiday's week paged back to once it's over: no look, no character (the user, 2026-12-06)")
+    func pastHolidayWeekShowsNothing() {
+        #expect(mark(week: d(2026, 11, 23), today: d(2026, 12, 6)) == nil, "Thanksgiving's week from the next Sunday")
+        #expect(cameo(week: d(2026, 11, 23), today: d(2026, 12, 6)) == nil, "no turkey")
+        #expect(cameo(week: d(2026, 12, 21), today: d(2026, 12, 30)) == nil, "no raccoon")
+        #expect(mark(week: d(2026, 12, 21), today: d(2026, 12, 30)) == nil)
+        #expect(mark(week: d(2026, 12, 28), today: d(2027, 1, 6)) == nil, "no confetti")
+        #expect(cameo(week: d(2025, 11, 24), today: d(2026, 3, 2)) == nil, "last year's")
+    }
+
+    @Test("A holiday's week paged ahead to keeps its look and character")
+    func comingHolidayWeekShowsIt() {
+        #expect(mark(week: d(2026, 12, 21), today: d(2026, 12, 2)) == .holidaySeason)
+        #expect(cameo(week: d(2026, 12, 21), today: d(2026, 12, 2)) == .raccoon)
         #expect(mark(week: d(2026, 12, 28), today: d(2026, 12, 27)) == .newYear, "next week, from Christmas's Sunday")
+        #expect(cameo(week: d(2027, 11, 22), today: d(2026, 12, 6)) == .turkey, "next year's")
     }
 }

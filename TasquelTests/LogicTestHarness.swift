@@ -22,6 +22,10 @@ final class LogicPhone {
     private(set) var store: ChecklistStore
     /// The Last Week sheet that opened by itself on the latest new week (`takeRollUpForNewWeek`).
     private(set) var lastRollUp: WeekRollUp?
+    /// The days the app asked for a rating as it opened (1.3 step 8, `askForRatingIfDue`), and
+    /// the versions it asked in.
+    private(set) var ratingAsks: [DayKey] = []
+    private(set) var askedVersions: Set<String> = []
 
     /// Day one: noon on Wednesday 2099-03-04 in New York (its week starts Mon 2099-03-02),
     /// unless a scenario needs another (`TestClock(y, m, d, hour:, timeZone:)`).
@@ -76,8 +80,18 @@ final class LogicPhone {
     }
 
     private func opens() -> WeekRollUp? {
-        guard store.persistenceError == nil, let week = store.selectedWeek, store.isCurrentWeek(week),
-              let rollUp = store.takeRollUpForNewWeek() else { return nil }
+        guard store.persistenceError == nil, let week = store.selectedWeek, store.isCurrentWeek(week) else { return nil }
+        guard let rollUp = store.takeRollUpForNewWeek() else {
+            // 1.3: 2 s after opening, the rating ask, if the store says so and nothing is over the
+            // cards (`askForRatingIfDue`; Last Week opening by itself is such a sheet).
+            let version = AppInfo.version()
+            if store.shouldAskForRating(version: version, isFirstLaunchOfVersion: store.isFirstLaunchOfVersion) {
+                store.noteAskedForRating(version: version)
+                ratingAsks.append(store.currentDay)
+                askedVersions.insert(version)
+            }
+            return nil
+        }
         lastRollUp = rollUp
         return rollUp
     }
@@ -108,9 +122,10 @@ final class LogicPhone {
     @discardableResult
     func pressReturn(_ text: String, in name: String, dayFilter: Int? = nil) -> (id: UUID, weekStart: DayKey)? {
         let line = text.trimmingCharacters(in: .whitespaces)
+        // A day, a date or (1.3) a time of day: `TaskTextHints.readsOnReturn`, as `submitTyped`.
         if !line.contains("\n"),
-           TaskTextHints.holdsDayOrDate(AppleIntelligenceTaskParser.correctingTypos(line), today: store.currentDay,
-                                        earliest: store.currentDay, firstWeekday: store.firstWeekday, calendar: store.calendar) {
+           TaskTextHints.readsOnReturn(AppleIntelligenceTaskParser.correctingTypos(line), today: store.currentDay,
+                                       firstWeekday: store.firstWeekday, calendar: store.calendar) {
             return smartAdd(line, in: name, dayFilter: dayFilter)
         }
         return addTyped(line, in: name, dayFilter: dayFilter)
@@ -124,7 +139,8 @@ final class LogicPhone {
     @discardableResult
     func addTyped(_ text: String, in name: String, type: TaskType = .checkbox, mode picked: TaskMode? = nil,
                   day pickedDay: Int? = nil, date: DayKey? = nil, wholeWeek: Bool = false, repeats: DateRepeat? = nil,
-                  dayFilter: Int? = nil) -> (id: UUID, weekStart: DayKey)? {
+                  repeatWeek: Int? = nil, time: Int? = nil, alert: Int = 0, alertAt: AlertMoment? = nil,
+                  after anchor: UUID? = nil, dayFilter: Int? = nil) -> (id: UUID, weekStart: DayKey)? {
         let words = text.trimmingCharacters(in: .whitespaces)
         guard !words.isEmpty else { return nil }
         let mode = picked ?? defaultMode(name)
@@ -152,17 +168,32 @@ final class LogicPhone {
         task.lastDay = date
         task.lastDayIsWeek = date != nil && wholeWeek
         task.dateRepeat = date != nil && !wholeWeek ? repeats : nil
+        // Every Month on its weekday's place, as the calendar's menu picked it (`pickDate`).
+        task.dateRepeatWeek = task.dateRepeat?.hasNumber == true ? repeatWeek : nil
+        // A time picked on the options' Time page, with its alert (minutes before; 0 at the
+        // time, the add row's default, `newAlert`). 1.3 step 5.
+        task.timeOfDay = time
+        task.alertMinutesBefore = alert
+        // Custom… on the Time page: a date and time of its own (`newAlertAt`, 1.3, 2026-12-08).
+        task.alertAt = alertAt
         task.keepsMode = picked != nil
-        if picked == nil, let date, date > week.startDay.adding(days: 6), task.mode == .carryOver { task.mode = .oneTime }
-        return follow(store.placeParsedTask(task, categoryID: cardID(name)))
+        // A date with no mode picked is "by then" (2026-12-09): it carries over here until its
+        // date, whatever the date (it was One-Time into its date's week before).
+        // `after`: pasted lines, each after the one before it (`lineAnchor`; new tasks go on top).
+        return follow(store.placeParsedTask(task, categoryID: cardID(name), after: anchor))
     }
 
     /// The ✨ button (or Return on a line with a day or date), as `smartAdd` and
     /// `finishSmartAdd` do with nothing picked and the rules alone (no Apple Intelligence,
-    /// as in the simulator): a date said from today is the task's at once; a written date is
-    /// offered on the task's line (`offeredDate`) until Set Date (`store.setOfferedDate`) or ✕.
+    /// as in the simulator): a date said from today, or written ("january 9"), is the task's
+    /// at once (`ParsedTask.takeTypedDate`; offered on its line until 2026-12-10).
     @discardableResult
-    func smartAdd(_ typed: String, in name: String, dayFilter: Int? = nil) -> (id: UUID, weekStart: DayKey)? {
+    ///
+    /// `model`: Apple Intelligence's answer for the words (without the date), to replay the
+    /// shapes it gives (`AppleIntelligenceTaskParser.parse(_:model:)`: the answer, then
+    /// `dropInvented`, `refine` and `fixingTypos`). Nil: the rules alone, as in the simulator.
+    func smartAdd(_ typed: String, in name: String, dayFilter: Int? = nil,
+                  model: ((String) -> ParsedTask)? = nil) -> (id: UUID, weekStart: DayKey)? {
         let linked = TaskLink.split(typed)
         if let linked, linked.words.isEmpty || TaskLink.split(linked.words) != nil { return addTyped(typed, in: name, dayFilter: dayFilter) }
         let text = AppleIntelligenceTaskParser.correctingTypos(linked?.words ?? typed)
@@ -174,10 +205,16 @@ final class LogicPhone {
                                    in: text, earliest: store.currentDay, today: store.currentDay)
             : nil
         let words = relative?.titleWithoutDate ?? found?.titleWithoutDate ?? text
-        var parsed = TaskTextHints.refine(ParsedTask(title: words), from: words)
+        // The rules-only parser (`RulesOnlyTaskParser`, `AppleIntelligenceTaskParser.parse`
+        // with no model), without its pause: words with no real word are refined as typed.
+        var parsed = AppleIntelligenceTaskParser.hasRealWords(words)
+            ? AppleIntelligenceTaskParser.fixingTypos(
+                TaskTextHints.refine(TaskTextHints.dropInvented(model?(words) ?? ParsedTask(title: words), from: words), from: words), typed: words)
+            : TaskTextHints.refine(ParsedTask(title: words), from: words)
         let thisWeekOnly = isThisWeekOnly(name)
         let defaultMode = defaultMode(name)
         parsed.link = linked?.link
+        parsed.takeCancelPage(from: typed)
         if thisWeekOnly {
             parsed.mode = defaultMode
         } else if parsed.mode == .oneTime, !TaskTextHints.saysMode(text, dateRepeats: found?.repeats != nil) {
@@ -193,37 +230,49 @@ final class LogicPhone {
             parsed.lastDay = relative.day
             parsed.lastDayIsWeek = relative.isWholeWeek
             parsed.dateRepeat = relative.repeats
+            parsed.dateRepeatWeek = relative.repeatWeek
+            parsed.dateRepeatDay = relative.repeatDay
             if parsed.mode == .oneTime, !TaskTextHints.saysMode(relative.titleWithoutDate) { parsed.mode = defaultMode }
+        } else if let found {
+            parsed.takeTypedDate(found, in: text, pickedMode: false)
         }
         if let date = relative?.day ?? found?.day, let weekStart, date < weekStart { parsed.dateWeek = store.weekOfDate(date) }
+        // An amount's goal by when the words set it (`TaskTextHints.goalByWhen`).
+        let setsWhen = relative != nil || found != nil
+            || TaskTextHints.holdsDayOrDate(text, today: store.currentDay, earliest: store.currentDay,
+                                            firstWeekday: store.firstWeekday, calendar: store.calendar)
+            || TaskTextHints.holdsTimeOfDay(text)
+        parsed = TaskTextHints.goalByWhen(parsed, text: text, words: words, setsWhen: setsWhen,
+                                          datedApart: relative != nil || found != nil)
+        // A month's weekday stays in the name (`RelativeDate.named`), as `finishSmartAdd` does.
+        if let relative { parsed.title = relative.named(parsed.title) }
+        // A time of day in the words is the task's, out of the name.
+        if let time = TaskTextHints.timeOfDayFound(text) {
+            parsed.timeOfDay = time.minutes
+            let named = TaskTextHints.title(parsed.title, withoutTime: time.phrase)
+            if !named.isEmpty { parsed.title = named }
+        }
         if parsed.type == .list, parsed.mode == .oneTime, !thisWeekOnly { parsed.mode = .carryOver }
         parsed.carryLinksOver(inThisWeekOnlyCard: thisWeekOnly)
         if let found, found.isHoliday, parsed.title.range(of: found.phrase, options: .caseInsensitive) == nil {
             parsed.title = TaskTextHints.cleanTitle(text, fallback: text)
         }
-        let offered = found.map {
-            TypedDate(day: $0.day, phrase: $0.phrase, titleWithoutDate: parsed.title.isEmpty ? $0.titleWithoutDate : parsed.title,
-                      isHoliday: $0.isHoliday, repeats: $0.repeats)
-        }
-        if let found, !found.isHoliday {
-            parsed.title = parsed.title == found.titleWithoutDate ? text : "\(parsed.title) \(found.phrase)"
-        }
+        if parsed.title.isEmpty, let found { parsed.title = found.titleWithoutDate }
         guard let placed = store.placeParsedTask(parsed, categoryID: cardID(name), weekStart: weekStart) else { return nil }
-        if let offered {
-            store.offerDate(OfferedDate(day: offered.day, repeats: offered.repeats, title: offered.titleWithoutDate,
-                                        typedTitle: parsed.title, isDeadline: offered.isDeadline(in: text),
-                                        wordsSayMode: TaskTextHints.saysMode(text, dateRepeats: offered.repeats != nil)),
-                            taskID: placed.id)
-        }
         return follow(placed)
     }
 
-    /// A task that went into another week takes the screen there (`handOver`, `changeWeek`).
-    private func follow(_ placed: (id: UUID, weekStart: DayKey)?) -> (id: UUID, weekStart: DayKey)? {
-        if let placed, placed.weekStart != store.selectedWeek?.startDay {
-            store.navigateToDate(placed.weekStart.adding(days: 3).date(in: store.calendar))
-        }
-        return placed
+    /// A task that went into another week: the screen stays (1.3, 2026-12-08: "Added to next
+    /// week" pops up with Show and OK, and the row stays, faded, until it leaves). To follow
+    /// it, `showAddedElsewhere()`, the pop-up's Show.
+    private func follow(_ placed: (id: UUID, weekStart: DayKey)?) -> (id: UUID, weekStart: DayKey)? { placed }
+
+    /// The "Added to next week" / "Moved to the week of …" pop-up's Show (`showTask`): the
+    /// screen goes to the week the task went to. Nothing when no pop-up is up.
+    func showAddedElsewhere() {
+        guard let moved = store.addedElsewhere else { return }
+        store.navigateToDate(moved.weekStart.adding(days: 3).date(in: store.calendar))
+        store.addedElsewhere = nil
     }
 
     // MARK: Invariants
@@ -276,7 +325,7 @@ final class LogicPhone {
                     // 4. Nothing past its last day (`expiryCutoff`, 1.2: a task whose date is before
                     //    its week isn't in it; ran out this week it stays until the week ends; an
                     //    unpaid bill, `isPastDue`, stays until paid).
-                    fail(!task.isExpired(before: week.startDay),
+                    fail(!task.isExpired(before: week.startDay, today: today),
                          "“\(task.title)” in \(card.name), last day \(task.expiresOn!), is still in the \(at)")
                     // 5a. A date that repeats is a date, not a whole week (`dateRepeat`: "only with a date").
                     if task.dateRepeat != nil {
@@ -294,13 +343,28 @@ final class LogicPhone {
         //     (`dateRepeat`, `placeNextDates`): no task still repeats from a date before today.
         // 6.  One next one: for a card's name and a task's name, the tasks still repeating by
         //     date are all one task (its copies), never two lines ("a year of a monthly bill").
+        //     A line with a copy deleted has no next one (`placeNextDates`, `nextDateHeads`:
+        //     "none of the line deleted"), so it isn't one of them: a carried copy that Hide
+        //     Until moved to a later week is the user's own there, and the week it left keeps
+        //     its source, still repeating, as history.
+        //     Only a past week's history of such a line is left out (the line's copy deleted in a
+        //     later week than it): a deleted copy never excuses a second repeating line in this
+        //     week or a later one (the monthly weekday plan's final re-review, 2026-12-10).
         var repeatingLines: [String: Set<UUID>] = [:]
+        var lastDeletion: [UUID: DayKey] = [:]
+        for week in s.weeks {
+            for id in week.dismissedCarryOvers ?? [] {
+                let line = lines.first(of: id)
+                lastDeletion[line] = max(lastDeletion[line] ?? week.startDay, week.startDay)
+            }
+        }
         for week in s.weeks {
             for card in week.categories {
                 for task in card.tasks where task.dateRepeat != nil {
                     if let date = task.expiresOn {
                         fail(date >= today, "“\(task.title)” in \(card.name) (week of \(week.startDay)) still repeats \(task.dateRepeat!) from \(date), gone by")
                     }
+                    if s.isPastWeek(week), let deleted = lastDeletion[lines.first(of: task.id)], deleted > week.startDay { continue }
                     repeatingLines["\(card.name.lowercased()) | \(DuplicateNames.key(task.title))", default: []].insert(lines.first(of: task.id))
                 }
             }
@@ -320,7 +384,7 @@ final class LogicPhone {
             let dismissed = Set((current.dismissedCarryOvers ?? []).map { lines.first(of: $0) })
             for card in last.categories where !card.isThisWeekOnly {
                 for task in card.tasks where task.mode == .carryOver && task.taskType != .goal && !task.isCompleted
-                    && !task.isExpired(before: currentStart) {
+                    && !task.isExpired(before: currentStart, today: today) {
                     let line = lines.first(of: task.id)
                     let here = current.categories.first { $0.name.caseInsensitiveCompare(card.name) == .orderedSame }
                     let ok = laterLines.contains(line) || dismissed.contains(line) || here == nil
@@ -418,7 +482,10 @@ final class LogicPhone {
         for (start, week) in before where !store.isFutureWeek(week) {
             #expect(after[start] != nil, "\(step): the week of \(start) is gone after relaunch", sourceLocation: sourceLocation)
         }
-        #expect(again.expiryReminders == store.expiryReminders, "\(step): reminders differ after relaunch", sourceLocation: sourceLocation)
+        // As a set: next dates' reminders come in a dictionary's order, which differs from one
+        // store to the next (iOS schedules them by id, so the order means nothing).
+        #expect(again.expiryReminders.sorted { $0.id < $1.id } == store.expiryReminders.sorted { $0.id < $1.id },
+                "\(step): reminders differ after relaunch", sourceLocation: sourceLocation)
         #expect(again.rollUpWeeks().map(\.startDay) == store.rollUpWeeks().map(\.startDay),
                 "\(step): Last Week covers other weeks after relaunch", sourceLocation: sourceLocation)
         #expect(again.weekRollUp() == store.weekRollUp(), "\(step): Last Week differs after relaunch", sourceLocation: sourceLocation)

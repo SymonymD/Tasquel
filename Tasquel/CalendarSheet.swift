@@ -15,6 +15,9 @@ struct CalendarSheet<Events: View>: View {
     /// The viewed week, whose events show.
     let eventsWeek: DayKey?
     let onSelectWeek: (Date) -> Void
+    /// The house on Weeks, on another week: the cards go back to this week, then the sheet
+    /// closes (`closeOnThisWeek`).
+    let onBackToThisWeek: () -> Void
     /// +1 for the next week, -1 for the previous, and the swipe's speed (points per second),
     /// so the cards behind slide on at it.
     /// Returns whether the week changed (not while the cards' last slide still runs).
@@ -51,6 +54,7 @@ struct CalendarSheet<Events: View>: View {
 
     init(selectedDate: Date, firstWeekday: Int, today: Date, theme: AppearanceMode, rc: RetroColor,
          showsEvents: Bool, eventsWeek: DayKey?, onSelectWeek: @escaping (Date) -> Void,
+         onBackToThisWeek: @escaping () -> Void = {},
          onSwipeWeek: @escaping (Int, CGFloat) -> Bool,
          marks: @escaping (DayKey) -> [DayKey: CalendarMark] = { _ in [:] },
          @ViewBuilder events: @escaping (DayKey) -> Events) {
@@ -62,11 +66,13 @@ struct CalendarSheet<Events: View>: View {
         self.showsEvents = showsEvents
         self.eventsWeek = eventsWeek
         self.onSelectWeek = onSelectWeek
+        self.onBackToThisWeek = onBackToThisWeek
         self.onSwipeWeek = onSwipeWeek
         self.events = events
         _shownWeek = State(initialValue: eventsWeek)
         _latestEventsWeek = State(initialValue: eventsWeek)
-        _side = State(initialValue: showsEvents ? .events : .weeks)
+        // Weeks first, events or not (the user, 2026-12-08: "default to showing Weeks").
+        _side = State(initialValue: .weeks)
         _weekStart = State(initialValue: Week.startOfWeek(containing: selectedDate, firstWeekday: firstWeekday))
     }
 
@@ -81,25 +87,42 @@ struct CalendarSheet<Events: View>: View {
         eventsWeek.map { $0 == DayKey(thisWeekStart, in: .weekDates()) } ?? true
     }
 
-    /// Back to this week: on Events the cards and events come back and the sheet stays; on
-    /// Weeks it goes there and closes, like Go.
+    /// ✕ on Weeks, a house on another week: back to this week, and closed (the user, 2026-12-09:
+    /// "the 'x' should, i think, return the user to the current week"; so Weeks has no This Week
+    /// of its own). On another week the cards go back to this week first, and ContentView closes
+    /// the sheet once they're there (`onBackToThisWeek`; the user, 2026-12-09: "return to week
+    /// first, then collapse the calendar"): both at once, the week change held the main thread as
+    /// the sheet started down (189 ms in the simulator against ✕'s 109), and on the phone the
+    /// sheet "disappears rather abruptly instead of the usual slide-down motion".
+    private func closeOnThisWeek() {
+        if isOnThisWeek { dismiss() } else { onBackToThisWeek() }
+    }
+
+    /// Back to this week, on Events: the cards and events come back and the sheet stays.
     private func goToThisWeek() {
         guard !isPaging else { return }
         onSelectWeek(thisWeekStart)
-        if isPickingWeek { dismiss() }
     }
 
     var body: some View {
         NavigationStack {
             Group {
                 if isPickingWeek {
+                    // A week tapped is the week behind at once, so closing the sheet any way
+                    // (Go, a swipe down, a tap above it) is on it (the user, 2026-12-09); ✕
+                    // goes back to the week it opened on.
                     WeekPickerCalendar(weekStart: $weekStart, firstWeekday: firstWeekday, today: today, theme: theme, rc: rc,
-                                       marks: marks,
-                                       onCancel: { dismiss() },
-                                       onGo: {
-                                           onSelectWeek(weekStart)
-                                           dismiss()
-                                       })
+                                       marks: marks, onPick: { onSelectWeek($0) })
+                        // A sideways swipe pages the week, as on Events: the cards go there and
+                        // the highlight follows (the user, 2026-12-09). Its rows let go of a touch
+                        // that turns sideways, so it can't pick the week under the finger.
+                        .disabled(isSwiping && isDragging)
+                        .simultaneousGesture(pickerSwipe)
+                        .onChange(of: isDragging) { _, dragging in
+                            if !dragging { isSwiping = false }
+                        }
+                        .accessibilityAction(named: "Next week") { swipeWeek(by: 1) }
+                        .accessibilityAction(named: "Previous week") { swipeWeek(by: -1) }
                 } else {
                     ScrollView {
                         ZStack(alignment: .top) {
@@ -143,16 +166,61 @@ struct CalendarSheet<Events: View>: View {
                             .fixedSize()
                     }
                 }
-                // The top left is This Week's, so on Weeks, Cancel and Go sit at the bottom
-                // beside the picked week.
-                if !isOnThisWeek {
+                // On Events only: on Weeks ✕ goes back to this week.
+                if !isOnThisWeek && !isPickingWeek {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("This Week", action: goToThisWeek)
-                            .accessibilityHint("Goes back to the week you're in")
+                        Button(action: goToThisWeek) {
+                            // Retro's words, without the glass (beside ✕ and Go, the glass and the
+                            // proportional words crowded out Events | Weeks).
+                            if Theme.isRetro(theme) {
+                                Text("This Week").font(.system(.subheadline, design: .monospaced).bold())
+                            } else {
+                                Text("This Week")
+                            }
+                        }
+                        .accessibilityLabel("This Week")
+                        .accessibilityHint("Goes back to the week you're in")
                     }
+                    .sharedBackgroundVisibility(Theme.isRetro(theme) ? .hidden : .automatic)
                 }
-                // The ✓ that closes every sheet (the review's B1: "Done" here).
-                if !isPickingWeek {
+                // The ✓ that closes every sheet (the review's B1: "Done" here); on Weeks, ✕ and Go
+                // at the top right (the user, 2026-12-09; at the bottom before, Cancel and Go).
+                if isPickingWeek {
+                    if Theme.isRetro(theme) {
+                        // [X] [GO] as one item, no glass: Retro's words are wide, and Events | Weeks
+                        // went missing on an SE beside two items and the space between them.
+                        ToolbarItem(placement: .topBarTrailing) {
+                            HStack(spacing: 14) {
+                                Button(action: closeOnThisWeek) { Text(Theme.retroButton(isOnThisWeek ? "X" : "Home")) }
+                                    .accessibilityLabel(isOnThisWeek ? "Close" : "Back to This Week")
+                                    .accessibilityHint(isOnThisWeek ? "" : "Closes the calendar on this week")
+                                Button { dismiss() } label: { Text(Theme.retroButton("Go")) }
+                                    .accessibilityLabel("Go")
+                            }
+                            .font(.system(.subheadline, design: .monospaced).bold())
+                        }
+                        .sharedBackgroundVisibility(.hidden)
+                    } else {
+                        // ✕ on this week; on another a house, the bar's green one (the user,
+                        // 2026-12-09: "replace the 'x' with a home icon when user is not in current week").
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(action: closeOnThisWeek) {
+                                if isOnThisWeek {
+                                    Image(systemName: "xmark")
+                                } else {
+                                    Image(systemName: "house.fill").foregroundStyle(Theme.expirySet(theme, rc: rc))
+                                }
+                            }
+                            .accessibilityLabel(isOnThisWeek ? "Close" : "Back to This Week")
+                            .accessibilityHint(isOnThisWeek ? "" : "Closes the calendar on this week")
+                        }
+                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Go") { dismiss() }
+                                .buttonStyle(.glassProminent)
+                        }
+                    }
+                } else {
                     SheetDoneItem(theme: theme, rc: rc) { dismiss() }
                 }
             }
@@ -191,6 +259,25 @@ struct CalendarSheet<Events: View>: View {
                     return
                 }
                 page(by: weeks, velocity: value.velocity.width)
+            }
+    }
+
+    /// Weeks' sideways swipe: the next or previous week (left for next, as the cards), the
+    /// cards sliding behind and the highlight following (`eventsWeek`). The months stay put.
+    private var pickerSwipe: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .updating($isDragging) { _, dragging, _ in dragging = true }
+            .onChanged { value in
+                guard !isSwiping else { return }
+                let dx = value.translation.width, dy = value.translation.height
+                if abs(dx) > 16, abs(dx) > abs(dy) * 1.5 { isSwiping = true }
+            }
+            .onEnded { value in
+                defer { isSwiping = false }
+                guard isSwiping else { return }
+                let dx = value.predictedEndTranslation.width
+                let weeks = dx < -80 ? 1 : dx > 80 ? -1 : 0
+                if weeks != 0 { _ = onSwipeWeek(weeks, value.velocity.width) }
             }
     }
 
@@ -250,11 +337,14 @@ private struct CalendarSheetTitle: ViewModifier {
 
 // MARK: - Week Picker
 
-/// Months to pick a week from. Tapping any day picks its whole week, which is highlighted
-/// (in both months when it spans two), with "Week of …" under the months. The list starts
-/// at the picked week's month, so it opens there with the next month below, and goes two
-/// years ahead; Earlier, at the top, adds the month before. (Scrolling to a month in the
-/// middle of the list landed it under the sheet's toolbar, or past it.)
+/// Months to pick a week from. Tapping any day picks its whole week, which is highlighted.
+/// Each month shows only its own days, so a week across two months is a row in each, its
+/// days in that month, both highlighted and either one picking it (the user, 2026-12-09:
+/// "in december, cut the january 1, 2, 3 dates, then in january cut december's 28th-31st";
+/// January 1st's ring shows once). The list starts at the picked week's month, so it opens
+/// there with the next month below, and goes two years ahead; Earlier, at the top, adds the
+/// month before. (Scrolling to a month in the middle of the list landed it under the sheet's
+/// toolbar, or past it.)
 struct WeekPickerCalendar: View {
     @Binding var weekStart: Date
     let firstWeekday: Int
@@ -264,31 +354,33 @@ struct WeekPickerCalendar: View {
     /// The marked days of the week starting on a day: a ring around a task's date (purple)
     /// and around a day with a day task (green).
     var marks: (DayKey) -> [DayKey: CalendarMark] = { _ in [:] }
-    let onCancel: () -> Void
-    let onGo: () -> Void
+    /// A week tapped: the cards behind go there at once.
+    let onPick: (Date) -> Void
 
     /// The first day of each month shown. Set when the picker opens (and by Earlier), so
     /// picking a week in another month doesn't shift the list under the finger.
     @State private var months: [Date]
+    /// The week last tapped: a week picked any other way (a swipe) brings its month into view.
+    @State private var tappedWeek: Date?
+    /// The months' height, last measured: when the sheet changes height the picked week is
+    /// centered again (`keepPickedWeekCentered`).
+    @State private var shownHeight: CGFloat?
 
     init(weekStart: Binding<Date>, firstWeekday: Int, today: Date, theme: AppearanceMode, rc: RetroColor,
          marks: @escaping (DayKey) -> [DayKey: CalendarMark] = { _ in [:] },
-         onCancel: @escaping () -> Void, onGo: @escaping () -> Void) {
+         onPick: @escaping (Date) -> Void) {
         _weekStart = weekStart
         self.marks = marks
         self.firstWeekday = firstWeekday
         self.today = today
         self.theme = theme
         self.rc = rc
-        self.onCancel = onCancel
-        self.onGo = onGo
+        self.onPick = onPick
         let calendar = Self.calendar(firstWeekday)
-        // The month the picked week ends in, where it's in the month's first rows: from the
-        // month it starts in, a week spanning two was that month's last row, under the bar at
-        // the half-height sheet (the week of Nov 30, with November's six rows; the user, on the
-        // phone, 2026-12-04).
-        let lastDay = calendar.date(byAdding: .day, value: 6, to: weekStart.wrappedValue) ?? weekStart.wrappedValue
-        let month = calendar.dateInterval(of: .month, for: lastDay)?.start
+        // The month the picked week starts in, its row scrolled into view as the calendar opens. (From
+        // 2026-12-04 it opened on the month the week ended in, as the first month's last row sat
+        // under the half-height sheet's Cancel / Go bar, which went to the top on 2026-12-09.)
+        let month = calendar.dateInterval(of: .month, for: weekStart.wrappedValue)?.start
         _months = State(initialValue: month.map { month in
             (0...24).compactMap { calendar.date(byAdding: .month, value: $0, to: month) }
         } ?? [])
@@ -305,6 +397,12 @@ struct WeekPickerCalendar: View {
     private var accent: Color { Theme.accent(theme, rc: rc) }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            months(proxy)
+        }
+    }
+
+    private func months(_ proxy: ScrollViewProxy) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
                 Button(action: addEarlierMonth) {
@@ -324,30 +422,47 @@ struct WeekPickerCalendar: View {
             .padding(.horizontal)
             .padding(.vertical, 12)
         }
-        .safeAreaInset(edge: .bottom) {
-            // Cancel in words and Go filled, as every popup's main button (the review's B2).
-            HStack {
-                CancelButton(theme: theme, rc: rc, action: onCancel)
-                Spacer(minLength: 8)
-                Text("Week of \(weekStart.formatted(.dateTime.month(.abbreviated).day().year().locale(.gregorian)))")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.textPrimary(theme, rc: rc))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityLabel("Picked: week of \(weekStart.formatted(.dateTime.month(.wide).day().year().locale(.gregorian)))")
-                Spacer(minLength: 8)
-                PrimaryButton(title: "Go", theme: theme, rc: rc, action: onGo)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
-            .background {
-                if Theme.hasOwnBackground(theme) {
-                    Theme.cardFill(theme).ignoresSafeArea()
-                } else {
-                    Rectangle().fill(.bar).ignoresSafeArea()
-                }
-            }
+        .task {
+            // Once laid out: a week across two months is its first month's last row. The least
+            // scroll that shows it, so the month's name and Earlier stay in view where they can
+            // (centered, they went under the sheet's top bar).
+            await Task.yield()
+            proxy.scrollTo(Self.rowID(weekStart, in: calendar), anchor: nil)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            keepPickedWeekCentered(height, proxy)
+        }
+        .onChange(of: weekStart) { _, start in
+            if let tappedWeek, calendar.isDate(tappedWeek, inSameDayAs: start) { return }
+            showMonth(of: start, proxy)
+        }
+    }
+
+    /// The sheet went up or down: the picked week's row is centered again, in the month it starts
+    /// in (the user, 2026-12-09: pulled down from the top with November and December showing,
+    /// only November was left, the picked week in December gone below). Not as it opens (`task`).
+    private func keepPickedWeekCentered(_ height: CGFloat, _ proxy: ScrollViewProxy) {
+        defer { shownHeight = height }
+        guard let shownHeight, abs(height - shownHeight) > 1 else { return }
+        proxy.scrollTo(Self.rowID(weekStart, in: calendar), anchor: .center)
+    }
+
+    /// The week's highlighted row, in the month it starts in, scrolled the least that shows it
+    /// (none if it shows already); an earlier month is added first, as Earlier does.
+    private func showMonth(of start: Date, _ proxy: ScrollViewProxy) {
+        guard let month = calendar.dateInterval(of: .month, for: start)?.start else { return }
+        while let first = months.first, month < first, months.count < 120 { addEarlierMonth() }
+        withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(Self.rowID(start, in: calendar), anchor: nil) }
+    }
+
+    /// A week's row in the month it starts in (a week across two months has one in each).
+    private struct RowID: Hashable {
+        let month: Date
+        let start: Date
+    }
+
+    private static func rowID(_ start: Date, in calendar: Calendar) -> RowID {
+        RowID(month: calendar.dateInterval(of: .month, for: start)?.start ?? start, start: start)
     }
 
     private func monthView(_ month: Date) -> some View {
@@ -398,25 +513,45 @@ struct WeekPickerCalendar: View {
         return starts
     }
 
-    /// One button for the whole week.
+    /// One button for the whole week, showing its days in this month: another month's are left
+    /// blank (they're that month's), and the highlight covers this month's alone. A week across
+    /// two months is highlighted in both (the user, 2026-12-09).
     private func weekRow(_ start: Date, month: Date) -> some View {
         let isPicked = calendar.isDate(start, inSameDayAs: weekStart)
         let shape = RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 12)
         let weekMarks = marks(DayKey(start, in: calendar))
-        return Button { weekStart = start } label: {
+        let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        let inMonth = days.map { calendar.isDate($0, equalTo: month, toGranularity: .month) }
+        // This month's days are together, at the row's start or its end.
+        let firstInMonth = inMonth.firstIndex(of: true) ?? 0
+        let daysInMonth = inMonth.filter { $0 }.count
+        return Button {
+            tappedWeek = start
+            weekStart = start
+            onPick(start)
+        } label: {
             HStack(spacing: 0) {
-                ForEach(0..<7, id: \.self) { offset in
-                    if let day = calendar.date(byAdding: .day, value: offset, to: start) {
-                        dayCell(day, isInMonth: calendar.isDate(day, equalTo: month, toGranularity: .month),
-                                mark: weekMarks[DayKey(day, in: calendar)])
+                ForEach(days.indices, id: \.self) { index in
+                    // Another month's day keeps its place, unseen, so the columns line up.
+                    if inMonth[index] {
+                        dayCell(days[index], mark: weekMarks[DayKey(days[index], in: calendar)])
+                    } else {
+                        dayCell(days[index], mark: nil).hidden()
                     }
                 }
             }
             .padding(.vertical, 2)
-            .background {
+            .background(alignment: .leading) {
                 if isPicked {
-                    shape.fill(accent.opacity(0.18))
-                    shape.stroke(accent, lineWidth: 1.5)
+                    GeometryReader { row in
+                        let column = row.size.width / CGFloat(max(days.count, 1))
+                        ZStack {
+                            shape.fill(accent.opacity(0.18))
+                            shape.stroke(accent, lineWidth: 1.5)
+                        }
+                        .frame(width: column * CGFloat(daysInMonth))
+                        .offset(x: column * CGFloat(firstInMonth))
+                    }
                 }
             }
             .contentShape(Rectangle())
@@ -424,14 +559,15 @@ struct WeekPickerCalendar: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Week of \(start.formatted(.dateTime.month(.wide).day().year().locale(.gregorian)))")
         .accessibilityAddTraits(isPicked ? .isSelected : [])
+        .id(RowID(month: month, start: start))
     }
 
-    private func dayCell(_ day: Date, isInMonth: Bool, mark: CalendarMark?) -> some View {
+    private func dayCell(_ day: Date, mark: CalendarMark?) -> some View {
         let isToday = calendar.isDate(day, inSameDayAs: today)
         return Text(day.formatted(.dateTime.day().locale(.gregorian)))
             .font(isToday ? .body.weight(.bold) : .body)
             .monospacedDigit()
-            .foregroundStyle(isToday ? accent : isInMonth ? Theme.textPrimary(theme, rc: rc) : Theme.textTertiary(theme, rc: rc))
+            .foregroundStyle(isToday ? accent : Theme.textPrimary(theme, rc: rc))
             .frame(maxWidth: .infinity, minHeight: 40)
             .overlay {
                 if isToday { Circle().stroke(accent, lineWidth: 1.5).frame(width: 34, height: 34) }

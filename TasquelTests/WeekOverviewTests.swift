@@ -85,7 +85,8 @@ struct WeekOverviewTests {
         let clock = TestClock(2099, 3, 4)   // a Wednesday
         let store = makeIsolatedStore(clock: clock)
         let card = store.selectedWeek!.categories[0]
-        let roadmap = try #require(store.addTask(categoryID: card.id, title: "Draft the roadmap", mode: .carryOver))
+        // One-Time: a Carry Over task's date is a deadline, carrying over late (2026-12-08).
+        let roadmap = try #require(store.addTask(categoryID: card.id, title: "Draft the roadmap", mode: .oneTime))
         store.setTaskDate(categoryID: card.id, taskID: roadmap, lastDay: DayKey(year: 2099, month: 3, day: 5))  // Thursday
         // Opened every day through Sunday, as on a phone used daily.
         for _ in 0..<4 {
@@ -218,9 +219,10 @@ struct WeekOverviewTests {
         let clock = TestClock(2099, 3, 4)   // a Wednesday
         let store = makeIsolatedStore(clock: clock)
         let card = store.selectedWeek!.categories[0]
-        let roadmap = try #require(store.addTask(categoryID: card.id, title: "Draft the roadmap", mode: .carryOver))
+        // One-Time: a Carry Over task's date is a deadline, carrying over late (2026-12-08).
+        let roadmap = try #require(store.addTask(categoryID: card.id, title: "Draft the roadmap", mode: .oneTime))
         store.setTaskDate(categoryID: card.id, taskID: roadmap, lastDay: DayKey(year: 2099, month: 3, day: 5))
-        let bill = try #require(store.addTask(categoryID: card.id, title: "Water bill", mode: .carryOver))
+        let bill = try #require(store.addTask(categoryID: card.id, title: "Water bill", mode: .oneTime))
         // (Every 2 weeks: an Every Month one unpaid carries over instead, `unpaidBillCarriesOver`.)
         store.setTaskDate(categoryID: card.id, taskID: bill, lastDay: DayKey(year: 2099, month: 3, day: 6), repeats: .everyTwoWeeks)
         _ = store.addTask(categoryID: card.id, title: "Call the plumber", mode: .oneTime)

@@ -5,27 +5,76 @@ import SwiftUI
 /// week's last day), from `earliest` on. Set saves it; Cancel, or a tap outside, leaves
 /// things as they were; Remove (once one is set) takes it away. `title` heads it: "Expires"
 /// at the edit mode's calendar, "Until" in the popup. A date (not a week) can repeat Every Month or Every
-/// Year (1.2 step 4, `DateRepeat`), picked under the summary.
+/// Year (1.2 step 4, `DateRepeat`), picked under the summary: Every Month by the date ("on the
+/// 12th") or on its weekday ("on the 2nd Saturday", 2026-12-10), with Hide Until under them.
 struct ExpiryPicker: View {
+    /// Hide Until in the Repeat menu (the design, 2026-12-10: "for changing it later"; the
+    /// task's line asks it first, `ChecklistTask.asksHideUntil`): the task's choice, checked
+    /// (the kind's default while none is saved). A pick goes to `onSet` once the date is saved,
+    /// which answers it only where it changes something (`TaskRowCard.pickHideUntil`,
+    /// `ChecklistTask.calendarPickAnswers`). Nil: not offered (a new task, whose line asks once
+    /// it's added; a One-Time task, whose dates each go into their own week).
+    struct HideUntil {
+        /// The task's `dateRepeatShows`; nil, the kind's default.
+        let shows: RepeatShows?
+        /// Its line asks now (`asksHideUntil`): a pick here answers it, even the default.
+        let isAsked: Bool
+        /// The pick, and whether the repeat changed in the same Set (an answer then, whatever
+        /// it is: the final review, 2026-12-10).
+        let onSet: (_ shows: RepeatShows, _ repeatChanged: Bool) -> Void
+    }
+
+    /// One of the Repeat menu's items: a kind, and for Every Month on its weekday, its place.
+    private enum RepeatItem: Hashable {
+        case never, everyTwoWeeks, monthly, weekday(Int), yearly
+        /// Every N Days or Every N Months with its number: only for a task that has it (Smart
+        /// Add's "every 40 days"; the menu has no way to type one).
+        case every(DateRepeat, Int)
+    }
+
+    /// The task's time and alert, for the calendar's Reminder (the user, 2026-12-09: tapping a
+    /// date under a task, "that's where I was expecting to see a 'Reminder' option"). Reminder
+    /// opens the options' Time page in the calendar's place; its Set brings the calendar back as
+    /// it was, the day picked still picked, and the calendar's Set saves them all, Cancel none
+    /// (saved at once, the calendar's Set stayed grey with the date unchanged: "can't set it").
+    struct Reminder {
+        let time: Int?
+        let alertMinutesBefore: Int?
+        let alertAt: AlertMoment?
+        /// The task has a weekday of its own (1 Day Before needs a day or a date).
+        let hasDay: Bool
+        let onSet: (_ time: Int?, _ alertMinutesBefore: Int?, _ alertAt: AlertMoment?) -> Void
+    }
+
     let taskTitle: String
     /// The expiration the task has now, if any.
     let current: DayKey?
     let currentIsWeek: Bool
     /// The date's repeat now, if any.
     let currentRepeat: DateRepeat?
+    /// Its place in the month for Every Month on its weekday (`dateRepeatWeek`); nil, the date's own.
+    let currentRepeatWeek: Int?
+    /// The day of the month it repeats on (`dateRepeatDay`), where that isn't its date's: the
+    /// 31st's November date is the 30th (`monthlyItemLabel`).
+    let currentRepeatDay: Int?
+    let hideUntil: HideUntil?
     /// Whether Repeat is offered (not in a This week only card, which has no later weeks).
     let offersRepeat: Bool
     /// A late bill's date (`TaskOptionsPicker.lateSince`): while it's the one picked, the
     /// summary says it's late and carries over until done, and Repeat isn't shown (its repeat
     /// went on to the next one: "Never" read as switched off).
     let lateSince: DayKey?
+    /// A Carry Over task's date is a deadline: past it, it stays, late, until it's done
+    /// (`ChecklistTask.staysUntilDone`), so the summary says "Due …", not "then it's left behind".
+    let isDeadline: Bool
     /// The first day that can be picked: today, or a later week's first day.
     let earliest: DayKey
     let today: DayKey
     let firstWeekday: Int
     let theme: AppearanceMode
     let rc: RetroColor
-    let onSet: (_ lastDay: DayKey, _ wholeWeek: Bool, _ repeats: DateRepeat?) -> Void
+    /// `repeatWeek`: Every Month on its weekday's place (1…4, -1 the last), else nil.
+    let onSet: (_ lastDay: DayKey, _ wholeWeek: Bool, _ repeats: DateRepeat?, _ repeatWeek: Int?) -> Void
     let onRemove: () -> Void
     let onCancel: () -> Void
     let title: String
@@ -37,21 +86,58 @@ struct ExpiryPicker: View {
     /// moves it there). The user, 2026-11-23: a goal dated Dec 18 went off to that week.
     let asksRepeatAfter: DayKey?
     let onRepeatUntil: ((_ lastDay: DayKey, _ wholeWeek: Bool) -> Void)?
+    /// Reminder at the right of the repeat row, where a time can be set (not in a past week).
+    let reminder: Reminder?
 
     @State private var picked: DayKey?
+    /// Reminder's Time page shows in the calendar's place.
+    @State private var showsReminder = false
+    /// The time and alert picked on Reminder's Time page, saved by Set; nil until then.
+    @State private var reminderDraft: TimeDraft?
+
+    struct TimeDraft: Equatable {
+        var time: Int?
+        var alertMinutesBefore: Int?
+        var alertAt: AlertMoment?
+    }
+
+    /// The time and alert as they'll be saved: the draft, else the task's.
+    private var shownTime: TimeDraft? {
+        reminderDraft ?? reminder.map { TimeDraft(time: $0.time, alertMinutesBefore: $0.alertMinutesBefore, alertAt: $0.alertAt) }
+    }
+
+    /// A time or alert picked that the task hasn't got.
+    private var reminderChanged: Bool {
+        guard let reminderDraft, let reminder else { return false }
+        return reminderDraft != TimeDraft(time: reminder.time, alertMinutesBefore: reminder.alertMinutesBefore, alertAt: reminder.alertAt)
+    }
+
+    /// Saves Reminder's time and alert, before the date (a date can move the task to its week).
+    private func saveReminder() {
+        guard reminderChanged, let reminderDraft, let reminder else { return }
+        reminder.onSet(reminderDraft.time, reminderDraft.alertMinutesBefore, reminderDraft.alertAt)
+    }
     @State private var wholeWeek: Bool
     @State private var repeats: DateRepeat?
+    /// With `.monthlyWeekday`: its place in the month, following the date picked
+    /// (`DateRepeat.week(following:to:)`).
+    @State private var repeatWeek: Int?
+    /// Hide Until picked in the menu; nil until one is.
+    @State private var showsPick: RepeatShows?
     @State private var asksRepeat = false
     /// The first day of the month shown.
     @State private var month: Date
 
     init(taskTitle: String, current: DayKey?, currentIsWeek: Bool, currentRepeat: DateRepeat? = nil,
-         offersRepeat: Bool = true, lateSince: DayKey? = nil, earliest: DayKey, today: DayKey,
+         currentRepeatWeek: Int? = nil, currentRepeatDay: Int? = nil, hideUntil: HideUntil? = nil,
+         offersRepeat: Bool = true, lateSince: DayKey? = nil, isDeadline: Bool = false, earliest: DayKey, today: DayKey,
          firstWeekday: Int, theme: AppearanceMode, rc: RetroColor,
-         onSet: @escaping (_ lastDay: DayKey, _ wholeWeek: Bool, _ repeats: DateRepeat?) -> Void,
+         onSet: @escaping (_ lastDay: DayKey, _ wholeWeek: Bool, _ repeats: DateRepeat?, _ repeatWeek: Int?) -> Void,
          onRemove: @escaping () -> Void, onCancel: @escaping () -> Void, title: String = "Expires",
          noteFor: ((DayKey) -> String?)? = nil, asksRepeatAfter: DayKey? = nil,
-         onRepeatUntil: ((_ lastDay: DayKey, _ wholeWeek: Bool) -> Void)? = nil) {
+         onRepeatUntil: ((_ lastDay: DayKey, _ wholeWeek: Bool) -> Void)? = nil,
+         reminder: Reminder? = nil) {
+        self.reminder = reminder
         self.title = title
         self.noteFor = noteFor
         self.asksRepeatAfter = asksRepeatAfter
@@ -60,8 +146,12 @@ struct ExpiryPicker: View {
         self.current = current
         self.currentIsWeek = currentIsWeek
         self.currentRepeat = currentRepeat
+        self.currentRepeatWeek = currentRepeatWeek
+        self.currentRepeatDay = currentRepeatDay
+        self.hideUntil = hideUntil
         self.offersRepeat = offersRepeat
         self.lateSince = lateSince
+        self.isDeadline = isDeadline
         self.earliest = earliest
         self.today = today
         self.firstWeekday = firstWeekday
@@ -73,6 +163,7 @@ struct ExpiryPicker: View {
         _picked = State(initialValue: current)
         _wholeWeek = State(initialValue: current != nil && currentIsWeek)
         _repeats = State(initialValue: current != nil && !currentIsWeek ? currentRepeat : nil)
+        _repeatWeek = State(initialValue: current.flatMap { currentIsWeek ? nil : currentRepeat?.week(currentRepeatWeek, for: $0) })
         let calendar = Self.calendar(firstWeekday)
         let shown = (current ?? earliest).date(in: calendar)
         _month = State(initialValue: calendar.dateInterval(of: .month, for: shown)?.start ?? shown)
@@ -91,8 +182,48 @@ struct ExpiryPicker: View {
     private var design: Font.Design { Theme.isRetro(theme) ? .monospaced : .default }
 
     var body: some View {
-        // Compact: above a task in the middle of the screen it has about 400pt. The month
-        // scrolls if even that's too tall (large text); the summary and buttons stay.
+        // The calendar stays laid out under the Time page, hidden, so the popover keeps its size:
+        // shrunk for the Time page and grown back, it was moved partly off the screen.
+        // (Hidden with a representation of nothing: an open card's `.accessibilityHidden(false)`
+        // brought back its buttons, a second Set.)
+        ZStack(alignment: .top) {
+            if showsReminder {
+                calendarPage.hidden().hiddenFromVoiceOver()
+            } else {
+                calendarPage
+            }
+            if showsReminder, let reminder {
+                // The date picked so far decides 1 Day Before, 1 Week Before and Custom…'s day.
+                let date = wholeWeek ? nil : picked
+                let shown = shownTime
+                TaskTimePage(time: shown?.time, alertMinutesBefore: shown?.alertMinutesBefore, alertAt: shown?.alertAt,
+                             hasDay: reminder.hasDay || date != nil, hasDate: date != nil,
+                             customDefault: TaskOptionsPicker.customAlertDefault(date: date, today: today),
+                             theme: theme, rc: rc,
+                             onSet: { time, alert, custom in
+                                 reminderDraft = TimeDraft(time: time, alertMinutesBefore: alert, alertAt: custom)
+                                 showsReminder = false
+                             },
+                             onCancel: { showsReminder = false })
+            }
+        }
+        // At accessibility sizes a sheet, as the options are (`TaskOptionsPicker`).
+        .presentationCompactAdaptation(dynamicTypeSize.isAccessibilitySize ? .sheet : .popover)
+        .modifier(RetroPopoverBackground(theme: theme))
+        .onChange(of: wholeWeek) { _, week in
+            // A week is picked by its last day.
+            if week, let picked { self.picked = lastDayOfWeek(containing: picked) }
+        }
+        .onChange(of: picked) { _, day in
+            // Every Month on its weekday stays that as the date changes, on the new date's place
+            // (the last only where it's the last too).
+            if repeats == .monthlyWeekday, let day { repeatWeek = DateRepeat.week(following: repeatWeek, to: day) }
+        }
+    }
+
+    /// Compact: above a task in the middle of the screen it has about 400pt. The month scrolls
+    /// if even that's too tall (large text); the summary and buttons stay.
+    private var calendarPage: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
             ViewThatFits(in: .vertical) {
@@ -103,13 +234,6 @@ struct ExpiryPicker: View {
         }
         .padding(14)
         .frame(minWidth: 300, maxWidth: 360)
-        // At accessibility sizes a sheet, as the options are (`TaskOptionsPicker`).
-        .presentationCompactAdaptation(dynamicTypeSize.isAccessibilitySize ? .sheet : .popover)
-        .modifier(RetroPopoverBackground(theme: theme))
-        .onChange(of: wholeWeek) { _, week in
-            // A week is picked by its last day.
-            if week, let picked { self.picked = lastDayOfWeek(containing: picked) }
-        }
     }
 
     /// "Expires" and Date | Week.
@@ -142,8 +266,15 @@ struct ExpiryPicker: View {
             Text(summary)
                 .font(.system(.subheadline, design: design).weight(.semibold))
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                // A weekday repeat's summary stays on one line, shrinking where it must (an SE,
+                // Retro, larger text): a second line pushed the month into scrolling, its last
+                // week, where a last Saturday is picked, cut off (the Task 6 review).
+                .lineLimit(summaryIsOneLine ? 1 : nil)
+                .minimumScaleFactor(summaryIsOneLine ? 0.5 : 1)
                 .fixedSize(horizontal: false, vertical: true)
-            if offersRepeat && !wholeWeek && !(lateSince != nil && picked == lateSince) { repeatRow }
+                .accessibilityLabel(Self.summary(picked: picked, wholeWeek: wholeWeek, repeats: repeats, repeatWeek: repeatWeek,
+                                                 lateSince: lateSince, isDeadline: isDeadline, calendar: calendar, spoken: true))
+            if showsRepeat || reminder != nil { repeatAndReminderRow }
             // (No note for a repeat: the summary says it, and one more line pushed the month
             // into scrolling, its last week cut off.)
             if let picked, repeats == nil, let note = noteFor?(picked) {
@@ -167,13 +298,30 @@ struct ExpiryPicker: View {
                 // the time page, Set grey here and black there).
                 CancelButton(theme: theme, rc: rc, action: onCancel)
                 PrimaryButton(title: "Set", theme: theme, rc: rc, isEnabled: canSet) {
-                    guard let picked else { return }
-                    if asksBeforeSetting { asksRepeat = true } else { onSet(picked, wholeWeek, wholeWeek ? nil : repeats) }
+                    guard let picked, dateChanged else {
+                        // Only the reminder or Hide Until changed: saved, and closed as Cancel closes.
+                        saveReminder()
+                        onCancel()
+                        saveHideUntil()
+                        return
+                    }
+                    if asksBeforeSetting { asksRepeat = true } else {
+                        saveReminder()
+                        onSet(picked, wholeWeek, wholeWeek ? nil : repeats, weekToSave)
+                        // After the date and its repeat: the choice is the repeat's.
+                        saveHideUntil()
+                    }
                 }
                 .confirmationDialog(repeatAskTitle, isPresented: $asksRepeat, titleVisibility: .visible) {
                     if let picked {
-                        Button("Repeat Every Week Until \(shortDate(picked))") { onRepeatUntil?(picked, wholeWeek) }
-                        Button("Keep One-Time, in That Week") { onSet(picked, wholeWeek, nil) }
+                        Button("Repeat Every Week Until \(shortDate(picked))") {
+                            saveReminder()
+                            onRepeatUntil?(picked, wholeWeek)
+                        }
+                        Button("Keep One-Time, in That Week") {
+                            saveReminder()
+                            onSet(picked, wholeWeek, nil, nil)
+                        }
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
@@ -200,30 +348,226 @@ struct ExpiryPicker: View {
         day.date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
     }
 
+    /// A date picked that isn't what's already set, or a reminder or Hide Until changed.
+    private var canSet: Bool { dateChanged || reminderChanged || hideUntilChanged }
+
     /// Something is picked, and it isn't what's already set.
-    private var canSet: Bool {
-        picked != nil && !(picked == current && wholeWeek == currentIsWeek && (wholeWeek ? nil : repeats) == currentRepeat)
+    private var dateChanged: Bool {
+        let currentWeek = current.flatMap { currentIsWeek ? nil : currentRepeat?.week(currentRepeatWeek, for: $0) }
+        return picked != nil && !(picked == current && wholeWeek == currentIsWeek && (wholeWeek ? nil : repeats) == currentRepeat
+                                  && (wholeWeek ? nil : weekToSave) == currentWeek)
     }
 
-    /// Repeat: Never, Every Month or Every Year, as a menu (one line: above a task in the
-    /// middle of the screen the popover has about 400pt).
-    private var repeatRow: some View {
-        HStack(spacing: 8) {
-            // Repeating's arrows, as Weekly's on the options (one icon for repeating, the review's B11).
-            Label("Repeat", systemImage: TaskMode.repeating.symbol)
-                .font(.system(.subheadline, design: design))
-                .foregroundStyle(Theme.textPrimary(theme, rc: rc))
-            Spacer(minLength: 0)
-            Picker("Repeat", selection: $repeats) {
-                Text("Never").tag(DateRepeat?.none)
-                ForEach(DateRepeat.allCases, id: \.self) { Text($0.label).tag(DateRepeat?.some($0)) }
+    /// Every Month on its weekday's place as it will be saved; nil for the other kinds.
+    private var weekToSave: Int? { repeats?.hasNumber == true && !wholeWeek ? repeatWeek : nil }
+
+    /// Hide Until's choices for the repeat picked: none for a week, Never or Every 2 Weeks, or
+    /// where it isn't offered (`hideUntil` nil).
+    private var hideChoices: [RepeatShows] {
+        guard hideUntil != nil, !wholeWeek, let repeats else { return [] }
+        return RepeatShows.choices(for: repeats, week: repeatWeek)
+    }
+
+    /// The choice checked in the menu: the one picked here, else the task's, else the kind's
+    /// default (what none saved reads as).
+    private var shownShows: RepeatShows? {
+        guard let repeats, !hideChoices.isEmpty else { return nil }
+        return RepeatShows.kept(showsPick, for: repeats, week: repeatWeek)
+            ?? RepeatShows.kept(hideUntil?.shows, for: repeats, week: repeatWeek)
+            ?? RepeatShows.defaultChoice(for: repeats, week: repeatWeek)
+    }
+
+    /// The choice picked here, for the repeat to be saved; nil when none was, or it isn't offered.
+    private var hideUntilPick: RepeatShows? {
+        hideChoices.isEmpty ? nil : RepeatShows.kept(showsPick, for: repeats, week: repeatWeek)
+    }
+
+    /// A choice picked that isn't the task's (its saved one, else the kind's default), or one that
+    /// answers its line's question.
+    private var hideUntilChanged: Bool {
+        guard let pick = hideUntilPick, let hideUntil, let repeats else { return false }
+        return hideUntil.isAsked || pick != (RepeatShows.kept(hideUntil.shows, for: repeats, week: repeatWeek)
+                                              ?? RepeatShows.defaultChoice(for: repeats, week: repeatWeek))
+    }
+
+    private func saveHideUntil() {
+        if let pick = hideUntilPick { hideUntil?.onSet(pick, repeatChanged) }
+    }
+
+    /// The repeat picked isn't the one the task has: a Hide Until picked with it answers.
+    private var repeatChanged: Bool { (wholeWeek ? nil : repeats) != currentRepeat }
+
+    /// Repeat is offered for a date (not a week, nor a late bill's date: its repeat went on to
+    /// the next one, and "Never" read as switched off).
+    private var showsRepeat: Bool {
+        offersRepeat && !wholeWeek && !(lateSince != nil && picked == lateSince)
+    }
+
+    /// The repeat menu at the left by its icon, and Reminder at the right (the user,
+    /// 2026-12-09: "remove the word 'repeat' and move the dropdown to the left side next to the
+    /// repeat icon, then on the right side have a 'Reminder' button"). One line: above a task in
+    /// the middle of the screen the popover has about 400pt.
+    private var repeatAndReminderRow: some View {
+        HStack(spacing: 4) {
+            if showsRepeat {
+                // Repeating's arrows, as Weekly's on the options (one icon for repeating, the review's B11).
+                Image(systemName: TaskMode.repeating.symbol)
+                    .font(.system(.subheadline, design: design))
+                    .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                    .hiddenFromVoiceOver()
+                repeatMenu
             }
-            .pickerStyle(.menu)
-            .tint(accent)
+            Spacer(minLength: 8)
+            if let reminder { reminderButton(reminder) }
+        }
+    }
+
+    /// The repeats for the date picked, as Google Calendar offers them (the design, 2026-12-09):
+    /// Never, Every 2 Weeks, "Every Month (on the 12th)", "Every Month (on the 2nd Saturday)",
+    /// "Every Month (on the last Saturday)" where the date is also its month's last Saturday,
+    /// Every Year; then Hide Until for a repeat that has it. Closed, short words ("Every 2nd
+    /// Sat"), so Reminder stays beside it on an SE; its label is the same whatever's checked
+    /// under Hide Until.
+    private var repeatMenu: some View {
+        let retro = Theme.isRetro(theme)
+        let closed = repeats.map { $0.closedLabel(on: picked, week: repeatWeek) } ?? "Never"
+        return Menu {
+            Picker("Repeat", selection: repeatItem) {
+                ForEach(repeatItems, id: \.self) { item in Text(itemLabel(item)).tag(item) }
+            }
+            .pickerStyle(.inline)
+            if !hideChoices.isEmpty {
+                Section("Hide Until") {
+                    Picker("Hide Until", selection: Binding(get: { shownShows ?? .weekBefore }, set: { showsPick = $0 })) {
+                        ForEach(hideChoices, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(retro ? closed.uppercased() : closed)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(.footnote, design: design).weight(.semibold))
+            }
+            // Retro's monospaced capitals a size under Reminder's: at the body size "EVERY 2ND SAT"
+            // left Reminder "REMIND…" on a 17 Pro, and at Reminder's own size on an SE.
+            .font(retro ? .system(.footnote, design: .monospaced) : .system(.body, design: design))
+            .foregroundStyle(accent)
+            .lineLimit(1)
             // One line: "Every Month" wrapped in two.
             .fixedSize()
-            .accessibilityIdentifier("Repeat")
+            .contentShape(Rectangle())
+            .touchHeight()
         }
+        .tint(accent)
+        .accessibilityLabel("Repeat")
+        .accessibilityValue(repeats.map { $0.words(on: picked, week: repeatWeek) } ?? "Never")
+        .accessibilityIdentifier("Repeat")
+    }
+
+    /// The menu's items for the date picked: Every Month on its weekday's place, and the last as
+    /// well where the date is also its month's last of its weekday. With no date yet, the plain
+    /// kinds.
+    private var repeatItems: [RepeatItem] {
+        var items: [RepeatItem] = [.never, .everyTwoWeeks, .monthly]
+        if let picked {
+            let own = DateRepeat.weekOfMonth(picked)
+            items.append(.weekday(own))
+            let utc = Calendar.weekDates(in: TimeZone(identifier: "UTC")!)
+            if own != -1, DateRepeat.isLastOfItsWeekday(picked, calendar: utc) { items.append(.weekday(-1)) }
+        }
+        // (The one checked is always there, even a place saved that the date doesn't have.)
+        if case .weekday = selectedItem, !items.contains(selectedItem) { items.append(selectedItem) }
+        // The task's own Every N Days or Months, while it has one.
+        if let currentRepeat, let n = currentRepeat.number(currentRepeatWeek), currentRepeat == .everyDays || currentRepeat == .everyMonths {
+            items.append(.every(currentRepeat, n))
+        }
+        if case .every = selectedItem, !items.contains(selectedItem) { items.append(selectedItem) }
+        return items + [.yearly]
+    }
+
+    /// Every Month (by the date)'s item for the date picked: on the day the task repeats on while
+    /// that's its own date and it repeats by its day (a rent for the 31st, dated Nov 30 in
+    /// November, is "on the 31st": it said "on the 30th", the final review, 2026-12-10); else
+    /// the date picked's own day, as Set saves it.
+    static func monthlyItemLabel(picked: DayKey, current: DayKey?, currentRepeat: DateRepeat?, currentRepeatDay: Int?) -> String {
+        let day = picked == current && currentRepeat == .monthly ? currentRepeatDay : nil
+        return DateRepeat.monthly.menuLabel(on: picked, week: nil, day: day)
+    }
+
+    private func itemLabel(_ item: RepeatItem) -> String {
+        switch item {
+        case .never: "Never"
+        case .everyTwoWeeks: DateRepeat.everyTwoWeeks.label
+        case .monthly: picked.map { Self.monthlyItemLabel(picked: $0, current: current, currentRepeat: currentRepeat,
+                                                          currentRepeatDay: currentRepeatDay) } ?? DateRepeat.monthly.label
+        case .weekday(let week): picked.map { DateRepeat.monthlyWeekday.menuLabel(on: $0, week: week) } ?? DateRepeat.monthlyWeekday.label
+        case .yearly: DateRepeat.yearly.label
+        case .every(let kind, let n): kind.closedLabel(on: picked, week: n)
+        }
+    }
+
+    /// The item checked: the kind picked and, on its weekday, its place.
+    private var selectedItem: RepeatItem {
+        switch repeats {
+        case nil: .never
+        case .everyTwoWeeks: .everyTwoWeeks
+        case .monthly: .monthly
+        case .monthlyWeekday: .weekday(repeatWeek ?? picked.map(DateRepeat.weekOfMonth) ?? 1)
+        case .yearly: .yearly
+        case .everyDays: .every(.everyDays, repeatWeek ?? 0)
+        case .everyMonths: .every(.everyMonths, repeatWeek ?? 0)
+        }
+    }
+
+    /// The menu's selection as the kind and, on its weekday, the place.
+    private var repeatItem: Binding<RepeatItem> {
+        Binding { selectedItem } set: { item in
+            switch item {
+            case .never: repeats = nil; repeatWeek = nil
+            case .everyTwoWeeks: repeats = .everyTwoWeeks; repeatWeek = nil
+            case .monthly: repeats = .monthly; repeatWeek = nil
+            case .weekday(let week): repeats = .monthlyWeekday; repeatWeek = week
+            case .yearly: repeats = .yearly; repeatWeek = nil
+            case .every(let kind, let n): repeats = kind; repeatWeek = n
+            }
+        }
+    }
+
+    /// "Reminder", or the task's time ("9:00 AM", a bell with an alert), outlined like the
+    /// options' Time.
+    private func reminderButton(_ reminder: Reminder) -> some View {
+        let retro = Theme.isRetro(theme)
+        let now = shownTime
+        let isSet = now?.time != nil
+        let hasAlert = isSet && (now?.alertMinutesBefore != nil || now?.alertAt != nil)
+        let color = isSet ? accent : Theme.textSecondary(theme, rc: rc)
+        let shown = now?.time.map { TaskTime.text($0) } ?? (retro ? "REMINDER" : "Reminder")
+        return Button { showsReminder = true } label: {
+            HStack(spacing: 4) {
+                Image(systemName: isSet && !hasAlert ? "clock" : hasAlert ? "bell.fill" : "bell")
+                Text(shown)
+                    .foregroundStyle(isSet ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+            }
+            .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
+                shape.fill(isSet ? color.opacity(0.18) : Color.clear)
+                shape.stroke(isSet ? color : Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: isSet ? 1.5 : 1)
+            }
+            .contentShape(Rectangle())
+            .touchTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Reminder")
+        .accessibilityValue(now?.time.map { "\(TaskTime.text($0)), \(TaskTime.alertWords(now?.alertMinutesBefore, at: now?.alertAt))" } ?? "None")
+        .accessibilityHint("Sets a time and an alert for the task")
+        .accessibilityIdentifier("Date Reminder")
     }
 
     // MARK: Month
@@ -348,22 +692,35 @@ struct ExpiryPicker: View {
             .contentShape(Rectangle())
     }
 
-    /// "Until Thu, Dec 25, then it's left behind" (it stays, ran out, until the week ends, then
-    /// Last Week lists it), for a week "Until Sun, Dec 28 (week of Dec 22)";
+    /// "Until Thu, Dec 25, then it's left behind" (it stays until the week ends, "was Thu", then
+    /// Last Week lists it), for a week "Until Sun, Dec 28 (week of Dec 22)"; a deadline's
+    /// "Due Thu, Dec 25, stays until it's done";
     /// repeating, "Thu, Dec 25, then every year" (in the week of each date, as One-Time; the
     /// options' mode shows it).
     private var summary: String {
-        Self.summary(picked: picked, wholeWeek: wholeWeek, repeats: repeats, lateSince: lateSince, calendar: calendar)
+        Self.summary(picked: picked, wholeWeek: wholeWeek, repeats: repeats, repeatWeek: repeatWeek, lateSince: lateSince,
+                     isDeadline: isDeadline, calendar: calendar)
+    }
+
+    /// A weekday repeat's summary, "Sat, Dec 12, then every 2nd Saturday": one line.
+    private var summaryIsOneLine: Bool {
+        picked != nil && !wholeWeek && picked != lateSince && repeats == .monthlyWeekday
     }
 
     /// The summary for `picked`; a late bill's own date (`lateSince`), `TaskOptionsPicker.lateHint`.
-    static func summary(picked: DayKey?, wholeWeek: Bool, repeats: DateRepeat?, lateSince: DayKey?, calendar: Calendar) -> String {
+    /// On its weekday: "Sat, Dec 12, then every 2nd Saturday", and `spoken`, for VoiceOver,
+    /// "Sat, Dec 12, then every month on the second Saturday".
+    static func summary(picked: DayKey?, wholeWeek: Bool, repeats: DateRepeat?, repeatWeek: Int? = nil, lateSince: DayKey?,
+                        isDeadline: Bool = false, calendar: Calendar, spoken: Bool = false) -> String {
         guard let picked else { return wholeWeek ? "Pick the task's last week" : "Pick the task's last day" }
         if !wholeWeek, picked == lateSince { return TaskOptionsPicker.lateHint(since: picked) }
         let last = picked.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
-        if !wholeWeek, let repeats { return "\(last), then \(repeats.words)" }
-        guard wholeWeek else { return "Until \(last), then it's left behind" }
+        if !wholeWeek, let repeats {
+            let words = spoken ? repeats.words(on: picked, week: repeatWeek) : repeats.summaryWords(on: picked, week: repeatWeek)
+            return "\(last), then \(words)"
+        }
         let start = picked.adding(days: -6).date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
-        return "Until \(last) (week of \(start)), then it's left behind"
+        let when = wholeWeek ? "\(last) (week of \(start))" : last
+        return isDeadline ? "Due \(when), stays until it's done" : "Until \(when), then it's left behind"
     }
 }

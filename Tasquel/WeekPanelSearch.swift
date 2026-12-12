@@ -19,6 +19,9 @@ struct WeekPanelSearchField: View {
     let theme: AppearanceMode
     let rc: RetroColor
     let onClose: () -> Void
+    /// What the empty field says, and what its ✕ does to VoiceOver (Help's search has its own).
+    var placeholder = "Tasks and list items"
+    var closeHint = "Shows the groups again"
     @FocusState private var isFocused: Bool
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 44
 
@@ -28,7 +31,7 @@ struct WeekPanelSearchField: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                     .hiddenFromVoiceOver()
-                TextField("Tasks and list items", text: $words)
+                TextField(placeholder, text: $words)
                     .focused($isFocused)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
@@ -48,7 +51,7 @@ struct WeekPanelSearchField: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close Search")
-            .accessibilityHint("Shows the groups again")
+            .accessibilityHint(closeHint)
         }
         // The keyboard comes with it.
         .onAppear { isFocused = true }

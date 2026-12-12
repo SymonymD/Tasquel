@@ -59,6 +59,8 @@ final class TaskLines {
         for category in week.categories {
             for task in category.tasks { record(task) }
         }
+        // A task skipped for the week is still in its line (`Week.skippedTasks`).
+        for skipped in week.skippedTasks ?? [] { record(skipped.task) }
     }
 
     func note(_ task: ChecklistTask) {
@@ -81,6 +83,12 @@ final class TaskLines {
                     // worked out when asked.
                     if up == task.id { firstKnown[task.id] = up } else if let first = firstKnown[up] { firstKnown[task.id] = first }
                 }
+            }
+            // A task skipped for the week is still in its line (`Week.skippedTasks`).
+            for skipped in week.skippedTasks ?? [] {
+                let task = skipped.task, up = task.copiedFrom ?? task.id
+                source[task.id] = up
+                if up == task.id { firstKnown[task.id] = up } else if let first = firstKnown[up] { firstKnown[task.id] = first }
             }
         }
         for noted in pending {

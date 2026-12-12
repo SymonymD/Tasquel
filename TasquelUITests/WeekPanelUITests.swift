@@ -48,12 +48,12 @@ final class WeekPanelUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Call the bank\n")
+        // The options wait for words (the user, 2026-12-09): typed, then One-Time, added from them.
+        field.typeText("Fix the gate")
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         pickNewTaskOption(app, "One-Time")
-        closePopover(app)
+        pickNewTaskOption(app, "Add Task")
         XCTAssertTrue(app.buttons["New task options: Checkbox, One-Time"].waitForExistence(timeout: 3), "One-Time picked")
-        field.tap()
-        field.typeText("Fix the gate\n")
         closeKeyboard(app)
         app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         app.buttons["Add a date"].firstMatch.tap()
@@ -218,7 +218,7 @@ final class WeekPanelUITests: XCTestCase {
         let repeatMenu = app.buttons["Repeat"].firstMatch
         XCTAssertTrue(repeatMenu.waitForExistence(timeout: 3), "a date can repeat")
         repeatMenu.tap()
-        let monthly = app.buttons["Every Month"].firstMatch
+        let monthly = app.buttons["Every Month (on the 20th)"].firstMatch
         XCTAssertTrue(monthly.waitForExistence(timeout: 3))
         monthly.tap()
         XCTAssertTrue(app.staticTexts["Fri, Nov 20, then every month"].waitForExistence(timeout: 3))
@@ -297,14 +297,21 @@ final class WeekPanelUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["DAY"].exists, "this week's: just Day")
         try XCTUnwrap(app.buttons.matching(NSPredicate(format: "label == %@", "Add Task")).allElementsBoundByIndex.last).tap()
         XCTAssertTrue(app.staticTexts["Added to next week"].waitForExistence(timeout: 5))
-        app.buttons["Moved OK"].tap()
+        // The screen stays (2026-12-08); Show goes there.
+        app.buttons["Moved Show"].tap()
 
         let options = app.buttons["New task options: Checkbox, Repeating"]
         if !options.waitForExistence(timeout: 3) { _ = app.addTaskField }
         XCTAssertTrue(options.waitForExistence(timeout: 3), "next week's add row keeps Repeating")
+        // The options wait for words (the user, 2026-12-09): one typed, then taken back.
+        let nextField = app.addTaskField
+        if !app.keyboards.firstMatch.exists { nextField.tap() }
+        nextField.typeText("Bins")
         options.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["DAY · NEXT WEEK"].waitForExistence(timeout: 3), "the Day row says which week")
         closePopover(app)
+        if !app.keyboards.firstMatch.exists { nextField.tap() }
+        nextField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
         closeKeyboard(app)
 
         let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
@@ -335,13 +342,12 @@ final class WeekPanelUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Paint the fence\n")
-        // One-Time, picked.
+        // One-Time, picked: typed first, as the options wait for words (the user, 2026-12-09).
+        field.typeText("Call the plumber")
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         pickNewTaskOption(app, "One-Time")
-        closePopover(app)
+        pickNewTaskOption(app, "Add Task")
         XCTAssertTrue(app.buttons["New task options: Checkbox, One-Time"].waitForExistence(timeout: 3), "One-Time picked")
-        field.tap()
-        field.typeText("Call the plumber\n")
         closeKeyboard(app)
         app.terminate()
 

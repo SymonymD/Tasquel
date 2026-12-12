@@ -17,8 +17,8 @@ final class ReviewFixesUITests: XCTestCase {
     }
 
     /// 2: typed words, a date in a later week from the options popup, then the popup's Add
-    /// Task: the screen follows the task there and the keyboard goes. It stayed up with no
-    /// field to type in, the bottom bar gone.
+    /// Task: the keyboard goes for the pop-up saying where the task went (the screen stays,
+    /// 2026-12-08). It stayed up with no field to type in, the bottom bar gone.
     @MainActor
     func testPopupAddToAnotherWeekPutsTheKeyboardAway() throws {
         let app = launch(["-isolatedData"])
@@ -41,7 +41,7 @@ final class ReviewFixesUITests: XCTestCase {
         let thisWeek = weekTitle(app)
         app.buttons["Add Task"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Moved OK"].waitForExistence(timeout: 5))
-        XCTAssertNotEqual(weekTitle(app), thisWeek, "the screen followed the task")
+        XCTAssertEqual(weekTitle(app), thisWeek, "the screen stays")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "no keyboard left behind")
         app.buttons["Moved OK"].tap()
         XCTAssertTrue(app.buttons["Previous week"].waitForExistence(timeout: 3), "the bottom bar is back")
@@ -61,17 +61,16 @@ final class ReviewFixesUITests: XCTestCase {
         XCTAssertLessThan(name.frame.height, 260, "a few lines, not one per word")
     }
 
-    /// 4: in a card's edit mode at the largest text size the Just this week chip stays on
-    /// the card and the Completed line stays readable.
+    /// 4: in a card's edit mode at the largest text size the Completed line stays readable.
+    /// (Its Just this week chip went on 2026-12-10.)
     @MainActor
-    func testJustThisWeekChipFitsAtLargestText() throws {
+    func testCompletedLineInEditModeAtLargestText() throws {
         let app = launch(["-demoData", "-demoToday", "2026-11-11"] + Self.largestText)
         openCard("Errands", in: app)
         app.editCard("Errands")
-        let chip = app.descendants(matching: .any)["Just this week chip"].firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 3))
         let completed = app.staticTexts["1 of 4 complete"].firstMatch
-        XCTAssertLessThanOrEqual(chip.frame.maxX, app.windows.firstMatch.frame.maxX - 16, "the chip stays on the card")
+        XCTAssertTrue(completed.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.descendants(matching: .any)["Just this week chip"].exists, "no chip")
         XCTAssertGreaterThan(completed.frame.width, 40, "the Completed line is still there")
     }
 

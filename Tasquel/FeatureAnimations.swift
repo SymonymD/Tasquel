@@ -19,6 +19,18 @@ nonisolated struct TourLookKey: EnvironmentKey {
     static let defaultValue = TourLook()
 }
 
+extension TourLook {
+    /// The drawings' colors in a look: Light, Dark and System keep the drawings' own green.
+    /// The tour's and Help's (the tour's own until 2026-12-06).
+    @MainActor static func of(_ theme: AppearanceMode, rc: RetroColor) -> TourLook {
+        var look = TourLook()
+        if Theme.isRetro(theme) || Theme.isSeasonal(theme) { look.done = Theme.dotComplete(theme, rc: rc) }
+        look.onAccent = Theme.onAccent(theme)
+        if Theme.hasOwnBackground(theme) { look.card = Theme.cardFill(theme) }
+        return look
+    }
+}
+
 extension EnvironmentValues {
     var tourLook: TourLook {
         get { self[TourLookKey.self] }

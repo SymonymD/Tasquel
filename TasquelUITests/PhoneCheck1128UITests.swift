@@ -31,16 +31,15 @@ final class PhoneCheck1128UITests: XCTestCase {
     }
 
     /// "Drink 8 glasses of water a day" by Smart Add, saved as read.
+    @MainActor
     private func addWaterGoal(_ app: XCUIApplication) {
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Drink 8 glasses of water a day")
         app.buttons["Smart Add"].tap()
-        let save = app.buttons["Save Goal"]
-        XCTAssertTrue(save.waitForExistence(timeout: 10))
-        save.tap()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 3))
+        // Its settings stay shut (the user, 2026-12-11).
+        _ = app.goalSliders(for: "Drink")
         closeKeyboard(app)
     }
 

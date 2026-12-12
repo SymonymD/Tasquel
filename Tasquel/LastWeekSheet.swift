@@ -203,7 +203,7 @@ struct LastWeekSheet: View {
 
     private func leftBehindSection(_ rollUp: WeekRollUp) -> some View {
         cardSections(rollUp.leftBehind, empty: "Nothing left behind",
-                     footer: "Not done last week, and not in this one: One-Time tasks, and tasks whose date ran out. Bring one to this week, carrying over until it's done.") { item in
+                     footer: "Not done last week, and not in this one: One-Time tasks, and tasks whose date went by. Bring one to this week, carrying over until it's done.") { item in
             let ranOut = rollUp.ranOut.contains(item.id)
             HStack(spacing: 12) {
                 Image(systemName: ranOut ? "calendar.badge.exclamationmark" : TaskMode.oneTime.symbol)
@@ -261,11 +261,16 @@ struct LastWeekSheet: View {
     }
 
     /// Consecutive items of one card together (they come in the cards' order).
-    private func byCard(_ items: [WeekOverview.Item]) -> [CardItems] {
+    private func byCard(_ items: [WeekOverview.Item]) -> [CardItems] { Self.byCard(items) }
+
+    /// Rows under their card, by the card's name: a card's ID changes every week, so after a
+    /// break the same card from two weeks was two sections, two "Orders" (Priya, the switcher
+    /// study 2026-12-07). Cards in the order they first come.
+    static func byCard(_ items: [WeekOverview.Item]) -> [CardItems] {
         var cards: [CardItems] = []
         for item in items {
-            if let last = cards.indices.last, cards[last].id == item.categoryID {
-                cards[last].items.append(item)
+            if let at = cards.firstIndex(where: { $0.name.caseInsensitiveCompare(item.categoryName) == .orderedSame }) {
+                cards[at].items.append(item)
             } else {
                 cards.append(CardItems(id: item.categoryID, name: item.categoryName, symbol: item.symbol, items: [item]))
             }
@@ -273,7 +278,7 @@ struct LastWeekSheet: View {
         return cards
     }
 
-    private struct CardItems: Identifiable {
+    struct CardItems: Identifiable {
         let id: UUID
         let name: String
         let symbol: String
@@ -356,12 +361,13 @@ struct LastWeekSheet: View {
         return detail.map { "\($0) · \(week)" } ?? week
     }
 
-    /// "ran out Dec 2", and for one that repeats by its date, "back Jan 15".
+    /// "was Dec 2", and for one that repeats by its date, "back Jan 15" ("ran out" until
+    /// 2026-12-08, the user's word for a date gone by).
     private func ranOutText(_ item: WeekOverview.Item, backOn: DayKey?) -> String {
         func shown(_ day: DayKey) -> String {
             day.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
         }
-        let ran = item.task.expiresOn.map { "ran out \(shown($0))" } ?? "ran out"
+        let ran = item.task.expiresOn.map { "was \(shown($0))" } ?? "date gone by"
         return backOn.map { "\(ran) · back \(shown($0))" } ?? ran
     }
 

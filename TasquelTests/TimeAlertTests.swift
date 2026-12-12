@@ -200,11 +200,17 @@ struct TimeAlertTests {
         #expect(store.timeAlerts.isEmpty)
     }
 
-    @Test("Snooze's buttons: in 1 hour from now; tomorrow, a day after the alert's moment")
-    func snoozeTimes() {
-        let now = at(4, 19, 7), moment = at(4, 19)
-        #expect(TaskNotifications.snoozeUntil(hour: true, alertMoment: moment, now: now, calendar: clock.calendar) == at(4, 20, 7))
-        #expect(TaskNotifications.snoozeUntil(hour: false, alertMoment: moment, now: now, calendar: clock.calendar) == at(5, 19))
+    @Test("Snooze's buttons: in 1 hour from now; tomorrow, the day after today at the alert's time")
+    func snoozeTimes() throws {
+        let id = try timed("Call Mom", mode: .oneTime, time: 19 * 60)
+        store.setTaskDay(categoryID: card.id, taskID: id, day: 4)  // today, Wednesday
+        let line = try #require(lineOf(id))
+        clock.now = at(4, 19, 7)
+        store.snoozeAlert(line: line, from: day(4), hour: true, alertMoment: at(4, 19))
+        #expect(store.timeAlerts.map(\.moment) == [at(4, 20, 7)])
+        store.snoozedAlerts = []
+        store.snoozeAlert(line: line, from: day(4), hour: false, alertMoment: at(4, 19))
+        #expect(store.timeAlerts.map(\.moment) == [at(5, 19)])
     }
 
     private func lineOf(_ id: UUID) -> UUID? {
@@ -220,11 +226,12 @@ struct TimeAlertTests {
         #expect(store.expiryReminders.map(\.day) == [day(6)])
         #expect(store.expiryReminders.first?.time == ExpiryReminder.defaultTime)
         store.setExpiryReminder(daysBefore: 0, time: 8 * 60 + 30)
-        #expect(store.expiryReminders.map(\.title) == ["Plan expires today"])
+        // A Carry Over task's date is a deadline: "due" (2026-12-08).
+        #expect(store.expiryReminders.map(\.title) == ["Plan is due today"])
         #expect(store.expiryReminders.map(\.day) == [day(7)])
         #expect(store.expiryReminders.first?.time == 8 * 60 + 30)
         store.setExpiryReminder(daysBefore: 2, time: 18 * 60)
-        #expect(store.expiryReminders.map(\.title) == ["Plan expires Saturday"])
+        #expect(store.expiryReminders.map(\.title) == ["Plan is due Saturday"])
         #expect(store.expiryReminders.map(\.day) == [day(5)])
         let again = Self.store(in: directory, clock: clock)
         #expect(again.expiryReminderDaysBefore == 2 && again.expiryReminderTime == 18 * 60)

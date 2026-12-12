@@ -17,6 +17,108 @@ final class TimeAlertUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
     }
 
+    /// A day mark with a time opens its popup above or below it, never beside it (the user,
+    /// 2026-12-09: Done was cut off). Anchored at a point, iOS put it beside the mark, in the
+    /// room right of it, where the time and Weekly went under the Day title and the popup,
+    /// sized for one line, cut off its bottom.
+    @MainActor
+    func testDayMarkPopupOpensUnderTheMark() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        // Today, never a day gone by: "Friday" on a Saturday went to next week (2026-12-12).
+        addTask.typeText("Gift today 9am\n")
+        let mark = app.buttons["Change day of Gift"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 5))
+        app.buttons["Done"].firstMatch.tap()  // the keyboard
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+        mark.tap()
+        let time = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch
+        XCTAssertTrue(time.waitForExistence(timeout: 3))
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertLessThan(done.frame.minX, mark.frame.minX, "the popup isn't beside the mark")
+        let title = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Day")).firstMatch
+        XCTAssertTrue(title.exists)
+        XCTAssertEqual(time.frame.midY, title.frame.midY, accuracy: 12, "the time on the Day title's line")
+    }
+
+    /// A date's calendar has Reminder (the user, 2026-12-09: from the date under a task, "that's
+    /// where I was expecting to see a 'Reminder' option"): the repeat menu at the left by its
+    /// icon, Reminder at the right, opening the Time page in the calendar's place; Set there
+    /// comes back to the calendar, the date picked still picked, and the calendar's Set saves
+    /// them all (the user, 2026-12-09: with only a reminder changed, Set was grey); Cancel none.
+    @MainActor
+    func testReminderFromTheDate() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText("Gifts")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        let addDate = app.buttons["Add a date"]
+        XCTAssertTrue(addDate.waitForExistence(timeout: 3))
+        addDate.tap()
+        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Date Reminder"].exists, "the add row's calendar has it too")
+        let day = Calendar.current.date(byAdding: .day, value: 2, to: Date())!
+        if !Calendar.current.isDate(day, equalTo: Date(), toGranularity: .month) { app.buttons["Next month"].tap() }
+        app.buttons[day.formatted(.dateTime.weekday(.wide).month(.wide).day())].tap()
+        app.buttons["Set"].tap()
+        app.buttons["Add Task"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Gifts"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["Done"].firstMatch.tap()  // the keyboard
+
+        let mark = app.buttons["Change date of Gifts"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 3))
+        mark.tap()
+        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
+        let reminder = app.buttons["Date Reminder"]
+        XCTAssertTrue(reminder.exists, "Reminder in the date's calendar")
+        XCTAssertEqual(reminder.label, "Reminder")
+        XCTAssertEqual(reminder.value as? String, "None")
+        let repeats = app.buttons["Repeat"]
+        XCTAssertTrue(repeats.exists)
+        XCTAssertLessThan(repeats.frame.midX, reminder.frame.midX, "the repeat menu at the left, Reminder at the right")
+        XCTAssertEqual(repeats.frame.midY, reminder.frame.midY, accuracy: 6, "on one row")
+        XCTAssertFalse(app.staticTexts["Repeat"].exists, "no word Repeat, its icon says it")
+
+        // A day picked, then Reminder: the Time page, and back to the calendar with that day.
+        let other = Calendar.current.date(byAdding: .day, value: 3, to: Date())!
+        if !Calendar.current.isDate(other, equalTo: day, toGranularity: .month) { app.buttons["Next month"].tap() }
+        let otherDay = app.buttons[other.formatted(.dateTime.weekday(.wide).month(.wide).day())]
+        otherDay.tap()
+        reminder.tap()
+        XCTAssertTrue(app.staticTexts["Time"].waitForExistence(timeout: 3), "the Time page")
+        XCTAssertFalse(app.staticTexts["Until"].exists, "in the calendar's place")
+        app.buttons["Set"].tap()  // 9:00 AM, at the time
+        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3), "back to the calendar")
+        XCTAssertTrue(otherDay.isSelected, "the day picked is still picked")
+        XCTAssertTrue((reminder.value as? String ?? "").hasPrefix("9:00"), "Reminder shows the time")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Until"].waitForNonExistence(timeout: 3))
+
+        // Cancel kept neither the day nor the time.
+        let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options:")).firstMatch
+        options.tap()
+        XCTAssertTrue(app.buttons["Add a time"].waitForExistence(timeout: 3), "Cancel left no time")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add a time"].waitForNonExistence(timeout: 3))
+
+        // A reminder alone: the calendar's Set saves it.
+        mark.tap()
+        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
+        reminder.tap()
+        XCTAssertTrue(app.staticTexts["Time"].waitForExistence(timeout: 3))
+        app.buttons["Set"].tap()
+        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
+        let set = app.buttons["Set"]
+        XCTAssertTrue(set.isEnabled, "Set saves the reminder, the date as it was")
+        set.tap()
+        XCTAssertTrue(app.staticTexts["Until"].waitForNonExistence(timeout: 3), "and closes")
+        options.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch.waitForExistence(timeout: 3),
+                      "the task has the time")
+    }
+
     @MainActor
     func testAddRowTimeGoesOnTheTask() throws {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
@@ -40,6 +142,86 @@ final class TimeAlertUITests: XCTestCase {
                       "the task has it")
     }
 
+    /// A time gone by on an unfinished task turns orange with its bell (the user, 2026-12-08),
+    /// which VoiceOver hears as "time passed"; one still to come doesn't, nor once it's done.
+    @MainActor
+    func testTimeGoneByIsMarked() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        let movie = app.staticTexts["Movie"].firstMatch, show = app.staticTexts["Show"].firstMatch
+        // Return with a time runs Smart Add's rules: the field is free again once it's added.
+        addTask.typeText("Movie 12:01am\n")
+        XCTAssertTrue(movie.waitForExistence(timeout: 5))
+        addTask.typeText("Show 11:59pm\n")
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        app.buttons["Done"].firstMatch.tap()  // the keyboard
+        XCTAssertTrue((movie.value as? String ?? "").contains("time passed"), "12:01 AM has gone by")
+        XCTAssertFalse((show.value as? String ?? "").contains("time passed"), "11:59 PM is still to come")
+        app.buttons["Complete Movie"].firstMatch.tap()
+        XCTAssertFalse((movie.value as? String ?? "").contains("time passed"), "done")
+    }
+
+    /// The Alert menu (the user, 2026-12-08): 1 Day Before for a task with a day, 1 Week Before
+    /// only with a date, and Custom…, a date and time of its own under the menu; the page still
+    /// fits the options.
+    @MainActor
+    func testAlertADayBeforeOrAtADateOfItsOwn() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText("Dentist")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        let friday = app.buttons["Friday"].firstMatch
+        XCTAssertTrue(friday.waitForExistence(timeout: 3))
+        friday.tap()
+        app.buttons["Add a time"].tap()
+        let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "At the time", "At the time")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 3))
+        menu.tap()
+        XCTAssertTrue(app.buttons["1 day before"].waitForExistence(timeout: 3), "with a day")
+        XCTAssertFalse(app.buttons["1 week before"].exists, "a week before needs a date")
+        app.buttons["Custom…"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 3), "its date and time under the menu")
+        let set = app.buttons["Set"]
+        XCTAssertTrue(set.isHittable, "the page still fits")
+        set.tap()
+        let picked = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch
+        XCTAssertTrue(picked.waitForExistence(timeout: 3))
+        XCTAssertFalse(picked.label.hasSuffix("At the time"), picked.label)
+        XCTAssertFalse(picked.label.hasSuffix("No alert"), picked.label)
+    }
+
+    /// At accessibility sizes the add row's options are a sheet: a menu in it (the Alert menu)
+    /// brought the add field's keyboard back over it as it closed, hiding Add Task (Linda, the
+    /// switcher study of 2026-12-07). The keyboard comes back once the options close.
+    @MainActor
+    func testAlertMenuLeavesTheKeyboardDownAtLargeSizes() throws {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 3) { app.buttons["Skip"].tap() }
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText("Pills")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        let time = app.buttons["Add a time"]
+        XCTAssertTrue(time.waitForExistence(timeout: 3))
+        time.tap()
+        let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "At the time", "At the time")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 3))
+        menu.tap()
+        app.buttons["15 min before"].tap()
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "no keyboard over the options")
+        app.buttons["Set"].tap()
+        let add = app.buttons["Add Task"]
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        XCTAssertTrue(add.isHittable, "Add Task isn't under a keyboard")
+        add.tap()
+        XCTAssertTrue(app.staticTexts["Pills"].firstMatch.waitForExistence(timeout: 3))
+    }
+
     @MainActor
     func testRemindersRows() throws {
         app.buttons["Settings"].tap()
@@ -61,6 +243,11 @@ final class TimeAlertUITests: XCTestCase {
         remind.tap()
         app.buttons["On the Day"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "on the day of a task's date")).firstMatch
+            .waitForExistence(timeout: 3), "the footer says when")
+        // A week before (the user, 2026-12-08).
+        remind.tap()
+        app.buttons["1 Week Before"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "a week before a task's date")).firstMatch
             .waitForExistence(timeout: 3), "the footer says when")
 
         let expiry = app.switches["Expiration Reminders"]
