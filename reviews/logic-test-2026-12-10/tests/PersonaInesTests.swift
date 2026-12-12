@@ -347,9 +347,11 @@ final class InesLife {
         dump("S2 Sun Jan 31")
         for name in ["meditate", "credit card", "book club", "haircut", "food bank"] { whereIs(name) }
         if let g = phone.find("gym", in: "Fitness"), g.mode == .repeating {
-            phone.skip("gym", in: "Fitness")
-            step("S2.14 gym skipped")
-            phone.undo()
+            // Since 2026-12-12 a Skip counts down under the task with its own Undo; it sets no
+            // delete's Undo.
+            phone.startSkip("gym", in: "Fitness")
+            step("S2.14 gym's Skip counting down")
+            phone.undoSkip("gym", in: "Fitness")
             step("S2.15 skip undone")
             expect(phone.find("gym", in: "Fitness") != nil, "Undo didn't bring the skipped gym back")
             phone.skip("gym", in: "Fitness")
@@ -420,14 +422,16 @@ final class InesLife {
             step("S3 meditate \(phone.today)")
             if phone.today == phone.day(2100, 3, 10) {
                 // Wed Mar 10, 7 PM: book club's 1 Day Before alert; she taps it.
-                if let a = phone.alerts(for: "book club").first(where: { $0.day == phone.day(2100, 3, 11) }) {
+                // The name keeps a month's weekday since 2026-12-11 ("book club Thursday"), so by prefix.
+                let bookAlerts = phone.store.timeAlerts.filter { $0.title.lowercased().hasPrefix("book club") }
+                if let a = bookAlerts.first(where: { $0.day == phone.day(2100, 3, 11) }) {
                     phone.waitFor(a)
                     let shown = phone.tapAlert(a)
                     expect(shown != nil, "a tap on book club's 1 Day Before alert found no task")
                     step("S3.3 book club alert tapped")
                     phone.viewToday()
                 } else {
-                    expect(false, "no 1 Day Before alert for book club on Mar 11: \(phone.alerts(for: "book club").map { "\($0.day)@\($0.moment)" })")
+                    expect(false, "no 1 Day Before alert for book club on Mar 11: \(bookAlerts.map { "\($0.day)@\($0.moment)" })")
                 }
             }
             if phone.today == phone.day(2100, 3, 11) { phone.tick("book club", in: "Personal"); step("S3.4 book club done") }

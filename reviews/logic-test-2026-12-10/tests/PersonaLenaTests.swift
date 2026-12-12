@@ -192,17 +192,21 @@ final class LenaLife {
             phone.closeCard("Home")
             expect(phone.find("Groceries", in: "Home")?.isListFolded == true, "closing Home didn't fold the list")
             step("S1 Oct 5, list unchecked and folded")
-            // Practice off this Tuesday: Skip, Undo, then Skip for real.
+            // Practice off this Tuesday: Skip, Undo, then Skip for real. Since 2026-12-12 a Skip
+            // counts down under the task with its own Undo (`beginSkip`, `cancelSkip`); it sets
+            // no delete's Undo.
             expect(phone.alerts(for: "Soccer practice").contains { $0.day == day(10, 6) }, "no soccer alert Tue Oct 6 before the skip")
-            lenaSkipSoccer(3)
-            expect(soccer(3) == nil, "Soccer Tue still here after Skip")
-            expect(!phone.alerts(for: "Soccer practice").contains { $0.day == day(10, 6) }, "soccer Tue still alerts after Skip")
-            step("S1 Oct 5, soccer Tue skipped")
-            phone.undo()
+            if let t = soccer(3) {
+                s.beginSkip(categoryID: phone.cardID("Kids"), taskID: t.id)
+                step("S1 Oct 5, soccer Tue's Skip counting down")
+                s.cancelSkip(t.id)
+            }
             expect(soccer(3) != nil, "Undo didn't bring Soccer Tue back")
             expect(phone.alerts(for: "Soccer practice").contains { $0.day == day(10, 6) }, "Undo didn't bring soccer Tue's alert back")
             step("S1 Oct 5, skip undone")
             lenaSkipSoccer(3)
+            expect(soccer(3) == nil, "Soccer Tue still here after Skip")
+            expect(!phone.alerts(for: "Soccer practice").contains { $0.day == day(10, 6) }, "soccer Tue still alerts after Skip")
             step("S1 Oct 5, soccer Tue skipped for real")
         }
         // ── Mon Oct 5: Kids just this week, then not; PTA moved and back ───
@@ -280,11 +284,15 @@ final class LenaLife {
                 phone.snooze(alert, hour: true)
                 expect(phone.alerts.contains { $0.id.hasPrefix("snooze|") }, "the snooze isn't listed")
                 step("S1 Oct 8, soccer snoozed")
-                lenaSkipSoccer(5)
-                expect(!phone.alerts.contains { $0.id.hasPrefix("snooze|") && $0.title == "Soccer practice" }, "a snooze still comes for a skipped practice")
-                step("S1 Oct 8, soccer Thu skipped after its snooze")
-                phone.undo()
+                // Since 2026-12-12 a Skip counts down with its own Undo, and one made can't be
+                // undone: she takes it back while it counts (the snooze stays), then ticks it.
+                if let t = soccer(5) {
+                    s.beginSkip(categoryID: phone.cardID("Kids"), taskID: t.id)
+                    step("S1 Oct 8, soccer Thu's Skip counting down after its snooze")
+                    s.cancelSkip(t.id)
+                }
                 expect(soccer(5) != nil, "Undo didn't bring soccer Thu back")
+                expect(phone.alerts.contains { $0.id.hasPrefix("snooze|") && $0.title == "Soccer practice" }, "the snooze went with a Skip taken back")
                 phone.tick("Soccer practice", in: "Kids")  // the first by prefix: Thu (Tue is skipped)
                 step("S1 Oct 8, practice after all")
             } else {
