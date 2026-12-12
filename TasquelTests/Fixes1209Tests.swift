@@ -18,10 +18,10 @@ struct Fixes1209Tests {
         let haircut = try #require(p.store.addTask(categoryID: card, title: "Haircut", mode: .carryOver))
         let saturday = DayKey(year: 2099, month: 3, day: 7)
         p.store.setTaskDate(categoryID: card, taskID: haircut, lastDay: saturday, repeats: .monthly)
-        #expect(p.store.calendarMarks(weekStartingOn: p.store.weekOfDate(saturday))[saturday] == .date, "this one")
+        #expect(p.store.calendarDates(weekStartingOn: p.store.weekOfDate(saturday)).days.contains(saturday), "this one")
         let next = DayKey(year: 2099, month: 4, day: 7)
-        #expect(p.store.calendarMarks(weekStartingOn: p.store.weekOfDate(next))[next] == .date, "next month's")
+        #expect(p.store.calendarDates(weekStartingOn: p.store.weekOfDate(next)).days.contains(next), "next month's")
         let after = DayKey(year: 2099, month: 5, day: 7)
-        #expect(p.store.calendarMarks(weekStartingOn: p.store.weekOfDate(after))[after] == .date, "and the one after")
+        #expect(p.store.calendarDates(weekStartingOn: p.store.weekOfDate(after)).days.contains(after), "and the one after")
     }
 }

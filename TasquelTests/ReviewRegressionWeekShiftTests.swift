@@ -136,7 +136,7 @@ struct ReviewRegressionWeekShiftTests {
         let far = try #require(found(store, "Dentist").first?.week)
         #expect(far == day(2027, 1, 11))
         let reminders = store.expiryReminders.map(\.id)
-        let marksBefore = store.calendarMarks(weekStartingOn: far)
+        let marksBefore = store.calendarDates(weekStartingOn: far)
         let editTimes = store.categoryEditTimes
 
         store.setWeekStartsOnSunday(true)
@@ -144,7 +144,7 @@ struct ReviewRegressionWeekShiftTests {
         print("REVIEW: Sunday starts: Gym \(found(store, "Gym").map { "\($0.week)" }), Dentist \(found(store, "Dentist").map { "\($0.week)" })")
         #expect(found(store, "Gym").map(\.week) == [day(2026, 11, 15)])
         #expect(found(store, "Dentist").map(\.week) == [day(2027, 1, 10)])
-        #expect(store.calendarMarks(weekStartingOn: day(2027, 1, 10))[day(2027, 1, 14)] != nil, "Go to Week marks the date")
+        #expect(store.calendarDates(weekStartingOn: day(2027, 1, 10)).days.contains(day(2027, 1, 14)), "Go to Week marks the date")
         #expect(store.expiryReminders.map(\.id) == reminders, "the same reminder")
         #expect(store.categoryEditTimes == editTimes, "the move isn't a card edit")
 
@@ -155,7 +155,7 @@ struct ReviewRegressionWeekShiftTests {
         #expect(gymAfter.map(\.week) == [day(2026, 11, 16)])
         #expect(gymAfter.first?.task.day(inWeekStarting: day(2026, 11, 16), firstWeekday: Week.monday) == day(2026, 11, 19))
         #expect(found(store, "Dentist").map(\.week) == [far])
-        #expect(store.calendarMarks(weekStartingOn: far) == marksBefore)
+        #expect(store.calendarDates(weekStartingOn: far) == marksBefore)
         #expect(store.categoryEditTimes == editTimes)
 
         let relaunched = regressionStore(clock, directory: directory, defaults: defaults)

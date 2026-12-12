@@ -52,6 +52,18 @@ extension ChecklistStore {
         }
         // `-demoDaysAndPins` (the Seasonal screenshots): 1.1's days, a late task and pins.
         if arguments.contains("-demoDaysAndPins") { addDemoDaysAndPins(in: wi) }
+        // `-demoCalendarDates` (the Weeks calendar's chips): Work, Appointments and Study get a
+        // task dated 1, 2 and 3 days on, beside Errands' birthday in 4.
+        if arguments.contains("-demoCalendarDates") {
+            let dated = ["Q4 planning deck": 1, "Car service": 2, "Finish module 3": 3]
+            for ci in weeks[wi].categories.indices {
+                for ti in weeks[wi].categories[ci].tasks.indices {
+                    guard let days = dated[weeks[wi].categories[ci].tasks[ti].title] else { continue }
+                    weeks[wi].categories[ci].tasks[ti].expiresOn = currentDay.adding(days: days)
+                    weeks[wi].categories[ci].tasks[ti].expirySetOn = currentDay
+                }
+            }
+        }
         // `-demoPromo` (the Thanksgiving promo, 2026-11-16): the cards with no tasks, so the
         // one being added is all there is to see.
         if arguments.contains("-demoPromo") {

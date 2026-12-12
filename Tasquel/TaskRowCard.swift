@@ -344,7 +344,7 @@ struct TaskRowCard: View {
         return needed <= goalFormWidth
     }
     /// Smart Add just added this task: lit like a drop target for a moment.
-    private var isHighlighted: Bool { store.highlightedTaskID == task.id }
+    private var isHighlighted: Bool { store.highlightedTaskIDs.contains(task.id) }
     /// The add-sub-task (or a list's add-item) field is open.
     @State private var isAddingSubtask = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -739,7 +739,8 @@ struct TaskRowCard: View {
         }
         // Tapped in the week's drop-down (`WeekPanel`): once its card has opened, the row
         // scrolls into view and is lit, so it's clear which task it was.
-        .modifier(RevealedFromWeekPanel(store: store, taskID: task.id, isRevealed: store.revealTaskID == task.id,
+        .modifier(RevealedFromWeekPanel(store: store, taskID: task.id, isRevealed: store.revealTaskIDs.contains(task.id),
+                                        scrolls: store.revealTaskIDs.first == task.id,
                                         gridScroll: gridScroll, reduceMotion: reduceMotion))
         // Smart Add's highlight fades after a moment. If the row goes meanwhile (Undo), it's
         // cleared at once.
@@ -748,9 +749,9 @@ struct TaskRowCard: View {
             try? await Task.sleep(for: .seconds(0.7))
             guard isHighlighted else { return }
             if Task.isCancelled {
-                store.highlightedTaskID = nil
+                store.highlightedTaskIDs.remove(task.id)
             } else {
-                withAnimation(.easeOut(duration: 0.3)) { store.highlightedTaskID = nil }
+                _ = withAnimation(.easeOut(duration: 0.3)) { store.highlightedTaskIDs.remove(task.id) }
             }
         }
         // A light tap for ticking off; a success for reaching a goal.
@@ -867,10 +868,18 @@ struct TaskRowCard: View {
                       onSkip: task.mode == .repeating ? { skipThisWeek() } : nil)
     }
 
-    /// Skip, beside the trash on a repeating task's swipe: gone this week, back the next
-    /// (`ChecklistStore.skipThisWeek`), with Undo.
+    /// Skip, beside the trash on a repeating task's swipe: the task stays while "Skipping this
+    /// week" counts down under it, with Undo and Confirm (`ChecklistStore.beginSkip`,
+    /// `SkipCountdownRow`), then it's gone this week, back the next. With VoiceOver it waits for
+    /// Undo or Confirm.
     private func skipThisWeek() {
-        withAnimation(.snappy(duration: 0.2)) { store.skipThisWeek(categoryID: categoryID, taskID: task.id) }
+        let voiceOver = UIAccessibility.isVoiceOverRunning
+        withAnimation(.snappy(duration: 0.2)) {
+            store.beginSkip(categoryID: categoryID, taskID: task.id, countsDown: !voiceOver)
+        }
+        AccessibilityNotification.Announcement(voiceOver
+            ? "Skipping \(task.title) this week. Confirm or Undo, under it."
+            : "Skipping \(task.title) this week in \(Int(store.skipCountdown)) seconds. Undo is under it.").post()
     }
 
     /// A list's Uncheck All, from a swipe right beside Move (1.3 step 4, `SwipeToDelete`).
@@ -3655,12 +3664,16 @@ private struct RevealFromLeading: ViewModifier, Animatable {
     }
 }
 
-/// A task row tapped in the week's drop-down (`store.revealTaskID`): a moment after its card
-/// opens, it scrolls into view (the middle of the screen) and is lit like a new task.
+/// A task row tapped in the week's drop-down (`store.revealTaskIDs`), or one of a card's dated
+/// tasks from the Weeks calendar's chip: a moment after its card opens, it's lit like a new
+/// task, the first of them scrolled into view (the middle of the screen).
 private struct RevealedFromWeekPanel: ViewModifier {
     let store: ChecklistStore
     let taskID: UUID
     let isRevealed: Bool
+    /// The first of the rows lit: it scrolls into view. (As the task starts: once the first
+    /// takes itself off, the next is first.)
+    let scrolls: Bool
     let gridScroll: ScrollViewProxy?
     let reduceMotion: Bool
 
@@ -3672,13 +3685,13 @@ private struct RevealedFromWeekPanel: ViewModifier {
             .task(id: isRevealed) {
                 guard isRevealed else { return }
                 try? await Task.sleep(for: .seconds(0.35))
-                guard !Task.isCancelled, store.revealTaskID == taskID else { return }
-                store.revealTaskID = nil
-                if let gridScroll {
+                guard !Task.isCancelled, store.revealTaskIDs.contains(taskID) else { return }
+                store.revealTaskIDs.removeAll { $0 == taskID }
+                if scrolls, let gridScroll {
                     withAnimation(.snappy(duration: 0.3)) { gridScroll.scrollTo(anchorID, anchor: .center) }
                 }
                 try? await Task.sleep(for: .seconds(0.3))
-                if !reduceMotion { store.highlightedTaskID = taskID }
+                if !reduceMotion { store.highlightedTaskIDs.insert(taskID) }
             }
     }
 }
@@ -4995,7 +5008,7 @@ struct AddTaskRowCard: View {
                 addNote = AddNote(taskID: added, text: outcome.text,
                                   message: "Added \(summary)" + (isDuplicate ? " · already in this card" : ""),
                                   wasThisWeekOnly: wasThisWeekOnly)
-                if isCardOpen && !reduceMotion { store.highlightedTaskID = added }
+                if isCardOpen && !reduceMotion { store.highlightedTaskIDs = [added] }
             }
             // Anything typed meanwhile stays.
             if newTitle.trimmingCharacters(in: .whitespaces) == outcome.typed ?? outcome.text { newTitle = "" }
@@ -5082,7 +5095,7 @@ struct AddTaskRowCard: View {
             addNote = AddNote(taskID: note.taskID, text: note.text, message: note.message,
                               isSmartAdd: note.isSmartAdd, nextWeek: note.weekStart, canUndo: note.canUndo)
         }
-        if !reduceMotion { store.highlightedTaskID = note.taskID }
+        if !reduceMotion { store.highlightedTaskIDs = [note.taskID] }
         AccessibilityNotification.Announcement("\(note.message).\(note.canUndo ? " Undo is in the card." : "")").post()
     }
 

@@ -1,6 +1,6 @@
 # The Weeks calendar: today in green, dated tasks by card
 
-2026-12-10. A short design (a small change). Goes into 1.3, after the monthly weekday tasks. Not committed.
+2026-12-10. A short design (a small change). Goes into 1.3, after the monthly weekday tasks. Built 2026-12-12 as designed (its "My calls" taken as defaults); not committed.
 
 ## Why
 

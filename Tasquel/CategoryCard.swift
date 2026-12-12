@@ -806,6 +806,8 @@ private struct ExpandedCategoryContent: View {
             let notedTaskID = notedTaskID
             let listed = listedTasks
             let leaving = leavingHere
+            let skipping = Dictionary(store.pendingSkips.filter { $0.categoryID == category.id }.map { ($0.taskID, $0) },
+                                      uniquingKeysWith: { first, _ in first })
             let listedIDs = Set(listed.map(\.id))
             // First, or after a task no longer listed: at the top.
             ForEach(leaving.filter { $0.after.map { !listedIDs.contains($0) } ?? true }) { gone in
@@ -826,6 +828,17 @@ private struct ExpandedCategoryContent: View {
                         onHandleDrag: { moveLifted(task.id, by: $0, at: $1) },
                         onHandleRelease: { drop(task.id) }
                     )
+                    // Skipped, counting down: faded, no taps, until it goes or Undo.
+                    .opacity(skipping[task.id] == nil ? 1 : 0.45)
+                    .allowsHitTesting(skipping[task.id] == nil)
+                    // Then it bounces away (the user, 2026-12-12).
+                    .modifier(SkipVanish(progress: skipping[task.id]?.isVanishing == true ? 1 : 0))
+                    // Its Skip's countdown, with Undo and Confirm, right under it (the user,
+                    // 2026-12-12).
+                    if let skip = skipping[task.id] {
+                        SkipCountdownRow(skip: skip, title: task.title, store: store)
+                            .transition(.opacity)
+                    }
                     // Smart Add's (or a duplicate's) note, right under the task it added (the
                     // user, 2026-12-05: under the field, it was away from the task). Part of the
                     // task's place, so a move in edit mode carries it.

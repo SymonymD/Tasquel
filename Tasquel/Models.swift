@@ -1987,9 +1987,36 @@ struct Week: Codable, Identifiable, Equatable {
     }
 }
 
-/// A day the week calendar marks: a task's date, or a day a task has (a day task).
-enum CalendarMark: Equatable {
-    case date, day
+/// What the Weeks calendar shows of one week (`ChecklistStore.calendarDates`; the user's
+/// design, 2026-12-10): the days holding a task's date, each circled in purple (a day task's
+/// day isn't: "omit tasks just on a day with no date"), and the cards those tasks are in, for
+/// the chips under the picked week.
+nonisolated struct CalendarWeekDates: Equatable {
+    /// A card with tasks dated in the week: its name, and each task's date, soonest first
+    /// (two tasks on one day are that day twice).
+    struct Card: Equatable, Identifiable {
+        let name: String
+        let dates: [DayKey]
+        var id: String { name }
+    }
+
+    var days: Set<DayKey> = []
+    /// Every card with a task dated in the week, as `cards(on:)` orders them.
+    var cards: [Card] = []
+
+    /// The cards with a task dated on a day `shown` takes (a month's row of a week across two
+    /// months takes its own days), each with only those dates: by the soonest, then by name,
+    /// so they read like the week.
+    func cards(on shown: (DayKey) -> Bool) -> [Card] {
+        cards.compactMap { card in
+            let dates = card.dates.filter(shown)
+            return dates.isEmpty ? nil : Card(name: card.name, dates: dates)
+        }
+        .sorted { a, b in
+            a.dates[0] != b.dates[0] ? a.dates[0] < b.dates[0]
+                : a.name.localizedStandardCompare(b.name) == .orderedAscending
+        }
+    }
 }
 
 // MARK: - Saved Category Template

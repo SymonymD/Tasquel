@@ -178,7 +178,9 @@ final class Release13UITests: XCTestCase {
     }
 
     /// Skip beside the trash, a repeating task's only, the two the same size (the user,
-    /// 2026-12-08): gone this week with Undo, back next week.
+    /// 2026-12-08). The task stays while "Skipping this week" counts down under it, with Undo and
+    /// Confirm (the user, 2026-12-12: the bottom message's Undo "is not obvious enough"): Undo
+    /// keeps it, the countdown ends it, and next week has it back, where Confirm skips at once.
     @MainActor
     func testSkipThisWeek() throws {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
@@ -211,9 +213,26 @@ final class Release13UITests: XCTestCase {
         XCTAssertLessThan(skip.frame.maxX, trash.frame.minX, "Skip, then the trash")
         XCTAssertEqual(skip.label, "Skip Water plants This Week")
         skip.tap()
-        XCTAssertTrue(plants.waitForNonExistence(timeout: 3), "gone this week")
-        XCTAssertTrue(app.buttons["Undo delete"].waitForExistence(timeout: 3), "with Undo")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Skipped")).firstMatch.exists)
+        let skipping = app.staticTexts["Skipping Water plants"]
+        XCTAssertTrue(skipping.waitForExistence(timeout: 3), "counting down under it")
+        XCTAssertTrue(plants.exists, "still there meanwhile")
+        XCTAssertGreaterThan(skipping.frame.minY, plants.frame.maxY, "under the task")
+        XCTAssertFalse(app.buttons["Undo delete"].exists, "no message at the bottom")
+        let undo = app.buttons["Undo skipping Water plants"]
+        XCTAssertTrue(undo.exists && app.buttons["Confirm skipping Water plants"].exists)
+        undo.tap()
+        XCTAssertTrue(skipping.waitForNonExistence(timeout: 3))
+        sleep(6)  // past the countdown
+        XCTAssertTrue(plants.exists, "Undo kept it")
+
+        // Again, and the countdown ends it.
+        plants.swipeLeft()
+        XCTAssertTrue(skip.waitForExistence(timeout: 3))
+        sleep(1)
+        skip.tap()
+        XCTAssertTrue(skipping.waitForExistence(timeout: 3))
+        XCTAssertTrue(plants.waitForNonExistence(timeout: 8), "gone this week once it counted down")
+        XCTAssertFalse(skipping.exists)
 
         let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
         let thisWeek = title.label
@@ -221,6 +240,17 @@ final class Release13UITests: XCTestCase {
         let deadline = Date().addingTimeInterval(5)
         while title.label == thisWeek && Date() < deadline { usleep(200_000) }
         XCTAssertTrue(plants.waitForExistence(timeout: 3), "back next week")
+
+        // Confirm: at once.
+        sleep(1)
+        plants.swipeLeft()
+        XCTAssertTrue(skip.waitForExistence(timeout: 3))
+        sleep(1)
+        skip.tap()
+        let confirm = app.buttons["Confirm skipping Water plants"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+        XCTAssertTrue(plants.waitForNonExistence(timeout: 2), "Confirm skipped it at once")
     }
 
     @MainActor

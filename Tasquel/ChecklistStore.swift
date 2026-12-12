@@ -22,12 +22,14 @@ final class ChecklistStore {
     /// A list or goal just created from the add-task row, whose first field (a list's item,
     /// a goal's target) should take the keyboard when it appears. Not saved.
     var taskAwaitingFirstInput: UUID?
-    /// A task Smart Add just added, its row lit for a moment so it's seen (not with Reduce
-    /// Motion). Not saved.
-    var highlightedTaskID: UUID?
-    /// A task tapped in the week's drop-down (`WeekPanel`): once its card is open, its row
-    /// scrolls into view and is lit (`TaskRowCard`), then this is cleared. Not saved.
-    var revealTaskID: UUID?
+    /// Tasks whose rows are lit for a moment so they're seen (not with Reduce Motion): one Smart
+    /// Add just added, or ones revealed (`revealTaskIDs`). Each row takes itself off as its light
+    /// fades. Not saved.
+    var highlightedTaskIDs: Set<UUID> = []
+    /// A task tapped in the week's drop-down (`WeekPanel`), or a card's dated tasks from the
+    /// Weeks calendar's chip: once its card is open, each row is lit and the first scrolls into
+    /// view (`TaskRowCard`), each taking itself off. Not saved.
+    var revealTaskIDs: [UUID] = []
     /// A time alert's notification tapped (`TaskNotifications.onShow`): ContentView goes to its
     /// day's week, opens the task's card and lights its row (the user, 2026-12-02). Not saved.
     var alertTapped: AlertTap?
@@ -94,6 +96,25 @@ final class ChecklistStore {
         var id: UUID { task.id }
     }
     var leaving: [LeavingTask] = []
+    /// A repeating task's Skip, counting down under it before the task goes (`beginSkip`; the
+    /// user, 2026-12-12: the bottom message's Undo "is not obvious enough and inconveniently
+    /// placed"; "don't remove the task from this week until it's done counting down, include a
+    /// 'Confirm' button"). Not saved.
+    struct PendingSkip: Equatable, Identifiable {
+        let taskID: UUID
+        let categoryID: UUID
+        let weekStart: DayKey
+        /// When it goes; nil (VoiceOver) waits for Confirm or Undo.
+        let ends: Date?
+        /// This Skip's own, so a fallback timer never skips one begun again after an Undo.
+        let token = UUID()
+        /// Counted down or confirmed: the task is bouncing away (`SkipVanish`), then it's skipped.
+        var isVanishing = false
+        var id: UUID { taskID }
+    }
+    var pendingSkips: [PendingSkip] = []
+    /// How long a Skip counts down, in seconds.
+    @ObservationIgnored var skipCountdown: Double = 5
     /// The type and mode last picked for new tasks in each card, by its name (lowercased), so
     /// its copies in other weeks keep them too: a task that took the screen to next week left
     /// the next one there back on Carry Over (the days study, 2026-11-22). Not saved.
@@ -140,7 +161,7 @@ final class ChecklistStore {
     struct UndoableDelete: Equatable {
         let description: String
         /// "Deleted", or "Moved" for a task moved to another card (`moveTask`), "Unchecked"
-        /// (`uncheckAll`), "Skipped" (`skipThisWeek`).
+        /// (`uncheckAll`).
         var verb = "Deleted"
         /// The message's icon, the swipe button's that did it: a trash can on a move read as a
         /// delete (Priya, the switcher study 2026-12-07).
@@ -148,7 +169,6 @@ final class ChecklistStore {
             switch verb {
             case "Moved": "rectangle.2.swap"
             case "Unchecked": "checklist.unchecked"
-            case "Skipped": "forward.end"
             default: "trash"
             }
         }
@@ -1537,8 +1557,11 @@ final class ChecklistStore {
     /// so it keeps following the weeks before it.
     func navigateToDate(_ date: Date) {
         guard persistenceError == nil else { return }
-        // What was leaving the week on screen goes with it.
-        if weekStartDay(containing: date) != selectedWeek?.startDay { leaving.removeAll() }
+        // What was leaving the week on screen goes with it, and a Skip counting down is done.
+        if weekStartDay(containing: date) != selectedWeek?.startDay {
+            leaving.removeAll()
+            confirmPendingSkips()
+        }
         if let id = unsavedPreviewID {
             weeks.removeAll { $0.id == id }
             unsavedPreviewID = nil
@@ -2926,25 +2949,34 @@ final class ChecklistStore {
         return false
     }
 
-    /// What the week calendar marks in the week starting `monday` (the user, 2026-11-14):
-    /// a task's date (`.date`), and a day some task in that week has (`.day`), a date winning
-    /// on its own day. Later weeks as they will be (`weekAsItWillBe`), with the next ones of
-    /// dates that repeat (`withNextDates`: a haircut set for Saturday, Every Month, had no ring
-    /// a month on; the user, 2026-12-09); past weeks as saved (none for a past week never saved).
-    func calendarMarks(weekStartingOn monday: DayKey) -> [DayKey: CalendarMark] {
+    /// What the Weeks calendar shows of the week starting `monday`: the days holding a task's
+    /// date (purple rings; the user, 2026-11-14) and the cards those tasks are in (the chips
+    /// under the picked week; the user, 2026-12-10). A day task's day isn't marked (the user,
+    /// 2026-12-10: "omit tasks just on a day with no date"; a green ring read as today). A
+    /// whole week's date is on its last day. Later weeks as they will be (`weekAsItWillBe`),
+    /// with the next ones of dates that repeat (`withNextDates`: a haircut set for Saturday,
+    /// Every Month, had no ring a month on; the user, 2026-12-09); past weeks as saved (nothing
+    /// for a past week never saved).
+    func calendarDates(weekStartingOn monday: DayKey) -> CalendarWeekDates {
         let currentStart = weekStartDay(containing: now())
-        guard monday >= currentStart || storedWeekIndex(startingOn: monday) != nil else { return [:] }
+        guard monday >= currentStart || storedWeekIndex(startingOn: monday) != nil else { return CalendarWeekDates() }
         var memo: [DayKey: Week] = [:]
         let week = withNextDates(weekAsItWillBe(startingOn: monday, &memo, lines: TaskLines(weeks)))
-        var marks: [DayKey: CalendarMark] = [:]
         let end = monday.adding(days: 6)
+        var result = CalendarWeekDates()
         for category in week.categories {
-            for task in category.tasks {
-                if let date = task.expiresOn, date >= monday, date <= end { marks[date] = .date }
-                if let day = task.day(inWeekStarting: monday, firstWeekday: firstWeekday), marks[day] == nil { marks[day] = .day }
+            let dates = category.tasks.compactMap(\.expiresOn).filter { $0 >= monday && $0 <= end }.sorted()
+            guard !dates.isEmpty else { continue }
+            result.days.formUnion(dates)
+            // A week has one card of a name; were there two, one chip for both.
+            if let same = result.cards.firstIndex(where: { $0.name.caseInsensitiveCompare(category.name) == .orderedSame }) {
+                result.cards[same] = .init(name: result.cards[same].name, dates: (result.cards[same].dates + dates).sorted())
+            } else {
+                result.cards.append(.init(name: category.name, dates: dates))
             }
         }
-        return marks
+        result.cards = result.cards(on: { _ in true })
+        return result
     }
 
     /// The first day a task in the viewed week can be given as its last: today, or the
@@ -3808,17 +3840,72 @@ final class ChecklistStore {
         saveDelete()
     }
 
-    /// Skips a repeating task for its week (Skip, beside the trash on its swipe; the user,
-    /// 2026-12-08): out of its card here, kept with the week (`Week.skippedTasks`), so the week
-    /// after is built and synced from this one as if it were here, and has it back, unchecked.
-    /// A delete stops it repeating. "Skipped … · Undo". Repeating tasks only.
+    /// Skip on a repeating task's swipe (the user, 2026-12-12): the task stays where it is while
+    /// "Skipping this week" counts down under it (`SkipCountdownRow`), with Undo (`cancelSkip`)
+    /// and Confirm (`confirmSkip`), then it's skipped (`skipThisWeek`). Without `countsDown`
+    /// (VoiceOver) it waits for one of them. A week change or a trip away from the app skips it
+    /// first (`confirmPendingSkips`). The row counts down and skips it, animated; with its card
+    /// closed meanwhile, a timer here does, a moment later.
+    func beginSkip(categoryID: UUID, taskID: UUID, countsDown: Bool = true) {
+        guard let week = selectedWeek, !isPastWeek(week), !isForeseen(taskID),
+              viewedTask(categoryID, taskID)?.mode == .repeating,
+              !pendingSkips.contains(where: { $0.taskID == taskID }) else { return }
+        let skip = PendingSkip(taskID: taskID, categoryID: categoryID, weekStart: week.startDay,
+                               ends: countsDown ? Date().addingTimeInterval(skipCountdown) : nil)
+        pendingSkips.append(skip)
+        guard countsDown else { return }
+        let wait = skipCountdown + 0.4
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            // Bouncing away, its own timer skips it.
+            guard self?.pendingSkips.first(where: { $0.token == skip.token })?.isVanishing == false else { return }
+            self?.confirmSkip(taskID, token: skip.token)
+        }
+    }
+
+    /// Its countdown over, or Confirm: the row plays the task's bounce away (`SkipVanish`) and then
+    /// skips it; a timer here does should the card close meanwhile.
+    func beginSkipVanish(_ taskID: UUID, lasting duration: Double) {
+        guard let index = pendingSkips.firstIndex(where: { $0.taskID == taskID }),
+              !pendingSkips[index].isVanishing else { return }
+        pendingSkips[index].isVanishing = true
+        let token = pendingSkips[index].token
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(duration + 0.5))
+            self?.confirmSkip(taskID, token: token)
+        }
+    }
+
+    /// Skips it now (Confirm, or its countdown over). With `token`, only that Skip.
+    func confirmSkip(_ taskID: UUID, token: UUID? = nil) {
+        guard let skip = pendingSkips.first(where: { $0.taskID == taskID }), token == nil || skip.token == token else { return }
+        pendingSkips.removeAll { $0.taskID == taskID }
+        // Its week is the one on screen: leaving it skips it first.
+        guard selectedWeek?.startDay == skip.weekStart else { return }
+        skipThisWeek(categoryID: skip.categoryID, taskID: taskID)
+    }
+
+    /// Undo: the task stays, as it was.
+    func cancelSkip(_ taskID: UUID) {
+        pendingSkips.removeAll { $0.taskID == taskID }
+    }
+
+    /// Every Skip counting down goes now: the week on screen is changing, or the app is going
+    /// into the background.
+    func confirmPendingSkips() {
+        for skip in pendingSkips { confirmSkip(skip.taskID) }
+    }
+
+    /// Skips a repeating task for its week (the user, 2026-12-08: Skip, beside the trash on its
+    /// swipe; it counts down first, `beginSkip`): out of its card here, kept with the week
+    /// (`Week.skippedTasks`), so the week after is built and synced from this one as if it were
+    /// here, and has it back, unchecked. A delete stops it repeating. Repeating tasks only.
     func skipThisWeek(categoryID: UUID, taskID: UUID) {
         guard let wi = editableSelectedWeekIndex(),
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
               let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }),
               weeks[wi].categories[ci].tasks[ti].mode == .repeating else { return }
         let task = weeks[wi].categories[ci].tasks[ti]
-        rememberForUndo("“\(task.title)” this week", verb: "Skipped")
         // In a later week, as a delete: the week before doesn't sync it back in.
         if isFutureWeek(weeks[wi]) {
             if let sourceID = task.repeatsFrom {
@@ -3830,7 +3917,7 @@ final class ChecklistStore {
         weeks[wi].categories[ci].tasks.remove(at: ti)
         weeks[wi].skippedTasks = (weeks[wi].skippedTasks ?? []) + [Week.SkippedTask(categoryID: categoryID, index: ti, task: task)]
         noteEdit(categoryID)
-        saveDelete()
+        save()
     }
 
     /// Moves a task to another card in its week (1.3 step 3, Move to…). Its type, mode, day,

@@ -383,8 +383,8 @@ struct MonthlyWeekdayStoreTests {
     func calendarRingsTheNextOne() throws {
         let s = WeekdayScenario(2026, 12, 10)
         _ = try s.add("Book club", .carryOver, on: dk(2026, 12, 10), week: 2)
-        #expect(s.store.calendarMarks(weekStartingOn: dk(2027, 1, 11))[dk(2027, 1, 14)] == .date)
-        #expect(s.store.calendarMarks(weekStartingOn: dk(2027, 1, 4))[dk(2027, 1, 10)] == nil)
+        #expect(s.store.calendarDates(weekStartingOn: dk(2027, 1, 11)).days.contains(dk(2027, 1, 14)))
+        #expect(!s.store.calendarDates(weekStartingOn: dk(2027, 1, 4)).days.contains(dk(2027, 1, 10)))
     }
 
     @Test("Last Week says when a goal left behind is back, on its weekday")
@@ -438,8 +438,8 @@ struct MonthlyWeekdayStoreTests {
         #expect(s.store.expiryReminders.contains { $0.day == dk(2027, 1, 29) && $0.title.hasPrefix("Market") })
         let later = s.store.comingUp(after: s.store.selectedWeek!)
         #expect(later.first { $0.task.title == "Market" }?.task.expiresOn == dk(2027, 1, 30), "Later")
-        #expect(s.store.calendarMarks(weekStartingOn: dk(2027, 1, 25))[dk(2027, 1, 30)] == .date, "the calendar's ring")
-        #expect(s.store.calendarMarks(weekStartingOn: dk(2027, 1, 18))[dk(2027, 1, 23)] == nil)
+        #expect(s.store.calendarDates(weekStartingOn: dk(2027, 1, 25)).days.contains(dk(2027, 1, 30)), "the calendar's ring")
+        #expect(!s.store.calendarDates(weekStartingOn: dk(2027, 1, 18)).days.contains(dk(2027, 1, 23)))
         s.look(2027, 1, 27)
         #expect(s.here("Market").contains { $0.expiresOn == dk(2027, 1, 30) && $0.dateRepeatWeek == -1 }, "shown ahead")
         s.look(2027, 1, 13)

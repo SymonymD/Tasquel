@@ -32,36 +32,105 @@ struct SkipThisWeekTests {
         week?.categories[0].tasks.map(\.title) ?? []
     }
 
-    @Test("Skipped: gone from this week, with Undo; the week after has it, unchecked")
+    @Test("Skipped: gone from this week, no Undo message (it counted down first); the week after has it, unchecked")
     func skipThisWeek() throws {
         let (store, clock, card, gym) = try setUp()
         store.toggleTask(categoryID: card, taskID: gym)
         store.skipThisWeek(categoryID: card, taskID: gym)
         #expect(!titles(store.selectedWeek).contains("Gym"), "gone from this week")
-        #expect(store.lastDelete?.verb == "Skipped")
-        #expect(store.lastDelete?.symbol == "forward.end")
+        #expect(store.lastDelete == nil, "Undo was under it while it counted down (the user, 2026-12-12)")
 
         store.navigateToDate(clock.weeks(1, from: clock.now))
         let next = try #require(store.selectedWeek?.categories[0].tasks.first { $0.title == "Gym" }, "back the week after")
         #expect(next.mode == .repeating && !next.isCompleted)
     }
 
-    @Test("Undo puts it back")
-    func undo() throws {
+    @Test("Skip counts down with the task still there; Undo keeps it, Confirm skips it")
+    func countsDownFirst() throws {
         let (store, _, card, gym) = try setUp()
-        store.skipThisWeek(categoryID: card, taskID: gym)
-        store.undoLastDelete()
-        #expect(store.viewedTask(card, gym) != nil)
+        store.beginSkip(categoryID: card, taskID: gym)
+        #expect(store.viewedTask(card, gym) != nil, "still there while it counts down")
+        #expect(store.pendingSkips.map(\.taskID) == [gym])
+        store.cancelSkip(gym)
+        #expect(store.pendingSkips.isEmpty)
+        #expect(store.viewedTask(card, gym) != nil, "Undo keeps it")
         #expect((store.selectedWeek?.skippedTasks ?? []).isEmpty)
+
+        store.beginSkip(categoryID: card, taskID: gym)
+        store.confirmSkip(gym)
+        #expect(store.viewedTask(card, gym) == nil, "Confirm skips it now")
+        #expect(store.selectedWeek?.skippedTasks?.map(\.task.title) == ["Gym"])
+        #expect(store.pendingSkips.isEmpty)
+    }
+
+    @Test("Its countdown over, it's skipped, even with its card closed (the store's own timer)")
+    func countdownEnds() async throws {
+        let (store, _, card, gym) = try setUp()
+        store.skipCountdown = 0.1
+        store.beginSkip(categoryID: card, taskID: gym)
+        try await Task.sleep(for: .seconds(1))
+        #expect(store.viewedTask(card, gym) == nil)
+        #expect(store.pendingSkips.isEmpty)
+    }
+
+    @Test("Undo, then Skip again: the first Skip's timer doesn't cut the second one short")
+    func undoThenSkipAgain() async throws {
+        let (store, _, card, gym) = try setUp()
+        store.skipCountdown = 0.3
+        store.beginSkip(categoryID: card, taskID: gym)
+        store.cancelSkip(gym)
+        try await Task.sleep(for: .seconds(0.2))
+        store.skipCountdown = 30
+        store.beginSkip(categoryID: card, taskID: gym)
+        try await Task.sleep(for: .seconds(0.8))
+        #expect(store.viewedTask(card, gym) != nil, "still counting down")
+        #expect(store.pendingSkips.count == 1)
+    }
+
+    @Test("Bouncing away, it's still there until the bounce is over; the countdown's timer doesn't cut it short")
+    func vanishThenSkip() async throws {
+        let (store, _, card, gym) = try setUp()
+        store.skipCountdown = 0.1
+        store.beginSkip(categoryID: card, taskID: gym)
+        store.beginSkipVanish(gym, lasting: 1)
+        #expect(store.pendingSkips.first?.isVanishing == true)
+        try await Task.sleep(for: .seconds(0.8))
+        #expect(store.viewedTask(card, gym) != nil, "the countdown's own timer left it to the bounce")
+        try await Task.sleep(for: .seconds(1.2))
+        #expect(store.viewedTask(card, gym) == nil, "skipped once it's over, with its card closed too")
+        #expect(store.pendingSkips.isEmpty)
+    }
+
+    @Test("The bounce: up a little, down, back, then away to nothing")
+    func vanishShape() {
+        #expect(SkipVanish.scale(0) == 1)
+        #expect(abs(SkipVanish.scale(0.18) - 1.06) < 0.001, "swells")
+        #expect(abs(SkipVanish.scale(0.38) - 0.84) < 0.001, "dips")
+        #expect(abs(SkipVanish.scale(0.52) - 0.92) < 0.001, "bounces back")
+        #expect(SkipVanish.scale(1) < 0.05, "shrunk away")
+        #expect(SkipVanish.opacity(0.5) == 1 && SkipVanish.opacity(1) == 0)
+    }
+
+    @Test("A week change skips what's counting down, in its own week")
+    func weekChangeSkipsIt() throws {
+        let (store, clock, card, gym) = try setUp()
+        store.beginSkip(categoryID: card, taskID: gym)
+        store.navigateToDate(clock.weeks(1, from: clock.now))
+        #expect(store.pendingSkips.isEmpty)
+        #expect(titles(store.selectedWeek).contains("Gym"), "next week has it")
+        store.navigateToDate(clock.now)
+        #expect(!titles(store.selectedWeek).contains("Gym"), "skipped this week")
+        #expect(store.selectedWeek?.skippedTasks?.map(\.task.title) == ["Gym"])
     }
 
     @Test("Only a repeating task is skipped")
     func onlyRepeating() throws {
         let (store, _, card, _) = try setUp()
         let call = try #require(store.addTask(categoryID: card, title: "Call mom", mode: .carryOver))
+        store.beginSkip(categoryID: card, taskID: call)
+        #expect(store.pendingSkips.isEmpty)
         store.skipThisWeek(categoryID: card, taskID: call)
         #expect(store.viewedTask(card, call) != nil)
-        #expect(store.lastDelete == nil)
     }
 
     @Test("A copy saved ahead in next week keeps following it")

@@ -7,9 +7,9 @@ struct ContentView: View {
     let store: ChecklistStore
     let calendarService: CalendarService
     @State private var showDatePicker = false
-    /// The calendar's house was tapped: the sheet closes once the cards are back on this week
-    /// (`closeCalendarIfOnThisWeek`).
-    @State private var closesCalendarOnThisWeek = false
+    /// A chip under the calendar's picked week was tapped: its card opens, its dated tasks lit,
+    /// once the sheet is down (`showDatedTasks`).
+    @State private var calendarCardPick: CalendarCardPick?
     @State private var showSettings = false
     @State private var showAddCategory = false
     /// A category was added in the open Add Category sheet (Edit ends when it closes).
@@ -385,14 +385,19 @@ struct ContentView: View {
             withAnimation(.snappy(duration: 0.3)) { isKeyboardVisible = false }
         }
         // Closed another way while its house's week change runs, it's down already.
-        .sheet(isPresented: $showDatePicker, onDismiss: { closesCalendarOnThisWeek = false }) {
+        .sheet(isPresented: $showDatePicker, onDismiss: {
+            if let pick = calendarCardPick {
+                calendarCardPick = nil
+                showDatedTasks(pick)
+            }
+        }) {
             CalendarSheet(selectedDate: store.selectedDate, firstWeekday: store.firstWeekday, today: today,
                           theme: theme, rc: rc, showsEvents: showsEventsToggle,
                           eventsWeek: (arrivingWeek ?? store.selectedWeek)?.startDay,
                           onSelectWeek: { goFromCalendar(to: $0) },
-                          onBackToThisWeek: { backToThisWeekThenCloseCalendar() },
                           onSwipeWeek: { changeWeek(by: $0, velocity: $1) },
-                          marks: { store.calendarMarks(weekStartingOn: $0) }) { week in
+                          dates: { store.calendarDates(weekStartingOn: $0) },
+                          onShowCard: { calendarCardPick = $0 }) { week in
                 eventsList(for: week)
             }
             // Full height on iPad, where half a form sheet cut the content off. On an iPhone, at
@@ -477,6 +482,8 @@ struct ContentView: View {
                 backgroundedAt = store.currentDate
                 // Saves a title being typed: iOS may end the app while it's away.
                 dismissKeyboard()
+                // A Skip counting down is done (iOS may end the app while it's away).
+                store.confirmPendingSkips()
             }
             guard scenePhase == .active else { return }
             // Only after a real trip away: Notification Center or Control Center (inactive)
@@ -529,7 +536,6 @@ struct ContentView: View {
         .onChange(of: isChangingWeek) { _, changing in
             guard !changing else { return }
             runPendingReveal()
-            closeCalendarIfOnThisWeek()
         }
         .onChange(of: pendingWeekDate) { _, date in
             guard let date else { return }
@@ -757,7 +763,7 @@ struct ContentView: View {
     }
 
     /// A task tapped in the drop-down: it goes up, the task's card opens (if it isn't), and its
-    /// row scrolls into view, lit (`store.revealTaskID`, `TaskRowCard`).
+    /// row scrolls into view, lit (`store.revealTaskIDs`, `TaskRowCard`).
     private func showInCard(_ item: WeekOverview.Item) {
         // One in another week (Coming Up): the screen goes there first.
         if let weekStart = item.weekStart, weekStart != store.selectedWeek?.startDay {
@@ -771,7 +777,7 @@ struct ContentView: View {
             guard let week = store.selectedWeek, week.categories.contains(where: { $0.id == item.categoryID }) else { return }
             if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
             unfoldIfList(item.id, in: item.categoryID, of: week)
-            store.revealTaskID = item.id
+            store.revealTaskIDs = [item.id]
         }
     }
 
@@ -1076,27 +1082,6 @@ struct ContentView: View {
         guard let weeks = weekSwipe.queued else { return }
         weekSwipe.queued = nil
         changeWeek(by: weeks)
-    }
-
-    /// The calendar's house (the user, 2026-12-09: "return to week first, then collapse the
-    /// calendar"): the cards slide back to this week behind the sheet, and once they're there it
-    /// goes down (`closeCalendarIfOnThisWeek`). Both at once, the week change held the main thread
-    /// as the sheet started down, and on the phone it vanished rather than sliding.
-    private func backToThisWeekThenCloseCalendar() {
-        closesCalendarOnThisWeek = true
-        goFromCalendar(to: today)
-        closeCalendarIfOnThisWeek()  // no change to wait for
-    }
-
-    /// The house's week change is done (none queued after it): the neighbor pages are built now,
-    /// so their work is done before the sheet moves rather than during its slide (`settleAfterWeekChange`
-    /// would build them 0.3 s on), and the sheet goes down in the next run loop, apart from the
-    /// handover's update, whose changes are made without animation.
-    private func closeCalendarIfOnThisWeek() {
-        guard closesCalendarOnThisWeek, !isChangingWeek, weekSwipe.queuedDate == nil else { return }
-        closesCalendarOnThisWeek = false
-        buildNeighborPages()
-        DispatchQueue.main.async { showDatePicker = false }
     }
 
     /// A week tapped in the calendar sheet: the cards go there at once, behind the sheet (the
@@ -2661,7 +2646,7 @@ struct ContentView: View {
                   let found = store.shownTask(ofLine: tap.line),
                   let key = gridEntries(for: week).first(where: { $0.category.id == found.categoryID })?.id else { return }
             if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
-            store.revealTaskID = found.taskID
+            store.revealTaskIDs = [found.taskID]
         }
     }
 
@@ -2689,7 +2674,8 @@ struct ContentView: View {
 
     /// The week change ended: what was waiting for its week runs, if that's the week now.
     private func runPendingReveal() {
-        guard let pending = pendingReveal, !isChangingWeek else { return }
+        // A week picked in the calendar meanwhile is still to come (`queuedDate`).
+        guard let pending = pendingReveal, !isChangingWeek, weekSwipe.queuedDate == nil else { return }
         pendingReveal = nil
         guard store.selectedWeek?.startDay == pending.weekStart else { return }
         // After the handover's own transaction.
@@ -2697,7 +2683,7 @@ struct ContentView: View {
     }
 
     /// A task in another week (moved there, or listed in Coming Up): the screen goes to its
-    /// week, its card opens, and its row is lit (`store.revealTaskID`).
+    /// week, its card opens, and its row is lit (`store.revealTaskIDs`).
     private func showTask(_ taskID: UUID, categoryName: String, weekStart: DayKey) {
         closeWeekPanel()
         reveal(inWeek: weekStart) {
@@ -2706,7 +2692,29 @@ struct ContentView: View {
                   let key = gridEntries(for: week).first(where: { $0.category.id == card.id })?.id else { return }
             if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
             unfoldIfList(taskID, in: card.id, of: week)
-            store.revealTaskID = taskID
+            store.revealTaskIDs = [taskID]
+        }
+    }
+
+    /// A chip under a week picked in the calendar (the user's design, 2026-12-10), once the sheet
+    /// is down: the screen is on that week (picking it moved the cards), the card opens, and each
+    /// of its tasks dated on the chip's days is lit, the first scrolled into view (a past week's
+    /// too, view only; a date's next one shown ahead as it is). Its week still changing (a chip
+    /// tapped just after picking), it waits for it.
+    private func showDatedTasks(_ pick: CalendarCardPick) {
+        closeWeekPanel()
+        let action = {
+            guard let week = store.selectedWeek, week.startDay == pick.weekStart,
+                  let card = week.categories.first(where: { $0.name.caseInsensitiveCompare(pick.card) == .orderedSame }),
+                  let key = gridEntries(for: week).first(where: { $0.category.id == card.id })?.id else { return }
+            if !expandedCategoryKeys.contains(key) { expandCard(key, in: week) }
+            let days = Set(pick.dates)
+            store.revealTaskIDs = card.orderedTasks(firstWeekday: store.firstWeekday).filter { $0.expiresOn.map(days.contains) ?? false }.map(\.id)
+        }
+        if isChangingWeek || weekSwipe.queuedDate != nil {
+            pendingReveal = PendingReveal(weekStart: pick.weekStart, action: action)
+        } else {
+            reveal(inWeek: pick.weekStart, action)
         }
     }
 

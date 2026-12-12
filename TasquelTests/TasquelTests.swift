@@ -2306,7 +2306,7 @@ struct LogicTestFixesTests {
         #expect(!Thanksgiving.isWeek(of: DayKey(year: 2026, month: 11, day: 14), firstWeekday: 2, calendar: calendar, region: "US"))
     }
 
-    @Test("The week calendar marks a task's date and a day task's day, in later weeks as they'll be")
+    @Test("The week calendar marks a task's date, in later weeks as they'll be, and not a day task's day")
     func calendarMarks() {
         let home = Home(), store = home.store
         let errands = home.card("Errands").id
@@ -2314,10 +2314,9 @@ struct LogicTestFixesTests {
         store.setTaskDate(categoryID: errands, taskID: meeting, lastDay: DayKey(year: 2099, month: 4, day: 1))
         let gym = home.add("Errands", "Gym", .repeating)
         store.setTaskDay(categoryID: errands, taskID: gym, day: 2)  // Mondays
-        let marks = store.calendarMarks(weekStartingOn: DayKey(year: 2099, month: 3, day: 30))
-        #expect(marks[DayKey(year: 2099, month: 4, day: 1)] == .date)
-        #expect(marks[DayKey(year: 2099, month: 3, day: 30)] == .day, "Monday's gym")
-        #expect(store.calendarMarks(weekStartingOn: DayKey(year: 2099, month: 2, day: 23)).isEmpty, "a past week never saved")
+        let dates = store.calendarDates(weekStartingOn: DayKey(year: 2099, month: 3, day: 30))
+        #expect(dates.days == [DayKey(year: 2099, month: 4, day: 1)], "the meeting's date, not Monday's gym (the user, 2026-12-10)")
+        #expect(store.calendarDates(weekStartingOn: DayKey(year: 2099, month: 2, day: 23)).days.isEmpty, "a past week never saved")
     }
 
     @Test("A mode picked before adding is kept: One-Time with a later date stays One-Time, in its date's week on its day")

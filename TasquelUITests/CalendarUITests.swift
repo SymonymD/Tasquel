@@ -51,15 +51,24 @@ final class CalendarUITests: XCTestCase {
         XCTAssertNotEqual(title.label, thisWeek, "went to the picked week")
         let picked1 = title.label
 
-        // The house: back to this week, from any week picked.
+        // The house: back to this week, from any week picked, the sheet staying open (the user,
+        // 2026-12-12), and ✕ back in its place.
         calendar.tap()
         let rows2 = weeks.allElementsBoundByIndex
         let index2 = try XCTUnwrap(rows2.firstIndex { $0.isSelected })
+        // It opens on the week picked above, the one after this week.
+        let thisWeekRow = rows2[index2 - 1].label
         rows2[index2 + 1].tap()
         sleep(1)
         app.navigationBars.buttons["Back to This Week"].tap()
-        XCTAssertTrue(weeks.firstMatch.waitForNonExistence(timeout: 3))
         XCTAssertTrue(waitForLabel(of: title, toEqual: thisWeek), "the house went back to this week")
+        XCTAssertTrue(app.navigationBars.buttons["Close"].waitForExistence(timeout: 3), "✕ again, on this week")
+        XCTAssertTrue(weeks.firstMatch.exists, "the sheet stayed open")
+        // By its label: the months are built lazily, so a row's place in the query moves.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", thisWeekRow)).firstMatch
+            .waitForExistence(timeout: 3), "this week picked again")
+        app.navigationBars.buttons["Close"].tap()
+        XCTAssertTrue(weeks.firstMatch.waitForNonExistence(timeout: 3))
 
         // A tap above the sheet closes it on the week picked.
         calendar.tap()
@@ -138,8 +147,8 @@ final class CalendarUITests: XCTestCase {
     }
 
     /// On another week the calendar sheet has This Week (at its top left): on Events it
-    /// brings the cards and events back to this week and stays open; on Weeks it goes there
-    /// and closes. On this week it isn't there.
+    /// brings the cards and events back to this week and stays open; on Weeks the house does
+    /// the same (the user, 2026-12-12). On this week it isn't there.
     @MainActor
     func testThisWeekButton() throws {
         XCUIDevice.shared.orientation = .portrait
@@ -171,15 +180,16 @@ final class CalendarUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         XCTAssertEqual(title.label, thisWeek, "the cards came back too")
 
-        // Weeks: no This Week; the house goes back to this week, and the sheet closes.
+        // Weeks: no This Week; the house goes back to this week, the sheet staying open.
         app.buttons["Previous week"].tap()
         XCTAssertTrue(waitForLabel(of: title, toDifferFrom: thisWeek))
         calendar.tap()
         XCTAssertTrue(app.navigationBars.buttons["Go"].waitForExistence(timeout: 3), "the house and Go are at the top right")
         XCTAssertFalse(backToThisWeek.exists, "the house is the way back on Weeks")
         app.navigationBars.buttons["Back to This Week"].tap()
-        XCTAssertTrue(app.buttons["Weeks"].waitForNonExistence(timeout: 3), "the sheet closed")
         XCTAssertTrue(waitForLabel(of: title, toEqual: thisWeek))
+        XCTAssertTrue(app.navigationBars.buttons["Close"].waitForExistence(timeout: 3), "✕ in the house's place")
+        XCTAssertTrue(app.buttons["Weeks"].exists, "the sheet stayed open")
     }
 
     @MainActor

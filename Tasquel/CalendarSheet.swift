@@ -15,9 +15,6 @@ struct CalendarSheet<Events: View>: View {
     /// The viewed week, whose events show.
     let eventsWeek: DayKey?
     let onSelectWeek: (Date) -> Void
-    /// The house on Weeks, on another week: the cards go back to this week, then the sheet
-    /// closes (`closeOnThisWeek`).
-    let onBackToThisWeek: () -> Void
     /// +1 for the next week, -1 for the previous, and the swipe's speed (points per second),
     /// so the cards behind slide on at it.
     /// Returns whether the week changed (not while the cards' last slide still runs).
@@ -27,8 +24,11 @@ struct CalendarSheet<Events: View>: View {
 
     enum Side: Hashable { case events, weeks }
 
-    /// The marked days of the week starting on a day (`ChecklistStore.calendarMarks`).
-    let marks: (DayKey) -> [DayKey: CalendarMark]
+    /// The dated days and cards of the week starting on a day (`ChecklistStore.calendarDates`).
+    let dates: (DayKey) -> CalendarWeekDates
+    /// A chip under the picked week: ContentView opens its card on that week, lighting its
+    /// dated tasks, once the sheet is down.
+    let onShowCard: (CalendarCardPick) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var side: Side
@@ -54,11 +54,12 @@ struct CalendarSheet<Events: View>: View {
 
     init(selectedDate: Date, firstWeekday: Int, today: Date, theme: AppearanceMode, rc: RetroColor,
          showsEvents: Bool, eventsWeek: DayKey?, onSelectWeek: @escaping (Date) -> Void,
-         onBackToThisWeek: @escaping () -> Void = {},
          onSwipeWeek: @escaping (Int, CGFloat) -> Bool,
-         marks: @escaping (DayKey) -> [DayKey: CalendarMark] = { _ in [:] },
+         dates: @escaping (DayKey) -> CalendarWeekDates = { _ in CalendarWeekDates() },
+         onShowCard: @escaping (CalendarCardPick) -> Void = { _ in },
          @ViewBuilder events: @escaping (DayKey) -> Events) {
-        self.marks = marks
+        self.dates = dates
+        self.onShowCard = onShowCard
         self.firstWeekday = firstWeekday
         self.today = today
         self.theme = theme
@@ -66,7 +67,6 @@ struct CalendarSheet<Events: View>: View {
         self.showsEvents = showsEvents
         self.eventsWeek = eventsWeek
         self.onSelectWeek = onSelectWeek
-        self.onBackToThisWeek = onBackToThisWeek
         self.onSwipeWeek = onSwipeWeek
         self.events = events
         _shownWeek = State(initialValue: eventsWeek)
@@ -87,18 +87,16 @@ struct CalendarSheet<Events: View>: View {
         eventsWeek.map { $0 == DayKey(thisWeekStart, in: .weekDates()) } ?? true
     }
 
-    /// ✕ on Weeks, a house on another week: back to this week, and closed (the user, 2026-12-09:
-    /// "the 'x' should, i think, return the user to the current week"; so Weeks has no This Week
-    /// of its own). On another week the cards go back to this week first, and ContentView closes
-    /// the sheet once they're there (`onBackToThisWeek`; the user, 2026-12-09: "return to week
-    /// first, then collapse the calendar"): both at once, the week change held the main thread as
-    /// the sheet started down (189 ms in the simulator against ✕'s 109), and on the phone the
-    /// sheet "disappears rather abruptly instead of the usual slide-down motion".
-    private func closeOnThisWeek() {
-        if isOnThisWeek { dismiss() } else { onBackToThisWeek() }
+    /// ✕ on Weeks closes, on this week. On another week a house takes its place, which brings
+    /// the cards back to this week, the sheet staying open (the user, 2026-12-12: "don't close
+    /// the calendar when tapping it, just bring it back to the current week with the calendar
+    /// still open"; from 2026-12-09 it closed the sheet once the cards were back), its week
+    /// highlighted and scrolled into view; ✕ is back once there. So Weeks has no This Week.
+    private func closeOrGoToThisWeek() {
+        if isOnThisWeek { dismiss() } else { goToThisWeek() }
     }
 
-    /// Back to this week, on Events: the cards and events come back and the sheet stays.
+    /// Back to this week (Events' This Week, Weeks' house): the cards come back and the sheet stays.
     private func goToThisWeek() {
         guard !isPaging else { return }
         onSelectWeek(thisWeekStart)
@@ -109,10 +107,12 @@ struct CalendarSheet<Events: View>: View {
             Group {
                 if isPickingWeek {
                     // A week tapped is the week behind at once, so closing the sheet any way
-                    // (Go, a swipe down, a tap above it) is on it (the user, 2026-12-09); ✕
-                    // goes back to the week it opened on.
+                    // (Go, a swipe down, a tap above it) is on it (the user, 2026-12-09); on
+                    // another week the house goes back to this one, the sheet staying.
                     WeekPickerCalendar(weekStart: $weekStart, firstWeekday: firstWeekday, today: today, theme: theme, rc: rc,
-                                       marks: marks, onPick: { onSelectWeek($0) })
+                                       dates: dates, onPick: { onSelectWeek($0) },
+                                       // As Go: the cards are on that week already (`onPick`).
+                                       onShowCard: { onShowCard($0); dismiss() })
                         // A sideways swipe pages the week, as on Events: the cards go there and
                         // the highlight follows (the user, 2026-12-09). Its rows let go of a touch
                         // that turns sideways, so it can't pick the week under the finger.
@@ -191,9 +191,9 @@ struct CalendarSheet<Events: View>: View {
                         // went missing on an SE beside two items and the space between them.
                         ToolbarItem(placement: .topBarTrailing) {
                             HStack(spacing: 14) {
-                                Button(action: closeOnThisWeek) { Text(Theme.retroButton(isOnThisWeek ? "X" : "Home")) }
+                                Button(action: closeOrGoToThisWeek) { Text(Theme.retroButton(isOnThisWeek ? "X" : "Home")) }
                                     .accessibilityLabel(isOnThisWeek ? "Close" : "Back to This Week")
-                                    .accessibilityHint(isOnThisWeek ? "" : "Closes the calendar on this week")
+                                    .accessibilityHint(isOnThisWeek ? "" : "Goes back to the week you're in")
                                 Button { dismiss() } label: { Text(Theme.retroButton("Go")) }
                                     .accessibilityLabel("Go")
                             }
@@ -204,7 +204,7 @@ struct CalendarSheet<Events: View>: View {
                         // ✕ on this week; on another a house, the bar's green one (the user,
                         // 2026-12-09: "replace the 'x' with a home icon when user is not in current week").
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button(action: closeOnThisWeek) {
+                            Button(action: closeOrGoToThisWeek) {
                                 if isOnThisWeek {
                                     Image(systemName: "xmark")
                                 } else {
@@ -212,7 +212,7 @@ struct CalendarSheet<Events: View>: View {
                                 }
                             }
                             .accessibilityLabel(isOnThisWeek ? "Close" : "Back to This Week")
-                            .accessibilityHint(isOnThisWeek ? "" : "Closes the calendar on this week")
+                            .accessibilityHint(isOnThisWeek ? "" : "Goes back to the week you're in")
                         }
                         ToolbarSpacer(.fixed, placement: .topBarTrailing)
                         ToolbarItem(placement: .topBarTrailing) {
@@ -351,11 +351,13 @@ struct WeekPickerCalendar: View {
     let today: Date
     let theme: AppearanceMode
     let rc: RetroColor
-    /// The marked days of the week starting on a day: a ring around a task's date (purple)
-    /// and around a day with a day task (green).
-    var marks: (DayKey) -> [DayKey: CalendarMark] = { _ in [:] }
+    /// The dated days and cards of the week starting on a day: a purple ring around a task's
+    /// date, and the picked week's chips.
+    var dates: (DayKey) -> CalendarWeekDates = { _ in CalendarWeekDates() }
     /// A week tapped: the cards behind go there at once.
     let onPick: (Date) -> Void
+    /// A chip under the picked week tapped.
+    var onShowCard: (CalendarCardPick) -> Void = { _ in }
 
     /// The first day of each month shown. Set when the picker opens (and by Earlier), so
     /// picking a week in another month doesn't shift the list under the finger.
@@ -365,12 +367,19 @@ struct WeekPickerCalendar: View {
     /// The months' height, last measured: when the sheet changes height the picked week is
     /// centered again (`keepPickedWeekCentered`).
     @State private var shownHeight: CGFloat?
+    /// The picked week tapped again: its chips put away, its rings back to the dates' one color
+    /// (the user, 2026-12-12: "Second tap of the highlighted week should hide the chips"). A
+    /// third tap brings them back; another week picked shows its own.
+    @State private var chipsHidden = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(weekStart: Binding<Date>, firstWeekday: Int, today: Date, theme: AppearanceMode, rc: RetroColor,
-         marks: @escaping (DayKey) -> [DayKey: CalendarMark] = { _ in [:] },
-         onPick: @escaping (Date) -> Void) {
+         dates: @escaping (DayKey) -> CalendarWeekDates = { _ in CalendarWeekDates() },
+         onPick: @escaping (Date) -> Void,
+         onShowCard: @escaping (CalendarCardPick) -> Void = { _ in }) {
         _weekStart = weekStart
-        self.marks = marks
+        self.dates = dates
+        self.onShowCard = onShowCard
         self.firstWeekday = firstWeekday
         self.today = today
         self.theme = theme
@@ -416,7 +425,7 @@ struct WeekPickerCalendar: View {
                 .foregroundStyle(accent)
                 .accessibilityLabel("Show earlier month")
                 ForEach(months, id: \.self) { month in
-                    monthView(month)
+                    monthView(month, proxy)
                 }
             }
             .padding(.horizontal)
@@ -433,6 +442,7 @@ struct WeekPickerCalendar: View {
             keepPickedWeekCentered(height, proxy)
         }
         .onChange(of: weekStart) { _, start in
+            chipsHidden = false
             if let tappedWeek, calendar.isDate(tappedWeek, inSameDayAs: start) { return }
             showMonth(of: start, proxy)
         }
@@ -465,7 +475,7 @@ struct WeekPickerCalendar: View {
         RowID(month: calendar.dateInterval(of: .month, for: start)?.start ?? start, start: start)
     }
 
-    private func monthView(_ month: Date) -> some View {
+    private func monthView(_ month: Date, _ proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(month.formatted(.dateTime.month(.wide).year().locale(.gregorian)))
                 .font(.headline)
@@ -475,7 +485,7 @@ struct WeekPickerCalendar: View {
                 .accessibilityAddTraits(.isHeader)
             weekdayHeader
             ForEach(weekStarts(in: month), id: \.self) { start in
-                weekRow(start, month: month)
+                weekRow(start, month: month, proxy)
             }
         }
     }
@@ -515,72 +525,259 @@ struct WeekPickerCalendar: View {
 
     /// One button for the whole week, showing its days in this month: another month's are left
     /// blank (they're that month's), and the highlight covers this month's alone. A week across
-    /// two months is highlighted in both (the user, 2026-12-09).
-    private func weekRow(_ start: Date, month: Date) -> some View {
+    /// two months is highlighted in both (the user, 2026-12-09). Picked, the cards with tasks
+    /// dated on its days in this month are chips under it (the user, 2026-12-10), each card in a
+    /// color of its own, and its dates' rings in their cards' colors (the user, 2026-12-12:
+    /// "color code the chips"), so a chip shows its days. Tapped again, the picked week puts its
+    /// chips away, and a tap more brings them back (`chipsHidden`).
+    private func weekRow(_ start: Date, month: Date, _ proxy: ScrollViewProxy) -> some View {
         let isPicked = calendar.isDate(start, inSameDayAs: weekStart)
+        // Its cards shown: the chips, and the rings in their colors.
+        let showsCards = isPicked && !chipsHidden
         let shape = RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 12)
-        let weekMarks = marks(DayKey(start, in: calendar))
+        let weekDates = dates(DayKey(start, in: calendar))
         let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
         let inMonth = days.map { calendar.isDate($0, equalTo: month, toGranularity: .month) }
         // This month's days are together, at the row's start or its end.
         let firstInMonth = inMonth.firstIndex(of: true) ?? 0
         let daysInMonth = inMonth.filter { $0 }.count
-        return Button {
-            tappedWeek = start
-            weekStart = start
-            onPick(start)
-        } label: {
-            HStack(spacing: 0) {
-                ForEach(days.indices, id: \.self) { index in
-                    // Another month's day keeps its place, unseen, so the columns line up.
-                    if inMonth[index] {
-                        dayCell(days[index], mark: weekMarks[DayKey(days[index], in: calendar)])
-                    } else {
-                        dayCell(days[index], mark: nil).hidden()
-                    }
-                }
-            }
-            .padding(.vertical, 2)
-            .background(alignment: .leading) {
-                if isPicked {
-                    GeometryReader { row in
-                        let column = row.size.width / CGFloat(max(days.count, 1))
-                        ZStack {
-                            shape.fill(accent.opacity(0.18))
-                            shape.stroke(accent, lineWidth: 1.5)
-                        }
-                        .frame(width: column * CGFloat(daysInMonth))
-                        .offset(x: column * CGFloat(firstInMonth))
-                    }
-                }
-            }
-            .contentShape(Rectangle())
+        let monthDays = Set(days.indices.filter { inMonth[$0] }.map { DayKey(days[$0], in: calendar) })
+        let chips = showsCards ? weekDates.cards(on: monthDays.contains) : []
+        let id = RowID(month: month, start: start)
+        // A card's color by its place in the whole week, so a week across two months gives a
+        // card the same color in both rows.
+        let colors = Dictionary(weekDates.cards.enumerated().map { ($1.name, Self.cardColor($0, theme: theme, rc: rc)) },
+                                uniquingKeysWith: { first, _ in first })
+        // A dated day's rings: purple, or in the picked week its cards' colors.
+        func rings(_ day: DayKey) -> [Color] {
+            guard weekDates.days.contains(day) else { return [] }
+            guard showsCards else { return [Self.dateColor(theme, rc: rc)] }
+            return weekDates.cards.filter { $0.dates.contains(day) }.compactMap { colors[$0.name] }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Week of \(start.formatted(.dateTime.month(.wide).day().year().locale(.gregorian)))")
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
-        .id(RowID(month: month, start: start))
+        return VStack(alignment: .leading, spacing: 8) {
+            Button {
+                tappedWeek = start
+                if isPicked {
+                    // Picked already: its chips go, or come back.
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { chipsHidden.toggle() }
+                    guard !chipsHidden else { return }
+                } else {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { weekStart = start }
+                    onPick(start)
+                }
+                // Its chips in view too (`keepPickedWeekCentered` keeps them there as the sheet moves).
+                DispatchQueue.main.async {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { proxy.scrollTo(id, anchor: nil) }
+                }
+            } label: {
+                HStack(spacing: 0) {
+                    ForEach(days.indices, id: \.self) { index in
+                        // Another month's day keeps its place, unseen, so the columns line up.
+                        if inMonth[index] {
+                            dayCell(days[index], rings: rings(DayKey(days[index], in: calendar)))
+                        } else {
+                            dayCell(days[index], rings: []).hidden()
+                        }
+                    }
+                }
+                .padding(.vertical, 2)
+                .background(alignment: .leading) {
+                    if isPicked {
+                        GeometryReader { row in
+                            let column = row.size.width / CGFloat(max(days.count, 1))
+                            ZStack {
+                                shape.fill(accent.opacity(0.18))
+                                shape.stroke(accent, lineWidth: 1.5)
+                            }
+                            .frame(width: column * CGFloat(daysInMonth))
+                            .offset(x: column * CGFloat(firstInMonth))
+                        }
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Week of \(start.formatted(.dateTime.month(.wide).day().year().locale(.gregorian)))")
+            .accessibilityValue(rowValue(days.indices.filter { inMonth[$0] }.map { days[$0] }, dates: weekDates))
+            .accessibilityAddTraits(isPicked ? .isSelected : [])
+            .accessibilityHint(isPicked && !weekDates.cards.isEmpty ? (chipsHidden ? "Shows its cards" : "Hides its cards") : "")
+            if !chips.isEmpty {
+                DatedCardChips(cards: chips, color: { colors[$0.name] ?? Self.dateColor(theme, rc: rc) }, theme: theme, rc: rc) { card in
+                    onShowCard(CalendarCardPick(weekStart: DayKey(start, in: calendar), card: card.name, dates: card.dates))
+                }
+                .padding(.horizontal, 4)
+                .padding(.bottom, 4)
+                .transition(.opacity)
+            }
+        }
+        .id(id)
     }
 
-    private func dayCell(_ day: Date, mark: CalendarMark?) -> some View {
+    /// What VoiceOver hears after a week's name: today, if it's in the row, and its tasks' dates
+    /// with their cards ("December 9, Work"), which the colors show.
+    private func rowValue(_ days: [Date], dates: CalendarWeekDates) -> String {
+        let name: (Date) -> String = { $0.formatted(.dateTime.month(.wide).day().locale(.gregorian)) }
+        var parts: [String] = []
+        if let today = days.first(where: { calendar.isDate($0, inSameDayAs: today) }) { parts.append("Today, \(name(today))") }
+        let dated = days.compactMap { day -> String? in
+            let key = DayKey(day, in: calendar)
+            guard dates.days.contains(key) else { return nil }
+            let cards = dates.cards.filter { $0.dates.contains(key) }.map(\.name)
+            return "\(name(day)), \(cards.formatted(.list(type: .and)))"
+        }
+        if !dated.isEmpty {
+            parts.append((dated.count == 1 ? "A task's date: " : "Tasks' dates: ") + dated.joined(separator: "; "))
+        }
+        return parts.joined(separator: ". ")
+    }
+
+    /// Today is green, its number bold, as the day strip shows today (the user, 2026-12-10: "a
+    /// green circle should signify current day"; it was the theme's blue). A task's date has a
+    /// ring, inside today's on today: purple, or in the picked week its card's color, split
+    /// between them where several cards have a task that day.
+    private func dayCell(_ day: Date, rings: [Color]) -> some View {
         let isToday = calendar.isDate(day, inSameDayAs: today)
         return Text(day.formatted(.dateTime.day().locale(.gregorian)))
             .font(isToday ? .body.weight(.bold) : .body)
             .monospacedDigit()
-            .foregroundStyle(isToday ? accent : Theme.textPrimary(theme, rc: rc))
+            .foregroundStyle(isToday ? Theme.expirySetText(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
             .frame(maxWidth: .infinity, minHeight: 40)
             .overlay {
-                if isToday { Circle().stroke(accent, lineWidth: 1.5).frame(width: 34, height: 34) }
-                // A task's date, or a day task's day, inside today's ring on today.
-                if let mark {
-                    Circle().stroke(markColor(mark), lineWidth: 2).frame(width: isToday ? 28 : 34, height: isToday ? 28 : 34)
+                if isToday { Circle().stroke(Theme.dotComplete(theme, rc: rc), lineWidth: 1.5).frame(width: 34, height: 34) }
+                if !rings.isEmpty {
+                    let size: CGFloat = isToday ? 28 : 34
+                    ZStack {
+                        ForEach(rings.indices, id: \.self) { index in
+                            Circle()
+                                .trim(from: CGFloat(index) / CGFloat(rings.count), to: CGFloat(index + 1) / CGFloat(rings.count))
+                                .stroke(rings[index], lineWidth: 2)
+                        }
+                    }
+                    .rotationEffect(.degrees(-90))  // the first card's part from the top
+                    .frame(width: size, height: size)
                 }
             }
     }
 
-    /// Purple for a task's date, green for a day task's day (Retro: bright and faint).
-    private func markColor(_ mark: CalendarMark) -> Color {
-        if Theme.isRetro(theme) { return mark == .date ? Theme.textPrimary(theme, rc: rc) : Theme.textTertiary(theme, rc: rc) }
-        return mark == .date ? Color(.systemPurple) : Theme.dotComplete(theme, rc: rc)
+    /// A task's date: purple (Retro: its bright color).
+    static func dateColor(_ theme: AppearanceMode, rc: RetroColor) -> Color {
+        Theme.isRetro(theme) ? Theme.textPrimary(theme, rc: rc) : Color(.systemPurple)
+    }
+
+    /// The colors of a picked week's cards, in the order of their soonest dates: purple first,
+    /// as the rings are, then colors that aren't today's green or the week's blue highlight,
+    /// round again after six. Retro keeps its one color.
+    private static let cardColors: [Color] = [
+        Color(.systemPurple), Color(.systemOrange), Color(.systemTeal),
+        Color(.systemPink), Color(.systemBrown), Color(.systemRed),
+    ]
+
+    static func cardColor(_ index: Int, theme: AppearanceMode, rc: RetroColor) -> Color {
+        Theme.isRetro(theme) ? dateColor(theme, rc: rc) : cardColors[index % cardColors.count]
+    }
+}
+
+/// A card with tasks dated in a week, picked from the Weeks calendar's chips: ContentView opens
+/// it on that week and lights its tasks dated on `dates` (the chip's month's days).
+struct CalendarCardPick: Equatable {
+    let weekStart: DayKey
+    let card: String
+    let dates: [DayKey]
+}
+
+/// The picked week's cards with dated tasks, under its row (the user's design, 2026-12-10):
+/// each a small rounded rectangle in its card's color (the user, 2026-12-12), its dot that color,
+/// with the card's name and how many tasks are dated, "Errands (2)", wrapping onto more lines
+/// rather than scrolling sideways (a sideways swipe there pages the week).
+private struct DatedCardChips: View {
+    let cards: [CalendarWeekDates.Card]
+    let color: (CalendarWeekDates.Card) -> Color
+    let theme: AppearanceMode
+    let rc: RetroColor
+    let onTap: (CalendarWeekDates.Card) -> Void
+
+    private var isRetro: Bool { Theme.isRetro(theme) }
+
+    var body: some View {
+        ChipFlow(spacing: 8) {
+            ForEach(cards) { card in
+                Button { onTap(card) } label: { chip(card) }
+                    .buttonStyle(.plain)
+                    .touchHeight(40)
+                    .accessibilityLabel("\(card.name), \(card.dates.count) dated task\(card.dates.count == 1 ? "" : "s")")
+                    .accessibilityHint("Opens the card in that week")
+                    .accessibilityIdentifier("Calendar chip \(card.name)")
+            }
+        }
+    }
+
+    private func chip(_ card: CalendarWeekDates.Card) -> some View {
+        let shape = RoundedRectangle(cornerRadius: isRetro ? 2 : 8)
+        let tint = color(card)
+        return HStack(spacing: 6) {
+            Circle()
+                .fill(tint)
+                .frame(width: 8, height: 8)
+            // The count stays whole where a long name is cut short.
+            HStack(spacing: 4) {
+                Text(card.name).lineLimit(1)
+                Text("(\(card.dates.count))").fixedSize()
+            }
+            .font(isRetro ? .system(.subheadline, design: .monospaced) : .subheadline.weight(.medium))
+            .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background {
+            if isRetro {
+                shape.stroke(Theme.textTertiary(theme, rc: rc), lineWidth: 1)
+            } else {
+                shape.fill(tint.opacity(0.15))
+            }
+        }
+        .contentShape(shape)
+    }
+}
+
+/// Lays its views out in lines, left to right, starting a new line where the next doesn't fit
+/// (none is wider than the line: a long one is squeezed to it).
+private struct ChipFlow: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = place(subviews, width: proposal.width ?? .infinity)
+        let width = frames.map(\.maxX).max() ?? 0
+        let height = frames.map(\.maxY).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, place(subviews, width: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                          proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+                           subviews: Subviews, cache: inout ()) -> CGFloat? { nil }
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+                           subviews: Subviews, cache: inout ()) -> CGFloat? { nil }
+
+    private func place(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
+        var frames: [CGRect] = []
+        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0
+        for subview in subviews {
+            var size = subview.sizeThatFits(.unspecified)
+            size.width = min(size.width, width)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += lineHeight + spacing
+                lineHeight = 0
+            }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            lineHeight = max(lineHeight, size.height)
+        }
+        return frames
     }
 }
