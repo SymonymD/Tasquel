@@ -180,12 +180,55 @@ final class MonthlyWeekdayUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Don't Hide"].exists)
         XCTAssertTrue(app.buttons["Never"].exists, "Never still there")
         keepShot("Week of")
+        // Not picked: it stays (the user, 2026-12-13: Week of is an option, not what a date does).
+        app.buttons["Don't Hide"].tap()
+        app.buttons["Set"].tap()
+        closePopover()
+        XCTAssertFalse(app.staticTexts["Haircut"].waitForNonExistence(timeout: 2), "still here without Week of")
+        optionsButton(for: "Haircut").tap()
+        let date = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Date: ")).firstMatch
+        XCTAssertTrue(date.waitForExistence(timeout: 3))
+        date.tap()
+        XCTAssertTrue(repeatMenu.waitForExistence(timeout: 3))
+        repeatMenu.tap()
+        XCTAssertTrue(weekOf.waitForExistence(timeout: 3))
         weekOf.tap()
         app.buttons["Set"].tap()
         closePopover()
-        XCTAssertTrue(app.staticTexts["Haircut"].waitForNonExistence(timeout: 4), "hidden this week")
+        XCTAssertTrue(app.staticTexts["Haircut"].waitForNonExistence(timeout: 4), "hidden this week once picked")
         app.buttons["Next week"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Haircut"].waitForExistence(timeout: 4), "in the week of its date")
+    }
+
+    /// The add row: Set asks whether to hide a Repeating task's Every Week date in a later week
+    /// (the user, 2026-12-13: "when I hit 'set' there was no pop up to hide").
+    @MainActor
+    func testSetAsksToHideUntilTheDatesWeek() throws {
+        openErrands()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Gutters")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        app.buttons["Repeating"].firstMatch.tap()
+        let addDate = app.buttons["Add a date"].firstMatch
+        XCTAssertTrue(addDate.waitForExistence(timeout: 3))
+        addDate.tap()
+        let sunday = app.buttons["Sunday, December 20"]
+        XCTAssertTrue(sunday.waitForExistence(timeout: 3))
+        sunday.tap()
+        app.buttons["Set"].tap()
+        let hide = app.buttons["Hide Until Week of Dec 14"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 3), "Set asks")
+        XCTAssertTrue(app.buttons["Don't Hide"].exists)
+        keepShot("Hide question")
+        hide.tap()
+        let add = app.buttons["Add Task"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        add.tap()
+        XCTAssertFalse(app.staticTexts["Gutters"].waitForExistence(timeout: 2), "hidden this week")
+        closeKeyboard()
+        app.buttons["Next week"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Gutters"].waitForExistence(timeout: 4), "in its date's week")
     }
 
     @MainActor

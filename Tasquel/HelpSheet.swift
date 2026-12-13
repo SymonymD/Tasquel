@@ -93,7 +93,7 @@ struct HelpSheet: View {
             // a missed date gives way to its next one.
             ("forward.end", "Skip or Miss a Date", "Swipe a task whose date repeats left and tap Skip: its date moves on to the next one. The week's drop-down lists it under Skipped, with Bring Back. A date shown ahead in a later week has Skip when you tap it. Left undone, a date that repeats is late until its next one comes; then Last Week lists it as missed. A bill stays late until it's paid."),
             ("repeat", "Repeat on a Weekday", "A monthly date can repeat on its weekday, like the 2nd Saturday, rather than on the same day each month. Type it with Smart Add (\"book club 2nd thursday of the month\"), or pick the date, then under Repeat pick Every Month (on the 2nd Saturday), not Every Month (on the 12th). The task's date then says \"every 2nd Sat\"."),
-            ("eye.slash", "Hide Until", "A Carry Over or Repeating task given Every Month or Every Year asks when its next dates should show: Hide until 1 Week Before, 1 Month Before, or Don't Hide. Hidden, it comes back that long before each date; Don't Hide keeps it on the list. A Repeating task dated Every Week in a later week hides until then (Week of …) unless you pick Don't Hide. To change it, open the task's date: the Repeat menu has Hide Until."),
+            ("eye.slash", "Hide Until", "A Carry Over or Repeating task given Every Month or Every Year asks when its next dates should show: Hide until 1 Week Before, 1 Month Before, or Don't Hide. Hidden, it comes back that long before each date; Don't Hide keeps it on the list. A Repeating task dated Every Week in a later week can hide until then: pick Week of …. To change it, open the task's date: the Repeat menu has Hide Until."),
         ]),
     ]
 

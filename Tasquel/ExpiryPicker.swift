@@ -130,6 +130,8 @@ struct ExpiryPicker: View {
     /// Hide Until picked in the menu; nil until one is.
     @State private var showsPick: RepeatShows?
     @State private var asksRepeat = false
+    /// Set asked whether to hide the task until its date's week (`asksHideFirst`).
+    @State private var asksHide = false
     /// The first day of the month shown.
     @State private var month: Date
 
@@ -360,7 +362,7 @@ struct ExpiryPicker: View {
                         saveHideUntil()
                         return
                     }
-                    if asksBeforeSetting { asksRepeat = true } else {
+                    if asksBeforeSetting { asksRepeat = true } else if asksHideFirst { asksHide = true } else {
                         saveReminder()
                         onSet(picked, wholeWeek, wholeWeek ? nil : repeats, weekToSave)
                         // After the date and its repeat: the choice is the repeat's.
@@ -381,6 +383,17 @@ struct ExpiryPicker: View {
                     Button("Cancel", role: .cancel) {}
                 } message: {
                     Text("Repeating, it stays here and comes back each week, from zero, until then. One-Time, it moves to the week of its date.")
+                }
+                // On a view of its own: two dialogs on one view, one of them never showed.
+                .background {
+                    Color.clear
+                        .confirmationDialog(hideAskTitle, isPresented: $asksHide, titleVisibility: .visible) {
+                            Button("Hide Until \(showsLabel(.weekOf))") { setAnswering(.weekOf) }
+                            Button("Don't Hide") { setAnswering(.always) }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("Hidden, it shows up that week, then every week on its day. Not hidden, it's here every week from now.")
+                        }
                 }
             }
             .font(.system(.body, design: design))
@@ -405,6 +418,25 @@ struct ExpiryPicker: View {
     private var asksBeforeSetting: Bool {
         guard let picked, let after = asksRepeatAfter, onRepeatUntil != nil else { return false }
         return picked > after && (wholeWeek || repeats == nil)
+    }
+
+    /// Set asks first whether to hide the task until its date's week (the user, 2026-12-13:
+    /// "when I hit 'set' there was no pop up to hide"): a Repeating task's Every Week date in a
+    /// later week, Week Of not already picked or turned down in the Repeat menu.
+    private var asksHideFirst: Bool {
+        isEveryWeek && hideChoices.contains(.weekOf) && RepeatShows.kept(showsPick, for: repeats, week: repeatWeek) == nil
+    }
+
+    private var hideAskTitle: String {
+        picked.map { "Hide until the week of \(shortDate(weekStart(of: $0)))?" } ?? ""
+    }
+
+    /// Set, with the dialog's answer as Hide Until.
+    private func setAnswering(_ shows: RepeatShows) {
+        guard let picked else { return }
+        saveReminder()
+        onSet(picked, wholeWeek, wholeWeek ? nil : repeats, weekToSave)
+        hideUntil?.onSet(shows, repeatChanged)
     }
 
     private var repeatAskTitle: String {
@@ -462,15 +494,13 @@ struct ExpiryPicker: View {
         guard let repeats, !hideChoices.isEmpty else { return nil }
         return RepeatShows.kept(showsPick, for: repeats, week: repeatWeek)
             ?? RepeatShows.kept(hideUntil?.shows, for: repeats, week: repeatWeek)
-            ?? (isEveryWeek ? .weekOf : RepeatShows.defaultChoice(for: repeats, week: repeatWeek))
+            ?? RepeatShows.defaultChoice(for: repeats, week: repeatWeek)
     }
 
     /// The choice picked here, for the repeat to be saved; nil when none was, or it isn't offered.
     private var hideUntilPick: RepeatShows? {
         guard !hideChoices.isEmpty else { return nil }
-        // Every Week's Week Of is picked unless Don't Hide is (none saved reads as a week
-        // before, so it's there every week).
-        return RepeatShows.kept(showsPick, for: repeats, week: repeatWeek) ?? (isEveryWeek ? shownShows : nil)
+        return RepeatShows.kept(showsPick, for: repeats, week: repeatWeek)
     }
 
     /// A choice picked that isn't the task's (its saved one, else the kind's default), or one that

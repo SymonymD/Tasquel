@@ -96,6 +96,9 @@ struct ParsedTask: Equatable {
     /// With Every Month on its weekday, which of it in the month (1…4, -1 the last): the
     /// task's `dateRepeatWeek`. Nil: `lastDay`'s own place.
     var dateRepeatWeek: Int?
+    /// Hide Until picked in the add row's calendar (its menu, or Set's question): the task's
+    /// `dateRepeatShows`, placed as the answer places a task (`hideUntilWeek(of:)`).
+    var dateRepeatShows: RepeatShows?
     /// The day of the month the date repeats on (the task's `dateRepeatDay`): 31 for "last
     /// week of the month", so a 30-day month's end is followed by the 31st. Nil: `lastDay`'s own.
     var dateRepeatDay: Int?
@@ -200,17 +203,27 @@ extension ChecklistStore {
                     task.dateRepeatDay = nil
                 }
             }
-            // Every Week on a Repeating task: hidden until its date's week (Week Of, the user,
-            // 2026-12-13), as a one-time task goes there.
-            let weekOf = task.mode == .repeating && task.dateRepeat == .everyDays && task.dateRepeatWeek == 7
-            if weekOf {
-                task.dateRepeatShows = .weekOf
+            // Every Week on a Repeating task: every week on its date's weekday, from this week,
+            // or from its date's week if Week Of was picked (the user, 2026-12-13).
+            if task.mode == .repeating && task.dateRepeat == .everyDays && task.dateRepeatWeek == 7 {
                 task.dayOfWeek = calendar.component(.weekday, from: lastDay.date(in: calendar))
             }
-            if task.mode == .oneTime || weekOf, let start, lastDay > start.adding(days: 6) {
+            // Hide Until picked in the calendar: as answered on the task.
+            if let shows = parsed.dateRepeatShows, let repeats = task.dateRepeat,
+               RepeatShows.choices(for: repeats, week: task.dateRepeatWeek).contains(shows) {
+                task.dateRepeatShows = shows
+            }
+            let hiddenUntil = task.dateRepeatShows == nil ? nil
+                : hideUntilWeek(of: task).flatMap { week in start.flatMap { week > $0 ? week : nil } }
+            if task.mode == .oneTime, let start, lastDay > start.adding(days: 6) {
                 let week = weekOfDate(lastDay)
                 datesWeek = week
                 task.dayOfWeek = ChecklistTask.dateWeekday(lastDay, wholeWeek: parsed.lastDayIsWeek, weekStart: week, calendar: calendar)
+            } else if let hiddenUntil {
+                datesWeek = hiddenUntil
+                if task.mode != .repeating {
+                    task.dayOfWeek = ChecklistTask.dateWeekday(lastDay, wholeWeek: parsed.lastDayIsWeek, weekStart: hiddenUntil, calendar: calendar)
+                }
             } else if let start {
                 // A date's rules, here for every way a task is added with one (the add row,
                 // Smart Add): a date inside the week is its day (as `setTaskDate`).
@@ -226,7 +239,8 @@ extension ChecklistStore {
         }
         // Every Month or Every Year (not One-Time, whose dates go into their own weeks): its line
         // asks when its dates show (Hide Until), until it's answered.
-        if ChecklistTask.newlyAsksHideUntil(task.dateRepeat, week: task.dateRepeatWeek, had: nil, mode: task.mode) { task.asksHideUntil = true }
+        if task.dateRepeatShows == nil,
+           ChecklistTask.newlyAsksHideUntil(task.dateRepeat, week: task.dateRepeatWeek, had: nil, mode: task.mode) { task.asksHideUntil = true }
         switch parsed.type {
         case .goal:
             // The unit is kept even without an amount, ready for the target to be typed.

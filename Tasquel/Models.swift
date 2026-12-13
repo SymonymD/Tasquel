@@ -344,6 +344,9 @@ enum DateRepeat: String, Codable, CaseIterable {
             return Self.monthBefore(date)
         case .weekOf:
             return date
+        // Every Week with none picked: Don't Hide (Week Of only when picked; the user, 2026-12-13).
+        case nil where self == .everyDays && week == 7:
+            return nil
         case nil:
             return self == .yearly ? Self.monthBefore(date) : date.adding(days: -7)
         }
@@ -413,8 +416,9 @@ nonisolated enum RepeatShows: String, Codable, CaseIterable {
     /// months.
     static func choices(for repeats: DateRepeat, week: Int? = nil) -> [RepeatShows] {
         switch repeats {
-        // Every Week: its first date's week, or every week before too (the calendar offers it
-        // a Repeating task dated after this week, Week Of first; `ExpiryPicker.hideChoices`).
+        // Every Week: every week (Don't Hide, the default), or hidden until its first date's
+        // week when Week Of is picked (the calendar offers it a Repeating task dated after this
+        // week; `ExpiryPicker.hideChoices`).
         case .everyDays where week == 7: return [.weekOf, .always]
         // Two a month are about two weeks apart: each a week before, as Every 2 Weeks.
         case .monthlyWeekday where repeats.isTwoAMonth(week): return []
@@ -435,8 +439,9 @@ nonisolated enum RepeatShows: String, Codable, CaseIterable {
         case .monthly, .monthlyWeekday: .weekBefore
         case .yearly: .monthBefore
         case .everyTwoWeeks: nil
-        // Every Week: none saved comes back a week before, so it's there every week.
-        case .everyDays where week == 7: nil
+        // Every Week: none saved is Don't Hide, there every week from now (the user, 2026-12-13:
+        // "have the hide option of 'Week of'", an option, not what a date does by itself).
+        case .everyDays where week == 7: .always
         case .everyDays, .everyMonths: choices(for: repeats, week: week).isEmpty ? nil : .weekBefore
         }
     }

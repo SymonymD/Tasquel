@@ -454,7 +454,8 @@ struct SwitcherStudyDec12Tests {
         #expect(DateRepeat.everyDays.closedLabel(on: Self.d(3, 11), week: 7) == "Every Week")
         #expect(DateRepeat.everyDays.next(after: Self.d(3, 11), day: 11, week: 7) == Self.d(3, 18))
         #expect(RepeatShows.choices(for: .everyDays, week: 7) == [.weekOf, .always])
-        #expect(RepeatShows.defaultChoice(for: .everyDays, week: 7) == nil, "none saved: there every week")
+        #expect(RepeatShows.defaultChoice(for: .everyDays, week: 7) == .always, "none saved: Don't Hide, there every week")
+        #expect(DateRepeat.everyDays.comesBack(before: Self.d(3, 22), shows: nil, week: 7) == nil, "none saved: at once")
         #expect(DateRepeat.everyDays.comesBack(before: Self.d(3, 15), shows: .weekOf, week: 7) == Self.d(3, 15))
         #expect(!ChecklistTask.newlyAsksHideUntil(.everyDays, week: 7, had: nil, mode: .repeating), "no question box")
         #expect(RepeatShows.choices(for: .everyDays, week: 14).isEmpty, "every 2 weeks unchanged")
@@ -502,15 +503,31 @@ struct SwitcherStudyDec12Tests {
         phone.checkEverySurvivesRelaunch("Every Week this week")
     }
 
-    @Test("A new Repeating task added with an Every Week date after this week goes into that week")
-    func newEveryWeekTaskGoesToItsDatesWeek() {
+    @Test("A new Repeating task added with an Every Week date after this week stays here, on its date's day")
+    func newEveryWeekTaskStaysHere() {
         let phone = phoneWithCard("Chores")   // Wed Mar 4, 2099
         phone.addTyped("Haircut", in: "Chores", mode: .repeating, date: Self.d(3, 15), repeats: .everyDays, repeatWeek: 7)
-        #expect(rows(phone, "Haircut", in: "Chores").isEmpty, "not this week")
+        let here = rows(phone, "Haircut", in: "Chores")
+        #expect(here.count == 1 && here.first?.dayOfWeek == 1 && here.first?.dateRepeatShows == nil, "this week, Sundays: \(dates(here))")
         phone.view(weeksAhead: 1)
-        let next = rows(phone, "Haircut", in: "Chores")
-        #expect(next.count == 1 && next.first?.dayOfWeek == 1 && next.first?.dateRepeatShows == .weekOf, "\(dates(next))")
+        #expect(rows(phone, "Haircut", in: "Chores").count == 1, "next week too")
         phone.checkEverySurvivesRelaunch("new Every Week")
+    }
+
+    @Test("A Repeating task given an Every Week date after this week stays here unless Week Of is picked")
+    func everyWeekDateStaysUnlessWeekOfIsPicked() {
+        let phone = phoneWithCard("Chores")   // Wed Mar 4, 2099; weeks from Monday
+        phone.addTyped("Haircut", in: "Chores", mode: .repeating)
+        phone.setDate("Haircut", in: "Chores", Self.d(3, 22), repeats: .everyDays, repeatWeek: 7)   // Sun in 2 weeks, no pick
+        let here = rows(phone, "Haircut", in: "Chores")
+        #expect(here.count == 1 && here.first?.dayOfWeek == 1, "still here, Sundays: \(dates(here))")
+        for week in 1...3 {
+            phone.pass(days: 7)
+            let on = rows(phone, "Haircut", in: "Chores")
+            #expect(on.count == 1 && on.first?.mode == .repeating && on.first?.dayOfWeek == 1, "\(week) weeks on: \(dates(on))")
+            phone.checkEvery("Every Week, no pick, \(week) weeks on")
+        }
+        phone.checkEverySurvivesRelaunch("Every Week, no pick")
     }
 
 

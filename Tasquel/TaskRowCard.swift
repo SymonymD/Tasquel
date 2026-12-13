@@ -4284,6 +4284,8 @@ struct AddTaskRowCard: View {
     @State private var newDateRepeat: DateRepeat?
     /// Its place in the month, for Every Month on its weekday (`ParsedTask.dateRepeatWeek`).
     @State private var newDateRepeatWeek: Int?
+    /// Hide Until picked in the add row's calendar (`ParsedTask.dateRepeatShows`).
+    @State private var newDateRepeatShows: RepeatShows?
     /// A time picked in the options for the task being typed, and its alert (at the time
     /// unless picked otherwise; nil, none): for that task only, like its day (1.3).
     @State private var newTime: Int?
@@ -4439,6 +4441,7 @@ struct AddTaskRowCard: View {
     private func pickDate(_ day: DayKey?, wholeWeek: Bool, repeats: DateRepeat? = nil, week: Int? = nil) {
         newDate = day
         newDateIsWeek = day != nil && wholeWeek
+        newDateRepeatShows = nil   // (a pick with this Set comes after it)
         newDateRepeat = day != nil && !wholeWeek ? repeats : nil
         newDateRepeatWeek = newDateRepeat?.hasNumber == true ? week : nil
         guard let day, let weekStart = store.selectedWeek?.startDay else { return }
@@ -4749,8 +4752,12 @@ struct AddTaskRowCard: View {
                                 onSelectDay: { newDay = $0; didPickDay = true },
                                 firstWeekday: store.firstWeekday,
                                 date: newDate, dateIsWeek: newDateIsWeek, dateRepeat: newDateRepeat,
-                                // (No Hide Until here: the new task's line asks it once it's added.)
                                 dateRepeatWeek: newDateRepeatWeek,
+                                // Picked here (the menu, or Set's question), it's the new task's;
+                                // otherwise its line asks once it's added, where its kind asks.
+                                hideUntil: ExpiryPicker.HideUntil(shows: newDateRepeatShows, isAsked: false) { pick, _ in
+                                    newDateRepeatShows = pick
+                                },
                                 earliestDate: store.earliestExpiry, today: store.currentDay, taskTitle: newTitle,
                                 weekStart: store.selectedWeek?.startDay,
                                 onSelectDate: { pickDate($0, wholeWeek: $1, repeats: $2, week: $3) },
@@ -4916,6 +4923,7 @@ struct AddTaskRowCard: View {
             parsed.lastDayIsWeek = newDateIsWeek
             parsed.dateRepeat = newDateRepeat
             parsed.dateRepeatWeek = newDateRepeatWeek
+            parsed.dateRepeatShows = newDateRepeatShows
         } else if let relative = outcome.relativeDate {
             // Its date, and it carries over until then (the add row's mode), staying in this
             // week with the date beside it, unless a mode was picked or the rest of the words
@@ -5059,6 +5067,7 @@ struct AddTaskRowCard: View {
         newDateIsWeek = false
         newDateRepeat = nil
         newDateRepeatWeek = nil
+        newDateRepeatShows = nil
         newDay = nil
         didPickDay = false
         newTime = nil
@@ -5202,13 +5211,13 @@ struct AddTaskRowCard: View {
         // A day or date picked is for the next task, and pasted lines are tasks added at once:
         // each gets it.
         let day = newDay, pickedDay = didPickDay, date = newDate, dateIsWeek = newDateIsWeek, dateRepeat = newDateRepeat
-        let dateRepeatWeek = newDateRepeatWeek
+        let dateRepeatWeek = newDateRepeatWeek, dateRepeatShows = newDateRepeatShows
         let time = newTime, alert = newAlert, alertAt = newAlertAt
         // Each line after the one before it (new tasks go on top): they keep their order.
         defer { lineAnchor = nil }
         let kept = typed.lines.filter { line in
             newDay = day; didPickDay = pickedDay; newDate = date; newDateIsWeek = dateIsWeek; newDateRepeat = dateRepeat
-            newDateRepeatWeek = dateRepeatWeek
+            newDateRepeatWeek = dateRepeatWeek; newDateRepeatShows = dateRepeatShows
             newTime = time; newAlert = alert; newAlertAt = alertAt
             return !addTask(line, keepTyping: true)
         }
@@ -5247,6 +5256,7 @@ struct AddTaskRowCard: View {
         task.lastDayIsWeek = newDateIsWeek
         task.dateRepeat = newDateRepeat
         task.dateRepeatWeek = newDateRepeatWeek
+        task.dateRepeatShows = newDateRepeatShows
         task.timeOfDay = newTime
         task.alertMinutesBefore = newAlert
         task.alertAt = newAlertAt
@@ -5298,6 +5308,7 @@ struct AddTaskRowCard: View {
         newDateIsWeek = false
         newDateRepeat = nil
         newDateRepeatWeek = nil
+        newDateRepeatShows = nil
         newDay = nil
         didPickDay = false
         newTime = nil
