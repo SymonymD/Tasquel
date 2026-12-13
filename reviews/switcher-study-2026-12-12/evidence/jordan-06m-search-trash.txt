@@ -1,0 +1,150 @@
+Optional(Attributes: Application, 0x10a62ca00, pid: 43864, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10a62ca00, pid: 43864, label: 'Tasquel'
+    Window (Main), 0x10a62f980, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a62fac0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a62fc00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a62cf00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a62fe80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a62cb40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a62f5c0, {{0.0, 62.0}, {402.0, 484.0}}
+              Button, 0x10a62e6c0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x10a62ebc0, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x10a62ed00, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+              Button, 0x10a62e940, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x10a62ea80, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10a62e800, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x10a62db80, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x10a62e580, {{40.7, 95.0}, {320.7, 43.7}}, identifier: 'Week days', label: 'Today, Saturday, December 19, 2026, day 6 of 7', value: Open
+                StaticText, 0x10a62e440, {{74.1, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x10a62e300, {{111.1, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x10a62e1c0, {{148.1, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x10a62e080, {{185.1, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x10a62df40, {{222.1, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x10a62de00, {{260.2, 108.8}, {29.7, 16.0}}, label: '19th'
+                StaticText, 0x10a62dcc0, {{313.6, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x10a62da40, {{341.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10a62d900, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a62d7c0, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x10a62d680, {{-33.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a62d2c0, {{-6.0, 207.7}, {3.0, 279.3}}
+                Other, 0x10a62d540, {{-33.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a62d400, {{-6.0, 207.7}, {3.0, 279.3}}
+              Other, 0x10a62d180, {{0.0, 136.3}, {402.0, 737.7}}
+              ScrollView, 0x10a674dc0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a6748c0, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x10a674000, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10a674280, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x10a674500, {{0.0, 136.3}, {402.0, 611.7}}
+                  Button, 0x10a6743c0, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, 0 of 1 tasks complete'
+                  Button, 0x10a674780, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x10a674640, {{16.0, 272.3}, {181.0, 120.0}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x10a674140, {{205.0, 272.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  Button, 0x10a674a00, {{16.0, 400.3}, {181.0, 139.7}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x10a674c80, {{205.0, 400.3}, {181.0, 139.7}}, label: 'Open Family, 1 of 3 tasks complete; Leo swim, 0 of 1 days, 1 a day'
+                  Button, 0x10a674b40, {{16.0, 548.0}, {181.0, 120.0}}, label: 'Open House, 0 of 1 tasks complete'
+                Other, 0x10a08af80, {{369.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10a08b700, {{396.0, 139.3}, {3.0, 268.3}}
+                Other, 0x10a08b340, {{369.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10a08b5c0, {{396.0, 139.3}, {3.0, 268.3}}
+              Alert, 0x10a08b480, {{16.0, 142.3}, {370.0, 141.7}}, identifier: 'Week panel'
+                Button, 0x10a08b200, {{330.0, 154.3}, {44.0, 44.0}}, identifier: 'xmark', label: 'Close Search'
+                TextField, 0x10a089a40, {{62.3, 165.3}, {251.7, 22.0}}, identifier: 'Search field', label: 'Search', placeholderValue: 'Tasks and list items', value: trash, Keyboard Focused
+                StaticText, 0x10a089b80, {{32.0, 208.3}, {46.3, 15.7}}, identifier: 'Search caption', label: '1 found'
+                ScrollView, 0x10a088f00, {{16.0, 228.0}, {370.0, 48.0}}
+                  Other, 0x10a0892c0, {{16.0, 228.0}, {370.0, 48.0}}
+                    Button, 0x10a089180, {{26.0, 230.0}, {346.0, 44.0}}, identifier: 'Search result Put the trash out', label: 'Put the trash out', value: House, Week of Dec...
+                      StaticText, 0x10a089540, {{64.0, 233.7}, {127.0, 20.3}}, label: 'Put the trash out'
+                      Image, 0x10a08a580, {{65.3, 259.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                      StaticText, 0x10a089900, {{81.3, 256.0}, {136.7, 14.3}}, label: 'House · Week of Dec 28'
+                  Other, 0x10a089cc0, {{353.0, 228.0}, {30.0, 48.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x10a089e00, {{380.0, 393.0}, {3.0, 7.0}}
+                  Other, 0x10a08a080, {{353.0, 228.0}, {30.0, 48.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x10a08a1c0, {{380.0, 393.0}, {3.0, 7.0}}
+              ScrollView, 0x10a089400, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a08a300, {{402.0, 136.3}, {402.0, 595.3}}
+                Other, 0x10a08a6c0, {{771.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10a08a800, {{798.0, 139.3}, {3.0, 272.3}}
+                Other, 0x10a08a440, {{771.0, 136.3}, {30.0, 353.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10a089f40, {{798.0, 139.3}, {3.0, 272.3}}
+              Button, 0x10a08a940, {{338.0, 490.0}, {48.0, 48.0}}, identifier: 'keyboard.chevron.compact.down', label: 'Done'
+    Window, 0x10a08b0c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a08abc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a08ad00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a08ae40, {{0.0, 546.0}, {402.0, 328.0}}
+          Other, 0x10727b0c0, {{0.0, 546.0}, {402.0, 328.0}}, identifier: 'inputView'
+    Window, 0x10727b200, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10727af80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10727b340, {{0.0, 546.0}, {402.0, 328.0}}
+          Other, 0x10727b5c0, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x10727b700, {{0.0, 546.0}, {402.0, 44.0}}
+              Other, 0x10727b840, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'CenterPageView'
+                Other, 0x107279180, {{0.0, -54.0}, {402.0, 1244.0}}
+                  ScrollView, 0x10727bc00, {{0.0, 546.0}, {402.0, 44.0}}
+                Other, 0x1072792c0, {{0.0, 546.0}, {402.0, 44.0}}
+                  Other, 0x10727b980, {{0.0, 546.0}, {402.0, 44.0}}
+                    Other, 0x10727bac0, {{0.0, 546.0}, {402.0, 44.0}}, label: 'Typing Predictions'
+                      Other, 0x113080000, {{0.0, 546.0}, {402.0, 44.0}}
+                        Other, 0x113080140, {{0.0, 546.0}, {402.0, 44.0}}
+                          Button, 0x113080280, {{0.0, 546.0}, {134.0, 44.0}}
+                          Button, 0x1130803c0, {{134.0, 546.0}, {134.0, 44.0}}
+                          Button, 0x113080500, {{268.0, 546.0}, {134.0, 44.0}}
+          Other, 0x113080640, {{0.0, 546.0}, {402.0, 329.0}}
+            Other, 0x113080780, {{0.0, 546.0}, {402.0, 329.0}}
+              Other, 0x1130808c0, {{0.0, 546.0}, {402.0, 329.0}}
+          Other, 0x113080a00, {{0.0, 590.0}, {402.0, 226.0}}
+            Keyboard, 0x113080b40, {{0.0, 590.0}, {402.0, 226.0}}
+              Other, 0x113080c80, {{0.0, 590.0}, {402.0, 226.0}}
+                Other, 0x113080dc0, {{0.0, 590.0}, {402.0, 226.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Key, 0x113080f00, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x113081040, {{4.7, 597.0}, {39.3, 54.0}}, label: 'q'
+                  Key, 0x113081180, {{44.0, 597.0}, {39.7, 54.0}}, label: 'w'
+                  Key, 0x1130812c0, {{83.7, 597.0}, {39.3, 54.0}}, label: 'e'
+                  Key, 0x113081400, {{123.0, 597.0}, {39.7, 54.0}}, label: 'r'
+                  Key, 0x113081540, {{162.7, 597.0}, {39.3, 54.0}}, label: 't'
+                  Key, 0x113081680, {{202.0, 597.0}, {39.7, 54.0}}, label: 'y'
+                  Key, 0x1130817c0, {{241.7, 597.0}, {39.3, 54.0}}, label: 'u'
+                  Key, 0x113081900, {{281.0, 597.0}, {39.7, 54.0}}, label: 'i'
+                  Key, 0x113081a40, {{320.7, 597.0}, {39.3, 54.0}}, label: 'o'
+                  Key, 0x113081b80, {{360.0, 597.0}, {39.7, 54.0}}, label: 'p'
+                  Key, 0x113081cc0, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x113081e00, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x113081f40, {{24.3, 651.0}, {39.3, 54.0}}, label: 'a'
+                  Key, 0x113082080, {{63.7, 651.0}, {39.7, 54.0}}, label: 's'
+                  Key, 0x1130821c0, {{103.3, 651.0}, {39.3, 54.0}}, label: 'd'
+                  Key, 0x113082300, {{142.7, 651.0}, {39.7, 54.0}}, label: 'f'
+                  Key, 0x113082440, {{182.3, 651.0}, {39.3, 54.0}}, label: 'g'
+                  Key, 0x113082580, {{221.7, 651.0}, {39.7, 54.0}}, label: 'h'
+                  Key, 0x1130826c0, {{261.3, 651.0}, {39.3, 54.0}}, label: 'j'
+                  Key, 0x113082800, {{300.7, 651.0}, {39.7, 54.0}}, label: 'k'
+                  Key, 0x113082940, {{340.3, 651.0}, {39.3, 54.0}}, label: 'l'
+                  Key, 0x113082a80, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Button, 0x113082bc0, {{4.7, 705.0}, {51.3, 54.0}}, identifier: 'shift', label: 'shift'
+                  Key, 0x113082d00, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x113082e40, {{63.7, 705.0}, {39.7, 54.0}}, label: 'z'
+                  Key, 0x113082f80, {{103.3, 705.0}, {39.3, 54.0}}, label: 'x'
+                  Key, 0x1130830c0, {{142.7, 705.0}, {39.7, 54.0}}, label: 'c'
+                  Key, 0x113083200, {{182.3, 705.0}, {39.3, 54.0}}, label: 'v'
+                  Key, 0x113083340, {{221.7, 705.0}, {39.7, 54.0}}, label: 'b'
+                  Key, 0x113083480, {{261.3, 705.0}, {39.3, 54.0}}, label: 'n'
+                  Key, 0x1130835c0, {{300.7, 705.0}, {39.7, 54.0}}, label: 'm'
+                  Key, 0x113083700, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x113083840, {{348.0, 705.0}, {51.7, 54.0}}, identifier: 'delete', label: 'delete'
+                  Key, 0x113083980, {{4.7, 759.0}, {98.7, 54.0}}, identifier: 'more', label: 'numbers'
+                  Key, 0x113083ac0, {{103.3, 759.0}, {197.3, 54.0}}, identifier: 'space', label: 'space'
+                  Button, 0x113083c00, {{300.7, 759.0}, {99.0, 54.0}}, identifier: 'Search', label: 'search'
+          Other, 0x113083d40, {{0.0, 590.0}, {402.0, 284.0}}
+            Button, 0x113083e80, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Emoji'
+              StaticText, 0x113084000, {{8.5, 805.7}, {0.0, 0.0}}
+            Button, 0x113084140, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x113084280, {{325.4, 805.4}, {0.0, 0.0}}
+            Button, 0x1130843c0, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x113084500, {{325.4, 805.4}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x10a62ca00, pid: 43864, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x113084640, pid: 43864, label: 'Tasquel'
+  }
+)

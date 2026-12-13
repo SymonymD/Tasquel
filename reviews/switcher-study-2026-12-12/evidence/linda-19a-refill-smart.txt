@@ -1,0 +1,259 @@
+Optional(Attributes: Application, 0x10eb6af80, pid: 25571, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10eb6af80, pid: 25571, label: 'Tasquel'
+    Window (Main), 0x10eb6bc00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10eb6bd40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10eb6be80, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10eb6bac0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10eb6b980, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10eb6b840, {{0.0, 62.0}, {402.0, 484.0}}
+              Other, 0x10eb6b700, {{0.0, 70.0}, {402.0, 42.0}}
+              Other, 0x10eb6b5c0, {{0.0, 70.0}, {250.7, 42.0}}
+              Button, 0x10eb6aa80, {{12.0, 69.0}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x10eb6b0c0, {{8.7, 64.7}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x10eb6ad00, {{12.0, 69.0}, {44.0, 44.0}}, label: 'TasquelMark'
+              StaticText, 0x10eb6ae40, {{75.7, 70.0}, {250.7, 42.0}}, label: 'Week of Dec 14'
+              Button, 0x10eb6abc0, {{346.0, 69.0}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Button, 0x10eb69f40, {{40.7, 111.7}, {320.7, 44.0}}, identifier: 'Week days', label: 'Today, Wednesday, December 16, 2026, day 3 of 7'
+                StaticText, 0x10eb6a940, {{74.1, 127.0}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x10eb6a800, {{111.1, 127.0}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x10eb6a6c0, {{149.2, 125.5}, {29.7, 16.0}}, label: '16th'
+                StaticText, 0x10eb6a580, {{202.6, 127.0}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x10eb6a440, {{239.6, 127.0}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x10eb6a300, {{276.6, 127.0}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x10eb6a1c0, {{313.6, 127.0}, {14.3, 13.0}}, label: '20'
+                Image, 0x10eb6a080, {{341.6, 123.2}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10eb69e00, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10eb69cc0, {{-402.0, 153.0}, {402.0, 359.7}}
+                Other, 0x10eb69900, {{-33.0, 153.0}, {30.0, 337.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10eb69b80, {{-6.0, 156.0}, {3.0, 322.7}}
+                Other, 0x10eb69a40, {{-33.0, 153.0}, {30.0, 337.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10eb697c0, {{-6.0, 156.0}, {3.0, 322.7}}
+              ScrollView, 0x10eb69680, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10eb69540, {{0.0, -655.0}, {402.0, 3072.7}}
+                  Button, 0x105e692c0, {{16.0, -647.0}, {370.0, 166.7}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10f548000, {{16.0, -472.3}, {370.0, 168.3}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x10f548140, {{16.0, -296.0}, {370.0, 167.7}}, label: 'Open Appointments, no tasks yet'
+                  StaticText, 0x10f548280, {{32.0, -104.3}, {156.7, 48.3}}, label: 'Frank'
+                  Button, 0x10f5483c0, {{282.0, -102.3}, {46.7, 44.3}}, identifier: 'square.and.pencil', label: 'Edit Frank'
+                  StaticText, 0x10f548500, {{32.1, -47.9}, {209.0, 37.0}}, label: '0 of 6 complete'
+                  TextField, 0x10f548640, {{86.7, 0.0}, {187.7, 39.0}}, identifier: 'Add task', label: 'Add task', placeholderValue: 'Add Task', Keyboard Focused
+                    Other, 0x10f548780, {{86.7, -3.0}, {0.0, 0.0}}, identifier: '_UITextSelectionRangeAdjustmentContainerView'
+                      Other, 0x10f5488c0, {{86.7, -3.0}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                        Other, 0x10f548a00, {{79.4, -16.5}, {16.5, 16.5}}
+                        Other, 0x10f548b40, {{86.7, -3.0}, {2.0, 0.0}}
+                      Other, 0x10f548c80, {{86.7, -3.0}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                        Other, 0x10f548dc0, {{79.4, -16.5}, {16.5, 16.5}}
+                        Other, 0x10f548f00, {{86.7, -3.0}, {2.0, 0.0}}
+                    Other, 0x10f549040, {{86.7, 15.0}, {187.7, 21.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                      Other, 0x10f549180, {{89.7, 33.0}, {197.0, 3.0}}
+                  Button, 0x10f5492c0, {{288.3, -4.0}, {81.7, 44.0}}, label: 'New task options: Checkbox, Carry Over', Disabled
+                    Image, 0x10f549400, {{297.7, 4.3}, {27.7, 27.7}}, identifier: 'checkmark.circle', label: 'Selected', Selected, Disabled
+                    Image, 0x10f549540, {{334.0, 5.3}, {25.7, 25.3}}, identifier: 'arrow.uturn.forward', label: 'Redo', Disabled
+                  Button, 0x10f549680, {{26.7, 62.0}, {44.0, 44.0}}, label: 'Complete Refill prescription , last refill', value: expires in 353 day...
+                  StaticText, 0x10f5497c0, {{75.0, 64.3}, {267.0, 79.7}}, label: 'Refill prescription , last refill', value: date repeats every...
+                  Button, 0x10f549900, {{75.0, 146.0}, {186.0, 71.7}}, label: 'Change date of Refill prescription , last refill'
+                  Button, 0x10f549a40, {{222.0, 223.7}, {66.0, 66.3}}, identifier: 'plus', label: 'Add sub-task to Refill prescription , last refill'
+                  Button, 0x10f549b80, {{288.0, 223.7}, {81.7, 66.3}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x10f549cc0, {{297.3, 243.0}, {27.7, 27.7}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10f549e00, {{333.7, 244.3}, {25.7, 25.3}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Image, 0x10f549f40, {{62.7, 298.7}, {27.3, 33.3}}, identifier: 'sparkles', label: 'Sparkle'
+                  StaticText, 0x10f54a080, {{100.9, 298.9}, {269.0, 143.0}}, label: 'Added Refill prescription , last refill · carry over · Sat, Dec 4, every month'
+                  Button, 0x10f54a1c0, {{59.6, 442.0}, {73.3, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x10f54a300, {{26.7, 495.7}, {44.0, 44.0}}, label: 'Complete Cardiologist', value: expires in 29 days...
+                  StaticText, 0x10f54a440, {{75.0, 498.0}, {172.0, 40.0}}, label: 'Cardiologist', value: date repeats every...
+                  Button, 0x10f54a580, {{75.0, 540.0}, {171.3, 111.3}}, label: 'Change date of Cardiologist'
+                  Button, 0x10f54a6c0, {{222.0, 657.3}, {66.0, 66.3}}, identifier: 'plus', label: 'Add sub-task to Cardiologist'
+                  Button, 0x10f54a800, {{288.0, 657.3}, {81.7, 66.3}}, label: 'Task options: Checkbox, Carry Over, every 3 months'
+                    Image, 0x10f54a940, {{297.3, 676.7}, {27.7, 27.7}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10f54aa80, {{333.7, 678.0}, {25.7, 25.3}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Other, 0x10f54abc0, {{30.8, 741.6}, {35.5, 35.5}}, label: 'PT exercises progress', value: 0 of 2 days, 1 a day
+                  StaticText, 0x10f54ad00, {{75.0, 739.7}, {180.7, 40.0}}, label: 'PT exercises'
+                  Button, 0x10f54ae40, {{75.0, 777.7}, {216.3, 44.0}}, label: 'Change day of PT exercises', value: Monday, Wednesday,...
+                  Button, 0x10f54af80, {{284.7, 823.7}, {85.0, 66.3}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x10f54b0c0, {{294.0, 843.0}, {27.7, 27.7}}, identifier: 'target', label: 'Target With Concentric Rings'
+                    Image, 0x10f54b200, {{330.3, 845.0}, {29.0, 24.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10f54b340, {{59.3, 896.0}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  Other, 0x10f54b480, {{113.3, 899.7}, {36.7, 37.0}}, label: 'Monday', value: not done
+                    StaticText, 0x10f54b5c0, {{113.3, 899.7}, {36.7, 37.0}}, label: 'M'
+                  Other, 0x10f54b700, {{150.0, 899.7}, {37.0, 37.0}}, label: 'Tuesday', value: not done
+                    StaticText, 0x10f54b840, {{150.0, 899.7}, {37.0, 37.0}}, label: 'T'
+                  Button, 0x10f54b980, {{187.0, 899.7}, {36.7, 44.0}}, label: 'Wednesday', value: today, not done
+                    StaticText, 0x10f54bac0, {{187.0, 899.7}, {36.7, 37.0}}, label: 'W'
+                  Other, 0x10f54bc00, {{223.7, 899.7}, {36.7, 37.0}}, label: 'Thursday', value: not done
+                    StaticText, 0x10f54bd40, {{223.7, 899.7}, {36.7, 37.0}}, label: 'T'
+                  Other, 0x10f54be80, {{260.3, 899.7}, {37.0, 37.0}}, label: 'Friday', value: not done
+                    StaticText, 0x10f54c000, {{260.3, 899.7}, {37.0, 37.0}}, label: 'F'
+                  Other, 0x10f54c140, {{297.3, 899.7}, {36.7, 37.0}}, label: 'Saturday', value: not done
+                    StaticText, 0x10f54c280, {{297.3, 899.7}, {36.7, 37.0}}, label: 'S'
+                  Other, 0x10f54c3c0, {{334.0, 899.7}, {37.0, 37.0}}, label: 'Sunday', value: not done
+                    StaticText, 0x10f54c500, {{334.0, 899.7}, {37.0, 37.0}}, label: 'S'
+                  StaticText, 0x10f54c640, {{113.3, 936.3}, {122.3, 56.0}}, label: '0/2 days'
+                  Other, 0x10f54c780, {{30.8, 1008.6}, {35.5, 35.5}}, label: 'Blood pressure progress', value: 0 of 5 days, 1 a day
+                  StaticText, 0x10f54c8c0, {{75.0, 1006.7}, {213.3, 40.0}}, label: 'Blood pressure', value: time passed
+                  Button, 0x10f54ca00, {{75.0, 1048.7}, {210.7, 75.7}}, label: 'Change day of Blood pressure', value: Every day, 7:30 AM
+                  Button, 0x10f54cb40, {{284.7, 1130.3}, {85.0, 66.3}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x10f54cc80, {{294.0, 1149.7}, {27.7, 27.7}}, identifier: 'target', label: 'Target With Concentric Rings'
+                    Image, 0x10f54cdc0, {{330.3, 1151.7}, {29.0, 24.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10f54cf00, {{59.3, 1202.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  Other, 0x10f54d040, {{113.3, 1206.3}, {36.7, 37.0}}, label: 'Monday', value: not done
+                    StaticText, 0x10f54d180, {{113.3, 1206.3}, {36.7, 37.0}}, label: 'M'
+                  Other, 0x10f54d2c0, {{150.0, 1206.3}, {37.0, 37.0}}, label: 'Tuesday', value: not done
+                    StaticText, 0x10f54d400, {{150.0, 1206.3}, {37.0, 37.0}}, label: 'T'
+                  Button, 0x10f54d540, {{187.0, 1206.3}, {36.7, 44.0}}, label: 'Wednesday', value: today, not done
+                    StaticText, 0x10f54d680, {{187.0, 1206.3}, {36.7, 37.0}}, label: 'W'
+                  Other, 0x10f54d7c0, {{223.7, 1206.3}, {36.7, 37.0}}, label: 'Thursday', value: not done
+                    StaticText, 0x10f54d900, {{223.7, 1206.3}, {36.7, 37.0}}, label: 'T'
+                  Other, 0x10f54da40, {{260.3, 1206.3}, {37.0, 37.0}}, label: 'Friday', value: not done
+                    StaticText, 0x10f54db80, {{260.3, 1206.3}, {37.0, 37.0}}, label: 'F'
+                  Other, 0x10f54dcc0, {{297.3, 1206.3}, {36.7, 37.0}}, label: 'Saturday', value: not done
+                    StaticText, 0x10f54de00, {{297.3, 1206.3}, {36.7, 37.0}}, label: 'S'
+                  Other, 0x10f54df40, {{334.0, 1206.3}, {37.0, 37.0}}, label: 'Sunday', value: not done
+                    StaticText, 0x10f54e080, {{334.0, 1206.3}, {37.0, 37.0}}, label: 'S'
+                  StaticText, 0x10f54e1c0, {{113.3, 1243.0}, {122.3, 56.0}}, label: '0/5 days'
+                  Other, 0x10f54e300, {{30.8, 1314.9}, {35.5, 35.5}}, label: 'Evening pills progress', value: 0 of 5 days, 1 a day
+                  StaticText, 0x10f54e440, {{75.0, 1313.0}, {177.7, 40.0}}, label: 'Evening pills'
+                  Button, 0x10f54e580, {{75.0, 1355.0}, {211.7, 75.7}}, label: 'Change day of Evening pills', value: Every day, 8:00 PM
+                  Button, 0x10f54e6c0, {{284.7, 1436.7}, {85.0, 66.3}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x10f54e800, {{294.0, 1456.0}, {27.7, 27.7}}, identifier: 'target', label: 'Target With Concentric Rings'
+                    Image, 0x10f54e940, {{330.3, 1458.0}, {29.0, 24.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10f54ea80, {{59.3, 1509.0}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  Other, 0x10f54ebc0, {{113.3, 1512.7}, {36.7, 37.0}}, label: 'Monday', value: not done
+                    StaticText, 0x10f54ed00, {{113.3, 1512.7}, {36.7, 37.0}}, label: 'M'
+                  Other, 0x10f54ee40, {{150.0, 1512.7}, {37.0, 37.0}}, label: 'Tuesday', value: not done
+                    StaticText, 0x10f54ef80, {{150.0, 1512.7}, {37.0, 37.0}}, label: 'T'
+                  Button, 0x10f54f0c0, {{187.0, 1512.7}, {36.7, 44.0}}, label: 'Wednesday', value: today, not done
+                    StaticText, 0x10f54f200, {{187.0, 1512.7}, {36.7, 37.0}}, label: 'W'
+                  Other, 0x10f54f340, {{223.7, 1512.7}, {36.7, 37.0}}, label: 'Thursday', value: not done
+                    StaticText, 0x10f54f480, {{223.7, 1512.7}, {36.7, 37.0}}, label: 'T'
+                  Other, 0x10f54f5c0, {{260.3, 1512.7}, {37.0, 37.0}}, label: 'Friday', value: not done
+                    StaticText, 0x10f54f700, {{260.3, 1512.7}, {37.0, 37.0}}, label: 'F'
+                  Other, 0x10f54f840, {{297.3, 1512.7}, {36.7, 37.0}}, label: 'Saturday', value: not done
+                    StaticText, 0x10f54f980, {{297.3, 1512.7}, {36.7, 37.0}}, label: 'S'
+                  Other, 0x10f54fac0, {{334.0, 1512.7}, {37.0, 37.0}}, label: 'Sunday', value: not done
+                    StaticText, 0x10f54fc00, {{334.0, 1512.7}, {37.0, 37.0}}, label: 'S'
+                  StaticText, 0x10f54fd40, {{113.3, 1549.3}, {122.3, 56.0}}, label: '0/5 days'
+                  Other, 0x10f54fe80, {{30.8, 1621.6}, {35.5, 35.5}}, label: 'Morning pills progress', value: 0 of 5 days, 1 a day
+                  StaticText, 0x10f550000, {{75.0, 1619.7}, {182.3, 40.0}}, label: 'Morning pills', value: time passed
+                  Button, 0x10f550140, {{75.0, 1661.7}, {213.3, 75.7}}, label: 'Change day of Morning pills', value: Every day, 8:00 AM
+                  Button, 0x10f550280, {{284.7, 1743.3}, {85.0, 66.3}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x10f5503c0, {{294.0, 1762.7}, {27.7, 27.7}}, identifier: 'target', label: 'Target With Concentric Rings'
+                    Image, 0x10f550500, {{330.3, 1764.7}, {29.0, 24.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10f550640, {{59.3, 1815.7}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  Other, 0x10f550780, {{113.3, 1819.3}, {36.7, 37.0}}, label: 'Monday', value: not done
+                    StaticText, 0x10f5508c0, {{113.3, 1819.3}, {36.7, 37.0}}, label: 'M'
+                  Other, 0x10f550a00, {{150.0, 1819.3}, {37.0, 37.0}}, label: 'Tuesday', value: not done
+                    StaticText, 0x10f550b40, {{150.0, 1819.3}, {37.0, 37.0}}, label: 'T'
+                  Button, 0x10f550c80, {{187.0, 1819.3}, {36.7, 44.0}}, label: 'Wednesday', value: today, not done
+                    StaticText, 0x10f550dc0, {{187.0, 1819.3}, {36.7, 37.0}}, label: 'W'
+                  Other, 0x10f550f00, {{223.7, 1819.3}, {36.7, 37.0}}, label: 'Thursday', value: not done
+                    StaticText, 0x10f551040, {{223.7, 1819.3}, {36.7, 37.0}}, label: 'T'
+                  Other, 0x10f551180, {{260.3, 1819.3}, {37.0, 37.0}}, label: 'Friday', value: not done
+                    StaticText, 0x10f5512c0, {{260.3, 1819.3}, {37.0, 37.0}}, label: 'F'
+                  Other, 0x10f551400, {{297.3, 1819.3}, {36.7, 37.0}}, label: 'Saturday', value: not done
+                    StaticText, 0x10f551540, {{297.3, 1819.3}, {36.7, 37.0}}, label: 'S'
+                  Other, 0x10f551680, {{334.0, 1819.3}, {37.0, 37.0}}, label: 'Sunday', value: not done
+                    StaticText, 0x10f5517c0, {{334.0, 1819.3}, {37.0, 37.0}}, label: 'S'
+                  StaticText, 0x10f551900, {{113.3, 1856.0}, {122.3, 56.0}}, label: '0/5 days'
+                  Button, 0x10f551a40, {{323.0, 1927.3}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Frank'
+                  Button, 0x10f551b80, {{16.0, 1996.3}, {370.0, 166.7}}, label: 'Open House, no tasks yet'
+                  Button, 0x10f551cc0, {{16.0, 2171.0}, {370.0, 166.7}}, label: 'Open Church, no tasks yet'
+                  Other, 0x10f551e00, {{0.0, 0.0}, {0.0, 0.0}}
+                  Other, 0x10f551f40, {{0.0, 0.0}, {0.0, 0.0}}
+                  Other, 0x10f552080, {{0.0, 0.0}, {0.0, 0.0}}
+                  Other, 0x10f5521c0, {{0.0, 0.0}, {0.0, 0.0}}
+                Other, 0x10f552300, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10f552440, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10f552580, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10f5526c0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10f552800, {{369.0, 153.0}, {30.0, 337.0}}, label: 'Vertical scroll bar, 10 pages', value: 30%
+                  Other, 0x10f552940, {{396.0, 230.0}, {3.0, 80.0}}
+                Other, 0x10f552a80, {{369.0, 153.0}, {30.0, 337.0}}, label: 'Vertical scroll bar, 10 pages', value: 30%
+                  Other, 0x10f552bc0, {{396.0, 230.0}, {3.0, 80.0}}
+              ScrollView, 0x10f552d00, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10f552e40, {{402.0, 153.0}, {402.0, 3046.3}}
+                Other, 0x10f552f80, {{771.0, 153.0}, {30.0, 337.0}}, label: 'Vertical scroll bar, 10 pages', value: 0%
+                  Other, 0x10f5530c0, {{798.0, 156.0}, {3.0, 86.7}}
+                Other, 0x10f553200, {{771.0, 153.0}, {30.0, 337.0}}, label: 'Vertical scroll bar, 10 pages', value: 0%
+                  Other, 0x10f553340, {{798.0, 156.0}, {3.0, 86.7}}
+              Button, 0x10f553480, {{338.0, 490.0}, {48.0, 48.0}}, identifier: 'keyboard.chevron.compact.down', label: 'Done'
+    Window, 0x10f5535c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10f553700, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10f553840, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10f553980, {{0.0, 546.0}, {402.0, 328.0}}
+          Other, 0x10f553ac0, {{0.0, 546.0}, {402.0, 328.0}}, identifier: 'inputView'
+    Window, 0x10f553c00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10f553d40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10f553e80, {{0.0, 546.0}, {402.0, 328.0}}
+          Other, 0x10f554000, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x10f554140, {{0.0, 546.0}, {402.0, 44.0}}
+              Other, 0x10f554280, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'CenterPageView'
+                Other, 0x10f5543c0, {{0.0, -54.0}, {402.0, 1244.0}}
+                  ScrollView, 0x10f554500, {{0.0, 546.0}, {402.0, 44.0}}
+                Other, 0x10f554640, {{0.0, 546.0}, {402.0, 44.0}}
+                  Other, 0x10f554780, {{0.0, 546.0}, {402.0, 44.0}}
+                    Other, 0x10f5548c0, {{0.0, 546.0}, {402.0, 44.0}}, label: 'Typing Predictions'
+                      Other, 0x10f554a00, {{0.0, 546.0}, {402.0, 44.0}}
+                        Other, 0x10f554b40, {{0.0, 546.0}, {402.0, 44.0}}
+                          Button, 0x10f554c80, {{0.0, 546.0}, {134.0, 44.0}}, label: 'I'
+                          Button, 0x10f554dc0, {{134.0, 546.0}, {134.0, 44.0}}, label: 'The'
+                          Button, 0x10f554f00, {{268.0, 546.0}, {134.0, 44.0}}, label: 'I’m'
+          Other, 0x10f555040, {{0.0, 546.0}, {402.0, 329.0}}
+            Other, 0x10f555180, {{0.0, 546.0}, {402.0, 329.0}}
+              Other, 0x10f5552c0, {{0.0, 546.0}, {402.0, 329.0}}
+          Other, 0x10f555400, {{0.0, 590.0}, {402.0, 226.0}}
+            Keyboard, 0x10f555540, {{0.0, 590.0}, {402.0, 226.0}}
+              Other, 0x10f555680, {{0.0, 590.0}, {402.0, 226.0}}
+                Other, 0x10f5557c0, {{0.0, 590.0}, {402.0, 226.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Key, 0x10f555900, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x10f555a40, {{4.7, 597.0}, {39.3, 54.0}}, label: 'Q'
+                  Key, 0x10f555b80, {{44.0, 597.0}, {39.7, 54.0}}, label: 'W'
+                  Key, 0x10f555cc0, {{83.7, 597.0}, {39.3, 54.0}}, label: 'E'
+                  Key, 0x10f555e00, {{123.0, 597.0}, {39.7, 54.0}}, label: 'R'
+                  Key, 0x10f555f40, {{162.7, 597.0}, {39.3, 54.0}}, label: 'T'
+                  Key, 0x10f556080, {{202.0, 597.0}, {39.7, 54.0}}, label: 'Y'
+                  Key, 0x10f5561c0, {{241.7, 597.0}, {39.3, 54.0}}, label: 'U'
+                  Key, 0x10f556300, {{281.0, 597.0}, {39.7, 54.0}}, label: 'I'
+                  Key, 0x10f556440, {{320.7, 597.0}, {39.3, 54.0}}, label: 'O'
+                  Key, 0x10f556580, {{360.0, 597.0}, {39.7, 54.0}}, label: 'P'
+                  Key, 0x10f5566c0, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x10f556800, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x10f556940, {{24.3, 651.0}, {39.3, 54.0}}, label: 'A'
+                  Key, 0x10f556a80, {{63.7, 651.0}, {39.7, 54.0}}, label: 'S'
+                  Key, 0x10f556bc0, {{103.3, 651.0}, {39.3, 54.0}}, label: 'D'
+                  Key, 0x10f556d00, {{142.7, 651.0}, {39.7, 54.0}}, label: 'F'
+                  Key, 0x10f556e40, {{182.3, 651.0}, {39.3, 54.0}}, label: 'G'
+                  Key, 0x10f556f80, {{221.7, 651.0}, {39.7, 54.0}}, label: 'H'
+                  Key, 0x10f5570c0, {{261.3, 651.0}, {39.3, 54.0}}, label: 'J'
+                  Key, 0x10f557200, {{300.7, 651.0}, {39.7, 54.0}}, label: 'K'
+                  Key, 0x10f557340, {{340.3, 651.0}, {39.3, 54.0}}, label: 'L'
+                  Key, 0x10f557480, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Button, 0x10f5575c0, {{4.7, 705.0}, {51.3, 54.0}}, identifier: 'shift', label: 'shift', Selected
+                  Key, 0x10f557700, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x10f557840, {{63.7, 705.0}, {39.7, 54.0}}, label: 'Z'
+                  Key, 0x10f557980, {{103.3, 705.0}, {39.3, 54.0}}, label: 'X'
+                  Key, 0x10f557ac0, {{142.7, 705.0}, {39.7, 54.0}}, label: 'C'
+                  Key, 0x10f557c00, {{182.3, 705.0}, {39.3, 54.0}}, label: 'V'
+                  Key, 0x10f557d40, {{221.7, 705.0}, {39.7, 54.0}}, label: 'B'
+                  Key, 0x10f557e80, {{261.3, 705.0}, {39.3, 54.0}}, label: 'N'
+                  Key, 0x10f598000, {{300.7, 705.0}, {39.7, 54.0}}, label: 'M'
+                  Key, 0x10f598140, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x10f598280, {{348.0, 705.0}, {51.7, 54.0}}, identifier: 'delete', label: 'delete'
+                  Key, 0x10f5983c0, {{4.7, 759.0}, {98.7, 54.0}}, identifier: 'more', label: 'numbers'
+                  Key, 0x10f598500, {{103.3, 759.0}, {197.3, 54.0}}, identifier: 'space', label: 'space'
+                  Button, 0x10f598640, {{300.7, 759.0}, {99.0, 54.0}}, identifier: 'Next:', label: 'next'
+          Other, 0x10f598780, {{0.0, 590.0}, {402.0, 284.0}}
+            Button, 0x10f5988c0, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Emoji'
+              StaticText, 0x10f598a00, {{8.5, 805.7}, {0.0, 0.0}}
+            Button, 0x10f598b40, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x10f598c80, {{325.4, 805.4}, {0.0, 0.0}}
+            Button, 0x10f598dc0, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x10f598f00, {{325.4, 805.4}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x10eb6af80, pid: 25571, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10f599040, pid: 25571, label: 'Tasquel'
+  }
+)

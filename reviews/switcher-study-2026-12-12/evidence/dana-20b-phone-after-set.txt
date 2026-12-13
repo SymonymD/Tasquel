@@ -1,0 +1,120 @@
+Optional(Attributes: Application, 0x1081f8f00, pid: 43865, label: 'Tasquel'
+Element subtree:
+ →Application, 0x1081f8f00, pid: 43865, label: 'Tasquel'
+    Window (Main), 0x1081f9180, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1081f92c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1081f9040, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1081f9680, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1081f9400, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1081f9540, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x1081f97c0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x1081f9a40, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x1081f9b80, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+              Button, 0x1081f9cc0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x1081fa080, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1081f9e00, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x1081f9f40, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x1081fa1c0, {{40.7, 95.0}, {320.7, 43.7}}, identifier: 'Week days', label: 'Today, Friday, December 18, 2026, day 5 of 7'
+                StaticText, 0x1081fa300, {{74.1, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x1081f9900, {{111.1, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x1081fb980, {{148.1, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x1081fa580, {{185.1, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x1081fa800, {{223.2, 108.8}, {29.7, 16.0}}, label: '18th'
+                StaticText, 0x1081fa940, {{276.6, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x1081fa6c0, {{313.6, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x1081faa80, {{341.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x1081fa440, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1081fae40, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x1081fad00, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1081fb340, {{-6.0, 557.7}, {3.0, 279.3}}
+                Other, 0x1081faf80, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1081fb200, {{-6.0, 557.7}, {3.0, 279.3}}
+              ScrollView, 0x1081fb480, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1081fb5c0, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x1081fb700, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x1081fb0c0, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x1081fbc00, {{0.0, 136.3}, {402.0, 1001.3}}
+                  Button, 0x1081fb840, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x1081fbac0, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  StaticText, 0x1081fabc0, {{32.0, 288.3}, {80.7, 27.7}}, label: 'Bills'
+                  Button, 0x1081fbe80, {{306.0, 280.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Bills'
+                  StaticText, 0x1081fbd40, {{32.1, 324.1}, {119.3, 21.0}}, label: '0 of 7 complete'
+                  Button, 0x1081f8b40, {{20.3, 341.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x1081f8dc0, {{20.3, 397.7}, {44.0, 44.0}}, label: 'Complete Pay contractor 15th', value: expires in 28 days...
+                  StaticText, 0x1081f8c80, {{62.7, 409.0}, {159.7, 22.0}}, label: 'Pay contractor 15th', value: date repeats every...
+                  Button, 0x1081f8a00, {{62.7, 419.3}, {145.7, 44.0}}, label: 'Change date of Pay contractor 15th'
+                  Button, 0x1081f88c0, {{269.3, 397.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pay contractor 15th'
+                  Button, 0x1081f8780, {{312.0, 397.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x10824c8c0, {{320.7, 411.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10824c000, {{344.7, 411.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10824c280, {{20.3, 464.3}, {44.0, 44.0}}, label: 'Complete Phone bill', value: expires in 40 days...
+                  StaticText, 0x10824c140, {{62.7, 475.7}, {79.7, 22.0}}, label: 'Phone bill', value: date repeats every...
+                  Button, 0x10824c3c0, {{62.7, 486.0}, {146.7, 44.0}}, label: 'Change date of Phone bill'
+                  Button, 0x10824c500, {{269.3, 464.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Phone bill'
+                  Button, 0x10824c640, {{312.0, 464.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x10824c780, {{320.7, 477.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x104e2af80, {{344.7, 478.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1082c9680, {{20.3, 531.0}, {44.0, 44.0}}, label: 'Complete Car insurance', value: expires in 54 days...
+                  StaticText, 0x1082c97c0, {{62.7, 542.3}, {113.0, 22.0}}, label: 'Car insurance', value: date repeats every...
+                  Button, 0x1082c9a40, {{62.7, 552.7}, {146.7, 44.0}}, label: 'Change date of Car insurance'
+                  Button, 0x1082c9b80, {{269.3, 531.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Car insurance'
+                  Button, 0x1082c9cc0, {{312.0, 531.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every 6 months'
+                    Image, 0x1082c9e00, {{320.7, 544.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1082cbc00, {{344.7, 545.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1082cbd40, {{20.3, 598.0}, {44.0, 44.0}}, label: 'Complete Quarterly estimated taxes', value: expires in 28 days...
+                  StaticText, 0x1082cbe80, {{62.7, 609.3}, {129.3, 44.0}}, label: 'Quarterly estimated taxes', value: date repeats every...
+                  Button, 0x1082cb480, {{269.3, 598.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Quarterly estimated taxes'
+                  Button, 0x1082cb980, {{312.0, 598.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every 3 months'
+                    Image, 0x1082cbac0, {{320.7, 611.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1082cb700, {{344.7, 612.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1082cb840, {{62.7, 641.7}, {145.7, 44.0}}, label: 'Change date of Quarterly estimated taxes'
+                  Button, 0x1082cb5c0, {{20.3, 686.7}, {44.0, 44.0}}, label: 'Complete Pay contractor 1st', value: expires in 14 days...
+                  StaticText, 0x1082ca940, {{62.7, 698.0}, {147.3, 22.0}}, label: 'Pay contractor 1st', value: date repeats every...
+                  Button, 0x1082cb340, {{62.7, 708.3}, {136.3, 44.0}}, label: 'Change date of Pay contractor 1st'
+                  Button, 0x1082cb200, {{269.3, 686.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pay contractor 1st'
+                  Button, 0x1082cb0c0, {{312.0, 686.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x1082caf80, {{320.7, 700.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1082cae40, {{344.7, 700.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1082cad00, {{20.3, 753.3}, {44.0, 44.0}}, label: 'Complete Credit card', value: expires in 28 days...
+                  StaticText, 0x1082cabc0, {{62.7, 764.7}, {91.0, 22.0}}, label: 'Credit card', value: date repeats every...
+                  Button, 0x1082caa80, {{62.7, 775.0}, {145.7, 44.0}}, label: 'Change date of Credit card'
+                  Button, 0x1082ca800, {{269.3, 753.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Credit card'
+                  Button, 0x1082ca6c0, {{312.0, 753.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x1082ca580, {{320.7, 766.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1082ca440, {{344.7, 767.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1082ca080, {{20.3, 820.0}, {44.0, 44.0}}, label: 'Complete Rent $1,850', value: expires in 14 days...
+                  StaticText, 0x1082ca300, {{62.7, 831.3}, {98.7, 22.0}}, label: 'Rent $1,850', value: date repeats every...
+                  Button, 0x1082ca1c0, {{62.7, 841.7}, {136.3, 44.0}}, label: 'Change date of Rent $1,850'
+                  Button, 0x1082c9f40, {{269.3, 820.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Rent $1,850'
+                  Button, 0x1082c9900, {{312.0, 820.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month'
+                    Image, 0x1112e8000, {{320.7, 833.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x1112e8140, {{344.7, 834.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x1112e8280, {{334.0, 878.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Bills'
+                  Button, 0x1112e83c0, {{16.0, 937.7}, {181.0, 120.0}}, label: 'Open Clients, 0 of 1 tasks complete'
+                  Button, 0x1112e8500, {{205.0, 937.7}, {181.0, 120.0}}, label: 'Open Personal, no tasks yet'
+                Other, 0x1112e8640, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1112e8780, {{396.0, 139.3}, {3.0, 503.7}}
+                Other, 0x1112e88c0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1112e8a00, {{396.0, 139.3}, {3.0, 503.7}}
+              ScrollView, 0x1112e8b40, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1112e8c80, {{402.0, 136.3}, {402.0, 992.0}}
+                Other, 0x1112e8dc0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1112e8f00, {{798.0, 310.3}, {3.0, 526.7}}
+                Other, 0x1112e9040, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1112e9180, {{798.0, 310.3}, {3.0, 526.7}}
+              Button, 0x1112e92c0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1112e9400, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x1112e9540, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x1112e9680, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x1112e97c0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x1112e9900, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1112e9a40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1112e9b80, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x1081f8f00, pid: 43865, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x1112e9cc0, pid: 43865, label: 'Tasquel'
+  }
+)

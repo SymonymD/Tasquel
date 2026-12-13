@@ -189,14 +189,6 @@ final class RuthLife {
         expect(byID(hair?.id)?.week == day(2100, 2, 8), "hair hidden until the week of Feb 8, is in \(byID(hair?.id)?.week.description ?? "-")")
         expect(byID(rent?.id)?.week == day(2100, 1, 25), "rent hidden until the week of Jan 25, is in \(byID(rent?.id)?.week.description ?? "-")")
 
-        // The drop-down's Later.
-        let later = s.comingUp(after: phone.week)
-        log("Later: \(later.map { "\($0.task.title) \($0.task.expiresOn?.description ?? "-")" })")
-        for (name, date) in [("Pay rent", day(2100, 2, 1)), ("Hair appointment", day(2100, 2, 18)), ("Refill", day(2100, 4, 7)),
-                             ("Pay water bill", day(2100, 4, 7))] {
-            expect(later.contains { $0.task.title.lowercased().hasPrefix(name.lowercased()) && $0.task.expiresOn == date },
-                   "the drop-down's Later lacks “\(name)” on \(date)")
-        }
 
         // The Weeks calendar for the next eight weeks: council's two Tuesdays, bridge's two Thursdays.
         let tuesdays = [day(2100, 1, 12), day(2100, 1, 26), day(2100, 2, 9), day(2100, 2, 23)]
@@ -795,10 +787,10 @@ struct PersonaRuthTests {
         let phone = LogicPhone(clock: TestClock(2100, 1, 7, timeZone: "America/New_York"))   // Thu
         _ = phone.smartAdd("church council 2nd and 4th tuesday", in: "Appointments")   // Tue Jan 12
         phone.pass(days: 6)                                            // Wed Jan 13
-        // Since the fixes (2026-12-12, pick 16a): it runs out on its day as a One-Time task does,
-        // shown as ran out for the rest of its week (not late), and is gone from the week after.
+        // Since the switcher study of 2026-12-12 (pick (b), replacing 16a): late until its next
+        // one comes, then it gives way: gone from the week holding Jan 26's (the week of Jan 18).
         let late = phone.tasks("Appointments").filter { $0.expiresOn == Self.d(1, 12) && $0.isOverdue(today: phone.today) }
-        #expect(late.isEmpty, "Jan 12's council is late on Jan 13 (\(late.map { "\($0.mode)" })): two a month “runs out on its day”")
+        #expect(late.count == 1, "Jan 12's council isn't late on Jan 13 (\(late.map { "\($0.mode)" })): two a month stays late until its next one comes")
         phone.pass(days: 5)                                            // Mon Jan 18
         let left = phone.tasks("Appointments").filter { $0.expiresOn == Self.d(1, 12) }
         #expect(left.isEmpty, "Jan 12's council is still here the week after (\(left.map { "\($0.mode)" }))")

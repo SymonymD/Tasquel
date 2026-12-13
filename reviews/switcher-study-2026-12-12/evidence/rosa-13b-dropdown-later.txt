@@ -1,0 +1,88 @@
+Optional(Attributes: Application, 0x106e05e00, pid: 23622, label: 'Tasquel'
+Element subtree:
+ →Application, 0x106e05e00, pid: 23622, label: 'Tasquel'
+    Window (Main), 0x106e05040, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106e05400, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x106e05540, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x106e05680, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x106e06440, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x106e05cc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x106e05b80, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x106e05f40, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x106e05900, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x106e06580, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+              Button, 0x106e066c0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x106e06940, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x106e06a80, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x106e06e40, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x106e075c0, {{40.7, 95.0}, {320.7, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 16, 2026, day 3 of 7', value: Open
+                StaticText, 0x106e06f80, {{74.1, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x106e06d00, {{111.1, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x106e07340, {{149.2, 108.8}, {29.7, 16.0}}, label: '16th'
+                StaticText, 0x106e07200, {{202.6, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x106e07480, {{239.6, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x106e07d40, {{276.6, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x106e07700, {{313.6, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x106e070c0, {{341.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x106e07980, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106e07840, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x106e07c00, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106e07ac0, {{-6.0, 557.7}, {3.0, 279.3}}
+                Other, 0x106e06bc0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106e07e80, {{-6.0, 557.7}, {3.0, 279.3}}
+              Other, 0x106e04dc0, {{0.0, 136.3}, {402.0, 737.7}}
+              ScrollView, 0x106e04c80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106e04b40, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x106e04a00, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x106e048c0, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x106e04780, {{0.0, 136.3}, {402.0, 500.0}}
+                  Button, 0x102e6f840, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x102e6f700, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x102e6f5c0, {{16.0, 272.3}, {181.0, 156.0}}, label: 'Open Appointments, 0 of 1 tasks complete'
+                  Button, 0x102e6ef80, {{205.0, 272.3}, {181.0, 156.0}}, label: 'Open Kids, 0 of 4 tasks complete; Sofi make her bed, 0 of 2 days, 1 a day; Sofi feed the cat, 0 of 2 days, 1 a day'
+                  Button, 0x106e388c0, {{16.0, 436.3}, {181.0, 120.0}}, label: 'Open House, no tasks yet'
+                Other, 0x106e38780, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106e38640, {{396.0, 343.0}, {3.0, 466.0}}
+                Other, 0x106e38500, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106e383c0, {{396.0, 343.0}, {3.0, 466.0}}
+              Alert, 0x106e38000, {{16.0, 142.3}, {370.0, 292.0}}, identifier: 'Week panel'
+                SegmentedControl, 0x106e38280, {{28.0, 154.3}, {294.0, 48.0}}, identifier: 'Week group'
+                  Button, 0x106e38140, {{28.0, 154.3}, {58.8, 49.0}}, label: 'Dates'
+                  Button, 0x106930000, {{86.8, 154.3}, {58.8, 49.0}}, label: 'Goals'
+                  Button, 0x106930140, {{145.6, 154.3}, {58.8, 49.0}}, label: 'One-Time'
+                  Button, 0x106930280, {{204.4, 154.3}, {58.8, 49.0}}, label: 'Carry Over'
+                  Button, 0x1069303c0, {{263.2, 154.3}, {58.8, 49.0}}, label: 'Later', Selected
+                Button, 0x106930500, {{330.0, 156.3}, {44.0, 44.0}}, identifier: 'magnifyingglass', label: 'Search'
+                StaticText, 0x106930640, {{32.0, 212.3}, {164.7, 15.7}}, identifier: 'Week group caption', label: '3 coming up, soonest first'
+                Button, 0x106930780, {{64.0, 234.0}, {308.0, 52.7}}, identifier: 'Show Pack the kids' bags', label: 'Pack the kids' bags', value: Kids, Thu, Dec 24,...
+                  StaticText, 0x1069308c0, {{64.0, 234.0}, {147.7, 20.3}}, label: 'Pack the kids' bags'
+                  StaticText, 0x106930a00, {{81.3, 256.3}, {238.0, 30.3}}, label: 'Kids · Thu, Dec 24 · in 8 days · every month on the second and fourth Thursday'
+                  Image, 0x106930b40, {{65.3, 267.3}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                Button, 0x106930c80, {{64.0, 290.7}, {308.0, 52.7}}, identifier: 'Show Kids go to Dad's Friday', label: 'Kids go to Dad's Friday', value: Kids, Fri, Dec 25,...
+                  StaticText, 0x106930dc0, {{64.0, 290.7}, {176.0, 20.3}}, label: 'Kids go to Dad's Friday'
+                  StaticText, 0x106930f00, {{81.3, 313.0}, {238.7, 30.3}}, label: 'Kids · Fri, Dec 25 · in 9 days · every month on the second and fourth Friday'
+                  Image, 0x106931040, {{65.3, 324.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                Button, 0x106931180, {{64.0, 347.3}, {308.0, 52.7}}, identifier: 'Show Mateo orthodontist', label: 'Mateo orthodontist', value: Appointments, Tue,...
+                  StaticText, 0x1069312c0, {{64.0, 347.3}, {146.0, 20.3}}, label: 'Mateo orthodontist'
+                  StaticText, 0x106931400, {{80.0, 369.7}, {228.0, 30.3}}, label: 'Appointments · Tue, Jan 5 · in 3 weeks · every 6 weeks'
+                  Image, 0x106931540, {{65.3, 379.7}, {12.0, 10.3}}, identifier: 'calendar.badge.clock', label: 'Date And Time'
+                StaticText, 0x106931680, {{32.0, 408.0}, {146.0, 14.3}}, label: 'Go shows one in its week.'
+              ScrollView, 0x1069317c0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106931900, {{402.0, 136.3}, {402.0, 516.3}}
+                Other, 0x106931a40, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106931b80, {{798.0, 326.7}, {3.0, 510.3}}
+                Other, 0x106931cc0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x106931e00, {{798.0, 326.7}, {3.0, 510.3}}
+              Button, 0x106931f40, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x106932080, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x1069321c0, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x106932300, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x106932440, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x106e05e00, pid: 23622, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x106932580, pid: 23622, label: 'Tasquel'
+  }
+)

@@ -223,7 +223,7 @@ struct PersonaMayaTests {
         #expect(maya.task("Lit review")?.dayOfWeek == nil)
         _ = (problemSet, litReview)
         #expect(store.expiryReminders.count == 4, "one reminder each")
-        #expect(maya.reminders(on: problemSetDay.adding(days: -1)).map(\.title) == ["Problem set 5 expires tomorrow"])
+        #expect(maya.reminders(on: problemSetDay.adding(days: -1)).map(\.title) == ["Problem set 5 is tomorrow"])
         #expect(maya.card().duplicateTaskIDs.isEmpty)
         maya.check("added")
         maya.checkSurvivesRelaunch("added")
@@ -460,7 +460,7 @@ struct PersonaMayaTests {
         #expect(maya.task("Thesis") == nil, "never carried past its date")
         #expect(maya.task("thesis") != nil, "the undated one carries on")
         maya.viewToday()
-        #expect(maya.reminders(on: due.adding(days: -1)).map(\.title) == ["Thesis expires tomorrow"])
+        #expect(maya.reminders(on: due.adding(days: -1)).map(\.title) == ["Thesis is tomorrow"])
         maya.check("dated")
         maya.checkSurvivesRelaunch("dated")
 
@@ -542,7 +542,7 @@ struct PersonaMayaTests {
         store.setTaskPinned(categoryID: maya.cardID(), taskID: maya.task("Read")!.id, pinned: true)
         #expect(maya.card().pinnedTaskCount == 2, "a third pin is refused")
         #expect(maya.task("Read")?.isPinned == false)
-        #expect(maya.reminders(on: statsDay.adding(days: -1)).map(\.title) == ["Stats final expires tomorrow"])
+        #expect(maya.reminders(on: statsDay.adding(days: -1)).map(\.title) == ["Stats final is tomorrow"])
         maya.check("finals set up")
         maya.checkSurvivesRelaunch("finals set up")
 

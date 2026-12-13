@@ -1,0 +1,144 @@
+Optional(Attributes: Application, 0x10fd2a580, pid: 26332, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10fd2a580, pid: 26332, label: 'Tasquel'
+    Window (Main), 0x10fd2b200, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10fd2b0c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10fd2af80, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10fd2ae40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10fd2ad00, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10fd2abc0, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x10fd2aa80, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x10fd2a940, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x10fd2a440, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+              Button, 0x10fd2a300, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x10fd28f00, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10fd28dc0, {{0.0, 70.0}, {150.3, 25.3}}
+              StaticText, 0x10fd28c80, {{125.8, 70.0}, {150.3, 25.3}}, label: 'Week of Dec 21'
+              Button, 0x10fd28b40, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x10fd28a00, {{82.8, 110.3}, {14.3, 13.0}}, label: '21'
+                StaticText, 0x10fd288c0, {{119.8, 110.3}, {14.3, 13.0}}, label: '22'
+                StaticText, 0x10fd28780, {{156.8, 110.3}, {14.3, 13.0}}, label: '23'
+                StaticText, 0x10fd28640, {{193.8, 110.3}, {14.3, 13.0}}, label: '24'
+                StaticText, 0x10fd28500, {{230.8, 110.3}, {14.3, 13.0}}, label: '25'
+                StaticText, 0x10fd283c0, {{267.8, 110.3}, {14.3, 13.0}}, label: '26'
+                StaticText, 0x10fd28280, {{304.8, 110.3}, {14.3, 13.0}}, label: '27'
+                Image, 0x10fd28140, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10fd28000, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10fcc6940, {{-402.0, 136.3}, {402.0, 872.7}}
+                Other, 0x10fcc6800, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10fcc66c0, {{-6.0, 343.0}, {3.0, 466.0}}
+                Other, 0x10fcc6580, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10fcc6440, {{-6.0, 343.0}, {3.0, 466.0}}
+              ScrollView, 0x10fcc6300, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10fc512c0, {{0.0, -72.0}, {402.0, 1010.0}}
+                  Button, 0x10fc51180, {{16.0, -64.0}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10fc51540, {{205.0, -64.0}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  StaticText, 0x10fade300, {{32.0, 80.0}, {83.7, 27.7}}, label: 'Kids'
+                  Button, 0x10fade6c0, {{306.0, 72.0}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Kids'
+                  StaticText, 0x10fade580, {{32.1, 115.8}, {120.3, 21.0}}, label: '0 of 5 complete'
+                  Button, 0x10fade440, {{20.3, 133.0}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10fade1c0, {{20.3, 189.3}, {44.0, 44.0}}, label: 'Complete Pack the kids' bags', value: expires in 8 days,...
+                  StaticText, 0x10fade080, {{62.7, 200.7}, {158.7, 22.0}}, label: 'Pack the kids' bags', value: Thursday, date rep...
+                  Button, 0x10fa60780, {{268.7, 189.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pack the kids' bags'
+                  Button, 0x10fa60280, {{311.3, 189.3}, {58.3, 44.0}}, label: 'Task options: Checkbox, One-Time, every month on the second and fourth Thursday'
+                    Image, 0x10fa60640, {{320.0, 202.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10f9f0dc0, {{343.7, 202.7}, {17.3, 17.3}}, identifier: '1.circle', label: 'Number One In A Circle'
+                  Button, 0x10f9f0280, {{62.7, 213.7}, {123.0, 44.0}}, label: 'Change date of Pack the kids' bags'
+                  Button, 0x10f9f1f40, {{20.3, 261.3}, {44.0, 44.0}}, label: 'Complete Swim lessons'
+                  StaticText, 0x10f9f1b80, {{62.7, 272.7}, {111.0, 22.0}}, label: 'Swim lessons', value: Saturday
+                  Button, 0x10f9f2080, {{267.3, 261.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Swim lessons'
+                  Button, 0x10f9f08c0, {{310.0, 261.3}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating'
+                    Image, 0x10f9f21c0, {{318.7, 274.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10f9f2940, {{342.7, 275.7}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10fb6cf00, {{62.7, 285.7}, {120.0, 44.0}}, label: 'Change day of Swim lessons'
+                  Other, 0x10fb6cb40, {{30.8, 343.7}, {23.2, 23.2}}, label: 'Sofi make her bed progress', value: 0 of 3 days, 1 a day
+                  StaticText, 0x10fb6fc00, {{62.7, 344.7}, {148.0, 22.0}}, label: 'Sofi make her bed'
+                  Button, 0x10fb6fd40, {{62.7, 355.0}, {109.0, 44.0}}, label: 'Change day of Sofi make her bed', value: Monday, Wednesday,...
+                  Button, 0x10fb6fe80, {{310.0, 333.3}, {59.7, 44.0}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x10fe38000, {{318.7, 346.7}, {17.3, 17.3}}, identifier: 'target', label: 'Target With Concentric Rings'
+                    Image, 0x10fe38140, {{342.7, 347.7}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10fe38280, {{48.3, 384.0}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  Other, 0x10fe383c0, {{91.3, 394.3}, {30.0, 23.0}}, label: 'Monday', value: not done
+                    StaticText, 0x10fe38500, {{91.3, 394.3}, {30.0, 23.0}}, label: 'M'
+                  Other, 0x10fe38640, {{121.3, 394.3}, {30.0, 23.0}}, label: 'Tuesday', value: not done
+                    StaticText, 0x10fe38780, {{121.3, 394.3}, {30.0, 23.0}}, label: 'T'
+                  Other, 0x10fe388c0, {{151.3, 394.3}, {30.0, 23.0}}, label: 'Wednesday', value: not done
+                    StaticText, 0x10fe38a00, {{151.3, 394.3}, {30.0, 23.0}}, label: 'W'
+                  Other, 0x10fe38b40, {{181.3, 394.3}, {30.0, 23.0}}, label: 'Thursday', value: not done
+                    StaticText, 0x10fe38c80, {{181.3, 394.3}, {30.0, 23.0}}, label: 'T'
+                  Other, 0x10fe38dc0, {{211.3, 394.3}, {30.0, 23.0}}, label: 'Friday', value: not done
+                    StaticText, 0x10fe38f00, {{211.3, 394.3}, {30.0, 23.0}}, label: 'F'
+                  Other, 0x10fe39040, {{241.3, 394.3}, {29.7, 23.0}}, label: 'Saturday', value: not done
+                    StaticText, 0x10fe39180, {{241.3, 394.3}, {29.7, 23.0}}, label: 'S'
+                  Other, 0x10fe392c0, {{271.0, 394.3}, {30.0, 23.0}}, label: 'Sunday', value: not done
+                    StaticText, 0x10fe39400, {{271.0, 394.3}, {30.0, 23.0}}, label: 'S'
+                  StaticText, 0x10fe39540, {{311.0, 387.7}, {58.7, 36.7}}, label: '0/3 days'
+                  Other, 0x10fe39680, {{30.8, 452.1}, {23.2, 23.2}}, label: 'Sofi feed the cat progress', value: 0 of 3 days, 1 a day
+                  StaticText, 0x10fe397c0, {{62.7, 453.0}, {134.0, 22.0}}, label: 'Sofi feed the cat'
+                  Button, 0x10fe39900, {{62.7, 463.3}, {109.0, 44.0}}, label: 'Change day of Sofi feed the cat', value: Monday, Wednesday,...
+                  Button, 0x10fe39a40, {{310.0, 441.7}, {59.7, 44.0}}, label: 'Task options: Goal, Repeating'
+                    Image, 0x10fe39b80, {{318.7, 455.0}, {17.3, 17.3}}, identifier: 'target', label: 'Target With Concentric Rings'
+                    Image, 0x10fe39cc0, {{342.7, 456.0}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10fe39e00, {{48.3, 492.3}, {44.0, 44.0}}, identifier: 'slider.horizontal.3', label: 'Edit goal'
+                  Other, 0x10fe39f40, {{91.3, 502.7}, {30.0, 23.0}}, label: 'Monday', value: not done
+                    StaticText, 0x10fe3a080, {{91.3, 502.7}, {30.0, 23.0}}, label: 'M'
+                  Other, 0x10fe3a1c0, {{121.3, 502.7}, {30.0, 23.0}}, label: 'Tuesday', value: not done
+                    StaticText, 0x10fe3a300, {{121.3, 502.7}, {30.0, 23.0}}, label: 'T'
+                  Other, 0x10fe3a440, {{151.3, 502.7}, {30.0, 23.0}}, label: 'Wednesday', value: not done
+                    StaticText, 0x10fe3a580, {{151.3, 502.7}, {30.0, 23.0}}, label: 'W'
+                  Other, 0x10fe3a6c0, {{181.3, 502.7}, {30.0, 23.0}}, label: 'Thursday', value: not done
+                    StaticText, 0x10fe3a800, {{181.3, 502.7}, {30.0, 23.0}}, label: 'T'
+                  Other, 0x10fe3a940, {{211.3, 502.7}, {30.0, 23.0}}, label: 'Friday', value: not done
+                    StaticText, 0x10fe3aa80, {{211.3, 502.7}, {30.0, 23.0}}, label: 'F'
+                  Other, 0x10fe3abc0, {{241.3, 502.7}, {29.7, 23.0}}, label: 'Saturday', value: not done
+                    StaticText, 0x10fe3ad00, {{241.3, 502.7}, {29.7, 23.0}}, label: 'S'
+                  Other, 0x10fe3ae40, {{271.0, 502.7}, {30.0, 23.0}}, label: 'Sunday', value: not done
+                    StaticText, 0x10fe3af80, {{271.0, 502.7}, {30.0, 23.0}}, label: 'S'
+                  StaticText, 0x10fe3b0c0, {{311.0, 496.0}, {58.7, 36.7}}, label: '0/3 days'
+                  Button, 0x10fe3b200, {{20.3, 549.7}, {44.0, 44.0}}, label: 'Complete Kids go to Dad's Friday', value: expires in 9 days,...
+                  StaticText, 0x10fe3b340, {{62.7, 561.0}, {188.7, 22.0}}, label: 'Kids go to Dad's Friday', value: date repeats every...
+                  Button, 0x10fe3b480, {{267.3, 549.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Kids go to Dad's Friday'
+                  Button, 0x10fe3b5c0, {{310.0, 549.7}, {59.7, 44.0}}, label: 'Task options: Checkbox, Repeating, every month on the second and fourth Friday'
+                    Image, 0x10fe3b700, {{318.7, 563.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10fe3b840, {{342.7, 564.0}, {18.0, 15.0}}, identifier: 'repeat', label: 'Repeat 1'
+                  Button, 0x10fe3b980, {{62.7, 574.0}, {115.7, 44.0}}, label: 'Change date of Kids go to Dad's Friday'
+                  Other, 0x10fe3bac0, {{59.7, 612.9}, {193.3, 65.1}}
+                    StaticText, 0x10fe3bc00, {{84.6, 612.9}, {168.3, 20.7}}, identifier: 'Skipping Kids go to Dad's Friday', label: 'Kids go to Dad's Friday, skipping this week'
+                    Button, 0x10fe3bd40, {{59.7, 639.7}, {71.3, 32.7}}, identifier: 'Undo skipping Kids go to Dad's Friday', label: 'Undo skipping Kids go to Dad's Friday'
+                    Button, 0x10fe3be80, {{140.2, 638.9}, {94.8, 34.2}}, identifier: 'Confirm skipping Kids go to Dad's Friday', label: 'Confirm skipping Kids go to Dad's Friday'
+                  Button, 0x10fe44000, {{334.0, 679.0}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Kids'
+                  Button, 0x10fe44140, {{16.0, 738.0}, {181.0, 120.0}}, label: 'Open Appointments, 0 of 1 tasks complete'
+                  Button, 0x10fe44280, {{205.0, 738.0}, {181.0, 120.0}}, label: 'Open House, no tasks yet'
+                  Other, 0x10fe443c0, {{0.0, 0.0}, {0.0, 0.0}}
+                  Other, 0x10fe44500, {{0.0, 0.0}, {0.0, 0.0}}
+                Other, 0x10fe44640, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10fe44780, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10fe448c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10fe44a00, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10fe44b40, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 68%
+                  Other, 0x10fe44c80, {{396.0, 264.3}, {3.0, 525.0}}
+                Other, 0x10fe44dc0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 68%
+                  Other, 0x10fe44f00, {{396.0, 264.3}, {3.0, 525.0}}
+              ScrollView, 0x10fe45040, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10fe45180, {{402.0, 136.3}, {402.0, 872.7}}
+                Other, 0x10fe452c0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10fe45400, {{798.0, 343.0}, {3.0, 494.0}}
+                Other, 0x10fe45540, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10fe45680, {{798.0, 343.0}, {3.0, 494.0}}
+              Button, 0x10fe457c0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10fe45900, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x10fe45a40, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10fe45b80, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10fe45cc0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10fe45e00, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x10fe45f40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10fe46080, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10fe461c0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10fd2a580, pid: 26332, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10fe46300, pid: 26332, label: 'Tasquel'
+  }
+)

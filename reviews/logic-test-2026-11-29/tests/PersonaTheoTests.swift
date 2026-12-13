@@ -348,9 +348,9 @@ final class TheoPhone {
             fail(doneIDs.isDisjoint(with: rollUp.leftBehind.map(\.task.id)), "Last Week lists a task as both done and left behind")
         }
 
-        // 9. The week's drop-down (`weekOverview`, `comingUp`): each group lists tasks of the week
-        //    on screen, still to do, each once; Later lists tasks still to do dated after that
-        //    week, each task (with its copies) and date once, a date that repeats once.
+        // 9. The week's drop-down (`weekOverview`, `skipped(in:)`): each group lists tasks of the
+        //    week on screen, still to do, each once; Skipped lists the week's skips, each once,
+        //    in cards of the week, Bring Back only in this week or later ones.
         if let viewed = s.selectedWeek {
             let overview = s.weekOverview(for: viewed)
             let ids = Set(viewed.categories.flatMap { $0.tasks.map(\.id) })
@@ -363,20 +363,12 @@ final class TheoPhone {
                     fail(toDo, "the drop-down's \(group.title) lists “\(item.task.title)”, already done")
                 }
             }
-            let later = s.comingUp(after: viewed)
-            let after = max(viewed.startDay, currentStart).adding(days: 6)
-            var dated: Set<String> = []
-            var repeats: Set<String> = []
-            for item in later {
-                let toDo = item.task.taskType == .goal ? !item.task.goalWasMet : !item.task.isCompleted
-                fail(toDo, "Later lists “\(item.task.title)”, already done")
-                fail((item.task.expiresOn ?? after) > after, "Later lists “\(item.task.title)”, not dated after the week")
-                fail(dated.insert("\(lines.first(of: item.task.id))|\(item.task.expiresOn.map(\.description) ?? "")").inserted,
-                     "Later lists “\(item.task.title)” on \(item.task.expiresOn.map(\.description) ?? "") twice")
-                if item.task.dateRepeat != nil {
-                    fail(repeats.insert("\(item.categoryName.lowercased())|\(DuplicateNames.key(item.task.title))").inserted,
-                         "Later lists “\(item.task.title)”, which repeats by date, more than once")
-                }
+            let skips = s.skipped(in: viewed)
+            let cardIDs = Set(viewed.categories.map(\.id))
+            fail(Set(skips.map(\.id)).count == skips.count, "Skipped lists a skip twice")
+            for line in skips {
+                fail(cardIDs.contains(line.categoryID), "Skipped lists “\(line.title)” in a card not in the week")
+                fail(!(line.canBringBack && s.isPastWeek(viewed)), "Skipped offers Bring Back for “\(line.title)” in a past week")
             }
         }
 
@@ -643,11 +635,8 @@ final class TheoLife {
         expect(domainAfter.offeredDate == nil && domainAfter.expiresOn == nil, "✕: no date")
         note("after ✕ the name is “\(domainAfter.title)”, \(domainAfter.mode)")
         let overview = s.weekOverview(for: p.week)
-        let later = s.comingUp(after: p.week)
-        note("Jun 22 Dates: \(overview.dates.map(\.task.title)); Later: \(later.map { "\($0.task.title) \($0.task.expiresOn!)" })")
+        note("Jun 22 Dates: \(overview.dates.map(\.task.title))")
         expect(overview.dates.contains { $0.task.id == invoice.id }, "Send invoice is in Dates")
-        expect(later.contains { $0.task.id == proposal.id } && later.contains { $0.task.id == review.id } && later.contains { $0.task.id == taxSet.id },
-               "Later has Proposal, Portfolio review and Tax docs")
 
         // A date offered on a quote, a delete, the ✕, then Undo (the wrong one deleted).
         p.smartAdd("Quote for Nova 7/10", in: "Clients")
@@ -688,7 +677,7 @@ final class TheoLife {
         let printer = p.pressReturn("Call the printer tomorrow", in: "Admin")
         check("\(sc), step 12: “Call the printer tomorrow” on a Sunday")
         expect(printer?.weekStart == d(6, 29) && p.week.startDay == d(6, 29), "tomorrow is next week's Monday, the screen following")
-        note("Sunday, next week's Dates: \(s.weekOverview(for: p.week).dates.map(\.task.title)); Later: \(s.comingUp(after: p.week).map(\.task.title))")
+        note("Sunday, next week's Dates: \(s.weekOverview(for: p.week).dates.map(\.task.title))")
         p.viewToday()
 
         // Mon Jun 29: Last Week.
@@ -707,7 +696,7 @@ final class TheoLife {
         let brought = try named("Send invoice", in: "Admin")
         expect(brought.expiresOn == nil && brought.mode == .carryOver, "brought without its date, carrying over")
         let now = s.weekOverview(for: p.week)
-        note("Jun 29 Dates: \(now.dates.map(\.task.title)); Later: \(s.comingUp(after: p.week).map(\.task.title))")
+        note("Jun 29 Dates: \(now.dates.map(\.task.title))")
         expect(now.dates.contains { $0.task.title.hasPrefix("Dentist") } && now.dates.contains { $0.task.title.hasPrefix("Call the printer") },
                "Dates has the dentist and the printer today")
         checkSurvivesRelaunch("\(sc), end")

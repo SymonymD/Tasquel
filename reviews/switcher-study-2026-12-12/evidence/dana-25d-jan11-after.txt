@@ -1,0 +1,86 @@
+Optional(Attributes: Application, 0x10ea08dc0, pid: 45591, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10ea08dc0, pid: 45591, label: 'Tasquel'
+    Window (Main), 0x10ea08640, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10ea08780, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10ea088c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10ea08a00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10ea08b40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10ea08c80, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x10ea09180, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10ea092c0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x10ea09400, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10ea09540, {{0.0, 70.0}, {206.0, 25.3}}
+              StaticText, 0x10ea09680, {{98.0, 70.0}, {206.0, 25.3}}, label: 'Week of Jan 11, 2027'
+              Button, 0x10ea097c0, {{49.7, 95.0}, {303.0, 43.7}}, identifier: 'Week days', label: 'This week hasn't started'
+                StaticText, 0x10ea09900, {{82.8, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x10ea09a40, {{119.8, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x10ea09b80, {{156.8, 110.3}, {14.3, 13.0}}, label: '13'
+                StaticText, 0x10ea09cc0, {{193.8, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x10ea09e00, {{230.8, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x10ea09f40, {{267.8, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x10ea0a080, {{304.8, 110.3}, {14.3, 13.0}}, label: '17'
+                Image, 0x10ea0a1c0, {{332.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10ea0a300, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10ea0a440, {{-402.0, 136.3}, {402.0, 622.3}}
+                Other, 0x10ea0a580, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10ea0a6c0, {{-6.0, 220.7}, {3.0, 616.3}}
+                Other, 0x10ea0a800, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10ea0a940, {{-6.0, 220.7}, {3.0, 616.3}}
+              ScrollView, 0x10ea0aa80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10ea0abc0, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x10ea0ad00, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10ea0ae40, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x10ea0af80, {{0.0, 136.3}, {402.0, 751.7}}
+                  Button, 0x10ea0b0c0, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10ea0b200, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  StaticText, 0x10ea0b340, {{32.0, 288.3}, {110.7, 27.7}}, label: 'Clients'
+                  Button, 0x10ea0b480, {{306.0, 280.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Clients'
+                  StaticText, 0x10ea0b5c0, {{32.1, 324.1}, {120.0, 21.0}}, label: '0 of 2 complete'
+                  Button, 0x10ea0b700, {{20.3, 341.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10ea0b840, {{20.3, 397.7}, {44.0, 44.0}}, label: 'Complete Send year-end statements to clients', value: expires in 15 days...
+                  StaticText, 0x10ea0b980, {{62.7, 409.0}, {170.3, 44.0}}, label: 'Send year-end statements to clients', value: Tuesday
+                  Button, 0x10ea0bac0, {{269.3, 397.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Send year-end statements to clients'
+                  Button, 0x10ea0bc00, {{312.0, 397.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10ea0bd40, {{320.7, 411.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10ea0be80, {{344.7, 411.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x105e3fc00, {{62.7, 441.3}, {45.3, 44.0}}, label: 'Change date of Send year-end statements to clients'
+                  Image, 0x105e3fd40, {{61.0, 479.0}, {12.7, 15.7}}, identifier: 'sparkles', label: 'Sparkle'
+                  StaticText, 0x10ea4c000, {{82.9, 479.3}, {231.3, 33.0}}, label: 'Added Send year-end statements to clients · carry over · until Tue, Jan 12'
+                  Button, 0x10ea4c140, {{330.0, 473.0}, {44.0, 44.0}}, label: 'Undo Smart Add'
+                  Button, 0x10ea4c280, {{20.3, 527.0}, {44.0, 44.0}}, label: 'Send invoices', value: Not here yet, for ...
+                  StaticText, 0x10ea4c3c0, {{62.7, 538.3}, {239.3, 22.0}}, label: 'Send invoices', value: Monday, date repea...
+                  StaticText, 0x10ea4c500, {{183.7, 542.6}, {50.0, 16.7}}, label: ' Mon'
+                  Button, 0x10ea4c640, {{312.0, 527.0}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month on the second and fourth Monday'
+                    Image, 0x10ea4c780, {{320.7, 540.3}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10ea4c8c0, {{344.7, 541.0}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10ea4ca00, {{334.0, 576.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Clients'
+                  Button, 0x10ea4cb40, {{16.0, 635.7}, {181.0, 172.3}}, label: 'Open Bills, 0 of 5 tasks complete'
+                  Button, 0x10ea4cc80, {{205.0, 635.7}, {181.0, 172.3}}, label: 'Open Personal, no tasks yet'
+                Other, 0x10ea4cdc0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10ea4cf00, {{396.0, 139.3}, {3.0, 634.7}}
+                Other, 0x10ea4d040, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10ea4d180, {{396.0, 139.3}, {3.0, 634.7}}
+              ScrollView, 0x10ea4d2c0, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10ea4d400, {{402.0, 136.3}, {402.0, 573.3}}
+                Other, 0x10ea4d540, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10ea4d680, {{798.0, 269.7}, {3.0, 567.3}}
+                Other, 0x10ea4d7c0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10ea4d900, {{798.0, 269.7}, {3.0, 567.3}}
+              Button, 0x10ea4da40, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10ea4db80, {{78.0, 791.7}, {45.0, 45.0}}, identifier: 'Bar Back to This Week', label: 'Back to This Week'
+              Button, 0x10ea4dcc0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10ea4de00, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10ea4df40, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10ea4e080, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+    Window, 0x10ea4e1c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10ea4e300, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10ea4e440, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10ea08dc0, pid: 45591, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10ea4e580, pid: 45591, label: 'Tasquel'
+  }
+)

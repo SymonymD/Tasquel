@@ -271,10 +271,7 @@ final class LenaLife {
         }
         part(2) {
             go(10, 7, hour: 9)
-            let later = s.comingUp(after: phone.week).filter { $0.task.title.hasPrefix("PTA") }
-            log("PTA in Later: \(later.map { "\($0.task.expiresOn.map(\.description) ?? "-") week \($0.weekStart.map(\.description) ?? "-")" })")
-            expect(later.count == 1 && later.first?.task.expiresOn == day(11, 3), "PTA's next one isn't Nov 3 in Later")
-            step("S2 Oct 7, PTA's next one")
+            step("S2 Oct 7")
         }
         // ── Thu Oct 8: soccer Thu snoozed, then practice cancelled ───────
         part(1) {
@@ -657,8 +654,12 @@ struct PersonaLenaRepros {
         let here = p.week.categories.flatMap(\.tasks).filter { $0.title.hasPrefix("PTA") }
         #expect(!here.isEmpty, "on Nov 3, its day, no PTA in this week (cards \(p.week.categories.map(\.name))); PTA in saved weeks: \(all.map { "\($0.mode) \($0.expiresOn?.description ?? "-")" })")
         p.pass(days: 2)
-        let later = p.store.comingUp(after: p.week).filter { $0.task.title.hasPrefix("PTA") }
-        #expect(!later.isEmpty || p.find("PTA", in: "Kids") != nil, "the PTA line ended: no December meeting anywhere")
+        let comes = p.find("PTA", in: "Kids") != nil || (1...5).contains { k in
+            p.view(weeksAhead: k)
+            defer { p.viewToday() }
+            return p.find("PTA", in: "Kids") != nil
+        }
+        #expect(comes, "the PTA line ended: no December meeting anywhere")
     }
 
     @Test("Repro: “soccer practice tues thurs 4:30pm” loses Tuesday and Thursday")

@@ -1,0 +1,104 @@
+Optional(Attributes: Application, 0x107e39540, pid: 40717, label: 'Tasquel'
+Element subtree:
+ →Application, 0x107e39540, pid: 40717, label: 'Tasquel'
+    Window (Main), 0x107e39680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107e397c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107e39900, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107e39a40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107e39b80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107e39cc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107e39e00, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x107e39f40, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x107e3aa80, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x107e3a080, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+              Button, 0x107e3a1c0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x107e3a300, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x107e3a440, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x107e3a580, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x107e3a6c0, {{40.7, 95.0}, {320.7, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 16, 2026, day 3 of 7', value: Open
+                StaticText, 0x107e3a800, {{74.1, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x107e3a940, {{111.1, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x107e3abc0, {{149.2, 108.8}, {29.7, 16.0}}, label: '16th'
+                StaticText, 0x107e3ad00, {{202.6, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x107e3ae40, {{239.6, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x107e3af80, {{276.6, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x107e3b0c0, {{313.6, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x107e3b200, {{341.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x107e3b340, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107e3b480, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x107e3b5c0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107e3b700, {{-6.0, 557.7}, {3.0, 279.3}}
+                Other, 0x107e3b840, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107e3b980, {{-6.0, 557.7}, {3.0, 279.3}}
+              Other, 0x107e3bac0, {{0.0, 136.3}, {402.0, 737.7}}
+              ScrollView, 0x107e3bc00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x107e3bd40, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x107e3be80, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x107e10640, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x107e10500, {{0.0, 136.3}, {402.0, 532.7}}
+                  Button, 0x107e103c0, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x107e10280, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x107e10140, {{16.0, 272.3}, {181.0, 188.7}}, label: 'Open Bills, 0 of 7 tasks complete'
+                  Button, 0x107e10000, {{205.0, 272.3}, {181.0, 188.7}}, label: 'Open Clients, no tasks yet'
+                  Button, 0x107893840, {{16.0, 469.0}, {181.0, 120.0}}, label: 'Open Personal, no tasks yet'
+                Other, 0x107890b40, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1078908c0, {{396.0, 310.3}, {3.0, 498.7}}
+                Other, 0x107893e80, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x107893d40, {{396.0, 310.3}, {3.0, 498.7}}
+              Alert, 0x107893c00, {{16.0, 142.3}, {370.0, 501.3}}, identifier: 'Week panel'
+                SegmentedControl, 0x107892940, {{28.0, 154.3}, {294.0, 48.0}}, identifier: 'Week group'
+                  Button, 0x107893980, {{28.0, 154.3}, {58.8, 49.0}}, label: 'Dates'
+                  Button, 0x107893ac0, {{86.8, 154.3}, {58.8, 49.0}}, label: 'Goals'
+                  Button, 0x107893340, {{145.6, 154.3}, {58.8, 49.0}}, label: 'One-Time'
+                  Button, 0x107893700, {{204.4, 154.3}, {58.8, 49.0}}, label: 'Carry Over'
+                  Button, 0x107892e40, {{263.2, 154.3}, {58.8, 49.0}}, label: 'Later', Selected
+                Button, 0x1078935c0, {{330.0, 156.3}, {44.0, 44.0}}, identifier: 'magnifyingglass', label: 'Search'
+                StaticText, 0x107893480, {{32.0, 212.3}, {164.0, 15.7}}, identifier: 'Week group caption', label: '7 coming up, soonest first'
+                Button, 0x107893200, {{64.0, 234.0}, {308.0, 52.7}}, identifier: 'Show Phone bill', label: 'Phone bill', value: Bills, Sun, Dec 27...
+                  StaticText, 0x107892f80, {{64.0, 234.0}, {74.3, 20.3}}, label: 'Phone bill'
+                  StaticText, 0x1078930c0, {{81.3, 256.3}, {177.0, 30.3}}, label: 'Bills · Sun, Dec 27 · in 11 days · every month'
+                  Image, 0x107892d00, {{65.3, 267.3}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                Button, 0x107892bc0, {{64.0, 290.7}, {308.0, 44.0}}, identifier: 'Show Pay contractor 1st', label: 'Pay contractor 1st', value: Bills, Fri, Jan 1,...
+                  StaticText, 0x107892a80, {{64.0, 294.3}, {137.3, 20.3}}, label: 'Pay contractor 1st'
+                  Image, 0x107892080, {{65.3, 319.7}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x107892580, {{81.3, 316.7}, {234.3, 14.3}}, label: 'Bills · Fri, Jan 1 · in 2 weeks · every month'
+                Button, 0x107892800, {{64.0, 338.7}, {308.0, 44.0}}, identifier: 'Show Rent $1,850', label: 'Rent $1,850', value: Bills, Fri, Jan 1,...
+                  StaticText, 0x107892440, {{64.0, 342.3}, {91.7, 20.3}}, label: 'Rent $1,850'
+                  Image, 0x1078926c0, {{65.3, 367.7}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                  StaticText, 0x107892300, {{81.3, 364.7}, {234.3, 14.3}}, label: 'Bills · Fri, Jan 1 · in 2 weeks · every month'
+                Button, 0x107891400, {{64.0, 386.7}, {308.0, 52.7}}, identifier: 'Show Pay contractor 15th', label: 'Pay contractor 15th', value: Bills, Fri, Jan 15...
+                  StaticText, 0x1078921c0, {{64.0, 386.7}, {148.7, 20.3}}, label: 'Pay contractor 15th'
+                  StaticText, 0x107891f40, {{81.3, 409.0}, {172.0, 30.3}}, label: 'Bills · Fri, Jan 15 · in 4 weeks · every month'
+                  Image, 0x107891e00, {{65.3, 420.0}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                Button, 0x107891cc0, {{64.0, 443.3}, {308.0, 52.7}}, identifier: 'Show Quarterly estimated taxes', label: 'Quarterly estimated taxes', value: Bills, Fri, Jan 15...
+                  StaticText, 0x107891a40, {{64.0, 443.3}, {195.7, 20.3}}, label: 'Quarterly estimated taxes'
+                  StaticText, 0x107891900, {{81.3, 465.7}, {206.3, 30.3}}, label: 'Bills · Fri, Jan 15 · in 4 weeks · every 3 months'
+                  Image, 0x1078912c0, {{65.3, 476.7}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                Button, 0x107891540, {{64.0, 500.0}, {308.0, 52.7}}, identifier: 'Show Credit card', label: 'Credit card', value: Bills, Fri, Jan 15...
+                  StaticText, 0x107891180, {{64.0, 500.0}, {84.7, 20.3}}, label: 'Credit card'
+                  StaticText, 0x107891b80, {{81.3, 522.3}, {172.0, 30.3}}, label: 'Bills · Fri, Jan 15 · in 4 weeks · every month'
+                  Image, 0x107890f00, {{65.3, 533.3}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                Button, 0x104a83200, {{64.0, 556.7}, {308.0, 52.7}}, identifier: 'Show Car insurance', label: 'Car insurance', value: Bills, Wed, Feb 10...
+                  StaticText, 0x104a830c0, {{64.0, 556.7}, {105.3, 20.3}}, label: 'Car insurance'
+                  StaticText, 0x104a83340, {{81.3, 579.0}, {218.3, 30.3}}, label: 'Bills · Wed, Feb 10 · in 8 weeks · every 6 months'
+                  Image, 0x104a83480, {{65.3, 589.7}, {10.7, 8.7}}, identifier: 'folder', label: 'Move'
+                StaticText, 0x104a83700, {{32.0, 617.3}, {146.0, 14.3}}, label: 'Go shows one in its week.'
+              ScrollView, 0x104a83840, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x104a81180, {{402.0, 136.3}, {402.0, 532.7}}
+                Other, 0x104a83c00, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104a812c0, {{798.0, 310.3}, {3.0, 526.7}}
+                Other, 0x104a83980, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104a83ac0, {{798.0, 310.3}, {3.0, 526.7}}
+              Button, 0x107e8c000, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x107e8c140, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x107e8c280, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x107e8c3c0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x107e8c500, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x107e39540, pid: 40717, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x107e8c640, pid: 40717, label: 'Tasquel'
+  }
+)

@@ -164,7 +164,7 @@ struct PersonaPriyaTests {
         let dated = try #require(p.task("Training", id: run))
         #expect(dated.mode == .repeating && dated.expiresOn == race && dated.dayOfWeek == nil)
         #expect(dated.goalTarget == 4 && dated.goalProgress == 1, "dating leaves the goal's numbers")
-        #expect(p.store.expiryReminders.filter { $0.title == "Run expires tomorrow" }.map(\.day) == [day(3, 28)],
+        #expect(p.store.expiryReminders.filter { $0.title == "Run is tomorrow" }.map(\.day) == [day(3, 28)],
                 "one reminder for Run, the day before race day")
         checkInvariants(p, "race date")
 
@@ -186,7 +186,7 @@ struct PersonaPriyaTests {
         p.store.setGoalTarget(categoryID: training, taskID: run, target: 3)
         let back = try #require(p.task("Training", id: run))
         #expect(back.taskType == .goal && back.goalTarget == 3 && back.expiresOn == race && back.mode == .repeating)
-        #expect(p.store.expiryReminders.filter { $0.title == "Run expires tomorrow" }.count == 1)
+        #expect(p.store.expiryReminders.filter { $0.title == "Run is tomorrow" }.count == 1)
         checkInvariants(p, "type round trip")
 
         // Next week's copy: type and target follow; the run she logged there (her own
@@ -275,7 +275,7 @@ struct PersonaPriyaTests {
         #expect(p.card("Client X")!.orderedTasks(firstWeekday: p.store.firstWeekday).first?.id == proposal, "pinned first")
         #expect(near(p.card("Client X")!.doneFraction, (0.5 + 0.25 + 1 + 0) / 4), "ring: half the list, a quarter of the hours, the call")
         #expect(p.card("Client X")!.completedCount == 1)
-        #expect(p.reminderTitles == ["Send invoice expires tomorrow"])
+        #expect(p.reminderTitles == ["Send invoice is tomorrow"])
         checkInvariants(p, "Client X set up")
 
         // This week only on.
@@ -444,17 +444,17 @@ struct PersonaPriyaTests {
         p.add("Next week note", to: "Admin", mode: .oneTime)
         #expect(p.titles("Admin") == ["Tax forms", "Gym bag", "Next week note"])
         p.viewThisWeek()
-        #expect(Set(p.reminderTitles) == ["Tax forms expires tomorrow", "Gym bag expires tomorrow", "Call accountant expires tomorrow"])
+        #expect(Set(p.reminderTitles) == ["Tax forms is tomorrow", "Gym bag is tomorrow", "Call accountant is tomorrow"])
         #expect(p.reminderTitles.count == 3)
         checkInvariants(p, "set up")
 
         // A rename this week: one reminder, under the new name.
         p.store.renameTask(categoryID: admin, taskID: taxes, newTitle: "Taxes")
-        #expect(p.reminderTitles.filter { $0.hasPrefix("Tax") } == ["Taxes expires tomorrow"],
+        #expect(p.reminderTitles.filter { $0.hasPrefix("Tax") } == ["Taxes is tomorrow"],
                 "one reminder for the renamed task (next week not opened since)")
         p.view(weeksAhead: 1)
         p.viewThisWeek()
-        #expect(p.reminderTitles.filter { $0.hasPrefix("Tax") } == ["Taxes expires tomorrow"])
+        #expect(p.reminderTitles.filter { $0.hasPrefix("Tax") } == ["Taxes is tomorrow"])
 
         // Next week's copy renamed: still one reminder for that task and date.
         p.view(weeksAhead: 1)
@@ -469,22 +469,22 @@ struct PersonaPriyaTests {
 
         // The date removed this week: no reminder.
         p.store.setTaskDate(categoryID: admin, taskID: taxes, lastDay: nil)
-        #expect(!p.reminderTitles.contains("Taxes expires tomorrow"), "no date, no reminder")
+        #expect(!p.reminderTitles.contains("Taxes is tomorrow"), "no date, no reminder")
         p.view(weeksAhead: 1)
         p.viewThisWeek()
-        #expect(!p.reminderTitles.contains("Taxes expires tomorrow"))
+        #expect(!p.reminderTitles.contains("Taxes is tomorrow"))
         p.store.setTaskDate(categoryID: admin, taskID: taxes, lastDay: day(3, 11))
         p.view(weeksAhead: 1)
         p.viewThisWeek()
-        #expect(p.reminderTitles.filter { $0 == "Taxes expires tomorrow" }.count == 1)
+        #expect(p.reminderTitles.filter { $0 == "Taxes is tomorrow" }.count == 1)
 
         // Finished this week: a carry-over that's done doesn't come along, so no reminder.
         p.store.toggleTask(categoryID: admin, taskID: taxes)
-        #expect(!p.reminderTitles.contains("Taxes expires tomorrow"), "done: no reminder")
+        #expect(!p.reminderTitles.contains("Taxes is tomorrow"), "done: no reminder")
         p.view(weeksAhead: 1)
         #expect(p.task("Admin", "Taxes") == nil, "next week's copy left with it")
         p.viewThisWeek()
-        #expect(!p.reminderTitles.contains("Taxes expires tomorrow"))
+        #expect(!p.reminderTitles.contains("Taxes is tomorrow"))
         p.store.toggleTask(categoryID: admin, taskID: taxes)
         p.view(weeksAhead: 1)
         #expect(p.task("Admin", "Taxes") != nil, "unchecked, it carries again")
@@ -492,23 +492,23 @@ struct PersonaPriyaTests {
 
         // She deletes next week's copy: no reminder for a task that won't be there.
         p.store.deleteTask(categoryID: p.cardID("Admin"), taskID: p.task("Admin", "Taxes")!.id)
-        #expect(!p.reminderTitles.contains("Taxes expires tomorrow"), "deleted from the week its last day is in")
+        #expect(!p.reminderTitles.contains("Taxes is tomorrow"), "deleted from the week its last day is in")
         p.viewThisWeek()
         // Picking its mode brings it back, and the reminder with it.
         p.store.updateTaskMode(categoryID: admin, taskID: taxes, mode: .carryOver)
         p.view(weeksAhead: 1)
         #expect(p.task("Admin", "Taxes") != nil, "brought back")
         p.viewThisWeek()
-        #expect(p.reminderTitles.filter { $0 == "Taxes expires tomorrow" }.count == 1)
+        #expect(p.reminderTitles.filter { $0 == "Taxes is tomorrow" }.count == 1)
         checkInvariants(p, "deleted and back")
 
         // The repeating Gym bag: checked this week it still comes back; checked in the week
         // its reminder falls in, none.
         p.store.toggleTask(categoryID: admin, taskID: bag)
-        #expect(p.reminderTitles.contains("Gym bag expires tomorrow"))
+        #expect(p.reminderTitles.contains("Gym bag is tomorrow"))
         p.view(weeksAhead: 1)
         p.store.toggleTask(categoryID: p.cardID("Admin"), taskID: p.task("Admin", "Gym bag")!.id)
-        #expect(!p.reminderTitles.contains("Gym bag expires tomorrow"))
+        #expect(!p.reminderTitles.contains("Gym bag is tomorrow"))
         p.viewThisWeek()
 
         // Two "Call accountant" tasks with the same date (a duplicate): one checked, the other
@@ -516,9 +516,9 @@ struct PersonaPriyaTests {
         let call2 = p.add("Call accountant", to: "Admin", mode: .oneTime)
         p.store.setTaskDate(categoryID: admin, taskID: call2, lastDay: day(3, 6))
         #expect(p.card("Admin")!.duplicateTaskIDs == [call, call2])
-        #expect(p.reminderTitles.filter { $0 == "Call accountant expires tomorrow" }.count == 1)
+        #expect(p.reminderTitles.filter { $0 == "Call accountant is tomorrow" }.count == 1)
         p.store.toggleTask(categoryID: admin, taskID: call)
-        #expect(p.reminderTitles.contains("Call accountant expires tomorrow"), "the unchecked one still has its reminder")
+        #expect(p.reminderTitles.contains("Call accountant is tomorrow"), "the unchecked one still has its reminder")
         checkInvariants(p, "duplicates")
     }
 
@@ -543,8 +543,8 @@ struct PersonaPriyaTests {
         #expect(p.task("Today", id: bib)?.expiryProgress(on: p.store.currentDay) == 1.0 / 3)
         #expect(p.task("Today", id: prep)?.dayOfWeek == nil && p.task("Today", id: prep)?.expiresWithWeek == true)
         #expect(near(p.card("Today")!.doneFraction, 1.0 / 4))
-        #expect(!p.reminderTitles.contains("Submit timesheet expires tomorrow"), "its reminder time has passed")
-        #expect(p.reminderTitles == ["Pick up bib expires tomorrow", "Race week prep expires tomorrow"])
+        #expect(!p.reminderTitles.contains("Submit timesheet is tomorrow"), "its reminder time has passed")
+        #expect(p.reminderTitles == ["Pick up bib is tomorrow", "Race week prep is tomorrow"])
         p.view(weeksAhead: 1)
         #expect(p.titles("Today") == ["Stretch"], "nothing dated this week comes along")
         p.viewThisWeek()
@@ -611,7 +611,7 @@ struct PersonaPriyaTests {
     func reproReminderAfterRename() {
         let (p, admin, taxes) = adminWithSavedNextWeek()
         p.store.renameTask(categoryID: admin, taskID: taxes, newTitle: "Taxes")
-        #expect(p.reminderTitles == ["Taxes expires tomorrow"])
+        #expect(p.reminderTitles == ["Taxes is tomorrow"])
     }
 
     @Test("Repro: a later week's renamed copy gets its own reminder: two for one task")
@@ -653,7 +653,7 @@ struct PersonaPriyaTests {
         p.store.setTaskDate(categoryID: admin, taskID: first, lastDay: day(3, 6))
         p.store.setTaskDate(categoryID: admin, taskID: second, lastDay: day(3, 6))
         p.store.toggleTask(categoryID: admin, taskID: first)
-        #expect(p.reminderTitles == ["Call accountant expires tomorrow"])
+        #expect(p.reminderTitles == ["Call accountant is tomorrow"])
     }
 
     @Test("Repro: dating a task past its week in a This week only card turns the card's switch off")

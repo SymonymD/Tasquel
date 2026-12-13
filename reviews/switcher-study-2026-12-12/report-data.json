@@ -1,0 +1,1473 @@
+{
+ "app": "Tasquel",
+ "version": "1.3",
+ "date": "2026-12-12",
+ "weekday": "Saturday",
+ "build": "release-1.3 at ecbd343",
+ "title": "6 people try Tasquel 1.3 over 3 to 8 weeks",
+ "headline": "Repeats that aren't weekly are where trust breaks over time: five of six came back from time away to a missed date sitting \"late\" beside its next one, both marked Duplicate, or gone without a trace.",
+ "summary": "Nobody switches outright; Jordan comes closest (\"for the weekly stuff, yes\"). Weekly routines worked for everyone, and Last Week was the strength all six named. Four of six tried to skip one date of a repeat and couldn't. Every fix below was built on Dec 12, uncommitted.",
+ "verdictSummary": "Each keeps Tasquel beside their old app: for routines, chores and to-dos, with a weekly review. Nobody wants it as their calendar.",
+ "testers": [
+  {
+   "id": "linda",
+   "name": "Linda",
+   "persona": "68, retired school secretary; her husband's heart routine; Accessibility L text",
+   "from": "a paper wall calendar and sticky notes",
+   "tour": "watches every page; Help freely",
+   "returns": "Thu Dec 17, Mon Dec 21, Mon Jan 11",
+   "verdict": "both",
+   "keepsFor": "her husband's daily pills and blood pressure: bell times, fresh dots each week, the visit and the late refill \"exactly right\" after three weeks away",
+   "keepsOldFor": "the wall calendar's month",
+   "sendBack": "\"the misread refill: a year away\"; \"pale little letters I can't darken\"; four screens of scrolling at her text size"
+  },
+  {
+   "id": "rosa",
+   "name": "Rosa",
+   "persona": "44, office manager; kids at their dad's on the 2nd and 4th weekend",
+   "from": "Cozi",
+   "tour": "skims; Help freely",
+   "returns": "Sat Dec 19, Mon Dec 28, Fri Jan 22",
+   "verdict": "both",
+   "keepsFor": "Sofi's chores (\"better than Cozi\") and her own to-dos",
+   "keepsOldFor": "Cozi, as the family calendar",
+   "sendBack": "\"the Christmas swap confusion and no month at a glance\""
+  },
+  {
+   "id": "theo",
+   "name": "Theo",
+   "persona": "38, firefighter/paramedic on 24 on, 48 off; dark mode",
+   "from": "Google Calendar",
+   "tour": "skips; Help after three tries",
+   "returns": "Thu Dec 17, Sun Dec 20, Thu Dec 31, Mon Feb 8",
+   "verdict": "both",
+   "keepsFor": "a chore list: gear bag, furnace filter, the gym count",
+   "keepsOldFor": "Google Calendar, for shifts",
+   "sendBack": "\"the month view skipping shift days, no way to skip a traded shift, and stale 'late' shifts\""
+  },
+  {
+   "id": "marcus",
+   "name": "Marcus",
+   "persona": "29, product manager",
+   "from": "Todoist",
+   "tour": "skips; Help after three tries",
+   "returns": "Thu Dec 17, Mon Dec 21, Mon Jan 4",
+   "verdict": "both",
+   "keepsFor": "a side board for his Monday review (\"better than Todoist\")",
+   "keepsOldFor": "Todoist",
+   "sendBack": "\"the duplicates after time away, and edits that silently change a repeat\""
+  },
+  {
+   "id": "jordan",
+   "name": "Jordan",
+   "persona": "41, parent of two",
+   "from": "Apple Reminders",
+   "tour": "skims; Help after a try or two",
+   "returns": "Sat Dec 19, Mon Dec 28, Thu Jan 14",
+   "verdict": "both",
+   "keepsFor": "the weekly family rhythm and groceries",
+   "keepsOldFor": "Reminders, for the every-2-weeks items and the list shared with his partner",
+   "sendBack": "\"two recycling rows and two allowances tagged Duplicate\"; no shared list; \"1 hour before\" set task by task"
+  },
+  {
+   "id": "dana",
+   "name": "Dana",
+   "persona": "36, freelance bookkeeper",
+   "from": "Rocket Money",
+   "tour": "skims; Help after a try or two",
+   "returns": "Fri Dec 18, Mon Dec 28, Fri Jan 15",
+   "verdict": "both",
+   "keepsFor": "client work and the weekly routine",
+   "keepsOldFor": "Rocket Money, for bills",
+   "sendBack": "\"the missing Jan 11 invoice. One bill quietly skipped while I was away means I can't trust it with rent.\""
+  }
+ ],
+ "issues": [
+  {
+   "id": "D1",
+   "title": "A missed date of a repeat piles up beside its next one, or vanishes while away",
+   "severity": "critical",
+   "kind": "design",
+   "testers": [
+    "theo",
+    "rosa",
+    "jordan",
+    "marcus",
+    "dana",
+    "linda"
+   ],
+   "isNew": "1.3's repeats make it common; deadlines staying late came in on Dec 8",
+   "what": "Back from time away, a missed shift, meeting, lesson or invoice sat \"late\" beside its next date, both marked Duplicate (Theo, Rosa, Jordan, Marcus). Dates that passed while the app wasn't opened left no trace, and Last Week said nothing (Dana's Jan 11 invoice, Rosa's Jan 8 handoff, Theo's Feb 2 meeting and Dec 23–29 shifts).",
+   "quotes": [
+    {
+     "tester": "dana",
+     "text": "One bill quietly skipped while I was away means I can't trust it with rent."
+    },
+    {
+     "tester": "marcus",
+     "text": "the duplicates after time away"
+    }
+   ],
+   "cause": "A dated repeat that isn't weekly is Carry Over, a deadline that stays late, and its next date comes too. The next date placed is the first not yet past, so dates while away were skipped; whether a late row exists depended only on whether it was made before you left.",
+   "where": [
+    "ChecklistStore.swift placeNextDates",
+    "Models.swift staysUntilDone / staysUntilPaid"
+   ],
+   "fixes": [
+    {
+     "text": "(a) One row, late until done: ticking it brings the next date. Nothing piles up or vanishes, but a missed shift nags until ticked."
+    },
+    {
+     "text": "(b) One row, the next date takes over: a missed date gives way when its next comes and goes to Last Week as \"missed Dec 22\". Bills stay late until paid. Dates while away are listed in Last Week.",
+     "recommended": true
+    },
+    {
+     "text": "(c) Keep both rows; fix only the Duplicate mark and add \"Missed while away\" to Last Week."
+    }
+   ],
+   "evidence": [
+    "evidence/theo-44f-feb8-home.png",
+    "evidence/dana-26i-later.png",
+    "evidence/rosa-26a-jan22-launch.png"
+   ],
+   "status": "decided",
+   "statusNote": "You picked (b); built Dec 12 (givesWayIn, Week.missedDates, Bring on missed dates)."
+  },
+  {
+   "id": "D2",
+   "title": "No Skip for one date of a monthly, two-a-month or every-N repeat",
+   "severity": "critical",
+   "kind": "design",
+   "testers": [
+    "rosa",
+    "theo",
+    "marcus",
+    "dana",
+    "linda"
+   ],
+   "isNew": "no",
+   "what": "Four tried to skip one date (Christmas's handoff, a traded shift, the Christmas Eve retro, a paused phone bill) and found only the trash. A later week's copy said \"Not here yet\". Dealbreaker for Rosa and Theo.",
+   "quotes": [
+    {
+     "tester": "dana",
+     "text": "on a Repeating task: not for you"
+    }
+   ],
+   "cause": "Skip was for weekly Repeating tasks only; later weeks' next dates are read-only previews.",
+   "where": [
+    "TaskRowCard.swift onSkip",
+    "ChecklistStore.swift skipThisWeek"
+   ],
+   "fixes": [
+    {
+     "text": "(a) Skip on the swipe of any task whose date repeats, and on a later week's preview row (\"Skip Dec 23 · next Dec 26\").",
+     "recommended": true
+    },
+    {
+     "text": "(b) Keep Skip for Repeating tasks; Help says how to move a date instead."
+    }
+   ],
+   "evidence": [
+    "evidence/dana-19a-help-search-skip.png",
+    "evidence/rosa-20e-after-skip.png"
+   ],
+   "status": "decided",
+   "statusNote": "You picked (a); built Dec 12 (skipDate, skipForeseen, Bring Back). Since Dec 13 skips are listed under Skipped in the week's drop-down, not as faint lines in cards (your call)."
+  },
+  {
+   "id": "B1",
+   "title": "\"Duplicate\" ignores dates and times",
+   "severity": "critical",
+   "kind": "bug",
+   "testers": [
+    "linda",
+    "rosa",
+    "theo",
+    "marcus",
+    "jordan",
+    "dana"
+   ],
+   "isNew": "The date-aware rule is 1.3; 1.3's repeats make it common",
+   "what": "A late copy beside its next one, morning and evening pills, and the contractor's 1st and 15th were all marked Duplicate. It made three testers think the app had doubled their tasks.",
+   "quotes": [
+    {
+     "tester": "jordan",
+     "text": "two recycling rows and two allowances tagged Duplicate"
+    }
+   ],
+   "cause": "The mark compared names and the day of the week, not dates or times.",
+   "where": [
+    "Models.swift:1694 isDuplicate(of:)"
+   ],
+   "fixes": [
+    {
+     "text": "Tasks dated on different days, or at different times, aren't duplicates; copies of one repeat never are.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/theo-44d-feb8-station.png",
+    "evidence/marcus-23d-back-work.png",
+    "evidence/jordan-10d-jan14-House.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "B3",
+   "title": "\"Every 30 days, last refill December 4\" lands a year away",
+   "severity": "high",
+   "kind": "bug",
+   "testers": [
+    "linda",
+    "theo"
+   ],
+   "isNew": "yes",
+   "what": "\"Last refill December 4\" became Dec 4, 2027; \"every 90 days, last done Nov 1\" became Nov 1, 2027.",
+   "quotes": [
+    {
+     "tester": "linda",
+     "text": "the misread refill: a year away"
+    }
+   ],
+   "cause": "A date gone by beside an every-N repeat was read as next year's, not stepped on by the period.",
+   "where": [
+    "TypedDate.swift:597-600",
+    "TypedDate.swift:618-623"
+   ],
+   "fixes": [
+    {
+     "text": "Step a gone-by date forward by the period; with \"last …\", at least once (Jan 3, Jan 30).",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/linda-19a-refill-smart.png",
+    "evidence/linda-20c-refill-date-editor.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "B4",
+   "title": "The Weeks calendar, Later and later weeks skip dates of a repeat under a week apart",
+   "severity": "high",
+   "kind": "bug",
+   "testers": [
+    "theo",
+    "marcus"
+   ],
+   "isNew": "yes",
+   "what": "Every 3 or 4 days showed one date a week: no ring on Dec 20 though the board said \"Shift Today\"; Later said Jan 5 when Dec 24 came first; next week's card skipped Fri 25 and Sat 26.",
+   "quotes": [
+    {
+     "tester": "theo",
+     "text": "the month view skipping shift days"
+    }
+   ],
+   "cause": "A week holds one live copy of a line plus one next date shown ahead; the rings and Later read saved weeks' rows.",
+   "where": [
+    "ChecklistStore.swift:2988 calendarDates",
+    "WeekOverview.swift:230-240 comingUp"
+   ],
+   "fixes": [
+    {
+     "text": "Rings: walk each repeat's next dates through the week. Later: take a line's soonest from its head.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/theo-17a-weeks-scrolled1.png",
+    "evidence/theo-25a-preview-tapped.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12 (the Weeks calendar's rings). Later itself was replaced by Skipped on Dec 13."
+  },
+  {
+   "id": "B6",
+   "title": "Skipping a repeat in its date's week leaves this week's copy promising it",
+   "severity": "high",
+   "kind": "bug",
+   "testers": [
+    "rosa"
+   ],
+   "isNew": "yes",
+   "what": "The handoff skipped in the week of Dec 21 still said \"Next Fri · Dec 25\" in this week's card, and Dec 25 couldn't be set again.",
+   "quotes": [
+    {
+     "tester": "rosa",
+     "text": "the Christmas swap confusion"
+    }
+   ],
+   "cause": "The earlier week's announcing copy kept its date when the skip was made in the later week.",
+   "where": [
+    "ChecklistStore.swift syncTasks (skipped lines)"
+   ],
+   "fixes": [
+    {
+     "text": "A skip in the week holding a line's date moves the earlier week's announcing copy on to the next date.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/rosa-22b-dec25-repicked.png",
+    "evidence/rosa-22c-after-set.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "B7",
+   "title": "Picking a weekday ends a date's repeat without a word",
+   "severity": "high",
+   "kind": "bug",
+   "testers": [
+    "marcus"
+   ],
+   "isNew": "probably 1.2",
+   "what": "Tapping F in the options removed \"every 2 weeks\" from the expense report.",
+   "quotes": [
+    {
+     "tester": "marcus",
+     "text": "edits that silently change a repeat"
+    }
+   ],
+   "cause": "A day clears the date, and the repeat goes with it.",
+   "where": [
+    "TaskOptionsPicker.swift:593 pickDay"
+   ],
+   "fixes": [
+    {
+     "text": "On a repeating date, a weekday moves the date to that day and keeps the repeat.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/marcus-09a-expense-options.png",
+    "evidence/marcus-09b-expense-friday.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "B2",
+   "title": "Smart Add leaves words in the name",
+   "severity": "medium",
+   "kind": "bug",
+   "testers": [
+    "rosa",
+    "theo",
+    "marcus",
+    "dana",
+    "linda",
+    "jordan"
+   ],
+   "isNew": "yes (the weekday)",
+   "what": "\"Team retro Thursday\", \"Kids go to Dad's Friday\", \"Send invoices Monday\", \"Union meeting Tuesday\"; and in the rules \", next\", \", last refill\", \"starting December 22\", \"and 15th\".",
+   "cause": "The weekday of a monthly-weekday repeat is put back in the name on purpose (your rule of Dec 11, \"Cut hair Saturday\"); the every-N and every-2-weeks paths cut only the repeat phrase.",
+   "where": [
+    "TypedDate.swift:536 named(_:)",
+    "TypedDate.swift:762 twoAMonth"
+   ],
+   "fixes": [
+    {
+     "text": "Drop \"next\", \"last …\", \"starting\" and the like from the name.",
+     "recommended": true
+    },
+    {
+     "text": "Keep the weekday in the name, which the line under it doesn't say for a far date (decided Dec 13)."
+    }
+   ],
+   "evidence": [
+    "evidence/rosa-06c-after-sparkle.png"
+   ],
+   "status": "fixed",
+   "statusNote": "The leftover words are fixed. The weekday stays in the name: your call on Dec 13 (your Dec 11 rule, \"Cut hair Saturday\")."
+  },
+  {
+   "id": "B5",
+   "title": "Pop-ups cut off or under the floating bar",
+   "severity": "medium",
+   "kind": "bug",
+   "testers": [
+    "jordan",
+    "marcus",
+    "linda"
+   ],
+   "isNew": "not traced",
+   "what": "The options' Move/Done sat under the floating Edit (a tap opened Edit mode); the date pop-up over a high row had no day grid; at Accessibility L, \"✕ Date\" wrapped to \"Dat/e\" and the bell was cut off; the tour's \"Turn On Calendar Events\" sat under \"Let's Go!\".",
+   "cause": "The pop-ups' placement didn't count the floating bar, and their bottom row didn't wrap at large sizes.",
+   "where": [
+    "TaskOptionsPicker.swift",
+    "OnboardingSheet.swift (the calendar page)"
+   ],
+   "fixes": [
+    {
+     "text": "Keep pop-ups above the bar and give the grid its room; let the date pop-up's bottom row wrap at large sizes.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/marcus-12b-after-done.png",
+    "evidence/linda-01b-tour-05-last.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12. Dec 13: the tour's words end above the page dots at Accessibility L (the drawing gives way), first launch and replay; in Retro most replay pages still scroll. The picked day's circle grows with the text, and the date sheet opens on the picked week."
+  },
+  {
+   "id": "B8",
+   "title": "\"Every 2 weeks Friday\" loses Friday",
+   "severity": "medium",
+   "kind": "bug",
+   "testers": [
+    "marcus"
+   ],
+   "isNew": "the weekday gap is 1.2's",
+   "what": "It started in 14 days (Wed Dec 30) and was called One-Time.",
+   "cause": "The every-2-weeks pattern took a weekday only after \"on\".",
+   "where": [
+    "TypedDate.swift:567"
+   ],
+   "fixes": [
+    {
+     "text": "Accept \"every 2 weeks Friday\" and \"every 2 weeks on Fridays\".",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "B9",
+   "title": "Search finds a deleted repeat in a later saved week",
+   "severity": "medium",
+   "kind": "bug",
+   "testers": [
+    "jordan"
+   ],
+   "isNew": "yes (Search)",
+   "what": "After deleting the trash series, Search still listed it in a later week, and Go found a week without it.",
+   "cause": "Search read later saved weeks as saved, not as they will be.",
+   "where": [
+    "ChecklistStore.swift:2923 search"
+   ],
+   "fixes": [
+    {
+     "text": "Search later saved weeks as they will be (weekAsItWillBe), as Later does.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/jordan-06m-search-trash.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "B10",
+   "title": "Custom… alert opens on a day after the task",
+   "severity": "medium",
+   "kind": "bug",
+   "testers": [
+    "theo"
+   ],
+   "isNew": "yes",
+   "what": "For a Dec 20 7 AM shift, Custom… opened on Dec 21, 7 AM.",
+   "cause": "The default moment didn't check the task's own date.",
+   "where": [
+    "TaskOptionsPicker.swift:548 customAlertDefault"
+   ],
+   "fixes": [
+    {
+     "text": "Never later than the task: the day before at its time, else an hour before, else the next quarter hour.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/theo-39a-custom-alert.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "B11",
+   "title": "The drop-down's \"soonest first\" puts some late tasks under this Thursday and Friday",
+   "severity": "medium",
+   "kind": "bug",
+   "testers": [
+    "theo"
+   ],
+   "isNew": "not traced",
+   "what": "Some late tasks sat below today while other late ones were on top.",
+   "cause": "Dates sorted by the weekday before lateness; a date from last week sorted as today's.",
+   "where": [
+    "WeekOverview.swift:181"
+   ],
+   "fixes": [
+    {
+     "text": "A late task sorts by its date, ahead of the rest.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/theo-45e-final-dates-dropdown.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "A2",
+   "title": "\"Next Fri\" read as this coming Friday",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "linda",
+    "rosa",
+    "jordan",
+    "marcus"
+   ],
+   "isNew": "yes",
+   "what": "A date in a later week said \"Next Fri\"; four testers read it as this week's Friday.",
+   "cause": "\"Next\" meant next week's day.",
+   "where": [
+    "TaskRowCard.swift date mark"
+   ],
+   "fixes": [
+    {
+     "text": "Say the day and date, \"Fri, Dec 25\".",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "A3",
+   "title": "\"Until\" over an appointment's date; \"expires\" for a visit or a bill",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "linda",
+    "rosa",
+    "theo",
+    "jordan",
+    "dana"
+   ],
+   "isNew": "no (Dec 7's A3)",
+   "what": "\"Until Thu, Jan 14\" over a doctor's visit; VoiceOver's \"expires in 29 days\"; Settings' \"Expiration Reminders\".",
+   "cause": "A carry-over's date read as how long it stays.",
+   "where": [
+    "TaskRowCard.swift expiryDescription",
+    "ChecklistStore.swift expiryReminders"
+   ],
+   "fixes": [
+    {
+     "text": "\"On Thu, Jan 14\" over a date that isn't a deadline, \"due\" for one, \"Date Reminders\" in Settings.",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12; on Dec 13 a repeating birthday's reminder became \"is tomorrow\" (bills and one-off deadlines stay \"is due\")."
+  },
+  {
+   "id": "A4",
+   "title": "Last Week calls bills and visits not due yet \"Unfinished last week\"",
+   "severity": "low",
+   "kind": "design",
+   "testers": [
+    "linda",
+    "jordan",
+    "dana"
+   ],
+   "isNew": "no",
+   "what": "Every carried task was \"Unfinished\", including ones whose date hadn't come.",
+   "cause": "Carried Over didn't tell a date to come from one missed.",
+   "where": [
+    "LastWeekSheet.swift"
+   ],
+   "fixes": [
+    {
+     "text": "List them apart under \"Still to come\".",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "A5",
+   "title": "A skipped week vanishes with no mark",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "linda",
+    "rosa"
+   ],
+   "isNew": "no",
+   "what": "Linda reopened to find her exercises gone, \"no PT, Christmas\" nowhere; going to the background had confirmed the counting Skip.",
+   "cause": "A skip left no line, and Undo lasted only while it counted.",
+   "where": [
+    "LeavingTaskRow.swift"
+   ],
+   "fixes": [
+    {
+     "text": "Leave a faint line, \"Skipped this week · Bring back\".",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/linda-27f-pt-skipped.png",
+    "evidence/linda-28a-pt-on-relaunch.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12 as a faint line in the card; on Dec 13 you moved skips to a Skipped group in the week's drop-down, with Bring Back, in place of Later."
+  },
+  {
+   "id": "A6",
+   "title": "Icons with no words on the swipe buttons",
+   "severity": "low",
+   "kind": "design",
+   "testers": [
+    "linda",
+    "jordan"
+   ],
+   "isNew": "no (Dec 7's A6)",
+   "what": "Linda asked for labels; Jordan swiped left and held the title looking for Uncheck All, which is on a swipe right.",
+   "cause": "The swipe buttons were icons only.",
+   "where": [
+    "SwipeToDelete"
+   ],
+   "fixes": [
+    {
+     "text": "Words on the swipe buttons where they fit: Skip, Delete, Move, Uncheck All.",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "B12",
+   "title": "A days goal's options show Day \"Any\"",
+   "severity": "low",
+   "kind": "bug",
+   "testers": [
+    "jordan"
+   ],
+   "isNew": "yes",
+   "what": "The options said Day \"Any\" while the row said \"Mon, Wed\".",
+   "cause": "The Day row showed the task's day, not a goal's plan days.",
+   "where": [
+    "TaskOptionsPicker.swift Day row"
+   ],
+   "fixes": [
+    {
+     "text": "Show the plan days there.",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12; since Dec 13 the Day row changes a days goal's planned days too, as the goal's settings do."
+  },
+  {
+   "id": "B13",
+   "title": "App Icon at Accessibility L shows two tiles, nothing says there are more",
+   "severity": "low",
+   "kind": "bug",
+   "testers": [
+    "linda"
+   ],
+   "isNew": "yes",
+   "what": "Two tiles filled the row; the other four were off to the right.",
+   "cause": "The carousel's tiles ended at the screen's edge.",
+   "where": [
+    "SettingsSheet.swift app icon carousel"
+   ],
+   "fixes": [
+    {
+     "text": "Let the next tile peek in.",
+     "recommended": true
+    }
+   ],
+   "evidence": [
+    "evidence/linda-30j-settings-icon.png"
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "C1",
+   "title": "The Study card's icon reads \"Bookmark\" to VoiceOver",
+   "severity": "low",
+   "kind": "bug",
+   "testers": [
+    "jordan"
+   ],
+   "isNew": "no",
+   "what": "VoiceOver read \"Bookmark\" before the card's name.",
+   "cause": "Card icons weren't hidden from VoiceOver everywhere.",
+   "where": [
+    "CategorySymbols.swift CategoryIcon"
+   ],
+   "fixes": [
+    {
+     "text": "Never read a card's icon; the icon menu keeps its labels.",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "Built Dec 12."
+  },
+  {
+   "id": "D3",
+   "title": "A far date sits in every week until it comes",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "dana",
+    "marcus",
+    "rosa"
+   ],
+   "isNew": "no",
+   "what": "Car insurance for 8 weeks, \"Q1 doc due Jan 8\", the handoff every week.",
+   "cause": "A dated carry-over stays from now to its date; Hide Until is for repeats only.",
+   "where": [
+    "ChecklistStore.swift hideUntilWeek(of:)"
+   ],
+   "fixes": [
+    {
+     "text": "\"Show from\" for a one-off far date: Hide Until's question for any date more than a month away.",
+     "recommended": true
+    }
+   ],
+   "status": "roadmap",
+   "statusNote": "On the roadmap (B7–B8)."
+  },
+  {
+   "id": "D4",
+   "title": "One unanswered Hide Until question holds every other bill's",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "dana"
+   ],
+   "isNew": "yes",
+   "what": "Rent's question went unanswered, so the other four bills never got theirs and sat in every week until due.",
+   "cause": "One question at a time, for the first task of the week still asking.",
+   "where": [
+    "ChecklistStore.swift asksHideUntil"
+   ],
+   "fixes": [
+    {
+     "text": "Ask the next task's question once one has gone unanswered for a while."
+    }
+   ],
+   "status": "open"
+  },
+  {
+   "id": "D5",
+   "title": "\"Every 30 days\" became every month",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "linda",
+    "dana"
+   ],
+   "isNew": "no",
+   "what": "Typed as 30 days, it repeated monthly.",
+   "cause": "28–31 days read as Every Month (pick 9a).",
+   "where": [
+    "TypedDate.swift everyN"
+   ],
+   "fixes": [
+    {
+     "text": "Keep \"every 30 days\" as 30 days when typed so.",
+     "recommended": true
+    }
+   ],
+   "status": "roadmap",
+   "statusNote": "On the roadmap (B5–B6, more repeats)."
+  },
+  {
+   "id": "D6",
+   "title": "A goal added Wednesday can't log Monday",
+   "severity": "low",
+   "kind": "design",
+   "testers": [
+    "rosa",
+    "jordan"
+   ],
+   "isNew": "yes",
+   "what": "Monday's dot took no tap on a goal set up Wednesday.",
+   "cause": "Days before a goal was set up that week take no tap (your pick 15a).",
+   "where": [
+    "Models.swift takesAmount"
+   ],
+   "fixes": [
+    {
+     "text": "Keep it: Monday's tick finished the week and cancelled Thursday's alert.",
+     "recommended": true
+    }
+   ],
+   "status": "kept"
+  },
+  {
+   "id": "D7",
+   "title": "A swipe-delete ended the whole trash series",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "jordan"
+   ],
+   "isNew": "no",
+   "what": "Deleting one week's trash stopped the repeat.",
+   "cause": "A delete stops a repeat; Skip sits beside it.",
+   "where": [
+    "SwipeToDelete"
+   ],
+   "fixes": [
+    {
+     "text": "Keep it; Skip now has its word on the swipe (A6)."
+    }
+   ],
+   "status": "kept"
+  },
+  {
+   "id": "D8",
+   "title": "The day reads backwards; a new task went above a dragged one",
+   "severity": "low",
+   "kind": "design",
+   "testers": [
+    "linda",
+    "marcus"
+   ],
+   "isNew": "yes",
+   "what": "New tasks come first in a card.",
+   "cause": "Newest first (your rule, Dec 4).",
+   "where": [
+    "ChecklistStore.swift insertNew"
+   ],
+   "fixes": [
+    {
+     "text": "Keep it."
+    }
+   ],
+   "status": "kept"
+  },
+  {
+   "id": "D9",
+   "title": "A late repeat's options lost its repeat chip",
+   "severity": "low",
+   "kind": "design",
+   "testers": [
+    "jordan"
+   ],
+   "isNew": "no",
+   "what": "The allowance's options said \"Late since Fri, Dec 18 · carries over until it's done\"; he feared the repeat was gone.",
+   "cause": "A late bill's options say so, and the calendar hides Repeat for that date; the repeat stays.",
+   "where": [
+    "TaskOptionsPicker.swift lateHint"
+   ],
+   "fixes": [
+    {
+     "text": "Keep it."
+    }
+   ],
+   "status": "kept"
+  },
+  {
+   "id": "D10",
+   "title": "Piano showed \"Thu · late\" though the lesson happened",
+   "severity": "low",
+   "kind": "design",
+   "testers": [
+    "jordan"
+   ],
+   "isNew": "no",
+   "what": "An appointment not ticked showed late.",
+   "cause": "A day gone by unticked shows late.",
+   "where": [
+    "Models.swift isLate"
+   ],
+   "fixes": [
+    {
+     "text": "Keep it."
+    }
+   ],
+   "status": "kept"
+  },
+  {
+   "id": "D11",
+   "title": "The day strip's numbers stay small at her text size",
+   "severity": "low",
+   "kind": "design",
+   "testers": [
+    "linda"
+   ],
+   "isNew": "no",
+   "what": "The pills didn't grow past a point.",
+   "cause": "The strip caps at xxxLarge to fit one row.",
+   "where": [
+    "WeekDayStrip.swift fitted"
+   ],
+   "fixes": [
+    {
+     "text": "Keep it; readability is on the roadmap (B7)."
+    }
+   ],
+   "status": "kept"
+  },
+  {
+   "id": "H1",
+   "title": "Review Last Week not found again",
+   "severity": "medium",
+   "kind": "hidden",
+   "testers": [
+    "linda"
+   ],
+   "isNew": "no",
+   "what": "\"I couldn't find a way back to it.\"",
+   "cause": "It's at the bottom of the drop-down. Help says where.",
+   "where": [
+    "WeekPanel.swift lastWeekLine"
+   ],
+   "fixes": [],
+   "status": "roadmap",
+   "statusNote": "Dec 13: you picked Later, on the roadmap with B3–B8."
+  },
+  {
+   "id": "H2",
+   "title": "Hide Until, after its question, not found",
+   "severity": "low",
+   "kind": "hidden",
+   "testers": [
+    "marcus"
+   ],
+   "isNew": "yes",
+   "what": "He couldn't change his answer later.",
+   "cause": "It's in the date's Repeat menu. Help's Hide Until entry says where.",
+   "where": [
+    "TaskOptionsPicker.swift Repeat menu"
+   ],
+   "fixes": [],
+   "status": "open"
+  },
+  {
+   "id": "M1",
+   "title": "A month at a glance with every date",
+   "severity": "critical",
+   "kind": "missing",
+   "testers": [
+    "theo",
+    "rosa",
+    "linda",
+    "marcus",
+    "dana"
+   ],
+   "isNew": "no",
+   "what": "Dealbreaker for Theo; Rosa close; Linda, Marcus (a real Upcoming) and Dana (names on days) wanted it.",
+   "cause": "The Weeks calendar shows rings and chips per week, not names per day.",
+   "where": [
+    "CalendarSheet.swift WeekPickerCalendar"
+   ],
+   "fixes": [
+    {
+     "text": "The Weeks calendar as a glance: every week's rings in their cards' colors, a tap on a day listing what's on it.",
+     "recommended": true
+    }
+   ],
+   "status": "roadmap",
+   "statusNote": "On the roadmap (B4)."
+  },
+  {
+   "id": "M2",
+   "title": "A default alert lead, and \"the evening before at 9 PM\"",
+   "severity": "medium",
+   "kind": "missing",
+   "testers": [
+    "theo",
+    "jordan"
+   ],
+   "isNew": "no",
+   "what": "\"1 hour before\" set task by task (Jordan).",
+   "cause": "Each task's alert is its own.",
+   "where": [
+    "SettingsSheet.swift Reminders"
+   ],
+   "fixes": [
+    {
+     "text": "A default lead in Settings ▸ Reminders, shown on the row; and \"the day before at [time]\".",
+     "recommended": true
+    }
+   ],
+   "status": "roadmap",
+   "statusNote": "On the roadmap (B3)."
+  },
+  {
+   "id": "D12",
+   "title": "Return added \"Gym 3 days a week\" as typed",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "theo"
+   ],
+   "isNew": "no",
+   "what": "He pressed Return, not ✨, and got a plain checkbox named \"Gym 3 days a week\", done for good after one tick.",
+   "cause": "Return read only days, dates, times, repeats and list names; \"3 days a week\" wasn't one of them, so the line went in as typed.",
+   "where": [
+    "ParsedTask.swift readsOnReturn"
+   ],
+   "fixes": [
+    {
+     "text": "Return reads how many days a week too: \"3 days a week\", daily, every day, weekdays, weekends; \"daily\" not before a thing it describes (\"Buy daily planner\").",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "You said yes on Dec 13; built (holdsDaysAWeek)."
+  },
+  {
+   "id": "D13",
+   "title": "A missed \"first Tuesday\" meeting stayed late like an unpaid bill",
+   "severity": "medium",
+   "kind": "design",
+   "testers": [
+    "theo"
+   ],
+   "isNew": "1.3",
+   "what": "Back after five weeks, Jan 5's union meeting still sat \"late\" beside the next one, while his other missed repeats gave way.",
+   "cause": "Every Month on a weekday counted as a bill (staysUntilPaid), and bills stay late until paid.",
+   "where": [
+    "Models.swift staysUntilPaid"
+   ],
+   "fixes": [
+    {
+     "text": "Weekday-of-the-month repeats give way like events; bills are dated monthly and every-N-months repeats.",
+     "recommended": true
+    }
+   ],
+   "status": "fixed",
+   "statusNote": "Your call on Dec 13; built."
+  }
+ ],
+ "gives": [
+  {
+   "title": "Last Week, the roll-up",
+   "testers": [
+    "marcus",
+    "rosa",
+    "theo",
+    "jordan",
+    "dana",
+    "linda"
+   ],
+   "quote": "Marcus: \"real value for my Monday ritual … better than Todoist.\""
+  },
+  {
+   "title": "Typing a line the way they'd say it",
+   "testers": [
+    "rosa",
+    "theo",
+    "dana",
+    "jordan",
+    "marcus"
+   ],
+   "quote": "Dana: \"Smart Add understood '2nd and 4th Monday of every month.' Honestly better than I expected.\""
+  },
+  {
+   "title": "Weekly routines that come back on their own",
+   "testers": [
+    "linda",
+    "rosa",
+    "jordan",
+    "theo",
+    "dana"
+   ],
+   "quote": "Linda's daily pills come back fresh, last week's ticks kept; Jordan's Skip This Week for one piano lesson."
+  },
+  {
+   "title": "The week on one board",
+   "testers": [
+    "jordan",
+    "marcus",
+    "dana"
+   ],
+   "quote": "Dana: \"Client work and bills on one weekly board … Rocket Money can't hold 'Send invoices.'\""
+  },
+  {
+   "title": "Late things stay until done",
+   "testers": [
+    "dana",
+    "linda",
+    "theo"
+   ],
+   "quote": "Dana: \"Late bills stay put and turn orange until I tick them … That's exactly my rule, when it works.\""
+  },
+  {
+   "title": "Reminders at a set time with a bell",
+   "testers": [
+    "linda"
+   ],
+   "quote": "Linda: \"The fridge can't call me.\""
+  }
+ ],
+ "missing": [
+  {
+   "title": "One row per repeat after time away",
+   "dealbreaker": [
+    "marcus",
+    "jordan",
+    "dana"
+   ],
+   "also": [
+    "theo",
+    "rosa"
+   ]
+  },
+  {
+   "title": "Skip one date of any repeat, and take it back",
+   "dealbreaker": [
+    "rosa",
+    "theo"
+   ],
+   "also": [
+    "marcus",
+    "dana",
+    "linda"
+   ]
+  },
+  {
+   "title": "A month at a glance with every date",
+   "dealbreaker": [
+    "theo"
+   ],
+   "also": [
+    "rosa",
+    "linda",
+    "marcus",
+    "dana"
+   ]
+  },
+  {
+   "title": "A default alert lead",
+   "dealbreaker": [],
+   "also": [
+    "theo",
+    "jordan"
+   ]
+  },
+  {
+   "title": "Twice a month by date; every N days exactly",
+   "dealbreaker": [],
+   "also": [
+    "dana",
+    "linda"
+   ]
+  },
+  {
+   "title": "A color per card",
+   "dealbreaker": [],
+   "also": [
+    "rosa",
+    "theo"
+   ]
+  },
+  {
+   "title": "Sharing (a family calendar, a grocery list)",
+   "dealbreaker": [],
+   "also": [
+    "rosa",
+    "jordan"
+   ]
+  },
+  {
+   "title": "Bigger, darker text and dots",
+   "dealbreaker": [
+    "linda"
+   ],
+   "also": []
+  },
+  {
+   "title": "Edits that never silently change a repeat",
+   "dealbreaker": [
+    "marcus"
+   ],
+   "also": []
+  },
+  {
+   "title": "Two times on one daily task",
+   "dealbreaker": [],
+   "also": [
+    "linda"
+   ]
+  },
+  {
+   "title": "\"Show from\" for a far date",
+   "dealbreaker": [],
+   "also": [
+    "marcus"
+   ]
+  }
+ ],
+ "stuck": [
+  {
+   "title": "Carry Over, One-Time and Repeating",
+   "text": "Still the foreign idea, and it matters more now: Skip, staying late and running out all hang on it, and nothing on screen says a dated repeat is a Carry Over deadline. Four went looking for Skip and found the trash.",
+   "testers": [
+    "rosa",
+    "theo",
+    "marcus",
+    "dana"
+   ]
+  },
+  {
+   "title": "The tour at Accessibility L",
+   "text": "Each page's words ran under the page dots, and \"Turn On Calendar Events\" sat under \"Let's Go!\", so she never saw it.",
+   "testers": [
+    "linda"
+   ]
+  },
+  {
+   "title": "Help answered, but not for them",
+   "text": "\"skip\" found the right entry, but its answer, \"on a Repeating task\", was \"not for you\". Nothing in Help mentions text size.",
+   "testers": [
+    "dana",
+    "linda"
+   ]
+  }
+ ],
+ "weeks": [
+  {
+   "tester": "linda",
+   "day": "Mon Jan 11, three weeks away",
+   "found": "refill \"Jan 3 · late\", potluck under Left Behind, nothing doubled",
+   "surprised": "the skipped week of exercises left no trace"
+  },
+  {
+   "tester": "rosa",
+   "day": "Fri Jan 22, three weeks unopened",
+   "found": "handoff \"Today 6:00 PM\"",
+   "surprised": "the orthodontist twice, and Jan 8's handoff gone without a trace"
+  },
+  {
+   "tester": "theo",
+   "day": "Mon Feb 8, five weeks away",
+   "found": "the rotation right, no drift",
+   "surprised": "late copies of Jan 1's shift, Jan 5's meeting and Jan 30's filter, all Duplicate; Feb 2's meeting nowhere"
+  },
+  {
+   "tester": "marcus",
+   "day": "Mon Jan 4, two weeks away",
+   "found": "every date right",
+   "surprised": "three expense reports, two 1:1s, two water-plants rows"
+  },
+  {
+   "tester": "jordan",
+   "day": "Thu Jan 14, two weeks away",
+   "found": "piano today",
+   "surprised": "recycling and allowance each doubled, Duplicate"
+  },
+  {
+   "tester": "dana",
+   "day": "Fri Jan 15, two weeks away",
+   "found": "rent and the contractor \"Jan 1 · late\", the Jan 15 trio \"Today\"",
+   "surprised": "the Jan 11 invoice never existed; Last Week said \"Nothing left behind\""
+  }
+ ],
+ "sinceLast": {
+  "fixed": [
+   "Deadlines that ran out now stay late (four dealbreakers on Dec 7)",
+   "Set Date no longer moves the screen to another week (six of six on Dec 7)",
+   "Linda's daily routine is days tasks with dots",
+   "Skip This Week, Jordan's Dec 7 dealbreaker, is now his top strength"
+  ],
+  "still": [
+   "\"Until\" over an appointment's date",
+   "No default alert lead",
+   "Icons with no words on the swipe buttons",
+   "A month view",
+   "A delete that ends the whole series"
+  ],
+  "new": [
+   "Duplicates after time away",
+   "Every few days showing one date a week",
+   "The weekday left in two-a-month names",
+   "Dates passing unseen while away"
+  ]
+ },
+ "recommendations": [
+  {
+   "group": "A. Small changes that remove distrust",
+   "items": [
+    {
+     "text": "Bugs 1–13, bug 1 first",
+     "testers": [
+      "linda",
+      "rosa",
+      "theo",
+      "marcus",
+      "jordan",
+      "dana"
+     ],
+     "status": "fixed"
+    },
+    {
+     "text": "\"Fri, Dec 25\" instead of \"Next Fri\"",
+     "testers": [
+      "linda",
+      "rosa",
+      "jordan",
+      "marcus"
+     ],
+     "status": "fixed"
+    },
+    {
+     "text": "\"On\" instead of \"Until\"; \"due\" instead of \"expires\"; \"Date Reminders\"",
+     "testers": [
+      "linda",
+      "rosa",
+      "theo",
+      "jordan",
+      "dana"
+     ],
+     "status": "fixed"
+    },
+    {
+     "text": "Last Week's \"Still to come\"",
+     "testers": [
+      "linda",
+      "jordan",
+      "dana"
+     ],
+     "status": "fixed"
+    },
+    {
+     "text": "A skipped task leaves a faint line (Dec 13: listed under Skipped in the week's drop-down instead.)",
+     "testers": [
+      "linda",
+      "rosa"
+     ],
+     "status": "fixed"
+    },
+    {
+     "text": "Words on the swipe buttons",
+     "testers": [
+      "linda",
+      "jordan"
+     ],
+     "status": "fixed"
+    }
+   ]
+  },
+  {
+   "group": "B. Decisions and features that deepen the role",
+   "items": [
+    {
+     "text": "Missed dates: (b), the next date takes over",
+     "testers": [
+      "theo",
+      "rosa",
+      "jordan",
+      "marcus",
+      "dana"
+     ],
+     "status": "decided"
+    },
+    {
+     "text": "Skip any one date of a repeat: (a)",
+     "testers": [
+      "rosa",
+      "theo",
+      "marcus",
+      "dana"
+     ],
+     "status": "decided"
+    },
+    {
+     "text": "A default alert lead in Settings ▸ Reminders",
+     "testers": [
+      "jordan",
+      "theo"
+     ],
+     "status": "roadmap"
+    },
+    {
+     "text": "The Weeks calendar as a glance",
+     "testers": [
+      "rosa",
+      "theo",
+      "linda",
+      "dana",
+      "marcus"
+     ],
+     "status": "roadmap"
+    },
+    {
+     "text": "More repeats: 1st and 15th; every 30 days kept as 30",
+     "testers": [
+      "dana",
+      "linda"
+     ],
+     "status": "roadmap"
+    },
+    {
+     "text": "Two times on one daily task",
+     "testers": [
+      "linda"
+     ],
+     "status": "roadmap"
+    },
+    {
+     "text": "Readability: bolder text, darker dot letters",
+     "testers": [
+      "linda"
+     ],
+     "status": "roadmap"
+    },
+    {
+     "text": "\"Show from\" for a far date",
+     "testers": [
+      "marcus",
+      "dana"
+     ],
+     "status": "roadmap"
+    }
+   ]
+  },
+  {
+   "group": "C. Big infrastructure: decide on strategy",
+   "items": [
+    {
+     "text": "Sharing (planned for the paid version)",
+     "testers": [
+      "rosa",
+      "jordan"
+     ]
+    },
+    {
+     "text": "A color per card",
+     "testers": [
+      "rosa",
+      "theo"
+     ]
+    },
+    {
+     "text": "Amounts and totals; dates tied to another task; Siri; priorities; a bank link",
+     "testers": [
+      "dana",
+      "rosa",
+      "jordan",
+      "marcus"
+     ]
+    }
+   ]
+  }
+ ],
+ "limits": [
+  "The testers are AI personas following goal lists, not people; their knowledge of the other apps comes from training and may be out of date.",
+  "The simulator ran Smart Add's rules-only stand-in; on a device the model reads only the name.",
+  "Notifications were never scheduled with throwaway data.",
+  "The app's clock ran from Wed Dec 16, 2026 to Mon Feb 8, 2027; the real date was Sat Dec 12. The Seasonal look followed the real date.",
+  "One device size (iPhone 17 Pro, iOS 27.2); Linda used Accessibility L text, Theo dark mode."
+ ]
+}

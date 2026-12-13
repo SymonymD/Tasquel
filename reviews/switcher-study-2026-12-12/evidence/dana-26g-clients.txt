@@ -1,0 +1,73 @@
+Optional(Attributes: Application, 0x10661f480, pid: 46136, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10661f480, pid: 46136, label: 'Tasquel'
+    Window (Main), 0x10661fe80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10661fac0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10661fd40, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10661fc00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10661f980, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10661f840, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x10661f700, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x10661f5c0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x10661ca00, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10661cb40, {{0.0, 70.0}, {206.0, 25.3}}
+              StaticText, 0x10661cc80, {{98.0, 70.0}, {206.0, 25.3}}, label: 'Week of Jan 11, 2027'
+              Button, 0x10661cdc0, {{41.0, 95.0}, {320.0, 43.7}}, identifier: 'Week days', label: 'Today, Friday, January 15, 2027, day 5 of 7'
+                StaticText, 0x10661cf00, {{74.3, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x10661d040, {{111.3, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x10661ebc0, {{148.3, 110.3}, {14.3, 13.0}}, label: '13'
+                StaticText, 0x10661ed00, {{185.3, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x10661f340, {{223.3, 108.8}, {29.3, 16.0}}, label: '15th'
+                StaticText, 0x10661f200, {{276.4, 110.3}, {14.3, 13.0}}, label: '16'
+                StaticText, 0x10661f0c0, {{313.4, 110.3}, {14.3, 13.0}}, label: '17'
+                Image, 0x10661ef80, {{341.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10661ee40, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10661e440, {{-402.0, 136.3}, {402.0, 535.3}}
+                Other, 0x10661e940, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10661ea80, {{-6.0, 310.3}, {3.0, 526.7}}
+                Other, 0x10661e6c0, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10661e800, {{-6.0, 310.3}, {3.0, 526.7}}
+              ScrollView, 0x10661e580, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10661d900, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x10661e300, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10661e1c0, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x10661e080, {{0.0, 136.3}, {402.0, 670.0}}
+                  Button, 0x10661df40, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10661de00, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Appointments, no tasks yet'
+                  StaticText, 0x10661dcc0, {{32.0, 288.3}, {110.7, 27.7}}, label: 'Clients'
+                  Button, 0x10661db80, {{306.0, 280.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Clients'
+                  StaticText, 0x10661da40, {{32.1, 324.1}, {117.7, 21.0}}, label: '0 of 1 complete'
+                  Button, 0x10661d7c0, {{20.3, 341.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10661d680, {{20.3, 397.7}, {44.0, 44.0}}, label: 'Complete Send year-end statements to clients', value: late, due Tuesday,...
+                  StaticText, 0x10661d540, {{62.7, 409.0}, {170.3, 44.0}}, label: 'Send year-end statements to clients', value: Tuesday, late
+                  Button, 0x10661d400, {{269.3, 397.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Send year-end statements to clients'
+                  Button, 0x10661d2c0, {{312.0, 397.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x10661d180, {{320.7, 411.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x106626940, {{344.7, 411.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10eec8000, {{62.7, 441.3}, {81.7, 44.0}}, label: 'Change date of Send year-end statements to clients'
+                  Button, 0x10eec8140, {{334.0, 478.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Clients'
+                  Button, 0x10eec8280, {{16.0, 537.7}, {181.0, 188.7}}, label: 'Open Bills, 0 of 7 tasks complete'
+                  Button, 0x10eec83c0, {{205.0, 537.7}, {181.0, 188.7}}, label: 'Open Personal, no tasks yet'
+                Other, 0x10eec8500, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10eec8640, {{396.0, 310.3}, {3.0, 498.7}}
+                Other, 0x10eec8780, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10eec88c0, {{396.0, 310.3}, {3.0, 498.7}}
+              ScrollView, 0x10eec8a00, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10eec8b40, {{402.0, 136.3}, {402.0, 709.3}}
+                Other, 0x10eec8c80, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10eec8dc0, {{798.0, 343.0}, {3.0, 494.0}}
+                Other, 0x10eec8f00, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x10eec9040, {{798.0, 343.0}, {3.0, 494.0}}
+              Button, 0x10eec9180, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10eec92c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10eec9400, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10eec9540, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10eec9680, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x10661f480, pid: 46136, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10eec97c0, pid: 46136, label: 'Tasquel'
+  }
+)

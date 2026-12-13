@@ -1,0 +1,102 @@
+Optional(Attributes: Application, 0x11181d540, pid: 17925, label: 'Tasquel'
+Element subtree:
+ →Application, 0x11181d540, pid: 17925, label: 'Tasquel'
+    Window (Main), 0x11181d680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11181d7c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11181d900, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11181da40, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x11181e1c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11181e300, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11181e440, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x11181e580, {{0.0, 70.0}, {402.0, 42.0}}
+              Other, 0x11181db80, {{0.0, 70.0}, {250.7, 42.0}}
+              Button, 0x11181de00, {{12.0, 69.0}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x11181df40, {{8.7, 64.7}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x11181e080, {{12.0, 69.0}, {44.0, 44.0}}, label: 'TasquelMark'
+              StaticText, 0x11181ca00, {{75.7, 70.0}, {250.7, 42.0}}, label: 'Week of Dec 14'
+              Button, 0x11181c8c0, {{346.0, 69.0}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Button, 0x11181c780, {{40.7, 111.7}, {320.7, 44.0}}, identifier: 'Week days', label: 'Today, Wednesday, December 16, 2026, day 3 of 7'
+                StaticText, 0x11181c3c0, {{74.1, 127.0}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x11181c280, {{111.1, 127.0}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x11181c140, {{149.2, 125.5}, {29.7, 16.0}}, label: '16th'
+                StaticText, 0x1114f9e00, {{202.6, 127.0}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x11180d680, {{239.6, 127.0}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x11180d540, {{276.6, 127.0}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x11180d180, {{313.6, 127.0}, {14.3, 13.0}}, label: '20'
+                Image, 0x11180d040, {{341.6, 123.2}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x11180cf00, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111802940, {{-402.0, 153.0}, {402.0, 359.7}}
+                Other, 0x111802800, {{-33.0, 153.0}, {30.0, 687.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111802080, {{-6.0, 483.3}, {3.0, 353.7}}
+                Other, 0x1118021c0, {{-33.0, 153.0}, {30.0, 687.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x111802300, {{-6.0, 483.3}, {3.0, 353.7}}
+              ScrollView, 0x1118026c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111803840, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x111803700, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x1118035c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111803480, {{0.0, 153.0}, {402.0, 956.0}}
+                  Button, 0x111803340, {{16.0, 161.0}, {370.0, 166.7}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x111801a40, {{16.0, 335.7}, {370.0, 166.7}}, label: 'Open Work, no tasks yet'
+                  Button, 0x111801900, {{16.0, 510.3}, {370.0, 168.3}}, label: 'Open Fitness, no tasks yet'
+                  Button, 0x111803d40, {{16.0, 686.7}, {370.0, 166.7}}, label: 'Open Study, no tasks yet'
+                  Button, 0x111803e80, {{16.0, 861.3}, {370.0, 167.7}}, label: 'Open Appointments, no tasks yet'
+                Other, 0x111802440, {{369.0, 153.0}, {30.0, 659.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x111802580, {{396.0, 156.0}, {3.0, 499.3}}
+                Other, 0x111802bc0, {{369.0, 153.0}, {30.0, 659.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x111802a80, {{396.0, 156.0}, {3.0, 499.3}}
+              ScrollView, 0x111858000, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111858140, {{402.0, 153.0}, {402.0, 956.0}}
+                Other, 0x111858280, {{771.0, 153.0}, {30.0, 687.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1118583c0, {{798.0, 156.0}, {3.0, 520.7}}
+                Other, 0x111858500, {{771.0, 153.0}, {30.0, 687.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x111858640, {{798.0, 156.0}, {3.0, 520.7}}
+              Button, 0x111858780, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1118588c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x111858a00, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x111858b40, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x111858c80, {{305.3, 788.0}, {76.7, 52.0}}, label: 'Edit'
+      Other, 0x111858dc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x111858f00, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x111859040, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x111859180, {{0.0, 62.0}, {402.0, 812.0}}
+            Other, 0x1118592c0, {{0.0, 62.0}, {402.0, 812.0}}
+              Other, 0x111859400, {{0.0, 62.0}, {402.0, 812.0}}
+                Other, 0x111859540, {{0.0, 62.0}, {402.0, 812.0}}
+                  NavigationBar, 0x111859680, {{0.0, 78.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                    Button, 0x1118597c0, {{20.0, 82.0}, {36.0, 36.0}}, label: 'Back'
+                  Other, 0x111859900, {{0.0, 62.0}, {402.0, 812.0}}
+                    Other, 0x111859a40, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x111859b80, {{0.0, 62.0}, {402.0, 812.0}}
+                        Other, 0x111859cc0, {{0.0, 62.0}, {402.0, 812.0}}
+                          CollectionView, 0x111859e00, {{0.0, 132.0}, {402.0, 582.3}}
+                            Cell, 0x111859f40, {{0.0, 132.0}, {402.0, 582.3}}
+                              Other, 0x11185a080, {{0.0, 132.0}, {402.0, 582.3}}
+                                Other, 0x11185a1c0, {{0.0, 132.0}, {402.0, 582.3}}
+                                  Other, 0x11185a300, {{0.0, 132.0}, {402.0, 582.3}}
+                                    ScrollView, 0x11185a440, {{0.0, 132.0}, {402.0, 582.3}}
+                                      Other, 0x11185a580, {{0.0, 132.0}, {402.0, 788.0}}
+                                        StaticText, 0x11185a6c0, {{53.5, 340.0}, {295.0, 102.3}}, label: 'Your Calendar, Alongside'
+                                        StaticText, 0x11185a800, {{32.0, 454.3}, {338.0, 324.0}}, label: 'Tap the calendar button between the week arrows to see the week's events. Swipe them to change week, and your cards come along; This Week brings you back. You can turn this on now, or later in Settings.'
+                                        Button, 0x11185a940, {{38.0, 802.3}, {326.3, 93.7}}, label: 'Turn On Calendar Events'
+                                          StaticText, 0x11185aa80, {{38.0, 802.3}, {326.3, 93.7}}, label: 'Turn On Calendar Events'
+                                          Image, 0x11185abc0, {{57.3, 817.0}, {25.3, 23.7}}, identifier: 'calendar', label: 'Calendar'
+                                      Other, 0x11185ad00, {{369.0, 132.0}, {30.0, 582.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x11185ae40, {{396.0, 704.3}, {3.0, 7.0}}
+                                      Other, 0x11185af80, {{369.0, 132.0}, {30.0, 582.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x11185b0c0, {{396.0, 704.3}, {3.0, 7.0}}
+                            Other, 0x11185b200, {{369.0, 132.0}, {30.0, 582.3}}, label: 'Vertical scroll bar, 5 pages', value: 0%
+                              Other, 0x11185b340, {{396.0, 135.0}, {3.0, 576.3}}
+                            Other, 0x11185b480, {{369.0, 132.0}, {30.0, 582.3}}, label: 'Vertical scroll bar, 5 pages', value: 0%
+                              Other, 0x11185b5c0, {{396.0, 135.0}, {3.0, 576.3}}
+                          Other, 0x11185b700, {{165.0, 725.5}, {72.8, 9.6}}, label: 'Page 5 of 5'
+                          Button, 0x11185b840, {{32.0, 746.3}, {338.0, 69.7}}, label: 'Let's Go!'
+                  Toolbar, 0x11185b980, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                    Other, 0x11185bac0, {{0.0, 62.0}, {402.0, 812.0}}
+Path to element:
+ →Application, 0x11181d540, pid: 17925, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x11185bc00, pid: 17925, label: 'Tasquel'
+  }
+)

@@ -225,7 +225,7 @@ struct PersonaDanTests {
         store.setTaskDate(categoryID: family(), taskID: bakery, lastDay: d(6))
         #expect(t(bakery)?.mode == .oneTime)
         #expect(t(bakery)?.dayOfWeek == 6, "a date in its week is its day: Friday")
-        #expect(Set(home.reminderTitles()) == ["Mom's birthday expires tomorrow", "Call the bakery expires tomorrow"])
+        #expect(Set(home.reminderTitles()) == ["Mom's birthday is tomorrow", "Call the bakery is tomorrow"])
         #expect(Set(store.expiryReminders.map(\.day)) == [d(24), d(5)])
         checkInvariants(home, "dates set")
         checkSurvivesRelaunch(home, "dates set")
@@ -448,7 +448,7 @@ struct PersonaDanTests {
         #expect(copy()?.expiresOn == d(21))
         #expect(home.previewCard("Chores", weekOf: 16)?.tasks.contains { $0.title == "Mow the lawn" } == true)
         #expect(home.previewCard("Chores", weekOf: 23)?.tasks.contains { $0.title == "Mow the lawn" } == false)
-        #expect(store.expiryReminders.map(\.title) == ["Mow the lawn expires tomorrow"])
+        #expect(store.expiryReminders.map(\.title) == ["Mow the lawn is tomorrow"])
         #expect(store.expiryReminders.map(\.day) == [d(20)])
 
         // Then today, Sunday the 8th: its day becomes Sunday; next week's copy leaves.
@@ -504,7 +504,7 @@ struct PersonaDanTests {
         #expect(cake.title == "Call the bakery about the cake" && cake.isPinned, "the rename and the pin stay")
         #expect(cake.dayOfWeek == 6 && cake.expiresOn == d(6) && cake.mode == .oneTime)
         #expect(home.task("Errands", id: groceries)?.isListFolded == true, "the fold stays")
-        #expect(Set(home.reminderTitles()) == ["Mom's birthday expires tomorrow", "Call the bakery about the cake expires tomorrow"])
+        #expect(Set(home.reminderTitles()) == ["Mom's birthday is tomorrow", "Call the bakery about the cake is tomorrow"])
         home.go(11)
         #expect(home.card("Family")?.tasks.first { $0.carriedFrom == mom }?.expiresOn == d(25), "next week's copy is there")
         #expect(home.card("Errands")?.tasks.first { $0.repeatsFrom == groceries }?.isListFolded == true)
@@ -589,7 +589,7 @@ struct PersonaDanTests {
         store.setTaskDate(categoryID: home.cardID("Family"), taskID: mom, lastDay: d(25))
         home.go(11); home.add("Family", "Wrap the gift", .oneTime); home.go(4)
         store.renameTask(categoryID: home.cardID("Family"), taskID: mom, newTitle: "Mom's 60th birthday")
-        #expect(home.reminderTitles() == ["Mom's 60th birthday expires tomorrow"], "got \(home.reminderTitles())")
+        #expect(home.reminderTitles() == ["Mom's 60th birthday is tomorrow"], "got \(home.reminderTitles())")
     }
 
     @Test("Repro: a later week's copy renamed (its own name) gets a second reminder for the same task")
@@ -612,7 +612,7 @@ struct PersonaDanTests {
         for id in [first, second] { store.setTaskDate(categoryID: home.cardID("Errands"), taskID: id, lastDay: d(6)) }
         #expect(home.card("Errands")!.duplicateTaskIDs == [first, second])
         store.toggleTask(categoryID: home.cardID("Errands"), taskID: first)
-        #expect(home.reminderTitles() == ["Gifts expires tomorrow"], "the second Gifts is still to do; got \(home.reminderTitles())")
+        #expect(home.reminderTitles() == ["Gifts is tomorrow"], "the second Gifts is still to do; got \(home.reminderTitles())")
     }
 
     @Test("Repro: pinned repeating tasks arriving by sync give a saved later week's card more than two pins")

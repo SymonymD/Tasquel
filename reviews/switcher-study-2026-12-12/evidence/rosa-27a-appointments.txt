@@ -1,0 +1,81 @@
+Optional(Attributes: Application, 0x106494f00, pid: 31230, label: 'Tasquel'
+Element subtree:
+ →Application, 0x106494f00, pid: 31230, label: 'Tasquel'
+    Window (Main), 0x106495f40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1064952c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x106495400, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x106495540, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x106495680, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x106495b80, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x106495a40, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x106495cc0, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x106495e00, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x106496080, {{0.0, 70.0}, {209.7, 25.3}}
+              StaticText, 0x106496300, {{96.2, 70.0}, {209.7, 25.3}}, label: 'Week of Jan 18, 2027'
+              Button, 0x1064961c0, {{38.7, 95.0}, {324.7, 43.7}}, identifier: 'Week days', label: 'Today, Friday, January 22, 2027, day 5 of 7'
+                StaticText, 0x106496440, {{71.9, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x1064966c0, {{108.9, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x106496800, {{145.9, 110.3}, {14.3, 13.0}}, label: '20'
+                StaticText, 0x106496580, {{182.9, 110.3}, {14.3, 13.0}}, label: '21'
+                StaticText, 0x106496940, {{221.0, 108.8}, {34.0, 16.0}}, label: '22nd'
+                StaticText, 0x106496bc0, {{278.7, 110.3}, {14.3, 13.0}}, label: '23'
+                StaticText, 0x106496d00, {{315.7, 110.3}, {14.3, 13.0}}, label: '24'
+                Image, 0x106496a80, {{343.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x106496e40, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106496f80, {{-402.0, 136.3}, {402.0, 574.7}}
+                Other, 0x106497200, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1064970c0, {{-6.0, 343.0}, {3.0, 494.0}}
+                Other, 0x106497340, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1064975c0, {{-6.0, 343.0}, {3.0, 494.0}}
+              ScrollView, 0x106497700, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106497480, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x106497840, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x106497ac0, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x106497c00, {{0.0, 136.3}, {402.0, 759.7}}
+                  Button, 0x106497980, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x106497d40, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  StaticText, 0x106497e80, {{32.0, 288.3}, {182.7, 27.7}}, label: 'Appointments'
+                  Button, 0x106494a00, {{306.0, 280.3}, {44.0, 44.0}}, label: 'Edit Appointments'
+                    Image, 0x106494780, {{318.0, 290.3}, {24.0, 24.0}}, identifier: 'square.and.pencil', label: 'Compose'
+                  StaticText, 0x10362d2c0, {{32.1, 324.1}, {120.0, 21.0}}, label: '0 of 2 complete'
+                  Button, 0x10362f200, {{20.3, 341.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x10362f340, {{20.3, 397.7}, {44.0, 44.0}}, label: 'Complete Mateo orthodontist', value: expires in 25 days...
+                  StaticText, 0x10362f0c0, {{62.7, 409.0}, {166.0, 39.0}}, label: 'Mateo orthodontist', value: date repeats every...
+                  Button, 0x10362f480, {{269.3, 397.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Mateo orthodontist'
+                  Button, 0x10362f700, {{312.0, 397.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every 6 weeks'
+                    Image, 0x10362f840, {{320.7, 411.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x10362f980, {{344.7, 411.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x10362fac0, {{62.7, 447.3}, {156.0, 44.0}}, label: 'Change date of Mateo orthodontist'
+                  Button, 0x10362fc00, {{20.3, 503.3}, {44.0, 44.0}}, label: 'Complete Mateo orthodontist', value: late, due Tuesday,...
+                  StaticText, 0x106a44000, {{62.7, 514.7}, {166.0, 39.0}}, label: 'Mateo orthodontist', value: time passed, dupli...
+                  Button, 0x106a44140, {{269.3, 503.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Mateo orthodontist'
+                  Button, 0x106a44280, {{312.0, 503.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x106a443c0, {{320.7, 516.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x106a44500, {{344.7, 517.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x106a44640, {{62.7, 544.7}, {171.0, 44.0}}, label: 'Change date of Mateo orthodontist'
+                  Button, 0x106a44780, {{334.0, 584.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Appointments'
+                  Button, 0x106a448c0, {{16.0, 643.7}, {181.0, 172.3}}, label: 'Open Kids, 0 of 5 tasks complete; Sofi make her bed, 0 of 3 days, 1 a day; Sofi feed the cat, 0 of 3 days, 1 a day'
+                  Button, 0x106a44a00, {{205.0, 643.7}, {181.0, 172.3}}, label: 'Open House, no tasks yet'
+                Other, 0x106a44b40, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106a44c80, {{396.0, 326.7}, {3.0, 482.3}}
+                Other, 0x106a44dc0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106a44f00, {{396.0, 326.7}, {3.0, 482.3}}
+              ScrollView, 0x106a45040, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106a45180, {{402.0, 136.3}, {402.0, 743.3}}
+                Other, 0x106a452c0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106a45400, {{798.0, 343.0}, {3.0, 494.0}}
+                Other, 0x106a45540, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x106a45680, {{798.0, 343.0}, {3.0, 494.0}}
+              Button, 0x106a457c0, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x106a45900, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x106a45a40, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x106a45b80, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x106a45cc0, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x106494f00, pid: 31230, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x106a45e00, pid: 31230, label: 'Tasquel'
+  }
+)

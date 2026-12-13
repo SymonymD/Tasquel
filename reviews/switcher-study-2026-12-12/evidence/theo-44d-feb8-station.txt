@@ -1,0 +1,111 @@
+Optional(Attributes: Application, 0x1116ab200, pid: 30917, label: 'Tasquel'
+Element subtree:
+ →Application, 0x1116ab200, pid: 30917, label: 'Tasquel'
+    Window (Main), 0x1116ab480, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1116a9540, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1116a97c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1116a9cc0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1116aabc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1116a9680, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x1116a9900, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+              Button, 0x1116a9e00, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x1116ab840, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1116abd40, {{0.0, 70.0}, {200.0, 25.3}}
+              StaticText, 0x1116ab340, {{101.0, 70.0}, {200.0, 25.3}}, label: 'Week of Feb 8, 2027'
+              Button, 0x1116aae40, {{44.0, 95.0}, {314.0, 43.7}}, identifier: 'Week days', label: 'Today, Monday, February 8, 2027, day 1 of 7'
+                StaticText, 0x1116a9180, {{78.5, 108.8}, {23.0, 16.0}}, label: '8th'
+                StaticText, 0x1116a8dc0, {{128.7, 110.3}, {7.3, 13.0}}, label: '9'
+                StaticText, 0x1116a9040, {{162.2, 110.3}, {14.3, 13.0}}, label: '10'
+                StaticText, 0x1116ab700, {{199.2, 110.3}, {14.3, 13.0}}, label: '11'
+                StaticText, 0x1116abe80, {{236.2, 110.3}, {14.3, 13.0}}, label: '12'
+                StaticText, 0x1116a9a40, {{273.2, 110.3}, {14.3, 13.0}}, label: '13'
+                StaticText, 0x1116abc00, {{310.2, 110.3}, {14.3, 13.0}}, label: '14'
+                Image, 0x1116a9400, {{338.2, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x1116aa1c0, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1116a9f40, {{-402.0, 136.3}, {402.0, 924.0}}
+                Other, 0x1116aa080, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1116aa440, {{-6.0, 231.3}, {3.0, 605.7}}
+                Other, 0x1116aaa80, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x1116aa300, {{-6.0, 231.3}, {3.0, 605.7}}
+              ScrollView, 0x1116ab5c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1116aa580, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x1116aa800, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x1116a9b80, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x1116aad00, {{0.0, 136.3}, {402.0, 1273.7}}
+                  Button, 0x1116aa940, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x1116aa6c0, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x1116ab0c0, {{16.0, 272.3}, {181.0, 120.0}}, label: 'Open Fitness, 0 of 1 tasks complete; Gym 3 days a week, 0 of 3'
+                  Button, 0x1116aaf80, {{205.0, 272.3}, {181.0, 120.0}}, label: 'Open Study, no tasks yet'
+                  StaticText, 0x1116abac0, {{32.0, 416.3}, {113.0, 27.7}}, label: 'Station'
+                  Button, 0x1116a92c0, {{306.0, 408.3}, {44.0, 44.0}}, identifier: 'square.and.pencil', label: 'Edit Station'
+                  StaticText, 0x1116ab980, {{32.1, 452.1}, {120.7, 21.0}}, label: '0 of 6 complete'
+                  Button, 0x1116a8b40, {{20.3, 469.3}, {44.0, 44.0}}, label: 'Add task'
+                  Button, 0x1116a8c80, {{20.3, 525.7}, {44.0, 44.0}}, label: 'Complete Union meeting Tuesday', value: late, due Tuesday,...
+                  StaticText, 0x1116a8f00, {{62.7, 537.0}, {198.3, 39.0}}, label: 'Union meeting Tuesday', value: time passed, dupli...
+                  Button, 0x1056a3340, {{269.7, 525.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Union meeting Tuesday'
+                  Button, 0x1056a30c0, {{312.3, 525.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x111b1aa80, {{321.0, 539.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x111b1be80, {{345.0, 539.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x111b1b480, {{62.7, 567.0}, {170.0, 44.0}}, label: 'Change date of Union meeting Tuesday'
+                  Button, 0x111b1bd40, {{20.3, 614.7}, {44.0, 44.0}}, label: 'Complete Union meeting Tuesday', value: expires in 22 days...
+                  StaticText, 0x111b1bac0, {{62.7, 626.0}, {198.3, 39.0}}, label: 'Union meeting Tuesday', value: date repeats every...
+                  Button, 0x111b1b840, {{269.7, 614.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Union meeting Tuesday'
+                  Button, 0x111b1b980, {{312.3, 614.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every month on the first Tuesday'
+                    Image, 0x111b1b5c0, {{321.0, 628.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x111b1af80, {{345.0, 628.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x111b1b340, {{62.7, 664.3}, {149.3, 44.0}}, label: 'Change date of Union meeting Tuesday'
+                  Button, 0x111b1bc00, {{20.3, 720.3}, {44.0, 44.0}}, label: 'Complete Pack gear bag', value: expires today
+                  StaticText, 0x111b1b700, {{62.7, 731.7}, {116.7, 22.0}}, label: 'Pack gear bag', value: today, date repeat...
+                  Button, 0x111b1b200, {{269.3, 720.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pack gear bag'
+                  Button, 0x111b1b0c0, {{312.0, 720.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every 3 days'
+                    Image, 0x111b1ae40, {{320.7, 733.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x111b1ad00, {{344.7, 734.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x111b1abc0, {{62.7, 744.7}, {138.3, 44.0}}, label: 'Change date of Pack gear bag'
+                  Button, 0x111c25180, {{20.3, 792.7}, {44.0, 44.0}}, label: 'Complete Pack gear bag', value: late, due Thursday...
+                  StaticText, 0x111c24f00, {{62.7, 804.0}, {116.7, 22.0}}, label: 'Pack gear bag', value: Thursday, late
+                  Button, 0x111c25040, {{269.3, 792.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Pack gear bag'
+                  Button, 0x111c24c80, {{312.0, 792.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x111c24dc0, {{320.7, 806.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x111c24a00, {{344.7, 806.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x111c26440, {{62.7, 825.3}, {180.3, 44.0}}, label: 'Change date of Pack gear bag'
+                  Button, 0x111c25e00, {{20.3, 881.3}, {44.0, 44.0}}, label: 'Complete Shift', value: expires tomorrow
+                  StaticText, 0x111c257c0, {{62.7, 892.7}, {38.0, 22.0}}, label: 'Shift', value: Tuesday, date repe...
+                  Button, 0x111c25b80, {{108.7, 881.7}, {122.3, 44.0}}, label: 'Change date of Shift'
+                  Button, 0x111c25cc0, {{269.3, 881.3}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Shift'
+                  Button, 0x111c25f40, {{312.0, 881.3}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over, every 3 days'
+                    Image, 0x111c261c0, {{320.7, 894.7}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x111c26080, {{344.7, 895.3}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x111c26bc0, {{20.3, 938.7}, {44.0, 44.0}}, label: 'Complete Shift', value: late, due Friday, ...
+                  StaticText, 0x111c266c0, {{62.7, 950.0}, {38.0, 22.0}}, label: 'Shift', value: Friday, late
+                  Button, 0x111c26580, {{269.3, 938.7}, {44.0, 44.0}}, identifier: 'plus', label: 'Add sub-task to Shift'
+                  Button, 0x111c26940, {{312.0, 938.7}, {57.7, 44.0}}, label: 'Task options: Checkbox, Carry Over'
+                    Image, 0x111c26800, {{320.7, 952.0}, {17.3, 17.3}}, identifier: 'checkmark.circle', label: 'Selected', Selected
+                    Image, 0x111c26a80, {{344.7, 952.7}, {16.0, 16.0}}, identifier: 'arrow.uturn.forward', label: 'Redo'
+                  Button, 0x111c243c0, {{62.7, 971.3}, {161.0, 44.0}}, label: 'Change date of Shift'
+                  Button, 0x111c26d00, {{334.0, 1019.7}, {44.0, 44.0}}, identifier: 'arrow.down.right.and.arrow.up.left', label: 'Close Station'
+                  Button, 0x111c26300, {{16.0, 1078.3}, {181.0, 123.7}}, label: 'Open Appointments, no tasks yet'
+                  Button, 0x111c26f80, {{205.0, 1078.3}, {181.0, 123.7}}, label: 'Open Home, 0 of 2 tasks complete'
+                  Button, 0x111c27200, {{16.0, 1210.0}, {181.0, 120.0}}, label: 'Open Training, no tasks yet'
+                Other, 0x111c270c0, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x111c27480, {{396.0, 178.7}, {3.0, 630.3}}
+                Other, 0x111c24000, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x111c24280, {{396.0, 178.7}, {3.0, 630.3}}
+              ScrollView, 0x111c24140, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111c24500, {{402.0, 136.3}, {402.0, 1403.3}}
+                Other, 0x111c24640, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x111c24780, {{798.0, 178.7}, {3.0, 658.3}}
+                Other, 0x111c248c0, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x111c24b40, {{798.0, 178.7}, {3.0, 658.3}}
+              Button, 0x1084c2080, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x1084c1040, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x1084c1540, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x1084c1400, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x1084c1680, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+Path to element:
+ →Application, 0x1116ab200, pid: 30917, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x1084c12c0, pid: 30917, label: 'Tasquel'
+  }
+)

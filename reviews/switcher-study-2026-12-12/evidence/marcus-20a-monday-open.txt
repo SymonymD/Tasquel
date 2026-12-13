@@ -1,0 +1,114 @@
+Optional(Attributes: Application, 0x10723f0c0, pid: 44340, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10723f0c0, pid: 44340, label: 'Tasquel'
+    Window (Main), 0x10723f200, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10723ef80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10723f340, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10723f5c0, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+          Other, 0x10723f700, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10723f840, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10723fac0, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x10723fc00, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x10723f980, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x10723d2c0, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+              Button, 0x10723d180, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x10a088f00, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x10a089b80, {{0.0, 70.0}, {150.3, 25.3}}
+              StaticText, 0x10a089180, {{125.8, 70.0}, {150.3, 25.3}}, label: 'Week of Dec 21'
+              Button, 0x10a089400, {{41.3, 95.0}, {319.3, 43.7}}, identifier: 'Week days', label: 'Today, Monday, December 21, 2026, day 1 of 7'
+                StaticText, 0x10a0892c0, {{75.8, 108.8}, {28.3, 16.0}}, label: '21st'
+                StaticText, 0x10a089540, {{127.9, 110.3}, {14.3, 13.0}}, label: '22'
+                StaticText, 0x10a089900, {{164.9, 110.3}, {14.3, 13.0}}, label: '23'
+                StaticText, 0x10a089a40, {{201.9, 110.3}, {14.3, 13.0}}, label: '24'
+                StaticText, 0x10a089cc0, {{238.9, 110.3}, {14.3, 13.0}}, label: '25'
+                StaticText, 0x10a089e00, {{275.9, 110.3}, {14.3, 13.0}}, label: '26'
+                StaticText, 0x10a08a080, {{312.9, 110.3}, {14.3, 13.0}}, label: '27'
+                Image, 0x10a08a1c0, {{340.9, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10a089f40, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a08a300, {{-402.0, 136.3}, {402.0, 372.0}}
+                Other, 0x10a08a580, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a08a6c0, {{-6.0, 471.0}, {3.0, 366.0}}
+                Other, 0x10a08a440, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a08a800, {{-6.0, 471.0}, {3.0, 366.0}}
+              ScrollView, 0x10a08aa80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a08abc0, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x10a08a940, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10a08ad00, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x10a08af80, {{0.0, 136.3}, {402.0, 388.3}}
+                  Button, 0x10a08b0c0, {{16.0, 144.3}, {181.0, 172.3}}, label: 'Open Work, 0 of 5 tasks complete'
+                  Button, 0x10a08ae40, {{205.0, 144.3}, {181.0, 172.3}}, label: 'Open Personal, 0 of 1 tasks complete'
+                  Button, 0x10a08b200, {{16.0, 324.7}, {181.0, 120.0}}, label: 'Open Side Project, no tasks yet'
+                Other, 0x10a08b480, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a08b5c0, {{396.0, 454.7}, {3.0, 354.3}}
+                Other, 0x10a08b340, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a08b700, {{396.0, 454.7}, {3.0, 354.3}}
+              ScrollView, 0x10a08b980, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a08bac0, {{402.0, 136.3}, {402.0, 388.3}}
+                Other, 0x10a08b840, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a08bc00, {{798.0, 454.7}, {3.0, 382.3}}
+                Other, 0x10a08be80, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10a08bd40, {{798.0, 454.7}, {3.0, 382.3}}
+              Button, 0x10a088b40, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x10a0888c0, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x10a61c000, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x10a61c140, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x10a61c280, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+      Other, 0x10a61c3c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a61c500, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+        Other, 0x10a61c640, {{8.0, 415.0}, {386.0, 451.0}}
+          Button, 0x10a61c780, {{153.0, 411.2}, {96.0, 23.0}}, label: 'Sheet Grabber', value: Half screen
+          Other, 0x10a61c8c0, {{8.0, 415.0}, {386.0, 451.0}}
+            Other, 0x10a61ca00, {{8.0, 415.0}, {386.0, 451.0}}
+              Other, 0x10a61cb40, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x10a61cc80, {{8.0, 415.0}, {386.0, 451.0}}
+                  NavigationBar, 0x10a61cdc0, {{8.0, 430.4}, {386.0, 51.9}}, identifier: 'Last Week'
+                    StaticText, 0x10a61cf00, {{161.3, 441.6}, {79.1, 19.8}}, label: 'Last Week'
+                    Button, 0x10a61d040, {{340.2, 434.2}, {34.6, 34.6}}, identifier: 'checkmark', label: 'Close'
+                  Other, 0x10a61d180, {{8.0, 415.0}, {386.0, 451.0}}
+                    Other, 0x10a61d2c0, {{8.0, 415.0}, {386.0, 451.0}}
+                      Other, 0x10a61d400, {{8.0, 415.0}, {386.0, 451.0}}
+                        Other, 0x10a61d540, {{8.0, 415.0}, {386.0, 451.0}}
+                          ScrollView, 0x10a61d680, {{8.0, 415.0}, {386.0, 451.0}}
+                            Other, 0x10a61d7c0, {{8.0, 415.0}, {386.0, 451.0}}
+                              Other, 0x10a61d900, {{8.0, 415.0}, {386.0, 105.6}}
+                            Other, 0x10a61da40, {{8.0, 415.0}, {386.0, 451.0}}
+                            Other, 0x10a61db80, {{8.0, 482.2}, {386.0, 387.6}}
+                              StaticText, 0x10a61dcc0, {{23.4, 486.1}, {93.8, 15.0}}, label: 'Week of Dec 14'
+                              StaticText, 0x10a61de00, {{23.4, 505.0}, {148.8, 17.3}}, label: '2 done · 4 carried over'
+                              SegmentedControl, 0x10a61df40, {{19.5, 535.7}, {363.0, 46.1}}, identifier: 'Last week group'
+                                Button, 0x10a61e080, {{19.5, 535.7}, {90.7, 47.0}}, label: 'Done'
+                                Button, 0x10a61e1c0, {{110.3, 535.7}, {90.7, 47.0}}, label: 'Goals'
+                                Button, 0x10a61e300, {{201.0, 535.7}, {90.7, 47.0}}, label: 'Carried Over', Selected
+                                Button, 0x10a61e440, {{291.7, 535.7}, {90.7, 47.0}}, label: 'Left Behind'
+                              StaticText, 0x10a61e580, {{23.4, 593.3}, {291.9, 15.0}}, label: 'Unfinished last week, so they're in this week too'
+                              StaticText, 0x10a61e6c0, {{24.6, 619.9}, {56.3, 17.3}}, label: 'Work'
+                                Image, 0x10a61e800, {{24.6, 622.7}, {13.4, 11.5}}, identifier: 'briefcase', label: 'Briefcase'
+                                StaticText, 0x10a61e940, {{45.1, 619.9}, {35.8, 17.3}}, label: 'Work'
+                              StaticText, 0x10a61ea80, {{54.1, 652.4}, {111.1, 19.5}}, label: 'Expense report'
+                              Button, 0x10a61ebc0, {{274.0, 641.0}, {42.2, 42.2}}, label: 'Go to Expense report'
+                              Button, 0x10a61ed00, {{323.9, 641.0}, {56.7, 42.2}}, label: 'Drop Expense report'
+                              StaticText, 0x10a61ee40, {{54.1, 698.4}, {93.8, 19.5}}, label: '1:1 with Priya'
+                              Button, 0x10a61ef80, {{274.0, 687.1}, {42.2, 42.2}}, label: 'Go to 1:1 with Priya'
+                              Button, 0x10a61f0c0, {{323.9, 687.1}, {56.7, 42.2}}, label: 'Drop 1:1 with Priya'
+                              StaticText, 0x10a61f200, {{54.1, 744.5}, {97.0, 19.5}}, label: 'Review OKRs'
+                              Button, 0x10a61f340, {{274.0, 733.2}, {42.2, 42.2}}, label: 'Go to Review OKRs'
+                              Button, 0x10a61f480, {{323.9, 733.2}, {56.7, 42.2}}, label: 'Drop Review OKRs'
+                              StaticText, 0x10a61f5c0, {{54.1, 790.6}, {151.4, 19.5}}, label: 'Team retro Thursday'
+                              Button, 0x10a61f700, {{274.0, 779.3}, {42.2, 42.2}}, label: 'Go to Team retro Thursday'
+                              Button, 0x10a61f840, {{323.9, 779.3}, {56.7, 42.2}}, label: 'Drop Team retro Thursday'
+                              StaticText, 0x10a61f980, {{23.4, 833.0}, {301.5, 13.8}}, label: 'Go shows one in its card. Drop takes it out of this week.'
+                            Other, 0x10a61fac0, {{362.3, 482.2}, {28.8, 351.1}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x10a61fc00, {{388.2, 485.1}, {2.9, 319.4}}
+                            Other, 0x10a61fd40, {{362.3, 482.2}, {28.8, 351.1}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x10a61fe80, {{388.2, 485.1}, {2.9, 319.4}}
+                  Toolbar, 0x10a620000, {{8.0, 415.0}, {386.0, 451.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                    Other, 0x10a620140, {{8.0, 415.0}, {386.0, 451.0}}
+          Other, 0x10a620280, {{8.0, 415.0}, {386.0, 451.0}}
+Path to element:
+ →Application, 0x10723f0c0, pid: 44340, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x10a6203c0, pid: 44340, label: 'Tasquel'
+  }
+)

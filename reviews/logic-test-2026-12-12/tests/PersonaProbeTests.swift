@@ -348,9 +348,9 @@ final class ProbePhone {
             fail(doneIDs.isDisjoint(with: rollUp.leftBehind.map(\.task.id)), "Last Week lists a task as both done and left behind")
         }
 
-        // 9. The week's drop-down (`weekOverview`, `comingUp`): each group lists tasks of the week
-        //    on screen, still to do, each once; Later lists tasks still to do dated after that
-        //    week, each task (with its copies) and date once, a date that repeats once.
+        // 9. The week's drop-down (`weekOverview`, `skipped(in:)`): each group lists tasks of the
+        //    week on screen, still to do, each once; Skipped lists the week's skips, each once,
+        //    in cards of the week, Bring Back only in this week or later ones.
         if let viewed = s.selectedWeek {
             let overview = s.weekOverview(for: viewed)
             let ids = Set(viewed.categories.flatMap { $0.tasks.map(\.id) })
@@ -363,20 +363,12 @@ final class ProbePhone {
                     fail(toDo, "the drop-down's \(group.title) lists “\(item.task.title)”, already done")
                 }
             }
-            let later = s.comingUp(after: viewed)
-            let after = max(viewed.startDay, currentStart).adding(days: 6)
-            var dated: Set<String> = []
-            var repeats: Set<String> = []
-            for item in later {
-                let toDo = item.task.taskType == .goal ? !item.task.goalWasMet : !item.task.isCompleted
-                fail(toDo, "Later lists “\(item.task.title)”, already done")
-                fail((item.task.expiresOn ?? after) > after, "Later lists “\(item.task.title)”, not dated after the week")
-                fail(dated.insert("\(lines.first(of: item.task.id))|\(item.task.expiresOn.map(\.description) ?? "")").inserted,
-                     "Later lists “\(item.task.title)” on \(item.task.expiresOn.map(\.description) ?? "") twice")
-                if item.task.dateRepeat != nil {
-                    fail(repeats.insert("\(item.categoryName.lowercased())|\(DuplicateNames.key(item.task.title))").inserted,
-                         "Later lists “\(item.task.title)”, which repeats by date, more than once")
-                }
+            let skips = s.skipped(in: viewed)
+            let cardIDs = Set(viewed.categories.map(\.id))
+            fail(Set(skips.map(\.id)).count == skips.count, "Skipped lists a skip twice")
+            for line in skips {
+                fail(cardIDs.contains(line.categoryID), "Skipped lists “\(line.title)” in a card not in the week")
+                fail(!(line.canBringBack && s.isPastWeek(viewed)), "Skipped offers Bring Back for “\(line.title)” in a past week")
             }
         }
 

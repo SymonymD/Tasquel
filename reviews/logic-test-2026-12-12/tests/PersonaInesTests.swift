@@ -82,11 +82,6 @@ final class InesLife {
                 out += "   saved \(w.startDay) [\(c.name)] \(Self.describe(t))\n"
             } }
         }
-        if let v = s.selectedWeek {
-            for i in s.comingUp(after: v) where i.task.title.localizedCaseInsensitiveContains(name) {
-                out += "   Later: \(i.task.expiresOn?.description ?? "-") in week \(i.weekStart?.description ?? "?")\n"
-            }
-        }
         for r in s.search(name) { out += "   search: week \(r.item.weekStart?.description ?? "?") [\(r.item.categoryName)] \(Self.describe(r.item.task))\n" }
         for r in s.expiryReminders where r.title.localizedCaseInsensitiveContains(name) { out += "   reminder \(r.day) \(r.time / 60):00 “\(r.title)”\n" }
         for a in s.timeAlerts where a.title.localizedCaseInsensitiveContains(name) { out += "   alert \(a.id.prefix(8)) day \(a.day) at \(a.moment) from \(a.from)\n" }

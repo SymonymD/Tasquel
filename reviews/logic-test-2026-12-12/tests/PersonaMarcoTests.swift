@@ -258,7 +258,6 @@ final class MarcoLife {
         for name in ["grease", "pay produce", "payroll", "linen", "hood", "health", "staff", "inventory", "deep"] {
             for r in s.search(name) { log("search “\(name)”: week \(r.item.weekStart?.description ?? "?") [\(r.item.categoryName)] \(Self.describe(r.item.task))") }
         }
-        if let v = s.selectedWeek { log("Later: \(s.comingUp(after: v).map { "\($0.task.title) \($0.task.expiresOn?.description ?? "")" })") }
     }
 
     // MARK: Scenario 2: his Prep card's order, Tue Oct 20 → Mon Nov 16
@@ -387,8 +386,10 @@ final class MarcoLife {
                 log("walk-in rows on \(today): \(walkIn.map(Self.describe))")
             case d(10, 31):
                 log("inventory rows: \(all("inventory", in: "Admin").map(Self.describe))")
-                expect(all("inventory", in: "Admin").contains { $0.expiresOn == d(10, 30) && $0.isPastDue == true },
-                       "S2 \(today): the unpaid inventory count (last Friday, Oct 30) isn't late in Admin")
+                // Every Month on a weekday isn't a bill (the user, 2026-12-13): missed, it's late
+                // until its next one comes, never marked unpaid.
+                expect(all("inventory", in: "Admin").contains { $0.expiresOn == d(10, 30) && $0.isPastDue != true },
+                       "S2 \(today): the missed inventory count (last Friday, Oct 30) isn't late in Admin")
             default: break
             }
             if today == d(11, 1) {

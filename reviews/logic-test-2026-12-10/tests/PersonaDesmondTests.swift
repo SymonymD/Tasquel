@@ -235,7 +235,9 @@ final class DesmondLife {
         step("S1.22 Nov 28, water bill late")
         dump("Nov 28")
         let lateWater = phone.tasks("Bills").filter { $0.title.lowercased().hasPrefix("water bill") }
-        expect(lateWater.contains { $0.isPastDue == true && $0.expiresOn == day(2099, 11, 27) }, "the water bill (Nov 27) unpaid is late here: \(lateWater.map(describe))")
+        // Every Month on a weekday isn't a bill (the user, 2026-12-13): missed, it stays late
+        // until its next one comes, then gives way (Missed dates), never marked unpaid.
+        expect(lateWater.contains { $0.isPastDue != true && $0.expiresOn == day(2099, 11, 27) }, "the water bill (Nov 27), missed, is late here: \(lateWater.map(describe))")
         let nextWater = everywhere("water bill").filter { $0.task.expiresOn == day(2099, 12, 25) }
         expect(nextWater.count == 1, "one next water bill, Dec 25 (December's last Friday): \(nextWater.map { "\($0.week) \(describe($0.task))" })")
         phone.pass(days: 1, hour: 20)      // Sun Nov 29
@@ -443,12 +445,12 @@ final class DesmondLife {
         }
         let waters = everywhere("water bill")
         log("water bills: \(waters.map { "\($0.week) \($0.card) \(describe($0.task))" })")
-        expect(phone.tasks("Bills").contains { $0.title.lowercased().hasPrefix("water bill") && $0.expiresOn == day(2099, 12, 25) && $0.isPastDue == true },
-               "December's water bill (Dec 25), unpaid, is late here")
+        expect(!phone.tasks("Bills").contains { $0.title.lowercased().hasPrefix("water bill") && $0.expiresOn == day(2099, 12, 25) },
+               "December's water bill (Dec 25), missed, gave way to January's (not a bill since 2026-12-13)")
         expect(phone.tasks("Bills").contains { $0.title.lowercased().hasPrefix("water bill") && $0.expiresOn == day(2100, 1, 29) && $0.dateRepeat == .monthlyWeekday },
                "January's water bill (Jan 29, the last Friday) is here, a week before")
-        expect(phone.tasks("House").contains { $0.title.lowercased().hasPrefix("water bill") && $0.expiresOn == day(2099, 11, 27) },
-               "November's water bill, moved to House, still late there")
+        expect(!phone.tasks("House").contains { $0.title.lowercased().hasPrefix("water bill") && $0.expiresOn == day(2099, 11, 27) },
+               "November's water bill, moved to House, gave way to its next one too (not a bill since 2026-12-13)")
         expect(phone.tasks("Bills").contains { $0.title.lowercased().hasPrefix("renew landlord") && $0.expiresOn == day(2100, 2, 1) },
                "the insurance (Feb 1) is here, shown since a month before")
         expect(s.snoozedAlerts.allSatisfy { s.moment(of: $0) > phone.clock.now } || alerts("replace smoke").filter { $0.id.hasPrefix("snooze") }.isEmpty,
@@ -464,8 +466,8 @@ final class DesmondLife {
         tick("Bills", task("Bills", "mortgage", on: day(2100, 1, 1)))
         tick("Unit A", task("Unit A", "collect rent", on: day(2100, 1, 1)))
         tick("Unit B", task("Unit B", "collect rent", on: day(2100, 1, 1)))
-        tick("Bills", task("Bills", "water bill", on: day(2099, 12, 25)))
-        tick("House", task("House", "water bill", on: day(2099, 11, 27)))
+        // December's and November's water bills gave way to January's (Every Month on a weekday
+        // isn't a bill, 2026-12-13): nothing of theirs to tick.
         step("S4.2 late bills paid")
 
         // (f) The water bill: from the last Friday (Jan 29, a fifth Friday) to the 4th (Jan 22).

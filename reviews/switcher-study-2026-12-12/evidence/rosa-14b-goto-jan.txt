@@ -1,0 +1,281 @@
+Optional(Attributes: Application, 0x10822a6c0, pid: 24001, label: 'Tasquel'
+Element subtree:
+ →Application, 0x10822a6c0, pid: 24001, label: 'Tasquel'
+    Window (Main), 0x108228000, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108228140, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108228500, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1082283c0, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+          Other, 0x108228780, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x108228640, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10822a440, {{0.0, 62.0}, {402.0, 778.0}}
+              Button, 0x10822a300, {{12.0, 60.7}, {44.0, 44.0}}, label: 'This Week'
+                Image, 0x10822a1c0, {{8.7, 56.3}, {50.7, 52.7}}, label: 'HolidaySeasonMarkFront'
+                Image, 0x10822a080, {{12.0, 60.7}, {44.0, 44.0}}, label: 'TasquelMark'
+              Button, 0x108229180, {{346.0, 60.7}, {44.0, 44.0}}, identifier: 'Header Search', label: 'Search Tasks'
+              Other, 0x108229400, {{0.0, 70.0}, {402.0, 25.3}}
+              Other, 0x1082292c0, {{0.0, 70.0}, {151.0, 25.3}}
+              StaticText, 0x108229040, {{125.5, 70.0}, {151.0, 25.3}}, label: 'Week of Dec 14'
+              Button, 0x108229f40, {{40.7, 95.0}, {320.7, 43.7}}, identifier: 'Week days', label: 'Today, Wednesday, December 16, 2026, day 3 of 7'
+                StaticText, 0x1082297c0, {{74.1, 110.3}, {14.3, 13.0}}, label: '14'
+                StaticText, 0x108229680, {{111.1, 110.3}, {14.3, 13.0}}, label: '15'
+                StaticText, 0x108229540, {{149.2, 108.8}, {29.7, 16.0}}, label: '16th'
+                StaticText, 0x108229cc0, {{202.6, 110.3}, {14.3, 13.0}}, label: '17'
+                StaticText, 0x108229b80, {{239.6, 110.3}, {14.3, 13.0}}, label: '18'
+                StaticText, 0x108229900, {{276.6, 110.3}, {14.3, 13.0}}, label: '19'
+                StaticText, 0x108229e00, {{313.6, 110.3}, {14.3, 13.0}}, label: '20'
+                Image, 0x108229a40, {{341.6, 106.6}, {20.5, 20.5}}, identifier: 'chevron.down', label: 'Go Down'
+              ScrollView, 0x10822a940, {{-402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10822abc0, {{-402.0, 136.3}, {402.0, 285.3}}
+                Other, 0x10822aa80, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10822a580, {{-6.0, 557.7}, {3.0, 279.3}}
+                Other, 0x10822af80, {{-33.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10822ae40, {{-6.0, 557.7}, {3.0, 279.3}}
+              ScrollView, 0x10822b840, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10822b340, {{0.0, -0.0}, {402.0, 874.0}}
+                  Other, 0x10822b0c0, {{0.0, 0.0}, {402.0, 102.0}}
+                Other, 0x10822b5c0, {{0.0, -0.0}, {402.0, 874.0}}
+                Other, 0x10822b480, {{0.0, 136.3}, {402.0, 500.0}}
+                  Button, 0x10822b700, {{16.0, 144.3}, {181.0, 120.0}}, label: 'Open Errands, no tasks yet'
+                  Button, 0x10822bac0, {{205.0, 144.3}, {181.0, 120.0}}, label: 'Open Work, no tasks yet'
+                  Button, 0x10822b200, {{16.0, 272.3}, {181.0, 156.0}}, label: 'Open Appointments, 0 of 1 tasks complete'
+                  Button, 0x10822bd40, {{205.0, 272.3}, {181.0, 156.0}}, label: 'Open Kids, 0 of 4 tasks complete; Sofi make her bed, 0 of 2 days, 1 a day; Sofi feed the cat, 0 of 2 days, 1 a day'
+                  Button, 0x10822b980, {{16.0, 436.3}, {181.0, 120.0}}, label: 'Open House, no tasks yet'
+                Other, 0x108228c80, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10822bc00, {{396.0, 343.0}, {3.0, 466.0}}
+                Other, 0x10822ad00, {{369.0, 136.3}, {30.0, 675.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x10822be80, {{396.0, 343.0}, {3.0, 466.0}}
+              ScrollView, 0x108228f00, {{402.0, 0.0}, {402.0, 874.0}}
+                Other, 0x108228dc0, {{402.0, 136.3}, {402.0, 516.3}}
+                Other, 0x108228b40, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1082288c0, {{798.0, 326.7}, {3.0, 510.3}}
+                Other, 0x108228a00, {{771.0, 136.3}, {30.0, 703.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x104e7fac0, {{798.0, 326.7}, {3.0, 510.3}}
+              Button, 0x104e7fc00, {{20.0, 788.0}, {52.0, 52.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x104e7d400, {{135.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.left', label: 'Previous week'
+              Button, 0x104e7fd40, {{179.0, 788.0}, {44.0, 52.0}}, identifier: 'calendar', label: 'Go to week'
+              Button, 0x104e7d2c0, {{223.0, 788.0}, {44.0, 52.0}}, identifier: 'chevron.right', label: 'Next week'
+              Button, 0x104e7f980, {{315.0, 788.0}, {67.0, 52.0}}, label: 'Edit'
+      Other, 0x104e7f840, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x104e7f700, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+        Other, 0x104e7f480, {{8.0, 415.0}, {386.0, 451.0}}
+          Button, 0x104e7f0c0, {{153.0, 411.2}, {96.0, 23.0}}, label: 'Sheet Grabber', value: Half screen
+          Other, 0x104e7f340, {{8.0, 415.0}, {386.0, 451.0}}
+            Other, 0x107cb7480, {{8.0, 415.0}, {386.0, 451.0}}
+              Other, 0x107cb70c0, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x107cb75c0, {{8.0, 415.0}, {386.0, 451.0}}
+                  NavigationBar, 0x107cb7340, {{8.0, 430.4}, {386.0, 51.9}}, identifier: 'Go to Week'
+                    StaticText, 0x107cb6f80, {{157.2, 441.6}, {87.4, 19.8}}, label: 'Go to Week'
+                    Other, 0x107cb7200, {{276.5, 434.2}, {34.6, 34.6}}
+                      Other, 0x107cb6440, {{276.5, 434.2}, {34.6, 34.6}}
+                        Button, 0x107cb5540, {{281.0, 434.2}, {25.6, 34.6}}, identifier: 'xmark', label: 'Close'
+                    Other, 0x107cb6300, {{330.3, 434.2}, {44.5, 34.6}}
+                      Other, 0x107cb61c0, {{330.3, 434.2}, {44.5, 34.6}}
+                        Button, 0x107cb5f40, {{330.3, 434.2}, {44.5, 34.6}}, label: 'Go'
+                  Other, 0x107cb5680, {{8.0, 415.0}, {386.0, 451.0}}
+                    Other, 0x107cb52c0, {{8.0, 415.0}, {386.0, 451.0}}
+                      Other, 0x107cb5cc0, {{8.0, 415.0}, {386.0, 451.0}}
+                        Other, 0x107cb5040, {{8.0, 415.0}, {386.0, 451.0}}
+                          ScrollView, 0x107cb5b80, {{8.0, 415.0}, {386.0, 451.0}}
+                            Other, 0x107cb5400, {{8.0, 63.6}, {386.0, 5934.0}}
+                              Other, 0x107cb5e00, {{23.4, 75.1}, {355.3, 1172.1}}
+                                Button, 0x107cb5a40, {{23.4, 75.1}, {355.3, 28.8}}, label: 'Show earlier month'
+                                  StaticText, 0x107cb6e40, {{23.4, 75.1}, {355.3, 28.8}}, label: 'Earlier'
+                                  Image, 0x107cb6940, {{168.7, 85.4}, {12.8, 7.7}}, identifier: 'chevron.up', label: 'Go Up'
+                                StaticText, 0x107cb66c0, {{29.1, 130.8}, {123.9, 19.5}}, label: 'December 2026'
+                                StaticText, 0x107cb6800, {{43.9, 158.0}, {9.6, 12.8}}, label: 'M'
+                                StaticText, 0x107cb6a80, {{96.0, 158.0}, {7.0, 12.8}}, label: 'T'
+                                StaticText, 0x107cb6080, {{145.0, 158.0}, {10.6, 12.8}}, label: 'W'
+                                StaticText, 0x107cb6580, {{197.5, 158.0}, {7.0, 12.8}}, label: 'T'
+                                StaticText, 0x107cb6d00, {{248.6, 158.0}, {6.4, 12.8}}, label: 'F'
+                                StaticText, 0x107cb7700, {{298.8, 158.0}, {7.4, 12.8}}, label: 'S'
+                                StaticText, 0x107cb7840, {{349.6, 158.0}, {7.4, 12.8}}, label: 'S'
+                                Button, 0x107cb7c00, {{23.4, 174.7}, {355.3, 42.2}}, label: 'Week of November 30, 2026'
+                                  StaticText, 0x107cb7ac0, {{94.5, 186.0}, {9.9, 19.5}}, label: '1'
+                                  StaticText, 0x107cb6bc0, {{145.3, 186.0}, {9.9, 19.5}}, label: '2'
+                                  StaticText, 0x107cb7d40, {{196.0, 186.0}, {9.9, 19.5}}, label: '3'
+                                  StaticText, 0x107cb4c80, {{246.8, 186.0}, {9.9, 19.5}}, label: '4'
+                                  StaticText, 0x107cb4a00, {{297.5, 186.0}, {9.9, 19.5}}, label: '5'
+                                  StaticText, 0x107cb7e80, {{348.3, 186.0}, {9.9, 19.5}}, label: '6'
+                                Button, 0x107cb7980, {{23.4, 220.7}, {355.3, 42.2}}, label: 'Week of December 7, 2026'
+                                  StaticText, 0x108264dc0, {{43.8, 232.1}, {9.9, 19.5}}, label: '7'
+                                  StaticText, 0x108264f00, {{94.5, 232.1}, {9.9, 19.5}}, label: '8'
+                                  StaticText, 0x108265040, {{145.3, 232.1}, {9.9, 19.5}}, label: '9'
+                                  StaticText, 0x108265180, {{191.1, 232.1}, {19.8, 19.5}}, label: '10'
+                                  StaticText, 0x108265cc0, {{241.8, 232.1}, {19.8, 19.5}}, label: '11'
+                                  StaticText, 0x108265e00, {{292.6, 232.1}, {19.8, 19.5}}, label: '12'
+                                  StaticText, 0x108267340, {{343.3, 232.1}, {19.8, 19.5}}, label: '13'
+                                Button, 0x108267840, {{23.4, 266.8}, {355.3, 42.2}}, label: 'Week of December 14, 2026', value: Today, December 16, Selected
+                                  StaticText, 0x108267e80, {{38.8, 278.2}, {19.8, 19.5}}, label: '14'
+                                  StaticText, 0x108267d40, {{89.6, 278.2}, {19.8, 19.5}}, label: '15'
+                                  StaticText, 0x108267c00, {{139.7, 278.2}, {21.1, 19.5}}, label: '16'
+                                  StaticText, 0x108267ac0, {{191.1, 278.2}, {19.8, 19.5}}, label: '17'
+                                  StaticText, 0x108267980, {{241.8, 278.2}, {19.8, 19.5}}, label: '18'
+                                  StaticText, 0x108267700, {{292.6, 278.2}, {19.8, 19.5}}, label: '19'
+                                  StaticText, 0x108267480, {{343.3, 278.2}, {19.8, 19.5}}, label: '20'
+                                Button, 0x1082675c0, {{23.4, 312.9}, {355.3, 42.2}}, label: 'Week of December 21, 2026', value: Tasks' dates: Dece...
+                                  StaticText, 0x108266bc0, {{38.8, 324.3}, {19.8, 19.5}}, label: '21'
+                                  StaticText, 0x1082670c0, {{89.6, 324.3}, {19.8, 19.5}}, label: '22'
+                                  StaticText, 0x108267200, {{140.3, 324.3}, {19.8, 19.5}}, label: '23'
+                                  StaticText, 0x108266e40, {{191.1, 324.3}, {19.8, 19.5}}, label: '24'
+                                  StaticText, 0x108266f80, {{241.8, 324.3}, {19.8, 19.5}}, label: '25'
+                                  StaticText, 0x108266d00, {{292.6, 324.3}, {19.8, 19.5}}, label: '26'
+                                  StaticText, 0x108266080, {{343.3, 324.3}, {19.8, 19.5}}, label: '27'
+                                Button, 0x108266a80, {{23.4, 359.0}, {355.3, 42.2}}, label: 'Week of December 28, 2026'
+                                  StaticText, 0x108266940, {{38.8, 370.4}, {19.8, 19.5}}, label: '28'
+                                  StaticText, 0x108266800, {{89.6, 370.4}, {19.8, 19.5}}, label: '29'
+                                  StaticText, 0x1082666c0, {{140.3, 370.4}, {19.8, 19.5}}, label: '30'
+                                  StaticText, 0x108266580, {{191.1, 370.4}, {19.8, 19.5}}, label: '31'
+                                StaticText, 0x108266440, {{29.1, 428.1}, {105.0, 19.5}}, label: 'January 2027'
+                                StaticText, 0x108266300, {{43.9, 455.4}, {9.6, 12.8}}, label: 'M'
+                                StaticText, 0x1082661c0, {{96.0, 455.4}, {7.0, 12.8}}, label: 'T'
+                                StaticText, 0x108265f40, {{145.0, 455.4}, {10.6, 12.8}}, label: 'W'
+                                StaticText, 0x108265a40, {{197.5, 455.4}, {7.0, 12.8}}, label: 'T'
+                                StaticText, 0x108265900, {{248.6, 455.4}, {6.4, 12.8}}, label: 'F'
+                                StaticText, 0x1082657c0, {{298.8, 455.4}, {7.4, 12.8}}, label: 'S'
+                                StaticText, 0x108265400, {{349.6, 455.4}, {7.4, 12.8}}, label: 'S'
+                                Button, 0x108265680, {{23.4, 472.0}, {355.3, 42.2}}, label: 'Week of December 28, 2026'
+                                  StaticText, 0x108265540, {{246.8, 483.4}, {9.9, 19.5}}, label: '1'
+                                  StaticText, 0x108265b80, {{297.5, 483.4}, {9.9, 19.5}}, label: '2'
+                                  StaticText, 0x1082652c0, {{348.3, 483.4}, {9.9, 19.5}}, label: '3'
+                                Button, 0x108264640, {{23.4, 518.1}, {355.3, 42.2}}, label: 'Week of January 4, 2027', value: Tasks' dates: Janu...
+                                  StaticText, 0x108264000, {{43.8, 529.5}, {9.9, 19.5}}, label: '4'
+                                  StaticText, 0x108264140, {{94.5, 529.5}, {9.9, 19.5}}, label: '5'
+                                  StaticText, 0x108264280, {{145.3, 529.5}, {9.9, 19.5}}, label: '6'
+                                  StaticText, 0x1082643c0, {{196.0, 529.5}, {9.9, 19.5}}, label: '7'
+                                  StaticText, 0x108264500, {{246.8, 529.5}, {9.9, 19.5}}, label: '8'
+                                  StaticText, 0x108264780, {{297.5, 529.5}, {9.9, 19.5}}, label: '9'
+                                  StaticText, 0x1082648c0, {{343.3, 529.5}, {19.8, 19.5}}, label: '10'
+                                Button, 0x108264a00, {{23.4, 564.2}, {355.3, 42.2}}, label: 'Week of January 11, 2027', value: A task's date: Jan...
+                                  StaticText, 0x1082c4000, {{38.8, 575.5}, {19.8, 19.5}}, label: '11'
+                                  StaticText, 0x1082c4140, {{89.6, 575.5}, {19.8, 19.5}}, label: '12'
+                                  StaticText, 0x1082c4280, {{140.3, 575.5}, {19.8, 19.5}}, label: '13'
+                                  StaticText, 0x1082c43c0, {{191.1, 575.5}, {19.8, 19.5}}, label: '14'
+                                  StaticText, 0x1082c4500, {{241.8, 575.5}, {19.8, 19.5}}, label: '15'
+                                  StaticText, 0x1082c4640, {{292.6, 575.5}, {19.8, 19.5}}, label: '16'
+                                  StaticText, 0x1082c4780, {{343.3, 575.5}, {19.8, 19.5}}, label: '17'
+                                Button, 0x1082c48c0, {{23.4, 610.3}, {355.3, 42.2}}, label: 'Week of January 18, 2027', value: A task's date: Jan...
+                                  StaticText, 0x1082c4a00, {{38.8, 621.6}, {19.8, 19.5}}, label: '18'
+                                  StaticText, 0x1082c4b40, {{89.6, 621.6}, {19.8, 19.5}}, label: '19'
+                                  StaticText, 0x1082c4c80, {{140.3, 621.6}, {19.8, 19.5}}, label: '20'
+                                  StaticText, 0x1082c4dc0, {{191.1, 621.6}, {19.8, 19.5}}, label: '21'
+                                  StaticText, 0x1082c4f00, {{241.8, 621.6}, {19.8, 19.5}}, label: '22'
+                                  StaticText, 0x1082c5040, {{292.6, 621.6}, {19.8, 19.5}}, label: '23'
+                                  StaticText, 0x1082c5180, {{343.3, 621.6}, {19.8, 19.5}}, label: '24'
+                                Button, 0x1082c52c0, {{23.4, 656.4}, {355.3, 42.2}}, label: 'Week of January 25, 2027', value: A task's date: Jan...
+                                  StaticText, 0x1082c5400, {{38.8, 667.7}, {19.8, 19.5}}, label: '25'
+                                  StaticText, 0x1082c5540, {{89.6, 667.7}, {19.8, 19.5}}, label: '26'
+                                  StaticText, 0x1082c5680, {{140.3, 667.7}, {19.8, 19.5}}, label: '27'
+                                  StaticText, 0x1082c57c0, {{191.1, 667.7}, {19.8, 19.5}}, label: '28'
+                                  StaticText, 0x1082c5900, {{241.8, 667.7}, {19.8, 19.5}}, label: '29'
+                                  StaticText, 0x1082c5a40, {{292.6, 667.7}, {19.8, 19.5}}, label: '30'
+                                  StaticText, 0x1082c5b80, {{343.3, 667.7}, {19.8, 19.5}}, label: '31'
+                                StaticText, 0x1082c5cc0, {{29.1, 725.5}, {112.3, 19.5}}, label: 'February 2027'
+                                StaticText, 0x1082c5e00, {{43.9, 752.7}, {9.6, 12.8}}, label: 'M'
+                                StaticText, 0x1082c5f40, {{96.0, 752.7}, {7.0, 12.8}}, label: 'T'
+                                StaticText, 0x1082c6080, {{145.0, 752.7}, {10.6, 12.8}}, label: 'W'
+                                StaticText, 0x1082c61c0, {{197.5, 752.7}, {7.0, 12.8}}, label: 'T'
+                                StaticText, 0x1082c6300, {{248.6, 752.7}, {6.4, 12.8}}, label: 'F'
+                                StaticText, 0x1082c6440, {{298.8, 752.7}, {7.4, 12.8}}, label: 'S'
+                                StaticText, 0x1082c6580, {{349.6, 752.7}, {7.4, 12.8}}, label: 'S'
+                                Button, 0x1082c66c0, {{23.4, 769.3}, {355.3, 42.2}}, label: 'Week of February 1, 2027'
+                                  StaticText, 0x1082c6800, {{43.8, 780.7}, {9.9, 19.5}}, label: '1'
+                                  StaticText, 0x1082c6940, {{94.5, 780.7}, {9.9, 19.5}}, label: '2'
+                                  StaticText, 0x1082c6a80, {{145.3, 780.7}, {9.9, 19.5}}, label: '3'
+                                  StaticText, 0x1082c6bc0, {{196.0, 780.7}, {9.9, 19.5}}, label: '4'
+                                  StaticText, 0x1082c6d00, {{246.8, 780.7}, {9.9, 19.5}}, label: '5'
+                                  StaticText, 0x1082c6e40, {{297.5, 780.7}, {9.9, 19.5}}, label: '6'
+                                  StaticText, 0x1082c6f80, {{348.3, 780.7}, {9.9, 19.5}}, label: '7'
+                                Button, 0x1082c70c0, {{23.4, 815.4}, {355.3, 42.2}}, label: 'Week of February 8, 2027', value: Tasks' dates: Febr...
+                                  StaticText, 0x1082c7200, {{43.8, 826.8}, {9.9, 19.5}}, label: '8'
+                                  StaticText, 0x1082c7340, {{94.5, 826.8}, {9.9, 19.5}}, label: '9'
+                                  StaticText, 0x1082c7480, {{140.3, 826.8}, {19.8, 19.5}}, label: '10'
+                                  StaticText, 0x1082c75c0, {{191.1, 826.8}, {19.8, 19.5}}, label: '11'
+                                  StaticText, 0x1082c7700, {{241.8, 826.8}, {19.8, 19.5}}, label: '12'
+                                  StaticText, 0x1082c7840, {{292.6, 826.8}, {19.8, 19.5}}, label: '13'
+                                  StaticText, 0x1082c7980, {{343.3, 826.8}, {19.8, 19.5}}, label: '14'
+                                Button, 0x1082c7ac0, {{23.4, 861.5}, {355.3, 42.2}}, label: 'Week of February 15, 2027', value: A task's date: Feb...
+                                  StaticText, 0x1082c7c00, {{38.8, 872.9}, {19.8, 19.5}}, label: '15'
+                                  StaticText, 0x1082c7d40, {{89.6, 872.9}, {19.8, 19.5}}, label: '16'
+                                  StaticText, 0x1082c7e80, {{140.3, 872.9}, {19.8, 19.5}}, label: '17'
+                                  StaticText, 0x1082a8000, {{191.1, 872.9}, {19.8, 19.5}}, label: '18'
+                                  StaticText, 0x1082a8140, {{241.8, 872.9}, {19.8, 19.5}}, label: '19'
+                                  StaticText, 0x1082a8280, {{292.6, 872.9}, {19.8, 19.5}}, label: '20'
+                                  StaticText, 0x1082a83c0, {{343.3, 872.9}, {19.8, 19.5}}, label: '21'
+                                Button, 0x1082a8500, {{23.4, 907.6}, {355.3, 42.2}}, label: 'Week of February 22, 2027', value: Tasks' dates: Febr...
+                                  StaticText, 0x1082a8640, {{38.8, 919.0}, {19.8, 19.5}}, label: '22'
+                                  StaticText, 0x1082a8780, {{89.6, 919.0}, {19.8, 19.5}}, label: '23'
+                                  StaticText, 0x1082a88c0, {{140.3, 919.0}, {19.8, 19.5}}, label: '24'
+                                  StaticText, 0x1082a8a00, {{191.1, 919.0}, {19.8, 19.5}}, label: '25'
+                                  StaticText, 0x1082a8b40, {{241.8, 919.0}, {19.8, 19.5}}, label: '26'
+                                  StaticText, 0x1082a8c80, {{292.6, 919.0}, {19.8, 19.5}}, label: '27'
+                                  StaticText, 0x1082a8dc0, {{343.3, 919.0}, {19.8, 19.5}}, label: '28'
+                                StaticText, 0x1082a8f00, {{29.1, 976.7}, {91.5, 19.5}}, label: 'March 2027'
+                                StaticText, 0x1082a9040, {{43.9, 1003.9}, {9.6, 12.8}}, label: 'M'
+                                StaticText, 0x1082a9180, {{96.0, 1003.9}, {7.0, 12.8}}, label: 'T'
+                                StaticText, 0x1082a92c0, {{145.0, 1003.9}, {10.6, 12.8}}, label: 'W'
+                                StaticText, 0x1082a9400, {{197.5, 1003.9}, {7.0, 12.8}}, label: 'T'
+                                StaticText, 0x1082a9540, {{248.6, 1003.9}, {6.4, 12.8}}, label: 'F'
+                                StaticText, 0x1082a9680, {{298.8, 1003.9}, {7.4, 12.8}}, label: 'S'
+                                StaticText, 0x1082a97c0, {{349.6, 1003.9}, {7.4, 12.8}}, label: 'S'
+                                Button, 0x1082a9900, {{23.4, 1020.6}, {355.3, 42.2}}, label: 'Week of March 1, 2027'
+                                  StaticText, 0x1082a9a40, {{43.8, 1032.0}, {9.9, 19.5}}, label: '1'
+                                  StaticText, 0x1082a9b80, {{94.5, 1032.0}, {9.9, 19.5}}, label: '2'
+                                  StaticText, 0x1082a9cc0, {{145.3, 1032.0}, {9.9, 19.5}}, label: '3'
+                                  StaticText, 0x1082a9e00, {{196.0, 1032.0}, {9.9, 19.5}}, label: '4'
+                                  StaticText, 0x1082a9f40, {{246.8, 1032.0}, {9.9, 19.5}}, label: '5'
+                                  StaticText, 0x1082aa080, {{297.5, 1032.0}, {9.9, 19.5}}, label: '6'
+                                  StaticText, 0x1082aa1c0, {{348.3, 1032.0}, {9.9, 19.5}}, label: '7'
+                                Button, 0x1082aa300, {{23.4, 1066.7}, {355.3, 42.2}}, label: 'Week of March 8, 2027', value: Tasks' dates: Marc...
+                                  StaticText, 0x1082aa440, {{43.8, 1078.0}, {9.9, 19.5}}, label: '8'
+                                  StaticText, 0x1082aa580, {{94.5, 1078.0}, {9.9, 19.5}}, label: '9'
+                                  StaticText, 0x1082aa6c0, {{140.3, 1078.0}, {19.8, 19.5}}, label: '10'
+                                  StaticText, 0x1082aa800, {{191.1, 1078.0}, {19.8, 19.5}}, label: '11'
+                                  StaticText, 0x1082aa940, {{241.8, 1078.0}, {19.8, 19.5}}, label: '12'
+                                  StaticText, 0x1082aaa80, {{292.6, 1078.0}, {19.8, 19.5}}, label: '13'
+                                  StaticText, 0x1082aabc0, {{343.3, 1078.0}, {19.8, 19.5}}, label: '14'
+                                Button, 0x1082aad00, {{23.4, 1112.8}, {355.3, 42.2}}, label: 'Week of March 15, 2027'
+                                  StaticText, 0x1082aae40, {{38.8, 1124.1}, {19.8, 19.5}}, label: '15'
+                                  StaticText, 0x1082aaf80, {{89.6, 1124.1}, {19.8, 19.5}}, label: '16'
+                                  StaticText, 0x1082ab0c0, {{140.3, 1124.1}, {19.8, 19.5}}, label: '17'
+                                  StaticText, 0x1082ab200, {{191.1, 1124.1}, {19.8, 19.5}}, label: '18'
+                                  StaticText, 0x1082ab340, {{241.8, 1124.1}, {19.8, 19.5}}, label: '19'
+                                  StaticText, 0x1082ab480, {{292.6, 1124.1}, {19.8, 19.5}}, label: '20'
+                                  StaticText, 0x1082ab5c0, {{343.3, 1124.1}, {19.8, 19.5}}, label: '21'
+                                Button, 0x1082ab700, {{23.4, 1158.9}, {355.3, 42.2}}, label: 'Week of March 22, 2027', value: Tasks' dates: Marc...
+                                  StaticText, 0x1082ab840, {{38.8, 1170.2}, {19.8, 19.5}}, label: '22'
+                                  StaticText, 0x1082ab980, {{89.6, 1170.2}, {19.8, 19.5}}, label: '23'
+                                  StaticText, 0x1082abac0, {{140.3, 1170.2}, {19.8, 19.5}}, label: '24'
+                                  StaticText, 0x1082abc00, {{191.1, 1170.2}, {19.8, 19.5}}, label: '25'
+                                  StaticText, 0x1082abd40, {{241.8, 1170.2}, {19.8, 19.5}}, label: '26'
+                                  StaticText, 0x1082abe80, {{292.6, 1170.2}, {19.8, 19.5}}, label: '27'
+                                  StaticText, 0x1082b4000, {{343.3, 1170.2}, {19.8, 19.5}}, label: '28'
+                                Button, 0x1082b4140, {{23.4, 1205.0}, {355.3, 42.2}}, label: 'Week of March 29, 2027', value: A task's date: Mar...
+                                  StaticText, 0x1082b4280, {{38.8, 1216.3}, {19.8, 19.5}}, label: '29'
+                                  StaticText, 0x1082b43c0, {{89.6, 1216.3}, {19.8, 19.5}}, label: '30'
+                                  StaticText, 0x1082b4500, {{140.3, 1216.3}, {19.8, 19.5}}, label: '31'
+                            Other, 0x1082b4640, {{8.0, 415.0}, {386.0, 451.0}}
+                              Other, 0x1082b4780, {{8.0, 415.0}, {386.0, 105.6}}
+                            Other, 0x1082b48c0, {{8.0, 415.0}, {386.0, 451.0}}
+                              Other, 0x1082b4a00, {{8.0, 415.0}, {386.0, 105.6}}
+                            Other, 0x1082b4b40, {{362.3, 482.2}, {28.8, 331.9}}, label: 'Vertical scroll bar, 17 pages', value: 7%
+                              Other, 0x1082b4c80, {{388.2, 506.9}, {2.9, 34.6}}
+                            Other, 0x1082b4dc0, {{362.3, 482.2}, {28.8, 331.9}}, label: 'Vertical scroll bar, 17 pages', value: 7%
+                              Other, 0x1082b4f00, {{388.2, 506.9}, {2.9, 34.6}}
+                  Toolbar, 0x1082b5040, {{8.0, 415.0}, {386.0, 451.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                    Other, 0x1082b5180, {{8.0, 415.0}, {386.0, 451.0}}
+          Other, 0x1082b52c0, {{8.0, 415.0}, {386.0, 451.0}}
+            Other, 0x1082b5400, {{8.0, 415.0}, {386.0, 451.0}}
+              Other, 0x1082b5540, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x1082b5680, {{8.0, 415.0}, {386.0, 451.0}}
+                  Other, 0x1082b57c0, {{8.0, 415.0}, {386.0, 451.0}}
+                    Other, 0x1082b5900, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x1082b5a40, {{8.0, 415.0}, {386.0, 451.0}}
+                  Other, 0x1082b5b80, {{8.0, 415.0}, {386.0, 451.0}}
+Path to element:
+ →Application, 0x10822a6c0, pid: 24001, label: 'Tasquel'
+Query chain:
+ →Find: Target Application 'com.symonym.Tasquel'
+  Output: {
+    Application, 0x1082b5cc0, pid: 24001, label: 'Tasquel'
+  }
+)
