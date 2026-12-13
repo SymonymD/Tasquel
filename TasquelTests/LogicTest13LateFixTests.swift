@@ -324,8 +324,12 @@ struct LogicTest13LateFixTests {
         p.pass(days: 8)  // Tue Nov 3
         #expect(p.find("PTA", in: "Kids") != nil, "on its day")
         p.pass(days: 2)
-        #expect(!p.store.comingUp(after: p.week).filter { $0.task.title.hasPrefix("PTA") }.isEmpty || p.find("PTA", in: "Kids") != nil,
-                "December's meeting is coming")
+        let comes = p.find("PTA", in: "Kids") != nil || (1...5).contains { k in
+            p.view(weeksAhead: k)
+            defer { p.viewToday() }
+            return p.find("PTA", in: "Kids") != nil
+        }
+        #expect(comes, "December's meeting is coming")
         p.checkAll("10a, after Nov 3")
     }
 

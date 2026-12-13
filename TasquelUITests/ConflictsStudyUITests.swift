@@ -69,20 +69,7 @@ final class ConflictsStudyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(named).firstMatch.exists)
         shot("dated")
 
-        // Coming Up: the bill and its next ones.
-        app.buttons["Week days"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Week panel"].waitForExistence(timeout: 3))
-        let comingUp = app.buttons["Later"].firstMatch
-        XCTAssertTrue(comingUp.exists)
-        comingUp.tap()
-        Thread.sleep(forTimeInterval: 0.6)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "coming up, soonest first")).firstMatch.exists)
-        let shows = app.buttons.matching(NSPredicate(format: "identifier ==[c] %@", "Show pay electric bill"))
-        XCTAssertEqual(shows.count, 1, "a monthly bill once, its next date")
-        shot("coming-up")
         // Its next one, January's, is shown ahead in its week.
-        app.buttons["Week days"].tap()
-        Thread.sleep(forTimeInterval: 0.6)
         for _ in 0..<7 { app.buttons["Next week"].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.5) }
         let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
         let moved = NSPredicate { _, _ in title.label.contains("Jan") }

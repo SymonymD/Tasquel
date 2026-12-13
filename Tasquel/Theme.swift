@@ -610,6 +610,71 @@ struct RetroPopoverBackground: ViewModifier {
     }
 }
 
+/// A task's pop-ups (its options, its date's calendar), from inside them: kept clear of the
+/// floating bottom bar (`bottomClearance`, the bar's height from the screen's bottom edge; 0
+/// while the keyboard hides it). Over a row low on the screen iOS put the options down to the
+/// home indicator, their Move and Done under the bar's Edit: Jordan's Done opened Edit mode
+/// (the switcher study of 2026-12-12). SwiftUI's popover has no say in it, so its presentation
+/// controller is told (`popoverLayoutMargins`).
+struct TaskPopoverPlacement: UIViewRepresentable {
+    let bottomClearance: CGFloat
+    /// Above or below what it's from, never beside: only a day mark's options (`whenOnly`).
+    var aboveOrBelow = false
+
+    func makeUIView(context: Context) -> PlacementView { PlacementView() }
+
+    func updateUIView(_ view: PlacementView, context: Context) {
+        view.bottomClearance = bottomClearance
+        view.aboveOrBelow = aboveOrBelow
+        view.apply()
+    }
+
+    final class PlacementView: UIView {
+        var bottomClearance: CGFloat = 0
+        var aboveOrBelow = false
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            apply()
+        }
+
+        func apply() {
+            guard window != nil, let popover = popoverController else { return }
+            // The margins count from the safe area's edges (the bar's height from the screen's),
+            // and once set they're taken as they are: the system's 10 on the sides kept, and
+            // nothing more at the bottom while the keyboard is up (the bar gone).
+            let safeBottom = window?.safeAreaInsets.bottom ?? 0
+            let bottom = bottomClearance > 0 ? max(bottomClearance - safeBottom + 8, 0) : 0
+            let margins = UIEdgeInsets(top: 0, left: 10, bottom: bottom, right: 10)
+            // A day mark's: above or below it, never beside: there iOS squeezed it into the room
+            // right of the mark, its calendar and time cut off at the screen's edge (once the
+            // options grew a Reminder and Time row, the user's design, 2026-12-13, on a 17 Pro;
+            // on an SE before that). Not for the others: held above or below, the add row's
+            // options lost the height Custom… needs, Set off the screen.
+            let arrows: UIPopoverArrowDirection = aboveOrBelow ? [.up, .down] : .any
+            if popover.popoverLayoutMargins != margins || popover.permittedArrowDirections != arrows {
+                popover.popoverLayoutMargins = margins
+                popover.permittedArrowDirections = arrows
+                popover.containerView?.setNeedsLayout()
+            }
+        }
+
+        /// The popover this view is shown in, if it's one (at accessibility sizes it's a sheet).
+        private var popoverController: UIPopoverPresentationController? {
+            var responder: UIResponder? = self
+            while let next = responder?.next {
+                if let controller = next as? UIViewController {
+                    let presented = sequence(first: controller, next: \.parent).reduce(controller) { $1 }
+                    guard presented.modalPresentationStyle == .popover, presented.presentingViewController != nil else { return nil }
+                    return presented.popoverPresentationController
+                }
+                responder = next
+            }
+            return nil
+        }
+    }
+}
+
 // MARK: - Segments
 
 /// A two- or three-way switch (Date | Week, Week | Day, Events | Weeks): the system's

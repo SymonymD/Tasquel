@@ -204,7 +204,7 @@ struct CodeReviewRollUpTests {
 
 @MainActor
 struct CodeReviewReminderTests {
-    @Test("CR7: a monthly bill and any Carry Over date are \"due\"; a One-Time date and a Repeating task's still expire")
+    @Test("CR7: a monthly bill and a Carry Over date that doesn't repeat are \"due\"; other dates are a day they're on")
     func dueOnlyForBills() throws {
         let d = CRDay(2099, 11, 26)
         func dated(_ title: String, mode: TaskMode = .carryOver, type: TaskType = .checkbox, repeats: DateRepeat) throws {
@@ -218,12 +218,13 @@ struct CodeReviewReminderTests {
         try dated("Water filter", mode: .repeating, repeats: .monthly)
         let titles = d.store.expiryReminders.map(\.title)
         #expect(titles.contains("Rent is due tomorrow"))
-        // A Carry Over task's date is a deadline since 2026-12-08, a goal's too.
-        #expect(titles.contains("Gift is due tomorrow"), "\(titles)")
-        #expect(titles.contains("Savings is due tomorrow"), "\(titles)")
+        // A Carry Over date that repeats and isn't a bill gives way to its next one, so it's a
+        // day it's on (the user, 2026-12-13: "Jack's birthday is due tomorrow"), a goal's too.
+        #expect(titles.contains("Gift is tomorrow"), "\(titles)")
+        #expect(titles.contains("Savings is tomorrow"), "\(titles)")
         try dated("Card", mode: .oneTime, repeats: .yearly)
-        #expect(d.store.expiryReminders.map(\.title).contains("Card expires tomorrow"))
-        #expect(titles.contains("Water filter expires tomorrow"), "\(titles)")
+        #expect(d.store.expiryReminders.map(\.title).contains("Card is tomorrow"))
+        #expect(titles.contains("Water filter is tomorrow"), "\(titles)")
     }
 }
 

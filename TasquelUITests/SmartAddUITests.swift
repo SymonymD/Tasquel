@@ -352,7 +352,7 @@ final class SmartAddUITests: XCTestCase {
         if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
         sleep(1)
         let thisWeek = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch.label
-        let dated = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Exam", "expires in 20 days")).firstMatch
+        let dated = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Exam", "due in 20 days")).firstMatch
         XCTAssertTrue(dated.waitForExistence(timeout: 5), "the date is its last day")
         XCTAssertTrue(app.staticTexts["Exam"].exists, "the date leaves the name")
         XCTAssertFalse(app.buttons["Moved OK"].exists, "it stays here")
@@ -373,7 +373,7 @@ final class SmartAddUITests: XCTestCase {
         let moved = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "“Exam” moved here, to the week of its date")).firstMatch
         XCTAssertTrue(moved.waitForExistence(timeout: 5), "its date's week, with a note")
         XCTAssertTrue(app.staticTexts["Exam"].exists, "the date leaves the name")
-        let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Exam", "expires in 20 days")).firstMatch
+        let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Exam", "due in 20 days")).firstMatch
         XCTAssertTrue(checkbox.exists, "and is its last day")
         XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].exists, "one-time there")
 

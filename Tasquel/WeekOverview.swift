@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Week Overview
 
-/// The four groups the week's drop-down (`WeekPanel`, from the day strip) shows one at a
+/// The five groups the week's drop-down (`WeekPanel`, from the day strip) shows one at a
 /// time (the user, 2026-11-22: the This Week sheet listed every task by day, "way too much";
 /// "limit the information provided to" these, "with tasks with date expirations current week
 /// as default").
@@ -16,10 +16,11 @@ enum WeekGroup: String, CaseIterable, Identifiable {
     case oneTime
     /// Carry-over tasks still to do (not goals).
     case carryOver
-    /// Dated after the week, still to do, soonest first, with the next ones of dates that
-    /// repeat: a future log (Dana and Nadia, the conflicts study, 2026-11-25: Todoist's Upcoming
-    /// and the bullet journal's future log; it was in the 1.2 plan's step 4).
-    case comingUp
+    /// Tasks skipped in the week, with Bring Back (`ChecklistStore.skipped(in:)`; the user,
+    /// 2026-12-13: "replace 'Later' in the week sheet dropdown with 'Skipped' and store skipped
+    /// tasks there"). Later, dated after the week, was here from the conflicts study of
+    /// 2026-11-25 until then.
+    case skipped
 
     var id: String { rawValue }
 
@@ -29,8 +30,7 @@ enum WeekGroup: String, CaseIterable, Identifiable {
         case .goals: "Goals"
         case .oneTime: "One-Time"
         case .carryOver: "Carry Over"
-        // (Short: "Coming Up" and "Carry Over" were cut to "Coming…" and "Carry O…" side by side.)
-        case .comingUp: "Later"
+        case .skipped: "Skipped"
         }
     }
 
@@ -39,6 +39,8 @@ enum WeekGroup: String, CaseIterable, Identifiable {
         switch self {
         case .oneTime: "Once"
         case .carryOver: "Carry"
+        // ("Skipped" was cut to "Skipp…" on an SE, 2026-12-13.)
+        case .skipped: "Skips"
         default: title
         }
     }
@@ -50,7 +52,7 @@ enum WeekGroup: String, CaseIterable, Identifiable {
         // (ONE-TIME shrank smaller than its neighbors to fit: the regression review.)
         case .oneTime: "ONCE"
         case .carryOver: "CARRY"
-        case .comingUp: "LATER"
+        case .skipped: "SKIPS"
         }
     }
 }
@@ -65,7 +67,7 @@ struct WeekOverview: Equatable {
         let categoryName: String
         let symbol: String
         let task: ChecklistTask
-        /// The week it's in, for one in another week than the page's (Coming Up).
+        /// The week it's in, for one in another week than the page's (Search).
         var weekStart: DayKey? = nil
         var id: UUID { task.id }
     }
@@ -74,7 +76,6 @@ struct WeekOverview: Equatable {
     var goals: [Item] = []
     var oneTime: [Item] = []
     var carryOver: [Item] = []
-    var comingUp: [Item] = []
 
     func items(_ group: WeekGroup) -> [Item] {
         switch group {
@@ -82,7 +83,8 @@ struct WeekOverview: Equatable {
         case .goals: goals
         case .oneTime: oneTime
         case .carryOver: carryOver
-        case .comingUp: comingUp
+        // (Skips aren't tasks in the week: `ChecklistStore.skipped(in:)`.)
+        case .skipped: []
         }
     }
 }
@@ -133,6 +135,12 @@ struct WeekRollUp: Equatable {
     /// For one that ran out and repeats by its date, the next one's date (`placeNextDates`
     /// put it in its week): "back Jan 15".
     var backOn: [UUID: DayKey] = [:]
+    /// Dates of a repeat missed: a late one that gave way to its next (`givesWayIn`), and
+    /// dates gone by while the app wasn't opened (`Week.missedDates`): "missed Dec 23, 26".
+    var missed: [UUID: [DayKey]] = [:]
+    /// Those of `missed` noted while the app wasn't opened: no task in any week, so Bring
+    /// makes one (`ChecklistStore.bringMissed`).
+    var notedMissed: Set<UUID> = []
 
     /// Every goal last week, met or not, with how far it got: a week of effort on goals not
     /// met said "0 done · Nothing checked off" or nothing at all (Walt and Dev, the goals
@@ -180,7 +188,10 @@ extension ChecklistStore {
                 let item = WeekOverview.Item(categoryID: card.id, categoryName: card.name, symbol: card.symbol, task: task)
                 if let day = task.dueDay(inWeekStarting: week.startDay, firstWeekday: firstWeekday), day <= last,
                    day >= first || task.isLate(inWeekStarting: week.startDay, firstWeekday: firstWeekday, today: currentDay) {
-                    dated.append((day, item))
+                    // A date gone by sorts by that date, ahead of the rest: by the weekday it
+                    // kept, a late copy sat under this Thursday, below today (bug 11, Theo,
+                    // the switcher study of 2026-12-12).
+                    dated.append((task.expiresOn.map { $0 < first ? $0 : day } ?? day, item))
                 } else if task.isOverdue(today: currentDay), isCurrentWeek(week), let date = task.expiresOn {
                     // An unpaid bill carried from an earlier week: late, ahead of the rest.
                     dated.append((date, item))
@@ -203,73 +214,7 @@ extension ChecklistStore {
         overview.dates = dated.enumerated()
             .sorted { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }
             .map(\.element.item)
-        // (Coming Up is worked out only when it's shown: `comingUp(after:)`.)
         return overview
-    }
-
-    /// Tasks dated after `week` (or after this week, for a past one), still to do, soonest
-    /// first, each with the week it's in: a task and its carried copies once, in the first of
-    /// those weeks from `week` on, and a date that repeats once, its soonest (the next one
-    /// shown where it'll come, `withNextDates`, when that's the soonest): a year of a monthly
-    /// bill was twelve rows. At most 60.
-    func comingUp(after week: Week) -> [WeekOverview.Item] {
-        let thisWeek = weekStartDay(containing: currentDate)
-        let from = max(week.startDay, thisWeek)
-        let after = from.adding(days: 6)
-        let horizon = currentDay.adding(days: 400)
-        let lines = TaskLines(weeks)
-        // Later weeks as they will be once caught up (`weekAsItWillBe`), not as saved: a task
-        // deleted this week stayed in Later, from next week's saved copy, until that week came
-        // (Zoe, the 2026-12-01 study).
-        var memo: [DayKey: Week] = [:]
-        var found: [(date: DayKey, item: WeekOverview.Item)] = []
-        var seen: Set<String> = []
-        // Lines that repeat by date already listed (by their card and name).
-        var repeating: Set<String> = []
-        let repeatKey = { (card: String, title: String) in "\(card.lowercased())|\(DuplicateNames.key(title))" }
-        for saved in weeks.sorted(by: { $0.startDay < $1.startDay }) where saved.startDay >= from {
-            let shown = saved.startDay > thisWeek ? withNextDates(weekAsItWillBe(startingOn: saved.startDay, &memo, lines: lines)) : saved
-            for card in sortedCategories(shown.categories) {
-                for task in card.orderedTasks(firstWeekday: firstWeekday) {
-                    guard let date = task.expiresOn, date > after, date <= horizon,
-                          !(task.taskType == .goal ? task.goalWasMet : task.isCompleted) else { continue }
-                    let key = "\(lines.first(of: task.id))|\(date)"
-                    guard seen.insert(key).inserted else { continue }
-                    if task.dateRepeat != nil {
-                        guard repeating.insert(repeatKey(card.name, task.title)).inserted else { continue }
-                    }
-                    found.append((date, WeekOverview.Item(categoryID: card.id, categoryName: card.name, symbol: card.symbol,
-                                                          task: task, weekStart: saved.startDay)))
-                }
-            }
-        }
-        // The next ones of dates that repeat, beyond the saved weeks: from the week each comes in.
-        for head in nextDateHeads() where !repeating.contains(repeatKey(head.category, head.task.title)) {
-            guard head.task.dateRepeat != nil, var date = head.task.expiresOn else { continue }
-            for _ in 0..<60 {
-                guard let next = head.task.nextRepeatDate(after: date) else { break }
-                guard next <= horizon else { break }
-                defer { date = next }
-                guard next > after else { continue }
-                let placed = max(weekOfDate(date.adding(days: 1)), thisWeek)
-                let comes = head.task.syncMode == .oneTime ? weekOfDate(next) : max(head.task.comesBack(before: next).map(weekOfDate) ?? placed, placed)
-                let shown = previewWeek(for: midweek(max(comes, from)))
-                guard let card = shown.categories.first(where: { $0.name.caseInsensitiveCompare(head.category) == .orderedSame }),
-                      let task = card.tasks.first(where: { $0.expiresOn == next && DuplicateNames.key($0.title) == DuplicateNames.key(head.task.title) })
-                else { continue }
-                let key = "\(lines.first(of: task.id))|\(next)"
-                guard !found.contains(where: { $0.date == next && DuplicateNames.key($0.item.task.title) == DuplicateNames.key(task.title)
-                                                && $0.item.categoryName.caseInsensitiveCompare(card.name) == .orderedSame }),
-                      seen.insert(key).inserted else { continue }
-                found.append((next, WeekOverview.Item(categoryID: card.id, categoryName: card.name, symbol: card.symbol,
-                                                      task: task, weekStart: shown.startDay)))
-                break
-            }
-        }
-        return found.enumerated()
-            .sorted { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }
-            .prefix(60)
-            .map(\.element.item)
     }
 
     /// The saved weeks Last Week covers, oldest first: every one from the week the app was last
@@ -301,8 +246,11 @@ extension ChecklistStore {
         // those: a carried "Budget review" hid last week's unfinished One-Time "Budget review ·
         // Thu" (Dana, the conflicts study, 2026-11-25).
         let sources = Set(([current] + covered).flatMap { $0.categories.flatMap { $0.tasks.compactMap { $0.carriedFrom ?? $0.repeatsFrom } } })
+        // Not a repeat's next one, or its late one placed here after a break (`placeNextDates`):
+        // the app's, not typed again, they hid the date missed last week (the switcher study of
+        // 2026-12-12).
         let namesHere = Set(current.categories.flatMap { card in
-            card.tasks.filter { $0.carriedFrom == nil && $0.repeatsFrom == nil }
+            card.tasks.filter { $0.carriedFrom == nil && $0.repeatsFrom == nil && $0.dateRepeat == nil && $0.givesWayIn == nil }
                 .map { "\(card.name.lowercased())|\($0.title.lowercased())" }
         })
         // After a break, goals are counted as they were used (the 1.2 logic test's 6: "2 goals
@@ -339,10 +287,38 @@ extension ChecklistStore {
                         rollUp.leftBehind.append(item)
                         if ranOut, let date = task.expiresOn {
                             rollUp.ranOut.insert(task.id)
-                            rollUp.backOn[task.id] = nextDate(of: task, after: date, inCardNamed: card.name)
+                            let next = nextDate(of: task, after: date, inCardNamed: card.name)
+                            rollUp.backOn[task.id] = next
+                            // A repeat's date: missed, and its next one comes.
+                            if task.givesWayIn != nil || next != nil { rollUp.missed[task.id] = [date] }
                         }
                     }
                 }
+            }
+        }
+        // Dates gone by while the app wasn't opened: noted in the week they were noticed in
+        // (`placeNextDates`), so those before it in its own Last Week, and those in it in the
+        // next one's.
+        for week in covered + [current] {
+            for noted in week.missedDates ?? [] {
+                let dates = noted.dates.filter { week.startDay == currentStart ? $0 < currentStart : $0 >= week.startDay }
+                guard let last = dates.last else { continue }
+                // The same task left behind already (its late one gave way): one row, every date.
+                if let same = rollUp.leftBehind.first(where: { $0.categoryName.caseInsensitiveCompare(noted.categoryName) == .orderedSame
+                    && DuplicateNames.key($0.task.title) == DuplicateNames.key(noted.task.title) && rollUp.missed[$0.id] != nil }) {
+                    rollUp.missed[same.id] = Array(Set((rollUp.missed[same.id] ?? []) + dates)).sorted()
+                    rollUp.backOn[same.id] = nextDate(of: same.task, after: last, inCardNamed: noted.categoryName)
+                    continue
+                }
+                let card = current.categories.first { $0.name.caseInsensitiveCompare(noted.categoryName) == .orderedSame }
+                var task = noted.task
+                task.expiresOn = dates.first
+                rollUp.leftBehind.append(WeekOverview.Item(categoryID: card?.id ?? UUID(), categoryName: card?.name ?? noted.categoryName,
+                                                           symbol: card?.symbol ?? "calendar", task: task))
+                rollUp.ranOut.insert(task.id)
+                rollUp.notedMissed.insert(task.id)
+                rollUp.missed[task.id] = dates
+                rollUp.backOn[task.id] = nextDate(of: task, after: last, inCardNamed: noted.categoryName)
             }
         }
         for card in sortedCategories(current.categories) {

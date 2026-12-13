@@ -67,12 +67,12 @@ final class LessClutterUITests: XCTestCase {
         XCTAssertTrue(options.waitForExistence(timeout: 3))
         XCTAssertFalse(options.isEnabled, "nothing typed")
         options.tap()
-        XCTAssertFalse(app.staticTexts["DAY"].waitForExistence(timeout: 2), "the options don't open")
+        XCTAssertFalse(app.buttons["Any day"].waitForExistence(timeout: 2), "the options don't open")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "and the keyboard stays")
         field.typeText("Stretch")
         XCTAssertTrue(options.isEnabled, "typed")
         options.tap()
-        XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3), "the options open")
+        XCTAssertTrue(app.buttons["Any day"].waitForExistence(timeout: 3), "the options open")
     }
 
     @MainActor

@@ -119,6 +119,8 @@ extension LogicPhone {
             case .monthlyWeekday? where places(n)?.count == 2: return []
             case .monthly?, .monthlyWeekday?: return [.weekBefore, .always]
             case .yearly?: return [.weekBefore, .monthBefore, .always]
+            // Every Week: hidden until its date's week, or there every week (the user, 2026-12-13).
+            case .everyDays? where n == 7: return [.weekOf, .always]
             case .everyDays?, .everyMonths?:
                 guard let c = count(kind, n) else { return [] }
                 let days = kind == .everyDays ? c : c * 30

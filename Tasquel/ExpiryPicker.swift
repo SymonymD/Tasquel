@@ -26,7 +26,9 @@ struct ExpiryPicker: View {
 
     /// One of the Repeat menu's items: a kind, and for Every Month on its weekday, its place.
     private enum RepeatItem: Hashable {
-        case never, everyTwoWeeks, monthly, weekday(Int), yearly
+        /// Every Week: every 7 days (`.everyDays` with 7; the user, 2026-12-13: a Repeating task
+        /// dated next week came back that week, then never; "add a 'Weekly' option").
+        case never, everyWeek, everyTwoWeeks, monthly, weekday(Int), yearly
         /// Every N Days or Every N Months with its number: only for a task that has it (Smart
         /// Add's "every 40 days"; the menu has no way to type one).
         case every(DateRepeat, Int)
@@ -58,6 +60,9 @@ struct ExpiryPicker: View {
     /// 31st's November date is the 30th (`monthlyItemLabel`).
     let currentRepeatDay: Int?
     let hideUntil: HideUntil?
+    /// The task is Repeating: a first date starts on Every Week, and Every Week has Hide Until's
+    /// Week Of (the user, 2026-12-13).
+    let isRepeating: Bool
     /// Whether Repeat is offered (not in a This week only card, which has no later weeks).
     let offersRepeat: Bool
     /// A late bill's date (`TaskOptionsPicker.lateSince`): while it's the one picked, the
@@ -136,8 +141,9 @@ struct ExpiryPicker: View {
          onRemove: @escaping () -> Void, onCancel: @escaping () -> Void, title: String = "Expires",
          noteFor: ((DayKey) -> String?)? = nil, asksRepeatAfter: DayKey? = nil,
          onRepeatUntil: ((_ lastDay: DayKey, _ wholeWeek: Bool) -> Void)? = nil,
-         reminder: Reminder? = nil) {
+         reminder: Reminder? = nil, isRepeating: Bool = false) {
         self.reminder = reminder
+        self.isRepeating = isRepeating
         self.title = title
         self.noteFor = noteFor
         self.asksRepeatAfter = asksRepeatAfter
@@ -162,8 +168,11 @@ struct ExpiryPicker: View {
         self.onCancel = onCancel
         _picked = State(initialValue: current)
         _wholeWeek = State(initialValue: current != nil && currentIsWeek)
-        _repeats = State(initialValue: current != nil && !currentIsWeek ? currentRepeat : nil)
-        _repeatWeek = State(initialValue: current.flatMap { currentIsWeek ? nil : currentRepeat?.week(currentRepeatWeek, for: $0) })
+        // A Repeating task's first date repeats every week on its day, from its week (the user,
+        // 2026-12-13: "no other instructions"); Never still makes the date its last week.
+        let firstWeekly = current == nil && isRepeating && offersRepeat
+        _repeats = State(initialValue: firstWeekly ? .everyDays : current != nil && !currentIsWeek ? currentRepeat : nil)
+        _repeatWeek = State(initialValue: firstWeekly ? 7 : current.flatMap { currentIsWeek ? nil : currentRepeat?.week(currentRepeatWeek, for: $0) })
         let calendar = Self.calendar(firstWeekday)
         let shown = (current ?? earliest).date(in: calendar)
         _month = State(initialValue: calendar.dateInterval(of: .month, for: shown)?.start ?? shown)
@@ -198,7 +207,7 @@ struct ExpiryPicker: View {
                 let shown = shownTime
                 TaskTimePage(time: shown?.time, alertMinutesBefore: shown?.alertMinutesBefore, alertAt: shown?.alertAt,
                              hasDay: reminder.hasDay || date != nil, hasDate: date != nil,
-                             customDefault: TaskOptionsPicker.customAlertDefault(date: date, today: today),
+                             customDay: date, today: today,
                              theme: theme, rc: rc,
                              onSet: { time, alert, custom in
                                  reminderDraft = TimeDraft(time: time, alertMinutesBefore: alert, alertAt: custom)
@@ -222,19 +231,43 @@ struct ExpiryPicker: View {
     }
 
     /// Compact: above a task in the middle of the screen it has about 400pt. The month scrolls
-    /// if even that's too tall (large text); the summary and buttons stay.
+    /// if even that's too tall (large text); the summary and buttons stay. Squeezed past the
+    /// month's name and two of its weeks, the whole page scrolls instead: the month scrolling
+    /// alone was squeezed to nothing, a pop-up of its title, summary and buttons with no days
+    /// (Marcus, the switcher study of 2026-12-12).
+    /// Scrolling, either way, it opens with the picked day's week in view (`showPickedWeek`).
     private var calendarPage: some View {
+        ViewThatFits(in: .vertical) {
+            calendarPage(month: monthGrid)
+            ScrollViewReader { proxy in
+                // (Room for the picked day's circle, a little taller than its row, at the ends.)
+                calendarPage(month: ScrollView { monthGrid.padding(.vertical, 4) }
+                    .frame(minHeight: monthLeast, idealHeight: monthLeast, maxHeight: .infinity)
+                    .task { await showPickedWeek(proxy) })
+            }
+            ScrollViewReader { proxy in
+                ScrollView { calendarPage(month: monthGrid) }
+                    .task { await showPickedWeek(proxy) }
+            }
+        }
+        .frame(minWidth: 300, maxWidth: 360)
+        // Clear of the bottom bar (the switcher study of 2026-12-12).
+        .background { TaskPopoverPlacement(bottomClearance: bottomBar).allowsHitTesting(false) }
+    }
+
+    private func calendarPage(month: some View) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            ViewThatFits(in: .vertical) {
-                monthGrid
-                ScrollView { monthGrid }
-            }
+            month
             footer
         }
         .padding(14)
-        .frame(minWidth: 300, maxWidth: 360)
     }
+
+    /// The least of the month shown, scrolling: its name, the weekdays' letters and two weeks.
+    @ScaledMetric(relativeTo: .body) private var monthLeast: CGFloat = 130
+    /// The floating bottom bar's height (0 while the keyboard is up), for `TaskPopoverPlacement`.
+    @Environment(\.cardGridBottomBar) private var bottomBar
 
     /// "Expires" and Date | Week.
     private var header: some View {
@@ -243,8 +276,9 @@ struct ExpiryPicker: View {
                 .font(.system(.headline, design: design))
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityLabel(title == "Expires" ? "\(taskTitle) expires" : "\(taskTitle), until")
-                .accessibilityIdentifier(title)
+                .accessibilityLabel(title == "Expires" ? "\(taskTitle) expires" : title == "Due" ? "\(taskTitle), due" : "\(taskTitle)'s date")
+                // "Until", whatever it says ("Due", "On"): UI tests find the calendar by it.
+                .accessibilityIdentifier(title == "Expires" ? title : "Until")
             Spacer(minLength: 0)
             ThemedSegments(options: [false, true], selection: $wholeWeek, title: { $0 ? "Week" : "Date" },
                            theme: theme, rc: rc, label: "Pick a")
@@ -256,8 +290,24 @@ struct ExpiryPicker: View {
         VStack(spacing: 2) {
             monthHeader
             weekdayHeader
-            ForEach(weekStarts, id: \.self) { start in weekRow(start) }
+            ForEach(weekStarts, id: \.self) { start in
+                weekRow(start)
+                    // What `showPickedWeek` scrolls to: the week and 6pt above and below it, for
+                    // the picked day's circle, a little taller than its row at Accessibility L
+                    // (scrolled to the week itself, the circle was cut flat at its foot).
+                    .background { Color.clear.id(DayKey(start, in: calendar)).padding(.vertical, -6) }
+            }
         }
+    }
+
+    /// The picked day's week (else the first day that can be picked's), scrolled the least that
+    /// shows it, once laid out: at Accessibility L, a sheet then, the month scrolled and a Dec 28
+    /// date's week opened below the fold (the study of 2026-12-13, in Retro).
+    private func showPickedWeek(_ proxy: ScrollViewProxy) async {
+        await Task.yield()
+        let day = picked ?? earliest
+        let start = Week.startOfWeek(containing: day.date(in: calendar), firstWeekday: firstWeekday)
+        proxy.scrollTo(DayKey(start, in: calendar), anchor: nil)
     }
 
     /// What's picked, and Remove (once one is set), Cancel and Set.
@@ -283,21 +333,26 @@ struct ExpiryPicker: View {
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 16) {
-                if current != nil {
-                    // "Remove" alone read as removing the task: an ✕ and the word Date.
-                    Button(role: .destructive, action: onRemove) {
-                        Label("Date", systemImage: "xmark")
-                            .labelStyle(.titleAndIcon)
+            // At accessibility sizes Set takes the whole width under ✕ Date and Cancel, which go
+            // under each other too where they don't fit side by side (at Accessibility L, in one
+            // row "✕ Date" broke into "Dat/e": Linda, the switcher study of 2026-12-12). One Set
+            // whatever the layout, for its dialog.
+            let stacks = dynamicTypeSize.isAccessibilitySize
+            (stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 16))) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        removeButton
+                        Spacer(minLength: 0)
+                        // Cancel in words, Set filled (the review's B2: Cancel was blue here and black on
+                        // the time page, Set grey here and black there).
+                        CancelButton(theme: theme, rc: rc, action: onCancel)
                     }
-                    .foregroundStyle(Theme.destructive(theme))
-                    .accessibilityLabel("Remove date")
+                    VStack(alignment: .leading, spacing: 8) {
+                        removeButton
+                        CancelButton(theme: theme, rc: rc, action: onCancel)
+                    }
                 }
-                Spacer(minLength: 0)
-                // Cancel in words, Set filled (the review's B2: Cancel was blue here and black on
-                // the time page, Set grey here and black there).
-                CancelButton(theme: theme, rc: rc, action: onCancel)
-                PrimaryButton(title: "Set", theme: theme, rc: rc, isEnabled: canSet) {
+                PrimaryButton(title: "Set", theme: theme, rc: rc, fills: stacks, isEnabled: canSet) {
                     guard let picked, dateChanged else {
                         // Only the reminder or Hide Until changed: saved, and closed as Cancel closes.
                         saveReminder()
@@ -333,6 +388,19 @@ struct ExpiryPicker: View {
         }
     }
 
+    /// ✕ Date, once a date is set: "Remove" alone read as removing the task.
+    @ViewBuilder
+    private var removeButton: some View {
+        if current != nil {
+            Button(role: .destructive, action: onRemove) {
+                Label("Date", systemImage: "xmark")
+                    .labelStyle(.titleAndIcon)
+            }
+            .foregroundStyle(Theme.destructive(theme))
+            .accessibilityLabel("Remove date")
+        }
+    }
+
     /// A one-time goal dated after its week, with no Every Month or Every Year: Set asks first.
     private var asksBeforeSetting: Bool {
         guard let picked, let after = asksRepeatAfter, onRepeatUntil != nil else { return false }
@@ -365,7 +433,27 @@ struct ExpiryPicker: View {
     /// where it isn't offered (`hideUntil` nil).
     private var hideChoices: [RepeatShows] {
         guard hideUntil != nil, !wholeWeek, let repeats else { return [] }
+        // Every Week: a Repeating task's, dated after this week (in this week both are the same).
+        if isEveryWeek { return isRepeating && datesWeekIsLater ? RepeatShows.choices(for: repeats, week: repeatWeek) : [] }
         return RepeatShows.choices(for: repeats, week: repeatWeek)
+    }
+
+    private var isEveryWeek: Bool { repeats == .everyDays && repeatWeek == 7 }
+
+    /// The day picked is after this week (today's).
+    private var datesWeekIsLater: Bool {
+        guard let picked else { return false }
+        return weekStart(of: picked) > weekStart(of: today)
+    }
+
+    private func weekStart(of day: DayKey) -> DayKey {
+        DayKey(Week.startOfWeek(containing: day.date(in: calendar), firstWeekday: firstWeekday), in: calendar)
+    }
+
+    /// A Hide Until choice's words: Week Of names the week, "Week of Dec 14".
+    private func showsLabel(_ shows: RepeatShows) -> String {
+        guard shows == .weekOf, let picked else { return shows.label }
+        return "Week of " + weekStart(of: picked).date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
     }
 
     /// The choice checked in the menu: the one picked here, else the task's, else the kind's
@@ -374,12 +462,15 @@ struct ExpiryPicker: View {
         guard let repeats, !hideChoices.isEmpty else { return nil }
         return RepeatShows.kept(showsPick, for: repeats, week: repeatWeek)
             ?? RepeatShows.kept(hideUntil?.shows, for: repeats, week: repeatWeek)
-            ?? RepeatShows.defaultChoice(for: repeats, week: repeatWeek)
+            ?? (isEveryWeek ? .weekOf : RepeatShows.defaultChoice(for: repeats, week: repeatWeek))
     }
 
     /// The choice picked here, for the repeat to be saved; nil when none was, or it isn't offered.
     private var hideUntilPick: RepeatShows? {
-        hideChoices.isEmpty ? nil : RepeatShows.kept(showsPick, for: repeats, week: repeatWeek)
+        guard !hideChoices.isEmpty else { return nil }
+        // Every Week's Week Of is picked unless Don't Hide is (none saved reads as a week
+        // before, so it's there every week).
+        return RepeatShows.kept(showsPick, for: repeats, week: repeatWeek) ?? (isEveryWeek ? shownShows : nil)
     }
 
     /// A choice picked that isn't the task's (its saved one, else the kind's default), or one that
@@ -407,9 +498,26 @@ struct ExpiryPicker: View {
     /// 2026-12-09: "remove the word 'repeat' and move the dropdown to the left side next to the
     /// repeat icon, then on the right side have a 'Reminder' button"). One line: above a task in
     /// the middle of the screen the popover has about 400pt.
+    /// Reminder goes under the repeat where the two don't fit side by side (at Accessibility L it
+    /// was cut off, "🔔 F": Linda, the switcher study of 2026-12-12).
     private var repeatAndReminderRow: some View {
-        HStack(spacing: 4) {
-            if showsRepeat {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                repeatPart
+                Spacer(minLength: 8)
+                if let reminder { reminderButton(reminder) }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                repeatPart
+                if let reminder { reminderButton(reminder) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var repeatPart: some View {
+        if showsRepeat {
+            HStack(spacing: 4) {
                 // Repeating's arrows, as Weekly's on the options (one icon for repeating, the review's B11).
                 Image(systemName: TaskMode.repeating.symbol)
                     .font(.system(.subheadline, design: design))
@@ -417,8 +525,6 @@ struct ExpiryPicker: View {
                     .hiddenFromVoiceOver()
                 repeatMenu
             }
-            Spacer(minLength: 8)
-            if let reminder { reminderButton(reminder) }
         }
     }
 
@@ -439,7 +545,7 @@ struct ExpiryPicker: View {
             if !hideChoices.isEmpty {
                 Section("Hide Until") {
                     Picker("Hide Until", selection: Binding(get: { shownShows ?? .weekBefore }, set: { showsPick = $0 })) {
-                        ForEach(hideChoices, id: \.self) { Text($0.label).tag($0) }
+                        ForEach(hideChoices, id: \.self) { Text(showsLabel($0)).tag($0) }
                     }
                     .pickerStyle(.inline)
                 }
@@ -470,7 +576,7 @@ struct ExpiryPicker: View {
     /// well where the date is also its month's last of its weekday. With no date yet, the plain
     /// kinds.
     private var repeatItems: [RepeatItem] {
-        var items: [RepeatItem] = [.never, .everyTwoWeeks, .monthly]
+        var items: [RepeatItem] = [.never, .everyWeek, .everyTwoWeeks, .monthly]
         if let picked {
             let own = DateRepeat.weekOfMonth(picked)
             items.append(.weekday(own))
@@ -480,12 +586,16 @@ struct ExpiryPicker: View {
         // (The one checked is always there, even a place saved that the date doesn't have.)
         if case .weekday = selectedItem, !items.contains(selectedItem) { items.append(selectedItem) }
         // The task's own Every N Days or Months, while it has one.
-        if let currentRepeat, let n = currentRepeat.number(currentRepeatWeek), currentRepeat == .everyDays || currentRepeat == .everyMonths {
+        if let currentRepeat, let n = currentRepeat.number(currentRepeatWeek), currentRepeat == .everyDays || currentRepeat == .everyMonths,
+           !Self.isEveryWeek(currentRepeat, n) {
             items.append(.every(currentRepeat, n))
         }
         if case .every = selectedItem, !items.contains(selectedItem) { items.append(selectedItem) }
         return items + [.yearly]
     }
+
+    /// Every 7 days is the menu's Every Week.
+    private static func isEveryWeek(_ kind: DateRepeat?, _ n: Int?) -> Bool { kind == .everyDays && n == 7 }
 
     /// Every Month (by the date)'s item for the date picked: on the day the task repeats on while
     /// that's its own date and it repeats by its day (a rent for the 31st, dated Nov 30 in
@@ -499,6 +609,7 @@ struct ExpiryPicker: View {
     private func itemLabel(_ item: RepeatItem) -> String {
         switch item {
         case .never: "Never"
+        case .everyWeek: "Every Week"
         case .everyTwoWeeks: DateRepeat.everyTwoWeeks.label
         case .monthly: picked.map { Self.monthlyItemLabel(picked: $0, current: current, currentRepeat: currentRepeat,
                                                           currentRepeatDay: currentRepeatDay) } ?? DateRepeat.monthly.label
@@ -516,7 +627,7 @@ struct ExpiryPicker: View {
         case .monthly: .monthly
         case .monthlyWeekday: .weekday(repeatWeek ?? picked.map(DateRepeat.weekOfMonth) ?? 1)
         case .yearly: .yearly
-        case .everyDays: .every(.everyDays, repeatWeek ?? 0)
+        case .everyDays: Self.isEveryWeek(.everyDays, repeatWeek) ? .everyWeek : .every(.everyDays, repeatWeek ?? 0)
         case .everyMonths: .every(.everyMonths, repeatWeek ?? 0)
         }
     }
@@ -526,6 +637,7 @@ struct ExpiryPicker: View {
         Binding { selectedItem } set: { item in
             switch item {
             case .never: repeats = nil; repeatWeek = nil
+            case .everyWeek: repeats = .everyDays; repeatWeek = 7
             case .everyTwoWeeks: repeats = .everyTwoWeeks; repeatWeek = nil
             case .monthly: repeats = .monthly; repeatWeek = nil
             case .weekday(let week): repeats = .monthlyWeekday; repeatWeek = week
@@ -685,12 +797,24 @@ struct ExpiryPicker: View {
             .font(.system(.body, design: design).weight(isToday || isPicked ? .bold : .regular))
             .monospacedDigit()
             .foregroundStyle(color)
+            // Two digits stay on one line, a little smaller only where their column is too
+            // narrow for them (from Accessibility XL "28" broke into "2" over "8"), with 2pt each
+            // side, so they don't run into the next day's and the circle holds them.
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, minHeight: 32)
+            // Grows with the text: a fixed 30pt circle left "28" running past both its edges at
+            // Accessibility L (the study of 2026-12-13).
             .background {
-                if isPicked { Circle().fill(accent).frame(width: 30, height: 30) }
+                if isPicked { PickedDayCircle(side: pickedCircle).fill(accent) }
             }
             .contentShape(Rectangle())
     }
+
+    /// The picked day's circle at this text size: 30pt at the default size, as it always was,
+    /// growing as the digits do (`PickedDayCircle` keeps it inside its column).
+    @ScaledMetric(relativeTo: .body) private var pickedCircle: CGFloat = 30
 
     /// "Until Thu, Dec 25, then it's left behind" (it stays until the week ends, "was Thu", then
     /// Last Week lists it), for a week "Until Sun, Dec 28 (week of Dec 22)"; a deadline's
@@ -721,6 +845,19 @@ struct ExpiryPicker: View {
         }
         let start = picked.adding(days: -6).date(in: calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
         let when = wholeWeek ? "\(last) (week of \(start))" : last
-        return isDeadline ? "Due \(when), stays until it's done" : "Until \(when), then it's left behind"
+        return isDeadline ? "Due \(when), stays until it's done" : "On \(when), then it's left behind"
+    }
+}
+
+/// The picked day's circle, round the middle of its day's place: `side` (30pt at the default
+/// text size, growing with it) but never wider than the day's column, so it holds its digits and
+/// stays clear of the days beside it (47pt in a 47pt column at Accessibility L). A little taller
+/// than its row there: the scrolling month has room above and below it (`calendarPage`).
+private struct PickedDayCircle: Shape {
+    var side: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let side = min(side, rect.width)
+        return Path(ellipseIn: CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side))
     }
 }

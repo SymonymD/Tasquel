@@ -314,18 +314,19 @@ struct LogicTestDec12FixTests {
         #expect(phone.alerts.contains { $0.title == "Walk" && $0.day == Self.d(2, 26) }, "no 9 AM walk alarm on Friday")
     }
 
-    @Test("16 (a): a two-a-month meeting typed by Smart Add runs out on its day")
+    /// Pick 16a (it ran out on its day) was replaced by the switcher study's (b), 2026-12-12: a
+    /// date gone by is late until its next one comes, then gives way, missed in Last Week.
+    @Test("16, now (b): a two-a-month meeting typed by Smart Add is late until its next one comes, then gives way")
     func twoAMonthRunsOut() {
         let phone = LogicPhone(clock: TestClock(2100, 1, 7, timeZone: "America/New_York"))   // Thu
         _ = phone.smartAdd("church council 2nd and 4th tuesday", in: "Appointments")   // Tue Jan 12
         #expect(phone.find("church council", in: "Appointments")?.mode == .carryOver)
         phone.pass(days: 6)                                            // Wed Jan 13
         let jan12 = phone.tasks("Appointments").filter { $0.expiresOn == Self.d(1, 12) }
-        #expect(jan12.allSatisfy { !$0.isOverdue(today: phone.today) && $0.hasRunOut(inWeekStarting: Self.d(1, 11), today: phone.today) },
-                "Jan 12's council is late, not run out")
-        phone.pass(days: 5)                                            // Mon Jan 18
-        #expect(!phone.tasks("Appointments").contains { $0.expiresOn == Self.d(1, 12) }, "Jan 12's council came along")
-        #expect(phone.tasks("Appointments").contains { $0.expiresOn == Self.d(1, 26) }, "the next one isn't here")
+        #expect(!jan12.isEmpty && jan12.allSatisfy { $0.isOverdue(today: phone.today) }, "Jan 12's council is late")
+        phone.pass(days: 12)                                           // Mon Jan 25, the next one's week
+        #expect(!phone.tasks("Appointments").contains { $0.expiresOn == Self.d(1, 12) }, "Jan 12's council gave way")
+        #expect(phone.tasks("Appointments").contains { $0.expiresOn == Self.d(1, 26) }, "the next one is here")
         phone.checkEvery("16, two a month")
     }
 

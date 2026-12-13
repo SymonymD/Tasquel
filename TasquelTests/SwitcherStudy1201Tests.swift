@@ -251,33 +251,6 @@ struct SwitcherStudy1201Tests {
         #expect(words.contains("Fri, Mar 6"))
     }
 
-    // MARK: 6. Later and a deleted task
-
-    @Test("A task deleted this week leaves Later at once, also when next week was saved with its copy (Zoe)")
-    func deletedTaskLeavesLater() throws {
-        let d = Phone(2099, 3, 4)  // a Wednesday
-        let card = d.firstCard.id
-        let reading = try #require(d.store.addTask(categoryID: card, title: "Read ch. 7-8", mode: .carryOver))
-        d.store.setTaskDate(categoryID: card, taskID: reading, lastDay: day(2099, 3, 9))  // by next Monday
-        let exam = try #require(d.store.addTask(categoryID: card, title: "Exam", mode: .carryOver))
-        d.store.setTaskDate(categoryID: card, taskID: exam, lastDay: day(2099, 3, 20))
-        // Next week saved, with the reading carried in ("Added to next week" took her there).
-        d.look(2099, 3, 11)
-        _ = try #require(d.store.addTask(categoryID: d.firstCard.id, title: "CHEM problem set", mode: .repeating))
-        #expect(d.here("Read ch. 7-8").count == 1, "carried into the week saved")
-        d.look(2099, 3, 4)
-        #expect(d.store.comingUp(after: d.store.selectedWeek!).map(\.task.title).contains("Read ch. 7-8"))
-
-        d.store.deleteTask(categoryID: card, taskID: reading)
-        let later = d.store.comingUp(after: d.store.selectedWeek!).map(\.task.title)
-        #expect(!later.contains("Read ch. 7-8"), "it stayed in Later until its week came")
-        #expect(later.filter { $0 == "Exam" }.count == 1, "the rest as before, each once")
-
-        // Undo brings it back there too.
-        d.store.undoLastDelete()
-        #expect(d.store.comingUp(after: d.store.selectedWeek!).map(\.task.title).contains("Read ch. 7-8"))
-    }
-
     // MARK: 7. Leaving Repeating with a date
 
     @Test("Leaving Repeating, a task with a date takes the date's day, not the day it repeated on (Zoe's \"Sun\")")

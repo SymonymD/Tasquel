@@ -67,6 +67,8 @@ struct SwipeToDelete: ViewModifier {
     /// user, 2026-12-08: "a second button next to the trash icon that only appears for
     /// repeating tasks"): out of this week only, back the week after (`skipThisWeek`).
     var onSkip: (() -> Void)? = nil
+    /// What Skip skips, to VoiceOver: "This Week", or a date that repeats, "Fri, Dec 18".
+    var skipWhat = "This Week"
     /// What the trash does, to VoiceOver ("Delete Milk"): a saved category's is "Remove", as
     /// its confirmation says (the user, 2026-12-12: a saved category swipes as a task does).
     var deleteWord = "Delete"
@@ -144,7 +146,7 @@ struct SwipeToDelete: ViewModifier {
             // 1.2 review's 17).
             .accessibilityActions {
                 if isEnabled { Button(deleteWord) { onDelete() } }
-                if isEnabled, let onSkip { Button("Skip This Week") { onSkip() } }
+                if isEnabled, let onSkip { Button("Skip \(skipWhat)") { onSkip() } }
                 if isEnabled, canMove {
                     ForEach(moveTargets) { card in Button("Move to \(card.name)") { onMove?(card.id) } }
                 }
@@ -183,11 +185,8 @@ struct SwipeToDelete: ViewModifier {
             // review's A10: a filled glyph fixed white, so Retro had white on red beside black
             // on phosphor).
             Button(action: delete) {
-                Image(systemName: "trash")
-                    .font(.body.weight(.semibold))
+                face("trash", word: deleteWord, width: each)
                     .foregroundStyle(Theme.onDestructive(theme))
-                    .frame(width: each)
-                    .frame(maxHeight: .infinity)
                     .background(Theme.destructive(theme), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
             }
             .buttonStyle(.plain)
@@ -195,21 +194,37 @@ struct SwipeToDelete: ViewModifier {
         }
     }
 
+    /// A swipe button's face: its glyph with its word under it where the word fits the button's
+    /// width (A6, the switcher studies of 2026-12-07 and 2026-12-12: Linda asked for words,
+    /// and Jordan never found Uncheck All), else the glyph alone. VoiceOver has their labels.
+    private func face(_ symbol: String, word: String, width: CGFloat) -> some View {
+        let retro = Theme.isRetro(theme)
+        return ViewThatFits(in: .horizontal) {
+            VStack(spacing: 2) {
+                Image(systemName: symbol).font(.body.weight(.semibold))
+                Text(retro ? word.uppercased() : word)
+                    .font(.system(.caption2, design: retro ? .monospaced : .default).weight(.semibold))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 3)
+            Image(systemName: symbol).font(.body.weight(.semibold))
+        }
+        .frame(width: width)
+        .frame(maxHeight: .infinity)
+    }
+
     /// Skip, the trash's size, in the accent: this week only (`store.skipThisWeek`), with Undo.
     private func skipButton(width: CGFloat) -> some View {
         Button(action: skip) {
-            Image(systemName: "forward.end")
-                .font(.body.weight(.semibold))
+            face("forward.end", word: "Skip", width: width)
                 .foregroundStyle(Theme.onAccent(theme))
-                .frame(width: width)
-                .frame(maxHeight: .infinity)
                 .background(Theme.accent(theme, rc: store.retroColor), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Skip \(name) This Week")
-        .accessibilityIdentifier("Skip This Week")
-        .accessibilityInputLabels(["Skip", "Skip This Week", "Skip \(name)"])
-        .accessibilityHint("Back next week. Undo is offered.")
+        .accessibilityLabel(skipWhat == "This Week" ? "Skip \(name) This Week" : "Skip \(name) on \(skipWhat)")
+        .accessibilityIdentifier(skipWhat == "This Week" ? "Skip This Week" : "Skip Date")
+        .accessibilityInputLabels(["Skip", "Skip \(skipWhat)", "Skip \(name)"])
+        .accessibilityHint(skipWhat == "This Week" ? "Back next week. Undo is offered." : "On to its next date. Undo is offered.")
     }
 
     private func skip() {
@@ -236,11 +251,8 @@ struct SwipeToDelete: ViewModifier {
             }
         } label: {
             // Two cards and the arrows between them (see `TaskOptionsPicker.moveMenu`).
-            Image(systemName: "rectangle.2.swap")
-                .font(.body.weight(.semibold))
+            face("rectangle.2.swap", word: "Move", width: width)
                 .foregroundStyle(Theme.onAccent(theme))
-                .frame(width: width)
-                .frame(maxHeight: .infinity)
                 .background(Theme.accent(theme, rc: store.retroColor), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
         }
         // Plain, as the trash's button: a menu's own style drew a glass halo around it.
@@ -254,11 +266,8 @@ struct SwipeToDelete: ViewModifier {
     /// (`store.uncheckAll`). A list with an empty circle for each item.
     private func uncheckAllButton(width: CGFloat) -> some View {
         Button(action: uncheckAll) {
-            Image(systemName: "checklist.unchecked")
-                .font(.body.weight(.semibold))
+            face("checklist.unchecked", word: "Uncheck", width: width)
                 .foregroundStyle(Theme.onAccent(theme))
-                .frame(width: width)
-                .frame(maxHeight: .infinity)
                 .background(Theme.accent(theme, rc: store.retroColor), in: RoundedRectangle(cornerRadius: Theme.isRetro(theme) ? 2 : 8))
                 .opacity(canUncheckAll ? 1 : 0.35)
         }

@@ -48,7 +48,7 @@ final class AppleReview12FixUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Week panel"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.6)
         attach("week-groups")
-        for name in ["Dates", "Goals", "One-Time", "Carry Over", "Later"] {
+        for name in ["Dates", "Goals", "One-Time", "Carry Over", "Skipped"] {
             XCTAssertTrue(app.buttons[name].firstMatch.exists, "\(name) is there by its full name")
         }
         app.buttons["Carry Over"].firstMatch.tap()

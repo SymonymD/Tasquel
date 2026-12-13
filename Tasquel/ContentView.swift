@@ -776,7 +776,7 @@ struct ContentView: View {
     /// A task tapped in the drop-down: it goes up, the task's card opens (if it isn't), and its
     /// row scrolls into view, lit (`store.revealTaskIDs`, `TaskRowCard`).
     private func showInCard(_ item: WeekOverview.Item) {
-        // One in another week (Coming Up): the screen goes there first.
+        // One in another week (a search result): the screen goes there first.
         if let weekStart = item.weekStart, weekStart != store.selectedWeek?.startDay {
             showTask(item.id, categoryName: item.categoryName, weekStart: weekStart)
             return
@@ -2639,7 +2639,7 @@ struct ContentView: View {
         guard let note = store.stayedNote, !isSheetPresented else { return }
         store.stayedNote = nil
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
-            movedNotice = MovedNotice(title: note.title, detail: note.detail, show: note.show)
+            movedNotice = MovedNotice(title: note.title, detail: note.detail, show: note.show, skip: note.skip)
         }
         AccessibilityNotification.Announcement("\(note.title). \(note.detail)").post()
     }
@@ -2693,7 +2693,7 @@ struct ContentView: View {
         DispatchQueue.main.async { pending.action() }
     }
 
-    /// A task in another week (moved there, or listed in Coming Up): the screen goes to its
+    /// A task in another week (moved there, or found by Search): the screen goes to its
     /// week, its card opens, and its row is lit (`store.revealTaskIDs`).
     private func showTask(_ taskID: UUID, categoryName: String, weekStart: DayKey) {
         closeWeekPanel()
@@ -2739,6 +2739,8 @@ struct ContentView: View {
         /// Where Show goes: something moved out of sight (`ChecklistStore.StayedNote.show`), or
         /// gone into another week (`store.addedElsewhere`).
         var show: (weekStart: DayKey, categoryName: String, taskID: UUID)? = nil
+        /// A date's next one shown ahead: Skip skips that date (`store.skipForeseen`).
+        var skip: (taskID: UUID, title: String)? = nil
         /// About `store.addedElsewhere`, which it clears as it goes, unless Show goes there.
         var isAddedElsewhere = false
         let token = UUID()
@@ -2799,7 +2801,16 @@ struct ContentView: View {
                 .font(retro ? .system(.headline, design: .monospaced) : .headline)
                 .rowActionStyle(theme, color: Theme.accent(theme, rc: rc))
                 .accessibilityIdentifier("Moved OK")
-                if let show = notice.show {
+                if let skip = notice.skip {
+                    // The switcher study of 2026-12-12, pick (a): Rosa, Theo and Marcus looked for
+                    // a way to skip a date shown ahead.
+                    PrimaryButton(title: skip.title, theme: theme, rc: rc) {
+                        dismissMovedNotice()
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { _ = store.skipForeseen(skip.taskID) }
+                        AccessibilityNotification.Announcement("Skipped").post()
+                    }
+                    .accessibilityIdentifier("Moved Skip")
+                } else if let show = notice.show {
                     PrimaryButton(title: "Show", theme: theme, rc: rc) {
                         dismissMovedNotice(showing: true)
                         showTask(show.taskID, categoryName: show.categoryName, weekStart: show.weekStart)

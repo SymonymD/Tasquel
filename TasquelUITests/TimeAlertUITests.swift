@@ -37,9 +37,14 @@ final class TimeAlertUITests: XCTestCase {
         XCTAssertTrue(time.waitForExistence(timeout: 3))
         let done = app.buttons["Done"].firstMatch
         XCTAssertLessThan(done.frame.minX, mark.frame.minX, "the popup isn't beside the mark")
-        let title = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Day")).firstMatch
-        XCTAssertTrue(title.exists)
-        XCTAssertEqual(time.frame.midY, title.frame.midY, accuracy: 12, "the time on the Day title's line")
+        // Whole on the screen: the calendar and the time aren't cut off at its right edge.
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(time.frame.maxX, screen.maxX, "the time is on the screen")
+        let calendar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Add a date")).firstMatch
+        if calendar.exists { XCTAssertLessThanOrEqual(calendar.frame.maxX, screen.maxX, "the calendar is on the screen") }
+        // Time is under the days since 2026-12-13 (the user's design: no "Day" title).
+        let monday = app.buttons["Monday"].firstMatch
+        XCTAssertGreaterThan(time.frame.midY, monday.frame.maxY, "the time under the days")
     }
 
     /// A date's calendar has Reminder (the user, 2026-12-09: from the date under a task, "that's
@@ -87,7 +92,7 @@ final class TimeAlertUITests: XCTestCase {
         let otherDay = app.buttons[other.formatted(.dateTime.weekday(.wide).month(.wide).day())]
         otherDay.tap()
         reminder.tap()
-        XCTAssertTrue(app.staticTexts["Time"].waitForExistence(timeout: 3), "the Time page")
+        XCTAssertTrue(app.staticTexts["Reminder"].waitForExistence(timeout: 3), "the Reminder page")
         XCTAssertFalse(app.staticTexts["Until"].exists, "in the calendar's place")
         app.buttons["Set"].tap()  // 9:00 AM, at the time
         XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3), "back to the calendar")
@@ -107,7 +112,7 @@ final class TimeAlertUITests: XCTestCase {
         mark.tap()
         XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
         reminder.tap()
-        XCTAssertTrue(app.staticTexts["Time"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Reminder"].waitForExistence(timeout: 3))
         app.buttons["Set"].tap()
         XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
         let set = app.buttons["Set"]
@@ -128,11 +133,20 @@ final class TimeAlertUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
         let time = app.buttons["Add a time"]
         XCTAssertTrue(time.waitForExistence(timeout: 3))
+        let reminder = app.buttons["Reminder"]
+        XCTAssertFalse(reminder.isEnabled, "no day, date or time: nothing to remind of")
         time.tap()
-        app.buttons["Set"].tap()  // 9:00 AM, at the time
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "At the time", "At the time")).firstMatch.exists,
+                       "Time's page has no Alert")
+        app.buttons["Set"].tap()  // 9:00 AM, no alert: Reminder's (the user, 2026-12-13)
         let picked = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch
         XCTAssertTrue(picked.waitForExistence(timeout: 3), "the add row's options show it")
-        XCTAssertTrue(picked.label.hasSuffix("At the time"))
+        XCTAssertTrue(picked.label.hasSuffix("No alert"), picked.label)
+        XCTAssertTrue(reminder.isEnabled, "a time: Reminder")
+        reminder.tap()
+        app.buttons["Set"].tap()  // at the time
+        XCTAssertTrue(picked.waitForExistence(timeout: 3))
+        XCTAssertTrue(picked.label.hasSuffix("At the time"), picked.label)
         app.buttons["Add Task"].tap()
         XCTAssertTrue(app.staticTexts["Water plants"].firstMatch.waitForExistence(timeout: 3))
         app.buttons["Done"].firstMatch.tap()  // the keyboard
@@ -175,7 +189,7 @@ final class TimeAlertUITests: XCTestCase {
         let friday = app.buttons["Friday"].firstMatch
         XCTAssertTrue(friday.waitForExistence(timeout: 3))
         friday.tap()
-        app.buttons["Add a time"].tap()
+        app.buttons["Reminder"].tap()   // a day: Reminder, its time with it
         let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "At the time", "At the time")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 3))
         menu.tap()
@@ -209,6 +223,10 @@ final class TimeAlertUITests: XCTestCase {
         let time = app.buttons["Add a time"]
         XCTAssertTrue(time.waitForExistence(timeout: 3))
         time.tap()
+        app.buttons["Set"].tap()
+        let reminder = app.buttons["Reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 3))
+        reminder.tap()
         let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "At the time", "At the time")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 3))
         menu.tap()
@@ -252,7 +270,7 @@ final class TimeAlertUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "a task's date")).firstMatch.exists,
                        "no paragraph under Reminders")
 
-        let expiry = app.switches["Expiration Reminders"]
+        let expiry = app.switches["Date Reminders"]  // "Expiration Reminders" until A3, 2026-12-12
         expiry.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertTrue(remind.waitForNonExistence(timeout: 3), "off, Remind and At go")
         XCTAssertFalse(at.exists)
@@ -272,9 +290,107 @@ final class TimeAlertUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "In Settings ▸ Reminders")).firstMatch.exists)
         XCTAssertTrue(app.buttons["Dates"].isSelected, "its tab")
     }
+
+    /// The options' Reminder and Time (the user, 2026-12-13): no "DAY" over the days; Time on
+    /// the row under the days and the calendar, at the right, Reminder at its left, greyed with
+    /// no day, date or time; with Any day a time is every day by then, so its Alert offers times
+    /// within a day only: no day before, no Custom….
+    @MainActor
+    func testReminderBesideTimeUnderTheDays() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText("Water plants")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        let time = app.buttons["Add a time"], reminder = app.buttons["Reminder"], calendar = app.buttons["Add a date"]
+        XCTAssertTrue(time.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["DAY"].exists, "no Day title")
+        XCTAssertGreaterThan(time.frame.midY, calendar.frame.maxY, "Time under the calendar")
+        XCTAssertGreaterThan(time.frame.maxX, calendar.frame.minX, "at the right, under it")
+        XCTAssertEqual(reminder.frame.midY, time.frame.midY, accuracy: 2, "Reminder in line with it")
+        XCTAssertLessThan(reminder.frame.maxX, time.frame.minX, "Reminder at its left")
+        XCTAssertFalse(reminder.isEnabled, "greyed: no day, date or time")
+        app.buttons["Monday"].firstMatch.tap()
+        XCTAssertTrue(reminder.isEnabled, "a day")
+        app.buttons["Any day"].firstMatch.tap()
+        XCTAssertFalse(reminder.isEnabled, "Any again")
+        time.tap()
+        app.buttons["Set"].tap()
+        XCTAssertTrue(reminder.waitForExistence(timeout: 3))
+        XCTAssertTrue(reminder.isEnabled, "a time")
+        reminder.tap()
+        let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "At the time", "At the time")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Alert every day at")).firstMatch.exists,
+                      "every day by its time")
+        menu.tap()
+        XCTAssertTrue(app.buttons["1 hour before"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["1 day before"].exists, "within a day")
+        XCTAssertFalse(app.buttons["Custom…"].exists, "no moment of its own")
+        app.buttons["1 hour before"].tap()
+        app.buttons["Set"].tap()
+        let picked = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch
+        XCTAssertTrue(picked.waitForExistence(timeout: 3))
+        XCTAssertEqual(reminder.value as? String, "1 hour before")
+    }
+
+    /// The user, 2026-12-13: a 12 PM task, 10:30 on the Reminder wheel, then 1 Hour Before:
+    /// "have the picker change to 11am". Reminder's wheel is the alert's time, each moving the
+    /// other; the task's time stays.
+    func testReminderWheelIsTheAlertsTime() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText("Water plants")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        let time = app.buttons["Add a time"], reminder = app.buttons["Reminder"]
+        XCTAssertTrue(time.waitForExistence(timeout: 3))
+        time.tap()
+        app.buttons["Set"].tap()
+        let timeSet = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch
+        XCTAssertTrue(timeSet.waitForExistence(timeout: 3))
+        reminder.tap()
+        XCTAssertTrue(app.staticTexts["Alert at"].waitForExistence(timeout: 3), "the wheel is the alert's")
+        let hour = app.pickerWheels.element(boundBy: 0), minute = app.pickerWheels.element(boundBy: 1)
+        XCTAssertTrue((hour.value as? String)?.hasPrefix("9") == true, "at the time: the task's 9:00")
+        hour.adjust(toPickerWheelValue: "7")
+        minute.adjust(toPickerWheelValue: "30")
+        let turned = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+                                                     "1 hr 30 min before", "1 hr 30 min before")).firstMatch
+        XCTAssertTrue(turned.waitForExistence(timeout: 3), "7:30 is an hour and a half before 9")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Alert every day at 7:30")).firstMatch.exists)
+        turned.tap()
+        let hourBefore = app.buttons["1 hour before"]
+        XCTAssertTrue(hourBefore.waitForExistence(timeout: 3))
+        hourBefore.tap()
+        XCTAssertTrue(hour.waitForValue(prefix: "8"), "1 hour before moves the wheel to 8:00, was \(hour.value ?? "")")
+        XCTAssertTrue((minute.value as? String)?.hasPrefix("00") == true, "8:00, was \(minute.value ?? "")")
+        app.buttons["Set"].tap()
+        // (The time's words have a narrow no-break space before "AM".)
+        let saved = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Time: 9:00", "AM, 1 hour before")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 3), "the task's time stays 9:00, one alert an hour before")
+        // Turned and set: the task keeps 9:00, the alert the wheel's time.
+        reminder.tap()
+        XCTAssertTrue(hour.waitForExistence(timeout: 3))
+        XCTAssertTrue((hour.value as? String)?.hasPrefix("8") == true, "opens on the alert's 8:00")
+        minute.adjust(toPickerWheelValue: "15")
+        app.buttons["Set"].tap()
+        let quarter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Time: 9:00", "AM, 45 min before")).firstMatch
+        XCTAssertTrue(quarter.waitForExistence(timeout: 3), "8:15 is 45 min before 9:00")
+    }
 }
 
 private extension XCUIElement {
+    /// Waits for a picker wheel's value to start with `prefix`.
+    func waitForValue(prefix: String, timeout: TimeInterval = 3) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if (value as? String)?.hasPrefix(prefix) == true { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return (value as? String)?.hasPrefix(prefix) == true
+    }
+
     /// Waits for the label to hold `words` (a menu's pick shows a moment after it closes).
     func waitForLabel(containing words: String, timeout: TimeInterval = 3) -> Bool {
         let end = Date().addingTimeInterval(timeout)

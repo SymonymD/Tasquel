@@ -323,7 +323,7 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Due ", "carries over until it's done")).firstMatch.waitForExistence(timeout: 3),
                       "the hint says it stays")
         app.buttons["Add Task"].firstMatch.tap()
-        let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Lollipops for Gus", "expires in 16 days")).firstMatch
+        let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Lollipops for Gus", "due in 16 days")).firstMatch
         XCTAssertTrue(checkbox.waitForExistence(timeout: 3), "here, with its date")
         XCTAssertFalse(app.buttons["Moved OK"].exists, "nothing moved")
         app.buttons["Done"].firstMatch.tap()  // the keyboard
@@ -372,7 +372,7 @@ final class GoalUITests: XCTestCase {
         add(shot)
 
         app.buttons["Add Task"].firstMatch.tap()
-        let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Birthday party", "expires in 10 days")).firstMatch
+        let checkbox = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Complete Birthday party", "due in 10 days")).firstMatch
         XCTAssertTrue(checkbox.waitForExistence(timeout: 3), "added with the date as its last day")
 
         // The calendar mark after its name opens the date's calendar; Cancel closes it all.
@@ -382,7 +382,7 @@ final class GoalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3), "straight to the calendar")
         app.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Until"].waitForNonExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts["DAY"].exists, "closed, not back to the options")
+        XCTAssertFalse(app.buttons["Any day"].exists, "closed, not back to the options")
 
         // A day picked instead takes the date away: a day and a date are one choice.
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options:"))
@@ -529,8 +529,8 @@ final class GoalUITests: XCTestCase {
         app.buttons["Set"].tap()
         XCTAssertTrue(app.staticTexts["Expires"].waitForNonExistence(timeout: 3))
         XCTAssertEqual(clock.label, "Change expiration of Gifts")
-        XCTAssertEqual(clock.value as? String, "expires today")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@ AND value == %@", "Complete Gifts", "expires today")).firstMatch.exists,
+        XCTAssertEqual(clock.value as? String, "due today")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@ AND value == %@", "Complete Gifts", "due today")).firstMatch.exists,
                       "the checkbox says so too")
 
         // Removed again.
@@ -579,10 +579,10 @@ final class GoalUITests: XCTestCase {
             let row = app.staticTexts[title].frame
             let button = options.allElementsBoundByIndex.min { abs($0.frame.midY - row.midY) < abs($1.frame.midY - row.midY) }!
             button.tap()
-            XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3), "the picker has a Day row")
+            XCTAssertTrue(app.buttons["Any day"].waitForExistence(timeout: 3), "the picker has a Day row")
             app.buttons[day].tap()
             app.buttons["Done"].firstMatch.tap()
-            XCTAssertTrue(app.staticTexts["DAY"].waitForNonExistence(timeout: 3))
+            XCTAssertTrue(app.buttons["Any day"].waitForNonExistence(timeout: 3))
             sleep(1)
         }
         pickDay("Party", "Friday")
@@ -792,7 +792,7 @@ final class GoalUITests: XCTestCase {
         // The options wait for words (the user, 2026-12-09): typed, then Monday, added from them.
         addTask.typeText("Call dentist")
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Any day"].waitForExistence(timeout: 3))
         app.buttons["Monday"].tap()
         let thisWeek = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch.label
         app.buttons["Add Task"].firstMatch.tap()
@@ -861,10 +861,10 @@ final class GoalUITests: XCTestCase {
         formatter.dateFormat = "EEEE"
         addTask.typeText("Gamma")
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Any day"].waitForExistence(timeout: 3))
         app.buttons[formatter.string(from: Date())].tap()  // today: a day task comes first
         app.buttons["Add Task"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["DAY"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Any day"].waitForNonExistence(timeout: 3))
 
         let alpha = app.staticTexts["Alpha"], beta = app.staticTexts["Beta"], gamma = app.staticTexts["Gamma"]
         XCTAssertTrue(gamma.waitForExistence(timeout: 3))
@@ -960,10 +960,10 @@ final class GoalUITests: XCTestCase {
         formatter.locale = Locale(identifier: "en_US")
         formatter.dateFormat = "EEEE"
         app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["DAY"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Any day"].waitForExistence(timeout: 3))
         app.buttons[formatter.string(from: Date())].tap()
         app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["DAY"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Any day"].waitForNonExistence(timeout: 3))
         sleep(1)
 
         let name = app.staticTexts["Spreadsheets"]
@@ -1823,18 +1823,24 @@ final class GoalUITests: XCTestCase {
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 3), "saved: the editor closed")
         if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
-        // Monday's dot, a day gone by, ticks Monday: set up on a Wednesday, its first week asks
-        // for Wed and Fri only (2026-11-25), and Monday ticked still counts.
-        func monday(_ value: String) -> XCUIElement {
-            app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Monday", value)).firstMatch
+        // Set up on a Wednesday, its first week asks for Wed and Fri only (2026-11-25), and
+        // Monday's dot, a day gone by before it was set up, takes no tick (`takesAmount`, the
+        // user's pick 15a, the logic test of 2026-12-12: Monday's tick finished its week and
+        // cancelled Thursday's alert). Today's dot ticks.
+        func dot(_ day: String, _ value: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", day, value)).firstMatch
         }
-        XCTAssertTrue(monday("not done").waitForExistence(timeout: 3))
+        XCTAssertTrue(dot("Monday", "not done").waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["0/2 days"].exists, "Wed and Fri left this week")
-        monday("not done").tap()
-        XCTAssertTrue(monday("done").waitForExistence(timeout: 3), "Monday ticked")
-        XCTAssertTrue(app.staticTexts["1/2 days"].exists, "Monday counted")
-        monday("done").tap()
-        XCTAssertTrue(monday("not done").waitForExistence(timeout: 3), "and unticked")
+        dot("Monday", "not done").tap()
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertTrue(dot("Monday", "not done").exists, "Monday, before it was set up, takes no tick")
+        XCTAssertTrue(app.staticTexts["0/2 days"].exists)
+        dot("Wednesday", "today, not done").tap()
+        XCTAssertTrue(dot("Wednesday", "today, done").waitForExistence(timeout: 3), "today ticked")
+        XCTAssertTrue(app.staticTexts["1/2 days"].exists, "today counted")
+        dot("Wednesday", "today, done").tap()
+        XCTAssertTrue(dot("Wednesday", "today, not done").waitForExistence(timeout: 3), "and unticked")
     }
 
     /// The demo's week with Fitness open first (Yoga: 1h 30m, no step).

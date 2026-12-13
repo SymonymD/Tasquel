@@ -30,16 +30,22 @@ enum CategorySymbols {
     }
 }
 
-/// A category's icon: its SF Symbol, or its emoji as text. Fonts apply to both.
+/// A category's icon: its SF Symbol, or its emoji as text. Fonts apply to both. Never heard
+/// by VoiceOver: the card's name is beside it wherever it shows, and the symbol's own label
+/// added a word ("Bookmark, Study": Jordan, the switcher study of 2026-12-12); the icon menu
+/// says "Icon: Reading" itself (`CategorySymbolMenu`).
 struct CategoryIcon: View {
     let symbol: String
 
     var body: some View {
-        if CategorySymbols.isEmoji(symbol) {
-            Text(symbol)
-        } else {
-            Image(systemName: symbol)
+        Group {
+            if CategorySymbols.isEmoji(symbol) {
+                Text(symbol)
+            } else {
+                Image(systemName: symbol)
+            }
         }
+        .hiddenFromVoiceOver()
     }
 }
 

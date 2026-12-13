@@ -415,7 +415,7 @@ struct SettingsSheet: View {
         }
     }
 
-    /// Settings ▸ Reminders: Time Alerts (a task's alert notifies, 1.3), Expiration Reminders
+    /// Settings ▸ Reminders: Time Alerts (a task's alert notifies, 1.3), Date Reminders
     /// and, while those are on, when they come (Remind, At; the user's "Edit date expiration
     /// notification in settings"). With notifications off for Tasquel, Open Settings follows,
     /// as for calendars. Whether they're off is checked again whenever the app comes back
@@ -429,7 +429,9 @@ struct SettingsSheet: View {
                 guard phase == .active else { return }
                 Task { notificationsDenied = await TaskNotifications.shared.isDenied() }
             }
-        reminderToggle("Expiration Reminders", systemImage: "bell.badge", isOn: store.remindsBeforeExpiry) { store.setRemindsBeforeExpiry($0) }
+        // "Date Reminders" (A3, the switcher study of 2026-12-12: "Expiration" read wrong for an
+        // appointment's date; "Expiration Reminders" until then).
+        reminderToggle("Date Reminders", systemImage: "bell.badge", isOn: store.remindsBeforeExpiry) { store.setRemindsBeforeExpiry($0) }
         if store.remindsBeforeExpiry {
             settingsMenu("Remind", systemImage: "calendar.badge.clock",
                          selection: Binding(get: { store.expiryReminderDaysBefore },
@@ -592,6 +594,25 @@ struct SettingsSheet: View {
 
     static let appIconFooter = "Match Theme: Retro's icon with the Retro theme, Tasquel's otherwise. iOS confirms each icon change."
 
+    /// A carousel tile's width: its own (`natural`) where all `count` fit the row (`visible`),
+    /// else as many whole tiles as fit at three quarters of it or more (and the picture's 68pt),
+    /// widened so the edge cuts the next one in half, its picture showing there's more (Linda, the
+    /// switcher study of 2026-12-12: at Accessibility L two tiles filled the row, nothing peeking,
+    /// and she never found the other four; a 17 Pro's four at the default size ended at its edge
+    /// too). `leading`: the row's inset; `spacing`: between tiles, Match Theme's 1pt line between
+    /// it and the rest.
+    static func appIconTileWidth(visible: CGFloat, natural: CGFloat, count: Int, leading: CGFloat, spacing: CGFloat) -> CGFloat {
+        let line = 1 + spacing
+        guard count > 1, leading * 2 + line + CGFloat(count) * natural + CGFloat(count - 1) * spacing > visible else { return natural }
+        let least = max(68, natural * 0.75)
+        // Tile k (from 0) cut in half: leading + k × (width + spacing) + line + width / 2 = visible.
+        for whole in stride(from: count - 1, through: 1, by: -1) {
+            let width = (visible - leading - line - CGFloat(whole) * spacing) / (CGFloat(whole) + 0.5)
+            if width >= least { return width }
+        }
+        return natural
+    }
+
     private func appIconItem(_ choice: AppIconChoice) -> some View {
         let picked = iconChoice == choice
         let ring = retro || Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : Color.blue
@@ -630,7 +651,10 @@ struct SettingsSheet: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(width: max(68, appIconItemWidth))
+            .containerRelativeFrame(.horizontal) { visible, _ in
+                Self.appIconTileWidth(visible: visible, natural: max(68, appIconItemWidth), count: AppIconChoice.allCases.count,
+                                      leading: retro ? 0 : 16, spacing: retro ? 10 : 12)
+            }
             .contentShape(Rectangle())
         }
         // Plain: in a List row, buttons of the automatic style all fire from one tap.

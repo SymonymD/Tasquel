@@ -330,26 +330,6 @@ struct ConflictsStudyTests {
         #expect(note.show?.weekStart == day(2099, 3, 8))
     }
 
-    // MARK: Rec 5a. Coming Up
-
-    @Test("Coming Up lists what's dated after this week, soonest first, with a monthly bill's next ones")
-    func comingUpLists() throws {
-        let d = Day(2099, 3, 4)
-        let card = d.firstCard.id
-        let dentist = try #require(d.store.addTask(categoryID: card, title: "Dentist", mode: .oneTime))
-        d.store.setTaskDate(categoryID: card, taskID: dentist, lastDay: day(2099, 3, 25))
-        let bill = try #require(d.store.addTask(categoryID: card, title: "Water bill", mode: .carryOver))
-        d.store.setTaskDate(categoryID: card, taskID: bill, lastDay: day(2099, 3, 15), repeats: .monthly)
-        let list = d.store.comingUp(after: d.store.selectedWeek!)
-        let names = list.map { "\($0.task.title) \($0.task.expiresOn.map { "\($0.month)/\($0.day)" } ?? "")" }
-        #expect(names == ["Water bill 3/15", "Dentist 3/25"], "a bill once, at its soonest")
-        #expect(list.first { $0.task.title == "Dentist" }?.weekStart == day(2099, 3, 23))
-        d.open(2099, 3, 10)
-        let later = d.store.comingUp(after: d.store.selectedWeek!)
-        #expect(later.first { $0.task.title == "Water bill" }?.task.expiresOn == day(2099, 4, 15), "then the next one")
-        #expect(later.first { $0.task.title == "Water bill" }?.weekStart == day(2099, 4, 6), "where it comes back")
-    }
-
     // MARK: Rec 5b. A bill stays until it's paid
 
     @Test("An unpaid monthly bill carries over, late, until it's checked off; next month's still comes (Rosa)")

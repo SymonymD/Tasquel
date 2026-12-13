@@ -9,6 +9,7 @@ struct OnboardingSheet: View {
     /// first-launch tour, and the buttons say Close and Done.
     var isReplay = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var page: Page = .welcome
 
@@ -120,18 +121,30 @@ struct OnboardingSheet: View {
 
     // MARK: Pages
 
-    /// Scrolls only when the page is taller than the screen (large text sizes).
+    /// Scrolls only when the page is taller than the screen. At accessibility sizes the drawing
+    /// gives way first, so the words end above the page dots and Next: at Accessibility L every
+    /// page's words ran on under them and each page had to be scrolled (the study of
+    /// 2026-12-13). Scrolling still, at the largest sizes or on a small phone, the scroll bar
+    /// shows for a moment, so the words cut off at the dots read as more to scroll.
     private func illustratedPage(_ page: Page) -> some View {
-        ViewThatFits(in: .vertical) {
-            pageContent(page)
-            ScrollView { pageContent(page) }
+        let drawn = !dynamicTypeSize.isAccessibilitySize
+        return ViewThatFits(in: .vertical) {
+            pageContent(page, drawn: true)
+            pageContent(page, drawn: drawn)
+            ScrollView { pageContent(page, drawn: drawn) }
+                .scrollIndicatorsFlash(onAppear: true)
         }
         .tag(page)
     }
 
-    private func pageContent(_ page: Page) -> some View {
-        VStack(spacing: 24) {
-            illustration(for: page)
+    /// The words' margins: narrower at accessibility sizes, a line or two less on a long page
+    /// (Retro's monospaced words most).
+    private var sideMargin: CGFloat { dynamicTypeSize.isAccessibilitySize ? 20 : 32 }
+
+    /// `drawn`: with the page's drawing above its words.
+    private func pageContent(_ page: Page, drawn: Bool) -> some View {
+        VStack(spacing: drawn ? 24 : 16) {
+            if drawn { illustration(for: page) }
             switch page {
             case .welcome:
                 Text("Welcome to Tasquel").font(.largeTitle.bold()).multilineTextAlignment(.center)
@@ -141,7 +154,7 @@ struct OnboardingSheet: View {
                     Text("Tasquel organizes your tasks into weekly checklists. For each task, you choose what happens when the week ends: it stays behind, it carries over if it's unfinished, or it comes back every week.")
                         .font(.subheadline).foregroundStyle(Theme.textSecondary(theme, rc: rc)).multilineTextAlignment(.center)
                 }
-                .padding(.horizontal, 32)
+                .padding(.horizontal, sideMargin)
             case .types:
                 featureText("Three Kinds of Task",
                             "Check off a checkbox, work toward a goal like 50 push-ups, or fill a list like Groceries. Goals and lists check themselves off when they're done.")
@@ -151,7 +164,7 @@ struct OnboardingSheet: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                        .padding(.horizontal, sideMargin)
                 }
             case .modes:
                 featureText("You Decide What Happens Next",
@@ -160,9 +173,14 @@ struct OnboardingSheet: View {
                 featureText("Organized by Category",
                             "Your tasks live in category cards. Tap a card to open it, and Add Task to add one. Hold and drag a closed card to move it. Tap Edit at the bottom to add or delete categories. Deleted something by mistake? Tap Undo.")
             case .calendar:
+                // At accessibility sizes Turn On comes under the title, before the words: after
+                // them the page scrolled and it was under Let's Go!, where Linda never saw it (the
+                // switcher study of 2026-12-12).
+                let buttonFirst = dynamicTypeSize.isAccessibilitySize
                 featureText("Your Calendar, Alongside",
-                            "Tap the calendar button between the week arrows to see the week's events. Swipe them to change week, and your cards come along; This Week brings you back. You can turn this on now, or later in Settings.")
-                calendarButton
+                            "Tap the calendar button between the week arrows to see the week's events. Swipe them to change week, and your cards come along; This Week brings you back. You can turn this on now, or later in Settings.",
+                            then: buttonFirst ? AnyView(calendarButton) : nil)
+                if !buttonFirst { calendarButton }
             case .smartAdd:
                 featureText("Smart Add",
                             "Type a task in your own words, like “Gym 3x per week”, and tap the sparkles: it becomes a repeating goal of 3. “Meditate 10 min daily” becomes 70 minutes for the week, 10 a tap. If it guessed wrong, tap Undo in the note under the new task.")
@@ -174,8 +192,13 @@ struct OnboardingSheet: View {
                             "Tap + to count progress and − to take it back. Each tap adds a day's share of the target (70 minutes goes by 10); set your own with the sliders beside the bar, like 20 for 100 push-ups over 5 days. + keeps counting past the target.")
             }
         }
-        .padding(.vertical, 24)
+        // Without the drawing, closer to the top and bottom too: a few points more for words.
+        .padding(.vertical, drawn ? 24 : 12)
         .frame(maxHeight: .infinity)
+        // One container a page, so a UI test finds the page's own words (the screen's behind the
+        // sheet are there too).
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("Tour Page")
     }
 
     @ViewBuilder
@@ -205,7 +228,7 @@ struct OnboardingSheet: View {
                  ? "Calendar access is restricted on this device."
                  : "Tasquel doesn't have access to your calendars. Turn on Full Access for Tasquel in the Settings app.")
                 .font(.footnote).foregroundStyle(Theme.textSecondary(theme, rc: rc)).multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, sideMargin)
         } else {
             Button("Turn On Calendar Events", systemImage: "calendar") {
                 Task { await CalendarSettingsRows.turnOn(store: store, calendar: calendar) }
@@ -214,12 +237,14 @@ struct OnboardingSheet: View {
         }
     }
 
-    private func featureText(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+    /// The page's title and words; `then`, a control between them.
+    private func featureText(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, then control: AnyView? = nil) -> some View {
         VStack(spacing: 12) {
             Text(title).font(.title.bold()).multilineTextAlignment(.center)
+            if let control { control }
             Text(detail).font(.subheadline).foregroundStyle(Theme.textSecondary(theme, rc: rc)).multilineTextAlignment(.center)
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, sideMargin)
     }
 
     private func finishOnboarding() {

@@ -184,9 +184,27 @@ struct LastWeekSheet: View {
         .frame(width: 20, height: 20)
     }
 
+    /// Unfinished last week, and apart from them, still to come: carried along to a date after
+    /// last week (A4, the switcher study of 2026-12-12: Linda, Jordan and Dana read "Unfinished"
+    /// as behind on a date that hadn't come).
+    @ViewBuilder
     private func carriedOverSection(_ rollUp: WeekRollUp) -> some View {
-        groupList(rollUp.carriedOver, caption: "Unfinished last week, so they're in this week too", empty: "Nothing carried over",
-                  hint: onShow == nil ? "Drop takes one out of this week." : "Go shows one in its card. Drop takes it out of this week.") { item in
+        let thisWeek = rollUp.throughWeek.adding(days: 7)
+        let toCome = rollUp.carriedOver.filter { item in
+            item.task.isPastDue != true && item.task.expiresOn.map { $0 >= thisWeek } == true
+        }
+        let unfinished = rollUp.carriedOver.filter { item in !toCome.contains { $0.id == item.id } }
+        let hint = onShow == nil ? "Drop takes one out of this week." : "Go shows one in its card. Drop takes it out of this week."
+        if !unfinished.isEmpty || toCome.isEmpty {
+            groupList(unfinished, caption: "Unfinished last week, so they're in this week too", empty: "Nothing carried over",
+                      hint: toCome.isEmpty ? hint : nil) { carriedRow($0) }
+        }
+        if !toCome.isEmpty {
+            groupList(toCome, caption: "Still to come: carried along until their dates", empty: "", hint: hint) { carriedRow($0) }
+        }
+    }
+
+    private func carriedRow(_ item: WeekOverview.Item) -> some View {
             HStack(spacing: 10) {
                 Image(systemName: TaskMode.carryOver.symbol)
                     .foregroundStyle(Theme.taskMode(.carryOver, theme, rc: rc))
@@ -224,7 +242,6 @@ struct LastWeekSheet: View {
                 }
                 }
             }
-        }
     }
 
     private func leftBehindSection(_ rollUp: WeekRollUp) -> some View {
@@ -237,8 +254,10 @@ struct LastWeekSheet: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 nameAndButtons {
-                names(item, detail: inWeek(item, rollUp, ranOut ? ranOutText(item, backOn: rollUp.backOn[item.id]) : nil))
-                Button { bring(item, from: item.weekStart ?? rollUp.weekStart) } label: {
+                names(item, detail: inWeek(item, rollUp, ranOut ? ranOutText(item, backOn: rollUp.backOn[item.id], missed: rollUp.missed[item.id]) : nil))
+                Button {
+                    if rollUp.notedMissed.contains(item.id) { bringMissed(item) } else { bring(item, from: item.weekStart ?? rollUp.weekStart) }
+                } label: {
                     RowBadge(title: "Bring", color: Theme.accent(theme, rc: rc), theme: theme).touchHeight()
                 }
                 .buttonStyle(.plain)
@@ -264,7 +283,6 @@ struct LastWeekSheet: View {
                 HStack(spacing: 6) {
                     CategoryIcon(symbol: card.symbol)
                         .imageScale(.small)
-                        .accessibilityHidden(true)
                     Text(retro ? "[\(card.name.uppercased())]" : card.name)
                 }
                 .font(.subheadline.weight(.semibold))
@@ -391,13 +409,31 @@ struct LastWeekSheet: View {
     }
 
     /// "was Dec 2", and for one that repeats by its date, "back Jan 15" ("ran out" until
-    /// 2026-12-08, the user's word for a date gone by).
-    private func ranOutText(_ item: WeekOverview.Item, backOn: DayKey?) -> String {
+    /// 2026-12-08, the user's word for a date gone by). A repeat's dates missed (a late one
+    /// that gave way to its next, or dates gone by while the app wasn't opened): "missed Dec
+    /// 23, Dec 26 · next Jan 1" (the user's pick (b), the switcher study of 2026-12-12).
+    private func ranOutText(_ item: WeekOverview.Item, backOn: DayKey?, missed: [DayKey]?) -> String {
         func shown(_ day: DayKey) -> String {
             day.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
         }
+        if let missed, !missed.isEmpty {
+            let days = missed.count > 4
+                ? missed.prefix(3).map(shown).joined(separator: ", ") + " and \(missed.count - 3) more"
+                : missed.map(shown).joined(separator: ", ")
+            return backOn.map { "missed \(days) · next \(shown($0))" } ?? "missed \(days)"
+        }
         let ran = item.task.expiresOn.map { "was \(shown($0))" } ?? "date gone by"
         return backOn.map { "\(ran) · back \(shown($0))" } ?? ran
+    }
+
+    /// Bring on dates missed while the app wasn't opened: the task into this week, carrying
+    /// over (`bringMissed`).
+    private func bringMissed(_ item: WeekOverview.Item) {
+        withAnimation(.snappy(duration: 0.2)) {
+            _ = store.bringMissed(taskID: item.id)
+            store.addedElsewhere = nil
+        }
+        AccessibilityNotification.Announcement("\(item.task.title) is in this week, carrying over").post()
     }
 
     /// Brings a task left behind into this week, carrying over (`bringIntoCurrentWeek`, as the

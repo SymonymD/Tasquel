@@ -141,8 +141,11 @@ struct SkipCountdownRow: View {
     private var rc: RetroColor { store.retroColor }
     private var retro: Bool { Theme.isRetro(theme) }
 
+    /// What it skips: "this week", or a date that repeats, "Fri, Dec 18" (`PendingSkip.date`).
+    private var what: String { skip.date.map { store.dayWords($0) } ?? "this week" }
+
     private var words: String {
-        let words = "Skipping this week"
+        let words = "Skipping \(what)"
         let shown = count.map { "\(words) · \($0)" } ?? words
         return retro ? shown.uppercased() : shown
     }
@@ -178,7 +181,7 @@ struct SkipCountdownRow: View {
                 .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                 .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
                 .fixedSize()
-                .accessibilityLabel("\(title), skipping this week")
+                .accessibilityLabel("\(title), skipping \(what)")
                 .accessibilityIdentifier("Skipping \(title)")
         }
         .font(.expandedCard(.subheadline, design: retro ? .monospaced : .default))
@@ -250,12 +253,12 @@ struct SkipCountdownRow: View {
 
     private func undo() {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { store.cancelSkip(skip.taskID) }
-        AccessibilityNotification.Announcement("\(title) stays this week").post()
+        AccessibilityNotification.Announcement(skip.date == nil ? "\(title) stays this week" : "\(title) keeps \(what)").post()
     }
 
     private func confirm() {
         vanish()
-        AccessibilityNotification.Announcement("\(title) skipped this week").post()
+        AccessibilityNotification.Announcement("\(title) skipped \(skip.date == nil ? "this week" : what)").post()
     }
 }
 

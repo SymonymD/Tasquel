@@ -327,17 +327,6 @@ struct MonthlyWeekdayStoreTests {
                 "not in the week before (Jan 10's would be)")
     }
 
-    @Test("The drop-down's Later lists it on its weekday")
-    func comingUpListsIt() throws {
-        let s = WeekdayScenario(2026, 12, 10)
-        _ = try s.add("Book club", .carryOver, on: dk(2026, 12, 10), week: 2)
-        let later = s.store.comingUp(after: s.store.selectedWeek!)
-        let club = try #require(later.first { $0.task.title == "Book club" })
-        #expect(club.task.expiresOn == dk(2027, 1, 14))
-        #expect(club.weekStart == dk(2027, 1, 4), "where it comes back")
-        #expect(!later.contains { $0.task.expiresOn == dk(2027, 1, 10) })
-    }
-
     @Test("Weeks from Sunday: the next one keeps its date and its place")
     func weekStartChangeKeepsIt() throws {
         let s = WeekdayScenario(2026, 12, 10)
@@ -352,20 +341,22 @@ struct MonthlyWeekdayStoreTests {
         #expect(s.upcoming("Book club").first?.task.expiresOn == dk(2027, 2, 11), "and February's 2nd Thursday")
     }
 
-    @Test("A bill on its weekday stays, late, until it's paid; the next one still comes")
-    func unpaidBillStaysLate() throws {
+    /// Every Month on a weekday isn't a bill (the user, 2026-12-13: "first Tuesday" is a meeting,
+    /// bills fall on a date; it was one from 2026-12-09): One-Time, it runs out on its day, as
+    /// two a month does, and its next one comes.
+    @Test("A repeat on its weekday isn't a bill: One-Time, it runs out on its day; the next one still comes")
+    func weekdayRepeatIsNotABill() throws {
         let s = WeekdayScenario(2026, 12, 10)
-        _ = try s.add("Pay rent", .oneTime, on: dk(2027, 1, 1), week: 1)
+        _ = try s.add("Union meeting", .oneTime, on: dk(2027, 1, 1), week: 1)
         s.open(2027, 1, 2)
-        let late = try #require(s.here("Pay rent").first { $0.expiresOn == dk(2027, 1, 1) })
-        #expect(late.isPastDue == true, "an Every Month bill, either kind")
-        #expect(late.mode == .carryOver)
-        #expect(late.isOverdue(today: s.store.currentDay))
-        let next = try #require(s.upcoming("Pay rent").first)
+        let gone = try #require(s.here("Union meeting").first { $0.expiresOn == dk(2027, 1, 1) })
+        #expect(gone.isPastDue != true && gone.mode == .oneTime, "not marked an unpaid bill")
+        #expect(!gone.staysUntilPaid)
+        let next = try #require(s.upcoming("Union meeting").first)
         #expect(next.task.expiresOn == dk(2027, 2, 5), "the 1st Friday of February")
         #expect(next.task.dateRepeatWeek == 1)
         s.open(2027, 1, 4)
-        #expect(s.here("Pay rent").contains { $0.expiresOn == dk(2027, 1, 1) && $0.isPastDue == true }, "carried, late")
+        #expect(!s.here("Union meeting").contains { $0.expiresOn == dk(2027, 1, 1) }, "not carried into the next week")
     }
 
     @Test("The reminder ahead is for the next one on its weekday")
@@ -436,8 +427,6 @@ struct MonthlyWeekdayStoreTests {
         #expect(s.here("Market").first?.dateRepeatWeek == -1)
 
         #expect(s.store.expiryReminders.contains { $0.day == dk(2027, 1, 29) && $0.title.hasPrefix("Market") })
-        let later = s.store.comingUp(after: s.store.selectedWeek!)
-        #expect(later.first { $0.task.title == "Market" }?.task.expiresOn == dk(2027, 1, 30), "Later")
         #expect(s.store.calendarDates(weekStartingOn: dk(2027, 1, 25)).days.contains(dk(2027, 1, 30)), "the calendar's ring")
         #expect(!s.store.calendarDates(weekStartingOn: dk(2027, 1, 18)).days.contains(dk(2027, 1, 23)))
         s.look(2027, 1, 27)

@@ -153,6 +153,41 @@ final class MonthlyWeekdayUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Not here yet"].waitForExistence(timeout: 3), "a tap says it isn't here yet")
     }
 
+    /// The user, 2026-12-13: a Repeating task given a date, no other instructions, repeats every
+    /// week on that day; dated in a later week it hides until then ("a 'Week of' option for Hide
+    /// Until"). The Repeat menu starts on Every Week, Hide Until on Week of Dec 14.
+    @MainActor
+    func testRepeatingTaskDatedNextWeekHidesUntilThatWeek() throws {
+        openErrands()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Haircut\n")
+        closeKeyboard()
+        optionsButton(for: "Haircut").tap()
+        app.buttons["Repeating"].firstMatch.tap()
+        let addDate = app.buttons["Add a date"].firstMatch
+        XCTAssertTrue(addDate.waitForExistence(timeout: 3))
+        addDate.tap()
+        let sunday = app.buttons["Sunday, December 20"]
+        XCTAssertTrue(sunday.waitForExistence(timeout: 3))
+        sunday.tap()
+        let repeatMenu = app.buttons["Repeat"].firstMatch
+        XCTAssertTrue(repeatMenu.waitForExistence(timeout: 3))
+        XCTAssertEqual(repeatMenu.value as? String, "every week", "a Repeating task's date starts on Every Week")
+        repeatMenu.tap()
+        let weekOf = app.buttons["Week of Dec 14"]
+        XCTAssertTrue(weekOf.waitForExistence(timeout: 3), "Hide Until names the week")
+        XCTAssertTrue(app.buttons["Don't Hide"].exists)
+        XCTAssertTrue(app.buttons["Never"].exists, "Never still there")
+        keepShot("Week of")
+        weekOf.tap()
+        app.buttons["Set"].tap()
+        closePopover()
+        XCTAssertTrue(app.staticTexts["Haircut"].waitForNonExistence(timeout: 4), "hidden this week")
+        app.buttons["Next week"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Haircut"].waitForExistence(timeout: 4), "in the week of its date")
+    }
+
     @MainActor
     func testRepeatMenuOffersTheWeekday() throws {
         openBookClubCalendar()

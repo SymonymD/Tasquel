@@ -187,16 +187,22 @@ struct DeadlinesStayTests {
         #expect(rollUp.ranOut.isEmpty)
     }
 
-    @Test("a date that repeats, left undone, stays late beside its next one, as a bill does")
+    /// Late beside its next one until the switcher study of 2026-12-12, whose pick (b) has it
+    /// give way once its next one comes (every 2 weeks: a week before its date), missed in Last
+    /// Week; bills still stay until paid.
+    @Test("a date that repeats, left undone, is late until its next one comes, then gives way, missed in Last Week")
     func repeatingDateStaysLate() throws {
         let p = phone()
         let id = try #require(p.store.addTask(categoryID: p.cardID("Home"), title: "Budget review", mode: .carryOver))
         p.store.setTaskDate(categoryID: p.cardID("Home"), taskID: id, lastDay: p.day(2026, 12, 10), repeats: .everyTwoWeeks)
-        p.pass(days: 13)  // Tuesday Dec 22: the next one's week (Dec 24)
-        let both = p.tasks("Home").filter { $0.title == "Budget review" }
-        #expect(both.compactMap(\.expiresOn).sorted() == [p.day(2026, 12, 10), p.day(2026, 12, 24)])
-        #expect(both.first { $0.expiresOn == p.day(2026, 12, 10) }?.isOverdue(today: p.store.currentDay) == true)
-        p.check("Dec 22")
+        p.pass(days: 2)   // Saturday Dec 12: late in its week
+        let late = p.tasks("Home").first { $0.title == "Budget review" && $0.expiresOn == p.day(2026, 12, 10) }
+        #expect(late?.isOverdue(today: p.store.currentDay) == true, "late until its next one comes")
+        let rollUp = p.pass(days: 4)  // Wednesday Dec 16: Dec 24's comes back this week
+        let here = p.tasks("Home").filter { $0.title == "Budget review" }
+        #expect(here.compactMap(\.expiresOn) == [p.day(2026, 12, 24)])
+        #expect(rollUp?.leftBehind.contains { $0.task.title == "Budget review" } == true, "missed, in Last Week")
+        p.check("Dec 16")
     }
 
     @Test("its reminder says it's due, not that it expires")
@@ -205,6 +211,6 @@ struct DeadlinesStayTests {
         _ = try dated("Return library books", .carryOver, p.day(2026, 12, 12), in: p)
         _ = try dated("Dentist", .oneTime, p.day(2026, 12, 12), in: p)
         let titles = p.store.expiryReminders.map(\.title).sorted()
-        #expect(titles == ["Dentist expires tomorrow", "Return library books is due tomorrow"])
+        #expect(titles == ["Dentist is tomorrow", "Return library books is due tomorrow"])
     }
 }

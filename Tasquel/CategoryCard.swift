@@ -270,7 +270,6 @@ struct CategoryGridCard: View {
             } else if !Theme.isRetro(theme) {
                 CategoryIcon(symbol: category.symbol)
                     .modifier(AnimatableFont(size: isExpanded ? expandedTitleSize * 0.95 : collapsedTitleSize))
-                    .hiddenFromVoiceOver()  // the name follows
             }
             if isRenaming {
                 TextField("Category name", text: $editedName)

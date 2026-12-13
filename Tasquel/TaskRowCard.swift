@@ -864,8 +864,15 @@ struct TaskRowCard: View {
                       // checkbox (the user, 2026-12-02: "a little more space").
                       moveCovers: expandedCardControl(18),
                       onUncheckAll: onUncheckAll, canUncheckAll: task.hasCheckedItems,
-                      // A repeating task's Skip, beside the trash (the user, 2026-12-08).
-                      onSkip: task.mode == .repeating ? { skipThisWeek() } : nil)
+                      // A repeating task's Skip, beside the trash (the user, 2026-12-08), or one
+                      // whose date repeats, skipping its date (the switcher study of 2026-12-12).
+                      onSkip: ChecklistStore.canSkip(task) ? { skipThisWeek() } : nil,
+                      skipWhat: skipWhat)
+    }
+
+    /// What its Skip skips: "This Week", or its date ("Fri, Dec 18").
+    private var skipWhat: String {
+        task.skipsByDate ? task.expiresOn.map { store.dayWords($0) } ?? "This Week" : "This Week"
     }
 
     /// Skip, beside the trash on a repeating task's swipe: the task stays while "Skipping this
@@ -877,9 +884,10 @@ struct TaskRowCard: View {
         withAnimation(.snappy(duration: 0.2)) {
             store.beginSkip(categoryID: categoryID, taskID: task.id, countsDown: !voiceOver)
         }
+        let what = task.skipsByDate ? task.expiresOn.map { "on \(store.dayWords($0))" } ?? "this week" : "this week"
         AccessibilityNotification.Announcement(voiceOver
-            ? "Skipping \(task.title) this week. Confirm or Undo, under it."
-            : "Skipping \(task.title) this week in \(Int(store.skipCountdown)) seconds. Undo is under it.").post()
+            ? "Skipping \(task.title) \(what). Confirm or Undo, under it."
+            : "Skipping \(task.title) \(what) in \(Int(store.skipCountdown)) seconds. Undo is under it.").post()
     }
 
     /// A list's Uncheck All, from a swipe right beside Move (1.3 step 4, `SwipeToDelete`).
@@ -941,6 +949,16 @@ struct TaskRowCard: View {
                 onSelectDay: { day in
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
                         store.setTaskDay(categoryID: categoryID, taskID: task.id, day: day)
+                    }
+                },
+                planDays: task.isDayGoal ? task.goalWeekdays : nil,
+                // The Day row changes a Day goal's planned days, saved at once as the goal
+                // settings' Pick Days, the day count following (Any takes the plan away).
+                onSelectPlanDays: { days in
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+                        store.setGoalStep(categoryID: categoryID, taskID: task.id, step: task.goalStep,
+                                          days: task.goalWeekdays?.count ?? task.goalDays, period: .day,
+                                          weekdays: days, limit: task.goalLimit == true)
                     }
                 },
                 firstWeekday: store.firstWeekday,
@@ -1453,11 +1471,13 @@ struct TaskRowCard: View {
         // says which (the user, 2026-11-22: no date needed in the current week).
         // A whole week's date says its week, "Next week": "Dec 13" read as a Sunday date nobody
         // typed (two testers, 2026-11-23).
-        // Next week's, "Next Tue" (the user, 2026-12-11), as a whole week's is "Next week".
+        // Next week's, its day and date, "Fri, Dec 25" (A2, the switcher study of 2026-12-12:
+        // "Next Fri" read as this coming Friday to Linda, Rosa, Jordan and Marcus; "Next Tue"
+        // from the user, 2026-12-11, until then).
         let weekday = Weekday.name(store.calendar.component(.weekday, from: lastDay.date(in: store.calendar)))
         let date = task.expiresWithWeek ? (weekName(of: lastDay) ?? "")
             : dateIsThisWeek ? (lastDay == store.currentDay ? "Today" : weekday)
-            : dateIsNextWeek ? "Next " + weekday
+            : dateIsNextWeek ? store.dayWords(lastDay)
             : lastDay.date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
         // A date that repeats no longer says how often after it (the user, 2026-12-11: "Jan 2 ·
         // in 3 weeks", not "· every 1st Sat" too; it was "Dec 1 · monthly" from 1.2 step 4): the
@@ -1496,10 +1516,16 @@ struct TaskRowCard: View {
     /// and Nadia, the conflicts study, 2026-11-25).
     private func viewOnlyTapped() {
         if isForeseen, let date = task.expiresOn {
-            let shown = date.date(in: store.calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+            let shown = store.dayWords(date)
+            // With Skip for that date, saying which comes instead (the switcher study of
+            // 2026-12-12, pick (a)); not in a past week.
+            let next = task.nextRepeatDate(after: date).map { store.dayWords($0) }
+            let skips = !(store.selectedWeek.map(store.isPastWeek) ?? true)
             store.stayedNote = ChecklistStore.StayedNote(
                 title: "Not here yet",
-                detail: "“\(task.title)” for \(shown) comes once the one before it has gone by. Until then it's shown here, to see what's coming.")
+                detail: "“\(task.title)” for \(shown) comes once the one before it has gone by. Until then it's shown here, to see what's coming."
+                    + (skips ? next.map { " Skip it, and the next is \($0)." } ?? "" : ""),
+                skip: skips ? (task.id, "Skip \(shown)") : nil)
         } else {
             store.stayedNote = ChecklistStore.StayedNote(
                 title: "Past weeks are view only",
@@ -1859,7 +1885,8 @@ struct TaskRowCard: View {
                 // Reminder, as from the date's mark (the user, 2026-12-09).
                 reminder: ExpiryPicker.Reminder(time: task.timeOfDay, alertMinutesBefore: task.alertMinutesBefore,
                                                 alertAt: task.alertAt, hasDay: task.dayOfWeek != nil,
-                                                onSet: setTime)
+                                                onSet: setTime),
+                isRepeating: task.mode == .repeating
             )
         }
     }
@@ -1899,8 +1926,9 @@ struct TaskRowCard: View {
         "late, due " + due.date(in: Calendar.weekDates()).formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.gregorian))
     }
 
-    /// "expires today", "expires tomorrow", "expires in 3 days, on Thursday, December 25",
-    /// "was Thursday, December 3" once it's gone by; empty without an expiration.
+    /// "due today", "due tomorrow", "due in 3 days, on Thursday, December 25", "was Thursday,
+    /// December 3" once it's gone by; empty without an expiration. ("expires" until A3, the
+    /// switcher study of 2026-12-12.)
     private var expiryDescription: String {
         guard let end = task.expiresOn else { return "" }
         if task.isOverdue(today: store.currentDay) { return Self.lateDescription(due: end) }
@@ -1910,9 +1938,9 @@ struct TaskRowCard: View {
         switch days {
         // (A past week's date gone by said "expires today", the dates study, 2026-11-23.)
         case ..<0: return "was \(date)"
-        case 0: return "expires today"
-        case 1: return "expires tomorrow"
-        default: return "expires in \(days) days, on \(date)"
+        case 0: return "due today"
+        case 1: return "due tomorrow"
+        default: return "due in \(days) days, on \(date)"
         }
     }
 
@@ -2725,6 +2753,11 @@ struct TaskRowCard: View {
                 }
                 if let custom = task.alertAt {
                     Text(TaskTime.alertWords(nil, at: custom)).tag(Int?(Self.goalAlertCustom))
+                }
+                // A lead turned on the Reminder page's wheel ("1 hr 30 min before").
+                if let lead = goalAlertSelection, lead >= 0, !TaskTime.alertChoices.contains(lead),
+                   lead != TaskTime.dayBefore, lead != TaskTime.weekBefore {
+                    Text(TaskTime.alertWords(lead)).tag(Int?(lead))
                 }
             }
         } label: {

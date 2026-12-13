@@ -200,7 +200,14 @@ extension ChecklistStore {
                     task.dateRepeatDay = nil
                 }
             }
-            if task.mode == .oneTime, let start, lastDay > start.adding(days: 6) {
+            // Every Week on a Repeating task: hidden until its date's week (Week Of, the user,
+            // 2026-12-13), as a one-time task goes there.
+            let weekOf = task.mode == .repeating && task.dateRepeat == .everyDays && task.dateRepeatWeek == 7
+            if weekOf {
+                task.dateRepeatShows = .weekOf
+                task.dayOfWeek = calendar.component(.weekday, from: lastDay.date(in: calendar))
+            }
+            if task.mode == .oneTime || weekOf, let start, lastDay > start.adding(days: 6) {
                 let week = weekOfDate(lastDay)
                 datesWeek = week
                 task.dayOfWeek = ChecklistTask.dateWeekday(lastDay, wholeWeek: parsed.lastDayIsWeek, weekStart: week, calendar: calendar)
@@ -474,14 +481,14 @@ enum TaskTextHints {
     }
 
     /// Whether Return reads one typed line with Smart Add: a day or a date in it
-    /// (`holdsDayOrDate`), a time of day ("Call Mom 7pm", "at 3"; 1.3, the user's time on
+    /// (`holdsDayOrDate`), how many days a week (`holdsDaysAWeek`), a time of day ("Call Mom 7pm", "at 3"; 1.3, the user's time on
     /// a task), or a list's name ("Grocery list", `endsInAList`; the user, 2026-12-12: Return
     /// made a checkbox where ✨ made a list). The caller fixes typos first
     /// (`AppleIntelligenceTaskParser.correctingTypos`, which this platform-neutral file doesn't
     /// call).
     static func readsOnReturn(_ text: String, today: DayKey, firstWeekday: Int, calendar: Calendar) -> Bool {
         holdsDayOrDate(text, today: today, earliest: today, firstWeekday: firstWeekday, calendar: calendar)
-            || holdsTimeOfDay(text) || endsInAList(text)
+            || holdsDaysAWeek(text) || holdsTimeOfDay(text) || endsInAList(text)
     }
 
     /// The weekday of `relativeDate` (1 Sunday … 7 Saturday).
@@ -796,6 +803,19 @@ enum TaskTextHints {
             task.items = []
             task.title = text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
+        // Two times of day or more stay in the name (`timeOfDayFound` takes none): a model's list
+        // of them, or a name without one of them, is the words as typed, for `refine` to read the
+        // rest ("Pills 8 AM and 8 PM every day": the switcher study of 2026-12-12).
+        let times = timesOfDay(in: text)
+        if times.count >= 2 {
+            if task.type == .list, !task.items.isEmpty, task.items.allSatisfy(isTime) {
+                task.type = .checkbox
+                task.items = []
+            }
+            if times.contains(where: { task.title.range(of: $0, options: .caseInsensitive) == nil }) {
+                task.title = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
         // `refine` runs after, so a schedule it reads still wins.
         if task.mode != .oneTime, !hasScheduleCue(lower) {
             task.mode = .oneTime
@@ -939,12 +959,14 @@ enum TaskTextHints {
     /// 2026-11-26: "Staff meeting Friday 3:30pm" kept its day).
     private static let endOrTime = #"(?=(?:\s+"# + timeOfDay + #")?\s*$)"#
 
-    /// The first time of day in the words, in minutes after midnight, with its words: "at 3:40
-    /// PM", "9am", "7p-7a" (its start). An hour with no am or pm is the morning's from 7 to 11,
-    /// else the afternoon's ("at 4" is 4 PM).
+    /// The time of day in the words, in minutes after midnight, with its words: "at 3:40 PM",
+    /// "9am", "7p-7a" (its start). An hour with no am or pm is the morning's from 7 to 11, else
+    /// the afternoon's ("at 4" is 4 PM). Two times or more are none: a task has one time, and
+    /// the name keeps them as typed ("Pills 8 AM and 8 PM every day" was "Pills and 8 PM" at 8
+    /// AM: Linda, the switcher study of 2026-12-12; two times on one task is on the roadmap).
     static func timeOfDayFound(_ text: String) -> (minutes: Int, phrase: String)? {
-        guard let range = text.range(of: timeOfDay, options: [.regularExpression, .caseInsensitive]) else { return nil }
-        let phrase = String(text[range])
+        let times = timesOfDay(in: text)
+        guard times.count == 1, let phrase = times.first else { return nil }
         guard let clock = phrase.firstMatch(of: #/(\d{1,2})(?::(\d{2}))?\s*(a\.m\.|p\.m\.|am|pm|a|p)?/#.ignoresCase()),
               var hour = Int(clock.1) else { return nil }
         let minute = clock.2.flatMap { Int($0) } ?? 0
@@ -964,6 +986,14 @@ enum TaskTextHints {
         return title.replacingOccurrences(of: #"(?i)\s*(?:\b(?:at|@)\s*)?"# + escaped, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: ",-–")))
+    }
+
+    /// Each time of day in the words, as typed ("8 AM", "8 PM"; a range, "7p-7a", is one).
+    static func timesOfDay(in text: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: timeOfDay, options: [.caseInsensitive]) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+            Range($0.range, in: text).map { String(text[$0]) }
+        }
     }
 
     /// Whether the words hold a time of day ("9am", "at 10:30", "7p-7a").
@@ -1279,6 +1309,21 @@ enum TaskTextHints {
         if matchesAny(text, [#"\b(?:every|each)\s+"# + weekday, #"\bon\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s\b"#]) { return 1 }
         return nil
     }
+
+    /// Whether the words say how many days a week, as Smart Add's days tasks read them: "3 days
+    /// a week", daily, every day, each night, weekdays, weekends (a list of days, or one, is
+    /// `holdsDayOrDate`'s). Return reads them then (the user, 2026-12-13: Theo's "Gym 3 days a
+    /// week" by Return was a checkbox done after one tick, where ✨ made a days task). "Daily"
+    /// and "nightly" only where they say how often, not before a thing they describe ("Buy
+    /// daily planner", "Daily standup notes"), as "everyday" is split (`everydaySplit`).
+    static func holdsDaysAWeek(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return daysAWeekCount(lower) != nil
+            || lower.contains(#/\b(weekdays|every weekday|each weekday)\b/#)
+            || matchesAny(lower, [weekends, daysAsHowOften])
+    }
+
+    private static let daysAsHowOften = #"\b(?:each day|every day|(?:every|each) (?:night|morning|evening))\b|\b(?:daily|nightly)\b(?=\s*(?:$|[,.;:!?)\-–—@]|\d|(?:at|from|for|until|till|by|before|after|in|on|around|starting|this|next|and|then|to|with|morning|mornings|evening|evenings|night|nights|afternoon|afternoons|am|pm)\b))"#
 
     /// "3 days a week" is 3.
     private static func daysAWeekCount(_ text: String) -> Int? {

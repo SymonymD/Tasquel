@@ -26,7 +26,9 @@ extension LogicPhone {
     /// Only in a week that isn't past, on a task that isn't a next one shown ahead.
     func startSkip(_ prefix: String, in name: String, voiceOver: Bool = false) {
         guard let t = find(prefix, in: name) else { Issue.record("no “\(prefix)” in \(name)"); return }
-        guard t.mode == .repeating else { Issue.record("“\(t.title)” isn't Repeating: its swipe has no Skip"); return }
+        // A Repeating task's swipe skips its week, one whose date repeats its date (the switcher
+        // study of 2026-12-12, pick (a)).
+        guard ChecklistStore.canSkip(t) else { Issue.record("“\(t.title)” has no Skip on its swipe"); return }
         store.beginSkip(categoryID: cardID(name), taskID: t.id, countsDown: !voiceOver)
     }
 
@@ -214,11 +216,23 @@ extension LogicPhone {
         //     its ringed days are the days its cards' tasks are dated within the week, and each
         //     chip counts its card's; a past week shows what it held; a past week never saved
         //     ("a past week never saved returns empty") none.
+        //     In this week and later ones, every date of a repeat that falls in the week, not only
+        //     its row's (the switcher study of 2026-12-12, bug 4: every 3 days has two or three).
         func expected(_ week: Week) -> (days: Set<DayKey>, counts: [String: Int]) {
             let end = week.startDay.adding(days: 6)
             var days: Set<DayKey> = [], counts: [String: Int] = [:]
             for card in week.categories {
-                let dated = card.tasks.compactMap(\.expiresOn).filter { $0 >= week.startDay && $0 <= end }
+                var dated = card.tasks.compactMap(\.expiresOn).filter { $0 >= week.startDay && $0 <= end }
+                if !s.isPastWeek(week) {
+                    var marked = Set(card.tasks.compactMap { t in t.expiresOn.map { "\(DuplicateNames.key(t.title))|\($0)" } })
+                    for task in card.tasks where task.dateRepeat != nil && !task.expiresWithWeek {
+                        guard var at = task.expiresOn else { continue }
+                        while let next = task.nextRepeatDate(after: at), next <= end {
+                            at = next
+                            if next >= week.startDay, marked.insert("\(DuplicateNames.key(task.title))|\(next)").inserted { dated.append(next) }
+                        }
+                    }
+                }
                 guard !dated.isEmpty else { continue }
                 days.formUnion(dated)
                 counts[card.name.lowercased(), default: 0] += dated.count

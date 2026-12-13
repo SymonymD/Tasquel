@@ -440,7 +440,7 @@ struct RepeatingDateReminderTests {
         let rentReminder = try #require(reminders.first { $0.title.hasPrefix("Rent") })
         #expect(rentReminder.title == "Rent is due tomorrow")
         #expect(!rentReminder.body.contains("last day"), "\(rentReminder.body)")
-        #expect(reminders.first { $0.title.hasPrefix("Gifts") }?.title == "Gifts expires tomorrow")
+        #expect(reminders.first { $0.title.hasPrefix("Gifts") }?.title == "Gifts is tomorrow")
     }
 }
 

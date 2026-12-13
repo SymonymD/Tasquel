@@ -128,7 +128,7 @@ struct ReleaseStudyTests {
         #expect(ExpiryPicker.summary(picked: late.expiresOn, wholeWeek: false, repeats: nil, lateSince: late.expiresOn, calendar: calendar)
                 == "Late since Fri, Mar 6 · carries over until it's done", "was \"Until Fri, Mar 6, then it's left behind\"")
         #expect(ExpiryPicker.summary(picked: day(2099, 3, 20), wholeWeek: false, repeats: nil, lateSince: late.expiresOn, calendar: calendar)
-                == "Until Fri, Mar 20, then it's left behind", "another date picked is what it says")
+                == "On Fri, Mar 20, then it's left behind", "another date picked is what it says (\"Until\" until A3, the switcher study of 2026-12-12)")
         #expect(TaskRowCard.lateDescription(due: day(2099, 3, 6)) == "late, due Friday, March 6", "was \"ran out on…\"")
     }
 

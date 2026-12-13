@@ -143,10 +143,6 @@ struct HideUntilTests {
         t.store.navigateToDate(t.clock.calendar.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 12))!)
         let ahead = try #require(t.store.selectedWeek!.categories.flatMap(\.tasks).first { $0.expiresOn == dk(2027, 1, 15) })
         #expect(t.store.isForeseen(ahead.id))
-
-        let later = t.store.comingUp(after: t.store.selectedWeek!)
-        let item = try #require(later.first { $0.task.title == "Rent" && $0.task.expiresOn == dk(2027, 1, 15) })
-        #expect(item.weekStart == dk(2026, 12, 21), "from the next week on, not Jan 4")
     }
 
     @Test func choicesByKind() {
@@ -154,7 +150,7 @@ struct HideUntilTests {
         #expect(RepeatShows.choices(for: .monthlyWeekday) == [.weekBefore, .always])
         #expect(RepeatShows.choices(for: .yearly) == [.weekBefore, .monthBefore, .always])
         #expect(RepeatShows.choices(for: .everyTwoWeeks).isEmpty)
-        #expect(RepeatShows.allCases.map(\.label) == ["1 Week Before", "1 Month Before", "Don't Hide"])
+        #expect(RepeatShows.allCases.map(\.label) == ["1 Week Before", "1 Month Before", "Don't Hide", "Week Of"])
     }
 
     @Test("Saved, lenient, and cleared with the repeat")

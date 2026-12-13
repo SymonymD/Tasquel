@@ -1804,10 +1804,10 @@ struct ExpiryTests {
         add("Report", lastDay: 10, checked: true)                // finished: doesn't carry on
         let reminders = store.expiryReminders
         // A Carry Over task's date is a deadline, due (2026-12-08); others expire.
-        #expect(reminders.map(\.title) == ["Gifts is due tomorrow", "Trip expires tomorrow", "Memo expires tomorrow"])
+        #expect(reminders.map(\.title) == ["Gifts is due tomorrow", "Trip is tomorrow", "Memo is tomorrow"])
         #expect(reminders.map(\.day) == [day(5), day(10), day(7)])
         #expect(reminders[0].body.hasSuffix("in \(name)."))
-        #expect(reminders[2].body.hasSuffix("is its last day in \(name)."))
+        #expect(reminders[2].body.hasPrefix("It's on ") && reminders[2].body.hasSuffix("in \(name)."))
         #expect(Set(reminders.map(\.id)).count == 3)
     }
 

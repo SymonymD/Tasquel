@@ -301,25 +301,27 @@ struct WeekPanelPage: View {
     private var secondary: Color { Theme.textSecondary(theme, rc: rc) }
 
     var body: some View {
-        let items = group == .comingUp ? store.comingUp(after: week) : store.weekOverview(for: week, keeping: kept).items(group)
+        let skips = group == .skipped ? store.skipped(in: week) : []
+        let items = group == .skipped ? [] : store.weekOverview(for: week, keeping: kept).items(group)
+        let isEmpty = group == .skipped ? skips.isEmpty : items.isEmpty
         VStack(alignment: .leading, spacing: 0) {
-            Text(caption(items.filter { !isDone($0.task) }.count, listed: items.count))
+            Text(group == .skipped ? skippedCaption(skips.count) : caption(items.filter { !isDone($0.task) }.count, listed: items.count))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(secondary)
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
-                .padding(.bottom, items.isEmpty ? 14 : 4)
+                .padding(.bottom, isEmpty ? 14 : 4)
                 .accessibilityIdentifier("Week group caption")
-            if !items.isEmpty {
+            if !isEmpty {
                 // As tall as its rows, up to `maxListHeight`, then it scrolls.
                 CappedHeight(maxHeight: maxListHeight) {
                     ViewThatFits(in: .vertical) {
-                        rows(items)
-                        ScrollView { rows(items) }
+                        list(items, skips)
+                        ScrollView { list(items, skips) }
                             .scrollBounceBehavior(.basedOnSize)
                     }
                 }
-                Text(group == .comingUp ? "Go shows one in its week."
+                Text(group == .skipped ? (isPast ? "Past week, view only." : "Bring Back puts a task back in its card.")
                      : isPast ? "Past week, view only. Go shows a task in its card."
                      : "Checking one off here checks it off in its card. Go shows it there.")
                     .font(.caption)
@@ -350,13 +352,25 @@ struct WeekPanelPage: View {
         case .carryOver:
             // Not "until done": one with a date carries over until then, as its row says.
             text = count == 0 ? "Nothing carrying over" : "\(count) carrying over"
-        case .comingUp:
-            text = count == 0 ? "Nothing dated after \(week)" : "\(count) coming up, soonest first"
+        case .skipped:
+            text = skippedCaption(count)
         }
         return retro ? "> \(text)" : text
     }
 
+    /// "2 skipped this week", "Nothing skipped that week".
+    private func skippedCaption(_ count: Int) -> String {
+        let week = store.isCurrentWeek(week) ? "this week" : "that week"
+        let text = count == 0 ? "Nothing skipped \(week)" : "\(count) skipped \(week)"
+        return retro ? "> \(text)" : text
+    }
+
     // MARK: Rows
+
+    @ViewBuilder
+    private func list(_ items: [WeekOverview.Item], _ skips: [ChecklistStore.SkippedLine]) -> some View {
+        if group == .skipped { skippedRows(skips) } else { rows(items) }
+    }
 
     private func rows(_ items: [WeekOverview.Item]) -> some View {
         VStack(spacing: 0) {
@@ -384,14 +398,7 @@ struct WeekPanelPage: View {
     private func row(_ item: WeekOverview.Item) -> some View {
         let task = item.task
         return HStack(spacing: 10) {
-            if group == .comingUp {
-                // Not checked off from here: it's in another week.
-                Image(systemName: "calendar")
-                    .font(.body)
-                    .foregroundStyle(Theme.expirySet(theme, rc: rc))
-                    .frame(width: 28)
-                    .hiddenFromVoiceOver()
-            } else if task.taskType == .goal {
+            if task.taskType == .goal {
                 goalRing(task)
                     .frame(width: 28)
             } else {
@@ -409,8 +416,73 @@ struct WeekPanelPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel(task.title)
             .accessibilityValue(spokenDetail(item))
-            .accessibilityHint(group == .comingUp ? "Shows it in its week" : "Shows it in \(item.categoryName)")
+            .accessibilityHint("Shows it in \(item.categoryName)")
             .accessibilityIdentifier("Show \(task.title)")
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 14)
+        .padding(.vertical, 2)
+    }
+
+    private func skippedRows(_ skips: [ChecklistStore.SkippedLine]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(skips.enumerated()), id: \.element.id) { index, line in
+                skippedRow(line)
+                    .overlay(alignment: .bottom) {
+                        if index < skips.count - 1 {
+                            Rectangle()
+                                .fill(Theme.textTertiary(theme, rc: rc).opacity(0.3))
+                                .frame(height: 0.5)
+                                .padding(.leading, 50)
+                                .hiddenFromVoiceOver()
+                        }
+                    }
+            }
+        }
+    }
+
+    /// A skipped task: its name, its card and what was skipped ("skipped Fri, Dec 18", "skipped
+    /// this week"), and Bring Back while it can come back (not in a past week, nor once its date
+    /// has gone by or the task has changed since).
+    private func skippedRow(_ line: ChecklistStore.SkippedLine) -> some View {
+        let when = line.date.map { "skipped \(store.dayWords($0))" } ?? "skipped this week"
+        return HStack(spacing: 10) {
+            Image(systemName: "forward.end")
+                .font(.body)
+                .foregroundStyle(Theme.accent(theme, rc: rc))
+                .frame(width: 28)
+                .hiddenFromVoiceOver()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line.title)
+                    .foregroundStyle(Theme.textPrimary(theme, rc: rc))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 4) {
+                    CategoryIcon(symbol: line.symbol)
+                        .imageScale(.small)
+                    Text("\(line.categoryName) · \(when)")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.caption)
+                .foregroundStyle(secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(line.title), \(when)")
+            .accessibilityValue(line.categoryName)
+            .accessibilityIdentifier("Skipped \(line.title)")
+            if line.canBringBack {
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) { _ = store.bringBack(line) }
+                    AccessibilityNotification.Announcement("\(line.title) is back in \(line.categoryName)").post()
+                } label: {
+                    RowBadge(title: "Bring Back", color: Theme.accent(theme, rc: rc), theme: theme)
+                }
+                .buttonStyle(.plain)
+                .touchHeight()
+                .accessibilityLabel("Bring back \(line.title)")
+                .accessibilityIdentifier("Bring back \(line.title)")
+            }
         }
         .padding(.leading, 10)
         .padding(.trailing, 14)
@@ -489,15 +561,6 @@ struct WeekPanelPage: View {
     func detail(_ item: WeekOverview.Item) -> [String] {
         let task = item.task
         if kept.contains(task.id) && task.isCompleted { return ["checked off"] }
-        if group == .comingUp, let date = task.expiresOn {
-            // "Fri, Jan 15 · in 7 weeks · every month", or a whole week's: "week of Dec 14".
-            var parts = [task.expiresWithWeek
-                ? "week of " + date.adding(days: -6).date(in: store.calendar).formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
-                : dateText(date)]
-            if let away = task.timeLeft(from: store.currentDay) { parts.append(away) }
-            if let repeats = task.repeatWords { parts.append(repeats) }
-            return parts
-        }
         var parts: [String] = []
         if task.taskType == .goal {
             // A Day goal counts days ("2/3 days").
@@ -516,7 +579,9 @@ struct WeekPanelPage: View {
                 if task.isLate(inWeekStarting: week.startDay, firstWeekday: first, today: store.currentDay) { parts.append("late") }
             }
             if let date = task.expiresOn, date != day {
-                parts.append(task.expiresWithWeek ? "until the week's end" : "until \(dateText(date))")
+                // A deadline's or a bill's is "due", another date's "on" (A3, the switcher study of
+                // 2026-12-12; `isDue`).
+                parts.append(task.expiresWithWeek ? "by the week's end" : "\(task.isDue ? "due" : "on") \(dateText(date))")
             }
         } else if let date = task.expiresOn, task.isOverdue(today: store.currentDay) {
             // An unpaid bill whose date has gone by: late, as its card says, not "until" a day

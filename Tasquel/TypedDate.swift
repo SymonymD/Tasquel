@@ -29,27 +29,22 @@ struct TypedDate: Equatable {
     /// every month", "monthly on the 15th") is that day's next date from `earliest` on.
     static func withRepeat(_ found: TypedDate?, in text: String, earliest: DayKey, today: DayKey) -> TypedDate? {
         let repeats = repeatIn(text)
-        if var found {
+        if let found {
             guard let repeats, !found.isHoliday else { return found }
-            found.repeats = repeats
-            found.titleWithoutDate = withoutRepeatWords(found.titleWithoutDate) ?? found.titleWithoutDate
-            // Every month, a date gone by this year is its next one, not next year's ("Netflix
-            // nov 12" on Dec 6 is Dec 12; it was Nov 12 a year on: the phrasing test, 2026-12-06).
-            let number = found.day.day
-            if repeats == .monthly, found.day.year > today.year,
-               found.phrase.range(of: #"\d{4}|'\d{2}\b"#, options: .regularExpression) == nil,
-               DateRepeat.clamped(year: today.year, month: found.day.month, day: number) < earliest {
-                var next = DateRepeat.clamped(year: today.year, month: today.month, day: number)
-                if next < earliest { next = DateRepeat.monthly.next(after: next, day: number, onOrAfter: earliest) }
-                found = TypedDate(day: next, phrase: found.phrase, titleWithoutDate: found.titleWithoutDate,
-                                  isHoliday: found.isHoliday, repeats: .monthly)
-            }
-            return found
+            // A date gone by is the repeat's next one, not next year's ("Netflix nov 12" on Dec 6
+            // is Dec 12: the phrasing test, 2026-12-06), and "next", "last paid" leave the name
+            // (`besideRepeat`, `first`).
+            let beside = besideRepeat(found, in: text)
+            return TypedDate(day: first(found, lead: beside.lead, repeats: repeats, today: today, earliest: earliest).day,
+                             phrase: found.phrase, titleWithoutDate: withoutRepeatWords(beside.title) ?? beside.title,
+                             repeats: repeats)
         }
         guard repeats == .monthly, let (range, number) = monthlyDay(in: text) else { return nil }
         var day = DateRepeat.clamped(year: today.year, month: today.month, day: number)
         if day < earliest { day = DateRepeat.monthly.next(after: day, day: number, onOrAfter: earliest) }
-        guard let title = title(text, without: range).flatMap(withoutRepeatWords) else { return nil }
+        // "the 1st and 15th of every month": both days stay in the name (`anotherDayOfMonth`).
+        let named = anotherDayOfMonth(after: range, in: text) ? text : title(text, without: range)
+        guard let title = named.flatMap(withoutRepeatWords) else { return nil }
         return TypedDate(day: day, phrase: String(text[range]).trimmingCharacters(in: .whitespaces),
                          titleWithoutDate: title, repeats: .monthly)
     }
@@ -72,6 +67,83 @@ struct TypedDate: Equatable {
               let number = ordinalDays[text[word].lowercased().replacingOccurrences(of: #"[\s-]+"#, with: " ", options: .regularExpression)]
         else { return nil }
         return (range, number)
+    }
+
+    /// Whether another day of the month follows `range` ("on the 1st and 15th", "the 1st & the
+    /// 15th", "on the 15th, 30th"). Twice a month by date isn't a repeat (yet), so the first day
+    /// is the date and the name keeps the words as typed, not half of them ("Pay my contractor
+    /// and 15th": Dana, the switcher study of 2026-12-12).
+    private static func anotherDayOfMonth(after range: Range<String.Index>, in text: String) -> Bool {
+        text[range.upperBound...].range(of: #"(?i)^\s*(?:,|&|\+|\band\b|\bor\b)\s*(?:the\s+)?(?:[1-9]|[12]\d|3[01])(?:st|nd|rd|th)\b"#,
+                                        options: .regularExpression) != nil
+    }
+
+    // MARK: Beside a repeat
+
+    /// The word just before a date written beside a repeat: "starting", "beginning" or "from"
+    /// (its first date), "next" or "next one" (the one to come), "last", "last done", "last
+    /// refill was" (when it was last done).
+    enum Lead: Equatable { case none, start, next, last }
+
+    /// The word leading `found` in `text`, the words it was read in, and the name without the
+    /// date and that word, and a comma before them: "Refill prescription, last refill December 4"
+    /// is "Refill prescription", "Quarterly estimated taxes, next January 15" "Quarterly estimated
+    /// taxes" (", last refill" and ", next" stayed in names: Linda and Dana, the switcher study of
+    /// 2026-12-12). "Last" with one word of its own, not "last week", "last month" or "last year",
+    /// nor after "the", "my"…: "Pay the last bill Dec 4" keeps its words.
+    static func besideRepeat(_ found: TypedDate, in text: String) -> (lead: Lead, title: String) {
+        guard !found.isHoliday, let range = text.range(of: found.phrase) else { return (.none, found.titleWithoutDate) }
+        let leads: [(Lead, String)] = [
+            (.start, #"(?:starting|beginning|from)(?:\s+(?:on|from))?"#),
+            (.next, #"next(?:\s+one)?(?:\s+(?:is|on|due))?"#),
+            (.last, #"(?<!\b(?:the|my|our|your|his|her|their|its|a|this|that)\s)last(?:\s+(?!(?:week|month|year|weekend|night)\b)[a-z'’-]+)?(?:\s+(?:was|on))?"#),
+        ]
+        for (lead, words) in leads {
+            // In the date's own words ("starting Jan 30": Apple's detector reads some with it).
+            if found.phrase.range(of: "(?i)^" + words + #"\b"#, options: .regularExpression) != nil {
+                return (lead, found.titleWithoutDate)
+            }
+            if let at = text[..<range.lowerBound].range(of: #"(?i)(?:\s*[,;])?\s*\b"# + words + #"\s*[,:]?\s*$"#, options: .regularExpression) {
+                return (lead, title(text, without: at.lowerBound..<range.upperBound) ?? found.titleWithoutDate)
+            }
+        }
+        return (.none, found.titleWithoutDate)
+    }
+
+    /// The date `found` means beside a repeat, before any step on. With its year typed, that
+    /// date. With none (`find` reads it as its next time), its last time after "last" (today's
+    /// own), its next after "next", or whichever of the two is nearer today: on Dec 16 "December
+    /// 4" is the 4th gone by and "January 15" the one to come. Its last time is a year before, or
+    /// a month for a day of the month alone ("the 4th").
+    static func meant(_ found: TypedDate, lead: Lead, today: DayKey) -> DayKey {
+        let next = found.day
+        guard next > today, lead != .next, !hasYear(found.phrase),
+              found.phrase.range(of: #"'\d{2}\b"#, options: .regularExpression) == nil else { return next }
+        let last = isWrittenOutDate(found.phrase)
+            ? DateRepeat.clamped(year: next.year - 1, month: next.month, day: next.day)
+            : DateRepeat.clamped(year: next.month == 1 ? next.year - 1 : next.year, month: next.month == 1 ? 12 : next.month - 1, day: next.day)
+        return lead == .last || last.days(to: today) < today.days(to: next) ? last : next
+    }
+
+    /// A date written beside a repeat as the task's date: the date meant (`meant`), or, gone by
+    /// or after "last" (when it was last done), the repeat's first date from `earliest` on, at
+    /// least one on after "last". "Every 30 days, last refill December 4" on Dec 16 is Jan 4 (28
+    /// to 31 days are Every Month) and "every 90 days, last done Nov 1" Jan 30; they were Dec 4
+    /// and Nov 1 a year on (Linda and Theo, the switcher study of 2026-12-12). With a weekday
+    /// ("every other Tuesday starting Dec 22"), the first such day from the date meant on. Also
+    /// the day of the month it repeats by.
+    static func first(_ found: TypedDate, lead: Lead, repeats: DateRepeat, number: Int? = nil, weekday: Int? = nil,
+                      today: DayKey, earliest: DayKey) -> (day: DayKey, dayOfMonth: Int) {
+        var day = meant(found, lead: lead, today: today)
+        if let weekday {
+            let utc = Calendar.weekDates(in: TimeZone(identifier: "UTC")!)
+            day = day.adding(days: (weekday - utc.component(.weekday, from: day.date(in: utc)) + 7) % 7)
+        }
+        let dayOfMonth = day.day
+        if lead == .last || day < earliest {
+            day = repeats.next(after: day, day: dayOfMonth, week: number, onOrAfter: earliest)
+        }
+        return (day, dayOfMonth)
     }
 
     /// The days of a month in words, "first" to "thirty first" (a hyphen reads as a space).
@@ -251,7 +323,8 @@ struct TypedDate: Equatable {
             let candidate = DayKey(year: from.year + months / 12, month: months % 12 + 1, day: number)
             // Only a day the month has (not Nov 31).
             guard DayKey(candidate.date(in: calendar), in: calendar) == candidate, candidate >= from else { continue }
-            guard let title = title(text, without: range) else { return nil }
+            guard let title = anotherDayOfMonth(after: range, in: text) ? text.trimmingCharacters(in: .whitespaces)
+                    : title(text, without: range) else { return nil }
             return TypedDate(day: candidate, phrase: String(text[range]).trimmingCharacters(in: .whitespaces), titleWithoutDate: title)
         }
         return nil
@@ -491,6 +564,10 @@ struct RelativeDate: Equatable {
     private static let counts = ["a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
                                  "eight": 8, "nine": 9, "ten": 10, "a couple of": 2, "couple of": 2]
     private static let end = #"(?![a-z'’])"#
+    /// A weekday after how often, with or without "on" ("every 2 weeks on Friday", "every 2 weeks
+    /// Fridays", "every 3 weeks Monday"); "sun" and "sat" only after "on" ("every 2 weeks SAT
+    /// prep" is no Saturday). Its one group is the day.
+    private static let onADay = #"(?:,?\s+(?:on\s+|(?!(?:sun|sat)s?(?![a-z'’])))"# + day + #"s?(?![a-z'’]))?"#
 
     /// "every 40 days", "every 6 weeks", "every 3 months", "every 2 years", "quarterly", "every
     /// quarter": the days (`.everyDays`) or months (`.everyMonths`) between, and a weekday named
@@ -505,16 +582,22 @@ struct RelativeDate: Equatable {
         if let range = text.range(of: quarterly, options: [.regularExpression, .caseInsensitive]) {
             return (range, .everyMonths, 3, nil)
         }
-        let pattern = #"\bevery\s+(\d{1,4}|"# + numberWords.keys.joined(separator: "|") + #")\s+(days?|weeks?|wks?|months?|years?|yrs?)\b(?:\s+on\s+"# + day + ")?"
+        let pattern = #"\bevery\s+(\d{1,4}|"# + numberWords.keys.joined(separator: "|") + #")\s+(days?|weeks?|wks?|months?|years?|yrs?)\b"# + onADay
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let range = Range(match.range, in: text),
+              var range = Range(match.range, in: text),
               let countRange = Range(match.range(at: 1), in: text),
               let unitRange = Range(match.range(at: 2), in: text) else { return nil }
         let word = text[countRange].lowercased()
         guard let n = Int(word) ?? numberWords[word], n > 0 else { return nil }
         let unit = text[unitRange].lowercased()
         let weekday = Range(match.range(at: 3), in: text).flatMap { weekdays[text[$0].lowercased()] }
+        // Months and years have no weekday: "on Monday" after them goes, as before, but a bare
+        // one stays in the words ("every 3 months Friday" kept it before "on" was optional).
+        if !unit.hasPrefix("d"), !unit.hasPrefix("w"), let day = Range(match.range(at: 3), in: text),
+           text[unitRange.upperBound..<day.lowerBound].range(of: #"(?i)\bon\s+$"#, options: .regularExpression) == nil {
+            range = range.lowerBound..<unitRange.upperBound
+        }
         if unit.hasPrefix("d") {
             guard ![1, 7, 14, 28, 29, 30, 31].contains(n), n <= 3650 else { return nil }
             return (range, .everyDays, n, weekday)
@@ -544,9 +627,15 @@ struct RelativeDate: Equatable {
             let todayWeekday = calendar.component(.weekday, from: today.date(in: calendar))
             return today.adding(days: (weekday - todayWeekday + 7) % 7)
         }
-        // A date written out beside how often, the first date (not a holiday's name).
-        func writtenDate(in words: String) -> TypedDate? {
-            TypedDate.find(in: words, earliest: today, today: today, calendar: calendar).flatMap { $0.isHoliday ? nil : $0 }
+        // A date written out beside how often (not a holiday's name), with the word leading it
+        // and the name without both (`TypedDate.besideRepeat`); read from a year back, so one
+        // typed with its year gone by ("last done 11/1/2026") is read too (`TypedDate.first`
+        // steps it on).
+        func writtenDate(in words: String) -> (found: TypedDate, lead: TypedDate.Lead, title: String)? {
+            guard let found = TypedDate.find(in: words, earliest: today.adding(days: -366), today: today, calendar: calendar),
+                  !found.isHoliday else { return nil }
+            let beside = TypedDate.besideRepeat(found, in: words)
+            return (found, beside.lead, beside.title)
         }
         // Every month on a weekday ("cut hair first saturday of every month", "every last
         // friday") or in a week of the month ("pay rent first week of the month"): the user,
@@ -554,8 +643,29 @@ struct RelativeDate: Equatable {
         // task" (docs/plans/2026-12-09-monthly-weekday-design.md). Before the every-other rules,
         // so "every 2nd friday of the month" is the month's; without month words it's still
         // every two weeks. Words that are only one have none, as below.
-        if let found = weekdayOfTheMonth(in: text, today: today, calendar: calendar) ?? weekOfTheMonth(in: text, today: today) {
-            return found.titleWithoutDate.isEmpty ? nil : found
+        if var found = weekdayOfTheMonth(in: text, today: today, calendar: calendar) ?? weekOfTheMonth(in: text, today: today) {
+            guard !found.titleWithoutDate.isEmpty else { return nil }
+            // On a weekday, a date written beside it after "starting", "from", "next" or "last" is
+            // when it starts: its first place from that date on (after "last", from the day after),
+            // or from today once gone by; the words leave the name, as for the repeats below.
+            if found.repeats == .monthlyWeekday, let weekday = found.weekday, let places = DateRepeat.places(found.repeatWeek),
+               let date = writtenDate(in: found.titleWithoutDate), date.lead != .none {
+                func firstPlace(from start: DayKey) -> DayKey? {
+                    (0..<3).flatMap { ahead -> [DayKey] in
+                        let months = start.month - 1 + ahead
+                        return places.compactMap { weekdayOfMonth($0, weekday: weekday, month: months % 12 + 1, year: start.year + months / 12, calendar: calendar) }
+                    }.filter { $0 >= start }.min()
+                }
+                let meant = TypedDate.meant(date.found, lead: date.lead, today: today)
+                var start = firstPlace(from: date.lead == .last ? meant.adding(days: 1) : meant)
+                if let gone = start, gone < today { start = firstPlace(from: today) }
+                if let start {
+                    found = RelativeDate(day: start, isWholeWeek: false, phrase: found.phrase + " " + date.found.phrase,
+                                         titleWithoutDate: date.title, repeats: .monthlyWeekday, repeatWeek: found.repeatWeek,
+                                         weekday: weekday)
+                }
+            }
+            return found
         }
         // Every 2 weeks: "every other Tuesday", "every 2nd Friday", "Tuesdays every other week",
         // "every two weeks (on Thursday)", "every 14 days", "biweekly", "fortnightly", from its
@@ -566,7 +676,10 @@ struct RelativeDate: Equatable {
         // With no day named, the first is one period on: from today, it was due the day it was
         // typed and late the next, a late one beside each next one (the user's pick 9a, the 1.3
         // logic test of 2026-12-10: Lena had three piano lessons by Dec 7). Checked before the rest.
-        let onADay = #"(?:\s+on\s+"# + day + #")?"#
+        // The day with or without "on" ("every 2 weeks Friday" lost Friday and started 14 days on:
+        // Marcus, the switcher study of 2026-12-12), but "sun" and "sat" only after "on" ("every
+        // 2 weeks SAT prep").
+        let onADay = Self.onADay
         let everyOther: [(pattern: String, weekday: (String) -> Int?, repeats: DateRepeat)] = [
             (#"every\s+(?:other|2nd|second)\s+"# + day + partOfDay, { weekdays[$0] }, .everyTwoWeeks),
             (day + #"s?\s+every\s+(?:other|2nd|second|2|two)\s+weeks?"#, { weekdays[$0] }, .everyTwoWeeks),
@@ -580,24 +693,29 @@ struct RelativeDate: Equatable {
                   let range = Range(match.range, in: text) else { continue }
             let group = Range(match.range(at: 1), in: text).map { String(text[$0]).lowercased() } ?? ""
             guard let weekday = rule.weekday(group) else { continue }
-            let title = (String(text[..<range.lowerBound]) + " " + String(text[range.upperBound...]))
-                .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-                .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-–—,:")))
+            let title = words(text, without: range)
             guard !title.isEmpty else { return nil }
             let phrase = String(text[range]).trimmingCharacters(in: .whitespaces)
+            // A date written beside it is its first (`TypedDate.first`: gone by, or after "last",
+            // the repeat's first date from today on); with a day named, only after "starting",
+            // "from", "next" or "last", the first such day from it on ("every other Tuesday
+            // starting December 22" kept "starting December 22" in its name: Jordan, the switcher
+            // study of 2026-12-12).
+            if let date = writtenDate(in: title), weekday == 0 || date.lead != .none {
+                let first = TypedDate.first(date.found, lead: date.lead, repeats: rule.repeats, weekday: weekday == 0 ? nil : weekday,
+                                            today: today, earliest: today)
+                return RelativeDate(day: first.day, isWholeWeek: false, phrase: phrase + " " + date.found.phrase,
+                                    titleWithoutDate: date.title, repeats: rule.repeats,
+                                    repeatDay: rule.repeats == .monthly ? first.dayOfMonth : nil)
+            }
             // With no day named, one period on: 14 days for every 2 weeks too ("submit timesheet
             // every 14 days" was due the day it was typed, a late one beside each next one: Priya,
-            // the logic test of 2026-12-12), or a date written beside it.
+            // the logic test of 2026-12-12).
             var first = weekday == 0 ? today.adding(days: 14) : nextOn(weekday)
             if weekday == 0, rule.repeats == .monthly {
                 let days = phrase.range(of: "week", options: .caseInsensitive) != nil ? 28
                     : phrase.range(of: #"\d+"#, options: .regularExpression).flatMap { Int(phrase[$0]) } ?? 30
                 first = today.adding(days: days)
-            }
-            if weekday == 0, let date = writtenDate(in: title) {
-                return RelativeDate(day: date.day, isWholeWeek: false, phrase: phrase + " " + date.phrase,
-                                    titleWithoutDate: date.titleWithoutDate, repeats: rule.repeats,
-                                    repeatDay: rule.repeats == .monthly ? date.day.day : nil)
             }
             return RelativeDate(day: first, isWholeWeek: false, phrase: phrase, titleWithoutDate: title,
                                 repeats: rule.repeats)
@@ -608,18 +726,19 @@ struct RelativeDate: Equatable {
         // with days or weeks: its next one); the counts above (14 days, 2 and 4 weeks, 28 to 31
         // days) were matched first. Every 1 week or month, and 12 months, are the usual repeats.
         if let every = everyN(in: text) {
-            let title = (String(text[..<every.range.lowerBound]) + " " + String(text[every.range.upperBound...]))
-                .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-                .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-–—,:")))
+            let title = words(text, without: every.range)
             guard !title.isEmpty else { return nil }
             // A date written beside it is the first ("pay water bill jan 20 every 3 months" was
             // Apr 7, one period from today, named "pay water bill jan 20": Ruth, the logic test of
-            // 2026-12-12).
-            if every.weekday == nil, let date = writtenDate(in: title) {
-                return RelativeDate(day: date.day, isWholeWeek: false,
-                                    phrase: String(text[every.range]).trimmingCharacters(in: .whitespaces) + " " + date.phrase,
-                                    titleWithoutDate: date.titleWithoutDate, repeats: every.repeats, repeatWeek: every.number,
-                                    repeatDay: every.repeats == .everyMonths ? date.day.day : nil)
+            // 2026-12-12), stepped on when gone by or after "last" (`TypedDate.first`); with a day
+            // named, only after "starting", "from", "next" or "last", as above.
+            if let date = writtenDate(in: title), every.weekday == nil || date.lead != .none {
+                let first = TypedDate.first(date.found, lead: date.lead, repeats: every.repeats, number: every.number,
+                                            weekday: every.weekday, today: today, earliest: today)
+                return RelativeDate(day: first.day, isWholeWeek: false,
+                                    phrase: String(text[every.range]).trimmingCharacters(in: .whitespaces) + " " + date.found.phrase,
+                                    titleWithoutDate: date.title, repeats: every.repeats, repeatWeek: every.number,
+                                    repeatDay: every.repeats == .everyMonths ? first.dayOfMonth : nil)
             }
             let first: DayKey
             if every.repeats == .everyDays {
@@ -843,10 +962,12 @@ struct RelativeDate: Equatable {
                             titleWithoutDate: title, repeats: .monthly, repeatDay: repeatDay)
     }
 
-    /// The words without `range`, spaces tidied: the name a date's words leave.
+    /// The words without `range`, spaces tidied: the name a date's words leave. A comma after
+    /// them goes with the word before ("Refill prescription , last refill" was a name).
     private static func words(_ text: String, without range: Range<String.Index>) -> String {
         (String(text[..<range.lowerBound]) + " " + String(text[range.upperBound...]))
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #" ([,;])"#, with: "$1", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-–—,:")))
     }
 

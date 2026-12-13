@@ -9,9 +9,11 @@ final class PhoneCheck1128UITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private func launch() -> XCUIApplication {
+    /// Thursday, Nov 26, 2026, unless another day is given; with a data ID, the same data as
+    /// the last launch with it.
+    private func launch(on day: String = "2026-11-26", dataID: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-isolatedData", "-smartAddRules", "-demoToday", "2026-11-26"]
+        app.launchArguments = (dataID.map { ["-isolatedDataID", $0] } ?? ["-isolatedData"]) + ["-smartAddRules", "-demoToday", day]
         app.launch()
         if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 5) { app.buttons["Skip"].tap() }
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 8))
@@ -108,11 +110,19 @@ final class PhoneCheck1128UITests: XCTestCase {
 
     /// − on a day picked from the dots takes back that day's amount and stops at its zero;
     /// today's amount stays (the user: past a picked day's zero it took from the next day).
+    /// Set up on Wednesday and used on Thursday: a day before it was set up takes no amount
+    /// (`takesAmount`, the user's pick 15a, the logic test of 2026-12-12).
     @MainActor
     func testDayGoalMinusStaysOnItsDay() throws {
-        let app = launch()
+        let id = "minus-\(UUID().uuidString)"
+        var app = launch(on: "2026-11-25", dataID: id)        // Wednesday: set up
         openErrands(app)
         addWaterGoal(app)
+        Thread.sleep(forTimeInterval: 1)
+        app.terminate()
+        app = launch(dataID: id)                               // Thursday
+        let errands = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch
+        if errands.waitForExistence(timeout: 3) { errands.tap(); Thread.sleep(forTimeInterval: 1) }
         let add = app.buttons["Add 1"].firstMatch, remove = app.buttons["Remove 1"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 3))
         add.tap(); add.tap()                                  // today, Thursday: 2

@@ -34,6 +34,16 @@ struct HelpSearchTests {
         #expect(!titles("skip zebra").contains("Rename, Reorder and Delete"))
     }
 
+    @Test("Skipping a date and a missed date are in Help, in Dates (the switcher study of 2026-12-12: picks (a) and (b))")
+    func skipAndMissedDates() {
+        let entry = HelpSearch.entries(matching: "missed").first { $0.title == "Skip or Miss a Date" }
+        #expect(entry?.tab == "Dates")
+        #expect(titles("skip date").first == "Skip or Miss a Date", "its title first")
+        #expect(titles("bring back").contains("Skip or Miss a Date"))
+        #expect(titles("bill paid").contains("Skip or Miss a Date"), "bills stay until paid")
+        #expect(titles("skip repeating").contains("Rename, Reorder and Delete"), "the swipe's Skip, for any repeat")
+    }
+
     @Test("The calendar's circles are found by circle, ring or the colors (the user, 2026-12-09: a green circle read as today, and nothing in Help said what it was)")
     func calendarCircles() {
         #expect(titles("circle").first == "Circles in the Calendar", "its title first")

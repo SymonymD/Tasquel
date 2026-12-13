@@ -47,6 +47,16 @@ struct TaskOptionsPicker: View {
     /// The day it's for (1 Sunday … 7 Saturday, nil any day); `onSelectDay` shows the Day row.
     var day: Int? = nil
     var onSelectDay: ((Int?) -> Void)? = nil
+    /// A Day goal's planned days (`ChecklistTask.goalWeekdays`, set in its goal settings): with
+    /// no day of its own, they're its days, and the Day row shows them (Jordan, the switcher study
+    /// of 2026-12-12, saw "Any" for a swim on "Mon, Wed").
+    var planDays: [Int]? = nil
+    /// With `planDays`, the Day row changes them (the study of 2026-12-13: it showed "Mon, Wed"
+    /// and couldn't change them): a weekday tapped goes into the plan or out of it, one always
+    /// staying; Any takes the plan away (nil: as many days, any of them). Given the days sorted;
+    /// saved as the goal settings save Pick Days (`setGoalStep(…weekdays:)`, whose day count
+    /// follows them). Nil: the Day row picks the task's day, as for any task.
+    var onSelectPlanDays: (([Int]?) -> Void)? = nil
     /// The weekday weeks start on, for the row's order.
     var firstWeekday = 2
     /// The task's date (its last day, `expiresOn`; `dateIsWeek` when a whole week was
@@ -109,6 +119,8 @@ struct TaskOptionsPicker: View {
     @State private var modeBeforeWeekly: TaskMode?
     @State private var isPickingDate = false
     @State private var isPickingTime = false
+    /// The Time page opened from Reminder: with its Alert (Time's own has none).
+    @State private var picksReminder = false
     @State private var leftStartingDate = false
 
     private var picksDate: Bool { isPickingDate || (startsOnDate && !leftStartingDate) }
@@ -127,13 +139,15 @@ struct TaskOptionsPicker: View {
         }
     }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The floating bottom bar's height (0 while the keyboard is up), for `TaskPopoverPlacement`.
+    @Environment(\.cardGridBottomBar) private var bottomBar
 
     var body: some View {
         Group {
             if isPickingTime, let onSelectTime {
                 TaskTimePage(time: time, alertMinutesBefore: alertMinutesBefore, alertAt: alertAt,
                              hasDay: day != nil || (date != nil && !dateIsWeek), hasDate: date != nil && !dateIsWeek,
-                             customDefault: Self.customAlertDefault(date: dateIsWeek ? nil : date, today: today),
+                             customDay: customAlertDay, today: today, showsAlert: picksReminder,
                              theme: theme, rc: rc,
                              onSet: { minutes, alert, custom in
                                  onSelectTime(minutes, alert, custom)
@@ -159,7 +173,10 @@ struct TaskOptionsPicker: View {
                         finishDate()
                     },
                     onCancel: finishDate,
-                    title: "Until",
+                    // A deadline is "Due", any other date "On" (A3, the switcher study of
+                    // 2026-12-12: "Until" over an appointment's date read wrong to Linda, Rosa and
+                    // Theo; it was "Until" for every date).
+                    title: mode == .carryOver && !isThisWeekOnlyCategory ? "Due" : "On",
                     noteFor: {
                         Self.thisWeekOnlyNote(for: $0, weekStart: weekStart, isThisWeekOnly: isThisWeekOnlyCategory)
                             ?? Self.datesWeekNote(for: $0, weekStart: weekStart, mode: mode)
@@ -172,7 +189,8 @@ struct TaskOptionsPicker: View {
                     reminder: onSelectTime.map { set in
                         ExpiryPicker.Reminder(time: time, alertMinutesBefore: alertMinutesBefore, alertAt: alertAt,
                                               hasDay: day != nil, onSet: set)
-                    }
+                    },
+                    isRepeating: mode == .repeating
                 )
             } else {
                 // Scrolls when it's taller than the screen (accessibility text sizes).
@@ -184,6 +202,9 @@ struct TaskOptionsPicker: View {
             }
         }
         .frame(minWidth: 300)
+        // Clear of the bottom bar (the switcher study of 2026-12-12).
+        // From a day mark, above or below it, never beside (`aboveOrBelow`).
+        .background { TaskPopoverPlacement(bottomClearance: bottomBar, aboveOrBelow: whenOnly).allowsHitTesting(false) }
         // A keyboard that's up (typing a new task) mustn't push the options out of the
         // popover: in landscape on iPad it pushed the first rows off the top.
         .ignoresSafeArea(.keyboard)
@@ -352,33 +373,39 @@ struct TaskOptionsPicker: View {
     /// not a row of its own: with the keyboard up, a taller popover pushed Add Task out.
     private func dayRow(_ select: @escaping (Int?) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Repeat Weekly on the title's line, so the row grows no taller (with the keyboard
-            // up, a taller popover pushed Add Task out).
-            // Where the chips don't fit beside the title, they go under it (at Accessibility L
-            // they were cut, "7:3…" and "Wee…": the switcher study 2026-12-07).
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    columnTitle(dayTitle)
-                    Spacer(minLength: 0)
-                    dayChips
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    columnTitle(dayTitle)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) { dayChips }
-                        VStack(alignment: .leading, spacing: 6) { dayChips }
+            // No "Day" over the days (the user, 2026-12-13: "Drop the word 'Day'"); a later week
+            // still says which ("Next Week": after "Added to next week" a W picked next went into
+            // next week, the days study, 2026-11-22), and Repeat Weekly is on that line.
+            if weekTitle != nil || offersWeekly {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        if let weekTitle { columnTitle(weekTitle) }
+                        Spacer(minLength: 0)
+                        if offersWeekly { weeklyToggle }
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let weekTitle { columnTitle(weekTitle) }
+                        if offersWeekly { weeklyToggle }
                     }
                 }
             }
             let count = (dynamicTypeSize.isAccessibilitySize ? 4 : 8) + (onSelectDate != nil && !dynamicTypeSize.isAccessibilitySize ? 1 : 0)
             let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: count)
             LazyVGrid(columns: columns, spacing: 4) {
-                dayButton(Theme.isRetro(theme) ? "ANY" : "Any", label: "Any day", isSelected: day == nil && !dateIsTheDay) {
-                    pickDay(nil, select)
+                dayButton(Theme.isRetro(theme) ? "ANY" : "Any", label: "Any day", isSelected: shownDays.isEmpty && !dateIsTheDay) {
+                    if editsPlan { onSelectPlanDays?(nil) } else { pickDay(nil, select) }
                 }
+                .accessibilityHint(editsPlan ? "Takes its days away: as many days, any of them" : "")
                 ForEach(Weekday.ordered(firstWeekday: firstWeekday), id: \.self) { weekday in
+                    let isOn = shownDays.contains(weekday)
                     dayButton(Weekday.letter(weekday), label: Weekday.name(weekday, short: false),
-                              isSelected: day == weekday && !dateIsTheDay) { pickDay(weekday, select) }
+                              isSelected: isOn) {
+                        if editsPlan { togglePlanDay(weekday) } else { pickDay(weekday, select) }
+                    }
+                    // Said with the plan: which days are in it, and what a tap does.
+                    .accessibilityValue(editsPlan ? (isOn ? "One of its days" : "Not one of its days") : "")
+                    .accessibilityHint(!editsPlan ? "" : !isOn ? "Adds it to the goal's days"
+                                       : shownDays.count > 1 ? "Takes it off the goal's days" : "Its only day: add another before taking it off")
                 }
                 if onSelectDate != nil {
                     dayButton("", icon: date == nil ? "calendar" : "calendar.badge.checkmark",
@@ -389,16 +416,55 @@ struct TaskOptionsPicker: View {
                         .accessibilityHint("Opens a calendar for the task's last day")
                 }
             }
+            // Reminder at the left and Time at the right, under the days and the calendar (the
+            // user, 2026-12-13: Time was on the title's line). Stacked where they don't fit.
+            if onSelectTime != nil {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        reminderButton
+                        Spacer(minLength: 0)
+                        timeButton
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        reminderButton
+                        timeButton
+                    }
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The time and Repeat chips on the Day row's title line.
-    @ViewBuilder
-    private var dayChips: some View {
-        if onSelectTime != nil { timeButton }
-        if offersWeekly { weeklyToggle }
+    /// The days the Day row shows picked: none with a date that's the day (the calendar is
+    /// picked), else the task's day, else a Day goal's planned days; none is Any.
+    private var shownDays: [Int] {
+        guard !dateIsTheDay else { return [] }
+        if editsPlan, let planDays { return planDays }
+        return day.map { [$0] } ?? planDays ?? []
     }
+
+    /// The Day row changes a Day goal's planned days (`onSelectPlanDays`), not the task's day:
+    /// a goal with days planned whose date isn't its day.
+    private var editsPlan: Bool {
+        onSelectPlanDays != nil && planDays?.isEmpty == false && !dateIsTheDay && pastWeekNote == nil
+    }
+
+    /// A weekday into the plan, or out of it while another day stays (as the goal settings'
+    /// day toggles: at least one).
+    private func togglePlanDay(_ weekday: Int) {
+        guard let onSelectPlanDays, var days = planDays.map(Set.init) else { return }
+        if days.contains(weekday) {
+            guard days.count > 1 else {
+                AccessibilityNotification.Announcement("\(Weekday.name(weekday, short: false)) is its only day").post()
+                return
+            }
+            days.remove(weekday)
+        } else {
+            days.insert(weekday)
+        }
+        onSelectPlanDays(days.sorted())
+    }
+
 
     /// A day picked (not a one-time or carry-over task's date, which is its day): Repeat
     /// Weekly shows (the user, 2026-11-22: tapping a day "would then reveal a 'repeat weekly'
@@ -513,42 +579,95 @@ struct TaskOptionsPicker: View {
         .accessibilityLabel("Move to another card")
     }
 
-    /// "Time", or the task's ("3:40 PM", a bell with an alert): opens `TaskTimePage`.
+    /// "Time", or the task's ("3:40 PM"): opens `TaskTimePage` for the time alone. A fifth wider
+    /// than its words (the user, 2026-12-13).
     private var timeButton: some View {
         let retro = Theme.isRetro(theme)
-        let color = time == nil ? Theme.textSecondary(theme, rc: rc) : Theme.accent(theme, rc: rc)
-        let shown = time.map { TaskTime.text($0) } ?? (retro ? "TIME" : "Time")
-        return Button { isPickingTime = true } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "clock")
-                Text(shown)
-                    .foregroundStyle(time == nil ? Theme.textSecondary(theme, rc: rc) : Theme.textPrimary(theme, rc: rc))
-                if alertMinutesBefore != nil || alertAt != nil, time != nil { Image(systemName: "bell.fill") }
-            }
-            // Weekly's size and tap area beside it (the review's B5: caption text with no 44pt area).
-            .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
-            .foregroundStyle(color)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
-                shape.fill(time == nil ? Color.clear : color.opacity(0.18))
-                shape.stroke(time == nil ? Theme.textTertiary(theme, rc: rc).opacity(0.4) : color, lineWidth: time == nil ? 1 : 1.5)
-            }
-            .contentShape(Rectangle())
-            .touchTarget()
+        return Button {
+            picksReminder = false
+            isPickingTime = true
+        } label: {
+            whenChip(icon: "clock", words: time.map { TaskTime.text($0) } ?? (retro ? "TIME" : "Time"), isOn: time != nil, widens: true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(time.map { "Time: \(TaskTime.text($0)), \(TaskTime.alertWords(alertMinutesBefore, at: alertAt))" } ?? "Add a time")
     }
 
-    /// Custom…'s first day: the day before the task's date while that's still to come, else
-    /// tomorrow.
-    static func customAlertDefault(date: DayKey?, today: DayKey?) -> DayKey? {
-        guard let today else { return nil }
-        if let date, date.adding(days: -1) > today { return date.adding(days: -1) }
-        return today.adding(days: 1)
+    /// Whether the task has a day, a date or a time, which a reminder needs.
+    private var hasWhen: Bool { day != nil || date != nil || time != nil }
+
+    /// The task has an alert of its own (a time and one before it, or Custom…'s moment).
+    private var hasReminder: Bool { time != nil && (alertMinutesBefore != nil || alertAt != nil) }
+
+    /// Reminder, at the row's left (the user, 2026-12-13): the Time page with its Alert, so a time
+    /// goes with it; greyed until the task has a day, a date or a time.
+    private var reminderButton: some View {
+        let retro = Theme.isRetro(theme)
+        return Button {
+            picksReminder = true
+            isPickingTime = true
+        } label: {
+            whenChip(icon: hasReminder ? "bell.fill" : "bell", words: retro ? "REMINDER" : "Reminder", isOn: hasReminder, widens: false)
+        }
+        .buttonStyle(.plain)
+        .disabled(!hasWhen)
+        .opacity(hasWhen ? 1 : 0.45)
+        .accessibilityLabel("Reminder")
+        .accessibilityValue(hasReminder ? TaskTime.alertWords(alertMinutesBefore, at: alertAt) : "None")
+        .accessibilityHint(hasWhen ? "Sets an alert" : "Pick a day, a date or a time first")
+    }
+
+    /// Time's and Reminder's face: an icon and words, outlined, tinted while set; Weekly's size
+    /// and tap area (the review's B5: caption text with no 44pt area).
+    private func whenChip(icon: String, words: String, isOn: Bool, widens: Bool) -> some View {
+        let retro = Theme.isRetro(theme)
+        let color = isOn ? Theme.accent(theme, rc: rc) : Theme.textSecondary(theme, rc: rc)
+        let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
+        return WiderBy(factor: widens ? 1.2 : 1) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                Text(words)
+                    .foregroundStyle(isOn ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+            }
+            .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+        }
+        .background {
+            shape.fill(isOn ? color.opacity(0.18) : Color.clear)
+            shape.stroke(isOn ? color : Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: isOn ? 1.5 : 1)
+        }
+        .contentShape(Rectangle())
+        .touchTarget()
+    }
+
+    /// Custom…'s first moment, never after the task's own date and time (Theo, the switcher study
+    /// of 2026-12-12: a Dec 20 7 AM shift, on Dec 20, offered Dec 21, 7 AM): the day before at the
+    /// task's time while that's still to come; else today an hour before it, while that is; else
+    /// the next quarter hour, at most the task's own time while that's to come. `date`: the task's
+    /// day (`customAlertDay`), nil for today; `time`, `minute`: minutes after midnight, the task's
+    /// and now's.
+    static func customAlertDefault(date: DayKey?, time: Int, today: DayKey, minute: Int) -> AlertMoment {
+        let day = date ?? today
+        func isAhead(_ moment: AlertMoment) -> Bool { moment.day > today || (moment.day == today && moment.minute > minute) }
+        let dayBefore = AlertMoment(day: day.adding(days: -1), minute: time)
+        if isAhead(dayBefore) { return dayBefore }
+        let hourBefore = AlertMoment(day: today, minute: time - 60)
+        if time >= 60, isAhead(hourBefore) { return hourBefore }
+        let quarter = (minute / 15 + 1) * 15
+        let next = quarter < 1440 ? AlertMoment(day: today, minute: quarter) : AlertMoment(day: today.adding(days: 1), minute: quarter - 1440)
+        let task = AlertMoment(day: day, minute: time)
+        let nextIsAfterTask = next.day > task.day || (next.day == task.day && next.minute > task.minute)
+        return isAhead(task) && nextIsAfterTask ? task : next
+    }
+
+    /// The task's own day, for Custom…: its date (not a whole week's), else its day in its week.
+    private var customAlertDay: DayKey? {
+        if let date, !dateIsWeek { return date }
+        guard let day, let weekStart else { return nil }
+        return weekStart.adding(days: Weekday.offset(day, firstWeekday: firstWeekday))
     }
 
     private var weeklyToggle: some View {
@@ -589,11 +708,35 @@ struct TaskOptionsPicker: View {
         .accessibilityHint("Brings it back every \(dayName), or every other \(dayName)")
     }
 
-    /// A day picked; for a one-time or carry-over task with a date, the date goes.
+    /// A day picked. For a one-time or carry-over task with a date, the date is its day: a
+    /// weekday moves a date that repeats to that day, keeping the repeat (`dateMoved`), through
+    /// the calendar's own call; Any, or a date that doesn't repeat, and the date goes.
     private func pickDay(_ day: Int?, _ select: (Int?) -> Void) {
+        if dateIsTheDay, !dateIsWeek, let day, let date,
+           let moved = Self.dateMoved(date, repeats: dateRepeat, week: dateRepeatWeek, to: day,
+                                      firstWeekday: firstWeekday, today: today) {
+            onSelectDate?(moved.day, false, dateRepeat, moved.week)
+            return
+        }
         let clearsDate = dateIsTheDay
         select(day)
         if clearsDate { onSelectDate?(nil, false, nil, nil) }
+    }
+
+    /// A weekday picked for a date that repeats (Marcus, the switcher study of 2026-12-12: F
+    /// ended "every 2 weeks" without a word): that day in the date's own week, or the next such
+    /// day once it has gone by, with the place in the month Every Month on its weekday keeps as
+    /// the calendar's does (`DateRepeat.week(following:to:)`; the other kinds keep theirs, a
+    /// count for every N). Nil for a date that doesn't repeat.
+    static func dateMoved(_ date: DayKey, repeats: DateRepeat?, week: Int?, to weekday: Int, firstWeekday: Int,
+                          today: DayKey?) -> (day: DayKey, week: Int?)? {
+        guard let repeats, (1...7).contains(weekday) else { return nil }
+        let calendar = Calendar.weekDates()
+        let dateWeekday = calendar.component(.weekday, from: date.date(in: calendar))
+        let weekStart = date.adding(days: -Weekday.offset(dateWeekday, firstWeekday: firstWeekday))
+        var day = weekStart.adding(days: Weekday.offset(weekday, firstWeekday: firstWeekday))
+        if let today { while day < today { day = day.adding(days: 7) } }
+        return (day, repeats == .monthlyWeekday ? DateRepeat.week(following: week, to: day) : week)
     }
 
     private func dayButton(_ text: String, icon: String? = nil, label: String, isSelected: Bool,
@@ -641,15 +784,15 @@ struct TaskOptionsPicker: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// "Day", and in a later week which one ("Day · Next Week", "Day · Week of Dec 14"): after
-    /// "Added to next week" the screen stays there, and a W picked next went into next week
-    /// (the days study, 2026-11-22).
-    private var dayTitle: String {
-        guard let weekStart, let today, weekStart > today else { return "Day" }
-        if weekStart <= today.adding(days: 7) { return "Day · Next Week" }
+    /// In a later week, which one ("Next Week", "Week of Dec 14"): after "Added to next week"
+    /// the screen stays there, and a W picked next went into next week (the days study,
+    /// 2026-11-22). Nil in this week: no "Day" (the user, 2026-12-13).
+    private var weekTitle: String? {
+        guard let weekStart, let today, weekStart > today else { return nil }
+        if weekStart <= today.adding(days: 7) { return "Next Week" }
         let shown = weekStart.date(in: Calendar(identifier: .gregorian))
             .formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
-        return "Day · Week of \(shown)"
+        return "Week of \(shown)"
     }
 
     private func columnTitle(_ title: String) -> some View {
@@ -743,8 +886,17 @@ struct TaskTimePage: View {
     /// Before too (the user, 2026-12-08).
     var hasDay = false
     var hasDate = false
-    /// Custom…'s first day (`TaskOptionsPicker.customAlertDefault`).
-    var customDefault: DayKey? = nil
+    /// The task's own day (its date, else its day in its week; nil, today) and today, for
+    /// Custom…'s first moment (`TaskOptionsPicker.customAlertDefault`).
+    var customDay: DayKey? = nil
+    var today: DayKey? = nil
+    /// Reminder's page: its wheel is when the alert comes, and its Alert how long before the
+    /// task's time, each moving the other; the task's time stays (the user, 2026-12-13: a 12 PM
+    /// task, 10:30 on the wheel and then 1 Hour Before, "have the picker change to 11am"; the
+    /// wheel was the task's time, so 10:30 moved the task). With no time yet its wheel is the
+    /// task's time, as Time's. Time's page (false) is the time alone, keeping the alert the task
+    /// has, none for a new time.
+    var showsAlert = true
     let theme: AppearanceMode
     let rc: RetroColor
     let onSet: (Int?, Int?, AlertMoment?) -> Void
@@ -764,29 +916,43 @@ struct TaskTimePage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // The date page's title (`ExpiryPicker.header`): semibold, in the text color.
-            Text(Theme.isRetro(theme) ? "> TIME" : "Time")
+            Text(Theme.isRetro(theme) ? (showsAlert ? "> REMINDER" : "> TIME") : (showsAlert ? "Reminder" : "Time"))
                 .font(.system(.headline, design: design))
                 .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 .accessibilityAddTraits(.isHeader)
             // The wheel's own width is 320pt, wider than the popup on a 6.3" phone: it pushed the
             // page past the popup's edges ("ime", the review's A1). Kept to the page's width, its
             // columns centered.
-            DatePicker("Time", selection: $picked, displayedComponents: .hourAndMinute)
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-                .frame(width: Self.wheelWidth, height: 150)
-                .clipped()
-                .frame(maxWidth: .infinity)
+            if showsWheel {
+                if showsAlert {
+                    Text(wheelIsAlert ? "Alert at" : "Time")
+                        .font(.system(.subheadline, design: design))
+                        .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                }
+                DatePicker(wheelIsAlert ? "Alert at" : "Time", selection: $picked, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .frame(width: Self.wheelWidth, height: 150)
+                    .clipped()
+                    .frame(maxWidth: .infinity)
+            }
             // Under its title at accessibility sizes: beside it, "At the time" broke over three
             // lines.
             let stacks = dynamicTypeSize.isAccessibilitySize
-            (stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())) {
+            if showsAlert { (stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())) {
                 Text("Alert")
                     .foregroundStyle(Theme.textPrimary(theme, rc: rc))
                 if !stacks { Spacer(minLength: 8) }
-                Picker("Alert", selection: $alert) {
+                // A lead picked moves the wheel to its moment; only a pick does (moved on every
+                // change of the alert, the wheel's own turn was set back to a moment it spun past).
+                Picker("Alert", selection: Binding(get: { shownAlert }, set: { alert = $0; moveWheel(to: $0) })) {
                     Text("None").tag(Int?.none)
                     ForEach(TaskTime.alertChoices, id: \.self) { Text(TaskTime.alertWords($0)).tag(Int?($0)) }
+                    // A lead turned on the wheel ("1 hr 30 min before").
+                    if let lead = shownAlert, lead >= 0, !TaskTime.alertChoices.contains(lead), lead != TaskTime.dayBefore,
+                       lead != TaskTime.weekBefore {
+                        Text(TaskTime.alertWords(lead)).tag(Int?(lead))
+                    }
                     // A day or a week before its day or date (1.3, the user, 2026-12-08), and a
                     // date and time of its own; any of them in place of Settings' reminder.
                     if hasDay || alert == TaskTime.dayBefore {
@@ -795,12 +961,14 @@ struct TaskTimePage: View {
                     if hasDate || alert == TaskTime.weekBefore {
                         Text(TaskTime.alertWords(TaskTime.weekBefore)).tag(Int?(TaskTime.weekBefore))
                     }
-                    Text("Custom…").tag(Int?(Self.custom))
+                    // Any day: every day by its time, so only times within a day (the user,
+                    // 2026-12-13), no moment of its own.
+                    if hasDay || hasDate || alert == Self.custom { Text("Custom…").tag(Int?(Self.custom)) }
                 }
                 .pickerStyle(.menu)
             }
-            .font(.system(.body, design: design))
-            if alert == Self.custom {
+            .font(.system(.body, design: design)) }
+            if showsAlert, alert == Self.custom {
                 // Compact: a date and a time that open their own pickers, so the page grows by
                 // one line.
                 DatePicker("On", selection: $customDate, displayedComponents: [.date, .hourAndMinute])
@@ -810,9 +978,11 @@ struct TaskTimePage: View {
                     .environment(\.calendar, Self.calendar)
                     .accessibilityLabel("Alert on")
             }
-            Text(summary)
-                .font(.system(.caption, design: design))
-                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+            if showsAlert {
+                Text(summary)
+                    .font(.system(.caption, design: design))
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+            }
             // One row where it fits; else Set the whole width over the others, else each on a
             // line ("Ti/m/e" and "Can…" at Accessibility L, "[CANCE…" in Retro at the default
             // size: the switcher study 2026-12-07).
@@ -844,16 +1014,76 @@ struct TaskTimePage: View {
         .onAppear {
             let minutes = time ?? 9 * 60
             picked = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
-            alert = time == nil ? 0 : alertAt != nil ? Self.custom : alertMinutesBefore
-            let calendar = Self.calendar
-            if let alertAt {
-                customDate = calendar.date(bySettingHour: alertAt.minute / 60, minute: alertAt.minute % 60, second: 0,
-                                           of: alertAt.day.date(in: calendar)) ?? Date()
-            } else if let customDefault {
-                customDate = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0,
-                                           of: customDefault.date(in: calendar)) ?? Date()
-            }
+            // Reminder starts at the time where there's no alert yet; Time keeps what there is,
+            // none for a new time.
+            let had = time == nil ? nil : alertAt != nil ? Self.custom : alertMinutesBefore
+            alert = showsAlert ? had ?? 0 : had
+            if showsAlert, let time, let lead = alert, lead >= 0 { picked = Self.wheelDate(time - lead % 1440) }
+            customDate = Self.date(of: alertAt ?? customDefault(time: minutes))
         }
+        // Picked, Custom… opens on its first moment for the time on the wheel now (unless the task
+        // has a moment of its own).
+        .onChange(of: alert) { _, new in
+            if new == Self.custom, alertAt == nil { customDate = Self.date(of: customDefault(time: taskTime)) }
+        }
+    }
+
+    /// The alert as shown and saved: on Reminder's page of a task with a time, worked out from
+    /// the wheel each time, never stored as it turns (stored, the redraw it made came as the
+    /// wheel settled and set it back to a moment it had spun past: 7:30 on the wheel, 7:28 for
+    /// the alert). A day or more before keeps the menu's day (1 Day Before at 10:30 for a 12 PM
+    /// task is 1 day 1 hr 30 min before); within a day, the last such time before the task's
+    /// (10:30 is 1 hr 30 min before; 1 PM the day before).
+    private var shownAlert: Int? {
+        guard wheelIsAlert, let time, let lead = alert else { return alert }
+        let wheel = TaskTime.minutes(of: picked)
+        return lead >= TaskTime.dayBefore
+            ? Self.daysBefore(lead, time: time) * 1440 + time - wheel
+            : ((time - wheel) % 1440 + 1440) % 1440
+    }
+
+    /// A lead picked from the menu: the wheel to its moment, on Reminder's page of a task with a
+    /// time.
+    private func moveWheel(to lead: Int?) {
+        guard showsAlert, let time, let lead, lead >= 0 else { return }
+        let moment = Self.wheelDate(time - lead % 1440)
+        if TaskTime.minutes(of: moment) != TaskTime.minutes(of: picked) { picked = moment }
+    }
+
+    /// Reminder's wheel is the alert's time: the task has a time and an alert of minutes before
+    /// it. Else it's the task's time (none yet), or hidden (None, Custom…).
+    private var wheelIsAlert: Bool { showsAlert && time != nil && (alert ?? -1) >= 0 }
+
+    /// Whether the wheel shows: not on Reminder's page with None or Custom… on a task that has a
+    /// time (Custom…'s date and time are under the menu; None has no alert to turn).
+    private var showsWheel: Bool { !(showsAlert && time != nil && !wheelIsAlert) }
+
+    /// The task's time as Set leaves it: Time's page, the wheel; Reminder's, the task's own, else
+    /// (none yet) the wheel.
+    private var taskTime: Int { (showsAlert ? time : nil) ?? TaskTime.minutes(of: picked) }
+
+    /// How many days before the task's day an alert `lead` minutes before `time` comes: 0 the
+    /// same day.
+    private static func daysBefore(_ lead: Int, time: Int) -> Int {
+        let offset = time - lead
+        return offset >= 0 ? 0 : (-offset + 1439) / 1440
+    }
+
+    /// Today at `minutes` after midnight (any number, wrapped into the day), for the wheel.
+    private static func wheelDate(_ minutes: Int) -> Date {
+        let m = (minutes % 1440 + 1440) % 1440
+        return Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+    }
+
+    /// Custom…'s first moment for a task at `time` (`TaskOptionsPicker.customAlertDefault`).
+    private func customDefault(time: Int) -> AlertMoment {
+        let now = Date()
+        return TaskOptionsPicker.customAlertDefault(date: customDay, time: time, today: today ?? DayKey(now, in: Self.calendar),
+                                                    minute: TaskTime.minutes(of: now, calendar: Self.calendar))
+    }
+
+    private static func date(of moment: AlertMoment) -> Date {
+        calendar.date(bySettingHour: moment.minute / 60, minute: moment.minute % 60, second: 0, of: moment.day.date(in: calendar)) ?? Date()
     }
 
     /// The page's width less its padding: the options' least (300).
@@ -861,7 +1091,17 @@ struct TaskTimePage: View {
 
     @ViewBuilder
     private var removeButton: some View {
-        if time != nil {
+        if showsAlert {
+            // Reminder's: the alert goes, the time stays.
+            if time != nil, alertMinutesBefore != nil || alertAt != nil {
+                Button(role: .destructive) { onSet(time, nil, nil) } label: { Label("Reminder", systemImage: "xmark") }
+                    .font(.system(.body, design: design))
+                    .foregroundStyle(Theme.destructive(theme))
+                    .lineLimit(1)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Remove reminder")
+            }
+        } else if time != nil {
             Button(role: .destructive) { onSet(nil, nil, nil) } label: { Label("Time", systemImage: "xmark") }
                 .font(.system(.body, design: design))
                 .foregroundStyle(Theme.destructive(theme))
@@ -873,7 +1113,11 @@ struct TaskTimePage: View {
 
     private func setButton(fills: Bool) -> some View {
         PrimaryButton(title: "Set", theme: theme, rc: rc, fills: fills) {
-            onSet(TaskTime.minutes(of: picked), alert == Self.custom ? nil : alert, alert == Self.custom ? customMoment : nil)
+            // Time's page keeps a Custom… moment as it was.
+            let custom = alert == Self.custom ? (showsAlert ? customMoment : alertAt) : nil
+            // Reminder's None on a task with no time sets nothing.
+            if showsAlert, time == nil, alert == nil { onCancel(); return }
+            onSet(taskTime, alert == Self.custom ? nil : shownAlert, custom)
         }
     }
 
@@ -883,15 +1127,40 @@ struct TaskTimePage: View {
 
     /// "Alert at 3:10 PM", "Alert the day before at 3:10 PM", "Alert Sat, Mar 7, 6:00 PM", "No alert".
     private var summary: String {
-        guard let alert else { return "No alert" }
-        let time = TaskTime.text(TaskTime.minutes(of: picked))
-        switch alert {
-        case Self.custom: return "Alert \(TaskTime.text(customMoment, calendar: Self.calendar))"
-        case TaskTime.dayBefore: return "Alert the day before at \(time)"
-        case TaskTime.weekBefore: return "Alert a week before at \(time)"
-        default:
-            let at = TaskTime.minutes(of: picked) - alert
-            return "Alert at \(TaskTime.text((at + 1440) % 1440))"
+        guard let alert = shownAlert else { return "No alert" }
+        if alert == Self.custom { return "Alert \(TaskTime.text(customMoment, calendar: Self.calendar))" }
+        let task = taskTime
+        let at = ((task - alert) % 1440 + 1440) % 1440
+        let shown = TaskTime.text(at)
+        let days = Self.daysBefore(alert, time: task)
+        guard hasDay || hasDate else {
+            // Any day: every day until it's done; today's moment gone by, from tomorrow (the
+            // user, 2026-12-13: 12 PM set at 11:33 AM, an hour before, first alerts tomorrow at 11).
+            let now = TaskTime.minutes(of: Date(), calendar: Self.calendar)
+            return days == 0 && at <= now ? "Alert every day at \(shown), from tomorrow" : "Alert every day at \(shown)"
         }
+        switch days {
+        case 0: return "Alert at \(shown)"
+        case 1: return "Alert the day before at \(shown)"
+        case 7: return "Alert a week before at \(shown)"
+        default: return "Alert \(days) days before at \(shown)"
+        }
+    }
+}
+
+/// Lays out its content a factor wider than it asks for, centered (Time's chip, a fifth wider,
+/// the user, 2026-12-13), within what it's offered.
+struct WiderBy: Layout {
+    let factor: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let size = content.sizeThatFits(ProposedViewSize(width: proposal.width.map { $0 / factor }, height: proposal.height))
+        return CGSize(width: size.width * factor, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
+                              proposal: ProposedViewSize(width: bounds.width / factor, height: bounds.height))
     }
 }
