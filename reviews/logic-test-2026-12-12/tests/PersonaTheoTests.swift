@@ -290,17 +290,20 @@ final class TheoPhone {
         // 6.  One next one: for a card's name and a task's name, the tasks still repeating by
         //     date are all one task (its copies), never two lines ("a year of a monthly bill").
         var repeatingLines: [String: Set<UUID>] = [:]
+        var toldOrKept = Set<String>()
         for week in s.weeks {
             for card in week.categories {
                 for task in card.tasks where task.dateRepeat != nil {
                     if let date = task.expiresOn {
                         fail(date >= today, "“\(task.title)” in \(card.name) (week of \(week.startDay)) still repeats \(task.dateRepeat!) from \(date), gone by")
                     }
+                    // Marked Duplicate, or kept both (Keep Both): the mark's to settle (fix C, 2026-12-14).
+                    if task.keepsDuplicate || card.duplicateTaskIDs.contains(task.id) { toldOrKept.insert("\(card.name.lowercased()) | \(DuplicateNames.key(task.title))") }
                     repeatingLines["\(card.name.lowercased()) | \(DuplicateNames.key(task.title))", default: []].insert(lines.first(of: task.id))
                 }
             }
         }
-        for (key, found) in repeatingLines {
+        for (key, found) in repeatingLines where !toldOrKept.contains(key) {
             fail(found.count <= 1, "\(found.count) separate tasks repeat by date as “\(key)”, where one comes back")
         }
 
@@ -668,8 +671,9 @@ final class TheoLife {
         // Sat Jun 27: Friday's invoice ran out unfinished.
         pass(days: 4)
         check("\(sc), step 11: Sat Jun 27")
+        // A Carry Over date is a deadline: it stays late until done (Missed dates, 2026-12-12).
         let ranOut = try named("Send invoice", in: "Admin")
-        expect(ranOut.hasRunOut(inWeekStarting: p.week.startDay, today: p.today), "the invoice ran out Friday, still shown")
+        expect(!ranOut.hasRunOut(inWeekStarting: p.week.startDay, today: p.today), "the invoice's deadline went by and it ran out, though Carry Over stays late until done")
         note("Sat Dates: \(s.weekOverview(for: p.week).dates.map(\.task.title))")
 
         // Sun Jun 28: "Call the printer tomorrow".
@@ -689,12 +693,10 @@ final class TheoLife {
         note("Last Week: done \(rollUp.done.map(\.task.title)); carried \(rollUp.carriedOver.map(\.task.title)); left \(rollUp.leftBehind.map(\.task.title))")
         expect(rollUp.carriedOver.contains { $0.task.title.hasPrefix("Proposal") }, "Proposal carried over")
         expect(rollUp.carriedOver.contains { $0.task.title.hasPrefix("Tax docs") }, "Tax docs carried over")
-        let left = try #require(rollUp.leftBehind.first { $0.task.title.hasPrefix("Send invoice") }, "the invoice that ran out is left behind")
-        _ = s.bringIntoCurrentWeek(categoryID: left.categoryID, taskID: left.id, fromWeekStarting: left.weekStart ?? d(6, 22), mode: .carryOver)
-        s.addedElsewhere = nil
-        check("\(sc), step 14: Bring the invoice")
-        let brought = try named("Send invoice", in: "Admin")
-        expect(brought.expiresOn == nil && brought.mode == .carryOver, "brought without its date, carrying over")
+        // Late, it carried over with its date (Carry Over stays late until done), so nothing to Bring.
+        expect(rollUp.carriedOver.contains { $0.task.title.hasPrefix("Send invoice") }, "the late invoice carried over")
+        let late = try named("Send invoice", in: "Admin")
+        expect(late.expiresOn == d(6, 26) && late.mode == .carryOver, "here, late since Fri Jun 26")
         let now = s.weekOverview(for: p.week)
         note("Jun 29 Dates: \(now.dates.map(\.task.title))")
         expect(now.dates.contains { $0.task.title.hasPrefix("Dentist") } && now.dates.contains { $0.task.title.hasPrefix("Call the printer") },

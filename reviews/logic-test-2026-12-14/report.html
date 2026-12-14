@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tasquel logic test</title>
+<meta name="claude:search" content="An interactive logic test report for a weekly checklist app. It lists each rule conflict the testers found, with what happens, the cause in the code and a proposed fix, and lets the reader pick Fix or Not now for each bug and an option for each decision, saved on the page. Filters by bugs, decisions, new or older. A triage board or bug-bash summary for a QA run.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f2ec);--soft:light-dark(#4b5058,#a3b3aa);
+--rule:light-dark(#e1e4e8,#1d2e25);--panel:light-dark(#f6f7f8,#0d1d15);
+--green:light-dark(#00a862,#2fd08a);--onGreen:light-dark(#ffffff,#04110a);--mist:light-dark(#eafaf2,#0f2a1d);
+--red:light-dark(#c0262d,#ff7a7f);--redbg:light-dark(#fdeced,#3a1517);
+--amber:light-dark(#9a5b00,#ffc163);--amberbg:light-dark(#fff3dd,#33250b);
+--grey:light-dark(#6b7280,#93a39a);--greybg:light-dark(#eef0f2,#16241d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig b,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.meta{color:var(--soft);font-size:14px;margin:0 0 10px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;font-weight:700;margin:0 0 14px;max-width:22ch}
+.lede{font-size:clamp(17px,1.8vw,20px);line-height:1.45;max-width:64ch;margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.green{background:var(--green);color:var(--onGreen)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px 24px}
+.fig b{display:block;font-size:clamp(34px,4vw,48px);line-height:1;font-weight:700}
+.fig span{font-size:14px;opacity:.92}
+.chart h2{font-size:18px;margin:0 0 4px}
+.chart p{margin:0 0 12px;color:var(--soft);font-size:14px}
+.bar{display:grid;grid-template-columns:2.2em minmax(0,1fr) 2.6em;align-items:end;gap:8px;font-size:14px;margin:4px 0;min-height:36px;cursor:pointer;border:0;background:none;color:inherit;width:100%;padding:2px 0;text-align:start;font-family:inherit}
+.bar:hover .track i,.bar:focus-visible .track i{filter:brightness(1.1)}
+.bar .num{font-weight:700;color:var(--soft)}
+.lab{display:block}
+.lab em{display:block;font-style:normal;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.track{position:relative;display:block;height:8px;background:var(--panel);border-radius:4px;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:4px}
+.track i.d{background:var(--green)}
+.bar b{text-align:end}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:var(--ink)}
+.key i.d{background:var(--green)}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.tools .wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-block:10px}
+.chip{font:600 14px/1 Inter,system-ui,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.spacer{flex:1}
+.status{font-size:13px;color:var(--soft)}
+h2.sec{font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0 0 6px}
+.secnote{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.items{display:grid;gap:14px}
+.item{border:1px solid var(--rule);border-radius:12px;padding:18px clamp(14px,2vw,22px);background:var(--bg)}
+.item.picked{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start}
+.n{font:700 26px/1 "Space Grotesk",sans-serif;color:var(--green);min-width:1.6em}
+.item h3{font-size:19px;line-height:1.25;margin:2px 0 8px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+.tag{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--greybg);color:var(--grey)}
+.tag.new{background:var(--redbg);color:var(--red)}
+.tag.old{background:var(--amberbg);color:var(--amber)}
+.tag.ddt{background:var(--mist);color:var(--green)}
+.body{grid-column:2;max-width:78ch}
+.body p{margin:8px 0}
+.body .lbl{font-weight:600}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--soft);font-size:14px;min-height:32px;display:flex;align-items:center}
+code{font-size:13.5px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.pick{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.opt{font:600 14.5px/1.3 Inter,system-ui,sans-serif;text-align:start;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;max-width:100%}
+.opt small{display:block;font-weight:400;color:var(--soft);font-size:13.5px;margin-top:2px}
+.opt[aria-pressed=true]{border-color:var(--green);background:var(--mist)}
+.opt .rec{font-size:12px;font-weight:700;color:var(--green);margin-left:6px}
+.note{grid-column:2;margin-top:10px}
+textarea{width:100%;font:16px/1.4 Inter,system-ui,sans-serif;border:1px solid var(--rule);border-radius:8px;padding:10px;background:var(--panel);color:var(--ink);min-height:44px;resize:vertical}
+.list{margin:0;padding-left:20px}
+.list li{margin:6px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px 40px}
+.panel{background:var(--panel);border-radius:12px;padding:18px 20px}
+.panel h3{font-size:18px;margin:0 0 8px}
+.sendbar{background:var(--mist)}
+.sendbar .wrap{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{font:600 15px/1 Inter,system-ui,sans-serif;border:0;border-radius:10px;padding:0 18px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--rule)}
+.summary{font-size:15px;flex:1 1 280px}
+.empty{color:var(--soft);padding:20px 0}
+footer{color:var(--soft);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:600px){.body,.pick,.note{grid-column:1/-1}.n{font-size:22px}html{scroll-padding-top:150px}.tools .status{flex-basis:100%}.tools .spacer{display:none}}
+@media(prefers-reduced-motion:no-preference){.item{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <p class="meta">Tasquel 1.3 logic test · run the night of Sun, Dec 13, 2026 · release-1.3 at 07e3f59 plus the Dec 13 fixes and the evening's changes, not committed</p>
+   <h1>8 collisions from "a day is a date": your picks, built</h1>
+   <p class="lede">Three testers lived months of Tasquel through tonight's changes: days that become dates, Remind Me Tomorrow past a date, the Reminder switch and Smart Add's typed-word names. 46 checks failed for 9 causes. One was the test's own and is fixed. That leaves 3 bugs and 5 decisions. Built Monday morning, Dec 14, as you picked (bugs 1–3; 4a, 5b, 6b, 7a, 8a): this run's failed checks went from 46 to 1 (the holiday question below), the earlier testers' from 58 to 53, and every unit test passes. Not committed yet.</p>
+  </div>
+  <div class="chart">
+   <h2>Failed checks by cause</h2>
+   <p>Tap a bar to jump to it. Most failed checks come from one leftover flag, which nobody would see. The decisions fail once or twice each but change what you see.</p>
+   <div id="bars"></div>
+   <div class="key"><span><i></i>Bug</span><span><i class="d"></i>Decision</span></div>
+  </div>
+ </div>
+</header>
+<section class="band green">
+ <div class="wrap figs">
+  <div class="fig"><b>46</b><span>failed checks</span></div>
+  <div class="fig"><b>3</b><span>bugs</span></div>
+  <div class="fig"><b>5</b><span>decisions</span></div>
+  <div class="fig"><b>36</b><span>rules checked per step</span></div>
+  <div class="fig"><b>58→58</b><span>earlier testers' failed checks</span></div>
+  <div class="fig"><b>1,087</b><span>unit tests pass</span></div>
+ </div>
+</section>
+<section class="band" id="built">
+ <div class="wrap cols">
+  <div>
+   <h2 class="sec">What worked</h2>
+   <ul class="list">
+    <li><b>Days become dates</b> everywhere they should: typed by ✨ and by Return, picked in the Day row, switched between modes, across Sunday weeks, and on data saved before tonight.</li>
+    <li><b>Remind Me Tomorrow</b> comes the next day past a One-Time or Carry Over date, also from Sunday into Monday and after a flight across a daylight-saving change. A Repeating task's date still ends it.</li>
+    <li><b>The Reminder switch</b> silences a task's alert, Custom… alert, snooze and Date Reminder, and stays off through next dates, Undo, Move to… and Settings.</li>
+    <li><b>Smart Add</b> drops a model's invented words ("Invoice for Acme Corp" is "Invoice Acme").</li>
+   </ul>
+  </div>
+  <div class="panel">
+   <h3>Earlier testers, re-run</h3>
+   <p>The 168 tests from the Dec 12 and Dec 13 runs fail 58 checks, the same number as after yesterday's fixes. Three pass now that failed. Three fail now, all from tonight's rules: a task for a Tuesday gone by goes to next week (as meant), a name that lost its capital (bug 3) and Clear Date's every-day alerts (decision 8).</p>
+  </div>
+ </div>
+</section>
+<nav class="tools" aria-label="Filter">
+ <div class="wrap">
+  <button class="chip" data-f="all" aria-pressed="true">All 8</button>
+  <button class="chip" data-f="bug" aria-pressed="false">Bugs</button>
+  <button class="chip" data-f="dec" aria-pressed="false">Decisions</button>
+  <button class="chip" data-f="new" aria-pressed="false">New tonight</button>
+  <button class="chip" data-f="old" aria-pressed="false">Older</button>
+  <span class="spacer"></span>
+  <span class="status" id="status" aria-live="polite">Loading saved picks…</span>
+ </div>
+</nav>
+<main>
+ <section class="band" id="bugs-sec">
+  <div class="wrap">
+   <h2 class="sec">Bugs</h2>
+   <p class="secnote">Bugs: the spec says one thing and the code does another. "New" means it came with tonight's changes or yesterday's fixes; "older" means the code was already there, and tonight's changes make it come up more.</p>
+   <div class="items" id="bugs"></div>
+  </div>
+ </section>
+ <section class="band" id="dec-sec" style="padding-top:0">
+  <div class="wrap">
+   <h2 class="sec">Decisions</h2>
+   <p class="secnote">Each rule is in the spec and fine alone; together they give the result described. My recommendation is marked.</p>
+   <div class="items" id="decs"></div>
+  </div>
+ </section>
+ <section class="band sendbar" id="send">
+  <div class="wrap">
+   <div class="summary" id="summary">No picks yet.</div>
+   <button class="btn" id="takeRec">Fix all bugs and take my recommendations</button>
+   <button class="btn alt" id="copy">Copy picks as text</button>
+  </div>
+  <div class="wrap" style="margin-top:14px">
+   <label for="other" class="lbl" style="font-weight:600">Something else</label>
+   <textarea id="other" placeholder="Anything to add, change or skip"></textarea>
+  </div>
+ </section>
+ <section class="band">
+  <div class="wrap cols">
+   <div>
+    <h2 class="sec">Known, or not the app's</h2>
+    <ul class="list">
+     <li><b>The test's own false failure</b> (3 checks): the "alert today" rule didn't know about the Reminder switch. Fixed in the test.</li>
+     <li><b>Yesterday's known items</b> (the bank rec typed twice, and the order of next dates placed in a week not saved yet) are still open, unchanged.</li>
+    </ul>
+   </div>
+   <div>
+    <h2 class="sec">Checked and fine</h2>
+    <ul class="list">
+     <li>"Invoice Acme Fri" typed twice is marked Duplicate; with a date a week on, it isn't.</li>
+     <li>Repeating to One-Time and back on a day task clears and restores its date, as the rule says.</li>
+     <li>The Day row on an Every Week task moves its date (yesterday's 11a).</li>
+     <li>Skip and Bring Back on an Every Week seminar.</li>
+     <li>Data saved before tonight: days get their dates on load, goals and past weeks untouched.</li>
+    </ul>
+   </div>
+  </div>
+ </section>
+ <section class="band" style="padding-top:0">
+  <div class="wrap">
+   <h2 class="sec">Questions no rule answers</h2>
+   <p class="secnote">What a tester ran into that the spec doesn't cover. My default is in each line; say so only if you want another.</p>
+   <div class="cols" id="qs"></div>
+  </div>
+ </section>
+ <section class="band" style="padding-top:0">
+  <div class="wrap cols">
+   <div class="panel">
+    <h3>The testers</h3>
+    <ul class="list">
+     <li><b>Nora</b>, bakery owner in Portland: a week typed by day, minds changed, Sunday weeks, data saved before tonight.</li>
+     <li><b>Owen</b>, paramedic in Phoenix: meds and shifts with alerts, Remind Me Tomorrow everywhere, the Reminder switch, a flight to Denver, a week away.</li>
+     <li><b>Priya</b>, grad student in Boston: old data, deadlines by day and by date, an Every Week seminar, home over the year end.</li>
+    </ul>
+   </div>
+   <div class="panel">
+    <h3>Not covered, and the limits</h3>
+    <ul class="list">
+     <li>Hide Until on day tasks, the Reminder wheel (view only), many model answers for names.</li>
+     <li>The testers are AI playing people through the app's data layer, not the screen. A fake clock covers the store only.</li>
+     <li>Full write-up and tests: <code>reviews/logic-test-2026-12-14/</code> (REPORT.md, tests/).</li>
+    </ul>
+   </div>
+  </div>
+ </section>
+</main>
+<footer class="band"><div class="wrap">This page is refreshed after each logic test. Picks are kept per run. Last refreshed Sun, Dec 13, 2026, late evening, after the overnight run.</div></footer>
+<script>
+{
+const RUN = "2026-12-14";
+const ITEMS = [
+ {n:1,k:"bug",age:"new",ddt:1,checks:22,short:"Brought task keeps a stale flag",
+  t:"A task brought back from Last Week stays marked \"dated by its day\" with no date",
+  what:"Owen brings back a Sunday chore he missed; Priya brings \"Wrap presents\" after the holidays. Each comes with no date and no day, as it should, but still carries the flag that says its date came from its day, and every week's copy after it does too. Nothing shows today, but anything that later reads the flag would be wrong.",
+  cause:"bringIntoCurrentWeek clears the date and day of a task whose date went by, but not dateIsDay (ChecklistStore.swift ~4973); carried copies copy it (takeExpiry).",
+  fix:"Clear the flag wherever the date is cleared."},
+ {n:2,k:"bug",age:"new",ddt:1,checks:4,short:"Every Week shows as missed",
+  t:"An Every Week task's gone-by date is listed as missed in Last Week, and on the week's first day it reads late",
+  what:"Priya's Tuesday seminar on Every Week: if she opens the app after Tuesday, next week's Last Week says \"Seminar · missed Nov 30\" with Bring. Nora's Sunday farmers market (Sunday weeks) reads \"Sun · late\" from Monday on. Yesterday's pick 13a says Every Week tasks are never noted missed or left behind.",
+  cause:"Once the next date is placed, the gone-by copy loses its repeat, so the check that skips Every Week tasks no longer recognizes it (ChecklistStore.swift:2074, 2518). Came with yesterday's fix 16a.",
+  fix:"Recognize Every Week by the task's line, not the copy; keep the date's own row as the week's row until the week ends."},
+ {n:3,k:"bug",age:"new",ddt:0,checks:4,short:"Name loses a typed word",
+  t:"Smart Add's name can still lose a word you typed when the model renames the task",
+  what:"\"farmers market every saturday\", where the model answers \"Saturday market visit\", becomes \"Saturday market\": \"visit\" is dropped as it should be, but \"farmers\" is gone and \"Saturday\" stays in the name. Another kept name lost its capital (\"invoice acme\").",
+  cause:"The new typed-words rule only removes words from the model's name; it never puts back a typed word the model left out (ParsedTask.onlyTypedWords).",
+  fix:"If a typed word that no field used is missing from the name, name the task with the typed words minus the day, date and time words; capitalize the first letter."},
+ {n:4,k:"dec",age:"old",ddt:1,checks:3,short:"Carried deadline keeps its day",
+  t:"A Carry Over day task that's late still shows its weekday in later weeks",
+  what:"Owen's \"clean fridge\" was picked for Sunday Apr 4 and not done. The next week it still says Sunday, and the week's drop-down lists it under Dates for Sunday Apr 11, though it has been late since Apr 4. All three testers hit this.",
+  rules:"\"A day and a date are one choice\" meets \"a carried copy keeps its day\". Before tonight a Carry Over day task had no date, so this rarely came up.",
+  a:"Drop the day in weeks after its date: it reads as late", b:"Keep the day: it reads as due again that weekday", rec:"a",
+  why:"One rule: the date says when it was due, and loading old data already drops the day this way."},
+ {n:5,k:"dec",age:"old",ddt:1,checks:2,short:"Custom… alert after the date",
+  t:"A Custom… alert set for after a day task's date",
+  what:"Owen's \"call mom\" is on Monday, so it's now dated Monday. He sets a Custom… alert for Tuesday 6 PM. The rules say no alert comes after a task's last day, but this one is scheduled.",
+  rules:"\"A day is a date\" (the date is the last day) meets \"no alert past its last day\".",
+  a:"Drop it: no alert after the date", b:"Let it come, as Remind Me Tomorrow now does", rec:"b",
+  why:"It's the same idea as your pick for Remind Me Tomorrow: if you asked to be reminded then, you get reminded."},
+ {n:6,k:"dec",age:"old",ddt:1,checks:7,short:"Renamed copy vanishes",
+  t:"Next week's copy of a task disappears when the task gets a date, and a name you gave it there is lost",
+  what:"Priya renamed next week's copy of \"Read ch. 4\" to \"Read ch. 4 + notes p. 30\". Picking Wednesday this week gives the task a date; a deadline doesn't wait in later weeks, so next week's copy goes. When it comes back after the date, it's \"Read ch. 4\" again. This already happened when a date was picked; now picking any day does it, and so does loading old data.",
+  rules:"\"A Carry Over date is a deadline that leaves later weeks until it's due\" meets \"a copy keeps the name you gave it\".",
+  a:"Keep a later copy that has its own name or edits", b:"Remember the name, so the copy comes back with it", c:"Accept the loss", rec:"b",
+  why:"The rule already remembers names this way when a copy leaves with its source."},
+ {n:7,k:"dec",age:"new",ddt:1,checks:1,short:"\"due friday\" vs \"friday\"",
+  t:"\"paper due friday\" and \"paper friday\" get the same date but act differently",
+  what:"Both are dated this Friday. Made Repeating, \"paper friday\" drops the date and keeps Friday, but \"paper due friday\" keeps its date.",
+  rules:"\"A date from a day is cleared when made Repeating\" meets \"a date typed with due is a real date\".",
+  a:"Treat both as a day's date", b:"Keep \"due friday\" as a real date", rec:"a",
+  why:"Both were typed as a weekday."},
+ {n:8,k:"dec",age:"new",ddt:1,checks:3,short:"Clear Date alerts every day",
+  t:"Clear Date on a timed day task makes its alert come every day",
+  what:"\"Call grandma Friday 6 PM\": Clear Date now takes the day away too (a day is a date), and a time with no day means every day until done. So one Friday alert becomes seven.",
+  rules:"\"Clear Date takes the day with it\" meets \"any day plus a time alerts every day\". Yesterday's 15a gave the day back; tonight's rule removed that.",
+  a:"Clear Date also takes the time off", b:"Keep it: every day at its time", rec:"a",
+  why:"Clearing a date shouldn't make more alerts."}
+];
+const QS = [
+ ["\"valentines cookies order friday\" is dated Sun Feb 14, not Friday (older).","Take the weekday when both are there."],
+ ["Reminders off, then on, brings back a snooze set before.","Leave."],
+ ["Reminders off this week leaves next week's edited copy ringing.","Leave: an edited copy is its own."],
+ ["A snooze goes when a new day sends a One-Time task to next week.","Leave."],
+ ["A typed weekday makes a task One-Time in a Carry Over card.","Leave: that's the rule."],
+ ["A weekly Carry Over errand by day is now a deadline, late since its first date.","Leave: Repeating is the weekly kind."]
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const picks = {};      // n -> {choice, note}
+let other = "";
+let db = null, canSave = false;
+const status = document.getElementById("status");
+
+// Bars
+const max = Math.max(...ITEMS.map(i => i.checks));
+document.getElementById("bars").innerHTML = ITEMS.slice().sort((x,y) => y.checks - x.checks || x.n - y.n).map(i => {
+  const w = Math.max(4, Math.round(i.checks / max * 100));
+  return `<button class="bar" data-go="${i.n}" aria-label="${esc(i.n + '. ' + i.short + ', ' + i.checks + (i.checks === 1 ? ' failed check' : ' failed checks'))}"><span class="num">${i.n}</span><span class="lab"><em>${esc(i.short)}</em><span class="track"><i class="${i.k === 'dec' ? 'd' : ''}" style="width:${w}%"></i></span></span><b>${i.checks}</b></button>`;
+}).join("");
+
+function tags(i) {
+  return `<div class="tags"><span class="tag ${i.age}">${i.age === "new" ? "New tonight" : "Older"}</span>${i.ddt ? '<span class="tag ddt">Day / date / time</span>' : ''}<span class="tag">${i.checks} failed check${i.checks === 1 ? '' : 's'}</span></div>`;
+}
+function opts(i) {
+  if (i.k === "bug") return [["fix","Fix",""],["later","Not now",""]];
+  return [["a","(a) " + i.a, i.rec === "a" ? "Recommended" : ""],["b","(b) " + i.b, i.rec === "b" ? "Recommended" : ""]].concat(i.c ? [["c","(c) " + i.c, i.rec === "c" ? "Recommended" : ""]] : []).concat([["later","Not now",""]]);
+}
+function card(i) {
+  const extra = i.k === "dec"
+    ? `<p><span class="lbl">Rules:</span> ${esc(i.rules)}</p><p><span class="lbl">Why I'd pick (${i.rec}):</span> ${esc(i.why)}</p>`
+    : `<p><span class="lbl">Fix:</span> ${esc(i.fix)}</p>`;
+  const cause = i.cause ? `<details><summary>Cause in the code</summary><p>${esc(i.cause)}</p></details>` : "";
+  return `<article class="item" id="item-${i.n}" data-k="${i.k}" data-age="${i.age}">
+   <div class="head"><div class="n">${i.n}</div><div><h3>${esc(i.t)}</h3>${tags(i)}</div>
+   <div class="body"><p>${esc(i.what)}</p>${extra}${cause}</div>
+   <div class="pick" role="group" aria-label="${esc('Pick for ' + i.n)}">${opts(i).map(([v,l,r]) => `<button class="opt" data-n="${i.n}" data-v="${v}" aria-pressed="false">${esc(l)}${r ? `<span class="rec">${r}</span>` : ''}</button>`).join("")}</div>
+   <div class="note"><label class="status" for="note-${i.n}">Note (optional)</label><textarea id="note-${i.n}" data-note="${i.n}" rows="1" placeholder="Anything about this one"></textarea></div>
+   </div></article>`;
+}
+document.getElementById("bugs").innerHTML = ITEMS.filter(i => i.k === "bug").map(card).join("");
+document.getElementById("decs").innerHTML = ITEMS.filter(i => i.k === "dec").map(card).join("");
+document.getElementById("qs").innerHTML = `<ul class="list">${QS.slice(0,5).map(q => `<li>${esc(q[0])} <i>${esc(q[1])}</i></li>`).join("")}</ul><ul class="list">${QS.slice(5).map(q => `<li>${esc(q[0])} <i>${esc(q[1])}</i></li>`).join("")}</ul>`;
+
+function paint(n) {
+  const p = picks[n] || {};
+  document.querySelectorAll(`.opt[data-n="${n}"]`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === p.choice)));
+  const ta = document.getElementById("note-" + n);
+  if (ta && document.activeElement !== ta) ta.value = p.note || "";
+  document.getElementById("item-" + n).classList.toggle("picked", !!p.choice && p.choice !== "later");
+}
+function summaryText() {
+  const fix = ITEMS.filter(i => i.k === "bug" && picks[i.n]?.choice === "fix").map(i => i.n);
+  const dec = ITEMS.filter(i => i.k === "dec" && ["a","b","c"].includes(picks[i.n]?.choice)).map(i => i.n + picks[i.n].choice);
+  const later = ITEMS.filter(i => picks[i.n]?.choice === "later").map(i => i.n);
+  const parts = [];
+  if (fix.length) parts.push("Fix " + fix.join(", ") + ".");
+  if (dec.length) parts.push(dec.join(", ") + ".");
+  if (later.length) parts.push("Not now: " + later.join(", ") + ".");
+  const notes = ITEMS.filter(i => picks[i.n]?.note).map(i => i.n + ": " + picks[i.n].note);
+  if (notes.length) parts.push("Notes: " + notes.join(" · "));
+  if (other.trim()) parts.push("Also: " + other.trim());
+  return parts.join(" ");
+}
+function paintSummary() {
+  const t = summaryText();
+  const picked = ITEMS.filter(i => picks[i.n]?.choice).length;
+  document.getElementById("summary").textContent = t ? `${picked} of ${ITEMS.length} picked. ${t}` : "No picks yet. Pick on each item, or take my recommendations in one go.";
+}
+function paintAll() { ITEMS.forEach(i => paint(i.n)); paintSummary(); }
+
+const pending = {};
+async function save(n) {
+  if (!canSave) { status.textContent = "Not saved here: copy your picks into the thread instead."; return; }
+  const id = RUN + "_" + n;
+  const data = n === "other" ? {run: RUN, item: "other", note: other, at: new Date().toISOString()}
+                             : {run: RUN, item: String(n), choice: picks[n]?.choice || "", note: picks[n]?.note || "", at: new Date().toISOString()};
+  if (pending[id]) { pending[id].again = true; return; }
+  pending[id] = {again: false};
+  status.textContent = "Saving…";
+  try {
+    await db.doc("picks/" + id).set(data);
+    status.textContent = "Saved";
+  } catch (e) {
+    status.textContent = (e && e.code === "invalid_argument") ? "This view can't save picks: copy them into the thread." : "Couldn't save just now. Try again.";
+    if (e && e.code === "invalid_argument") canSave = false;
+  }
+  const again = pending[id].again; delete pending[id];
+  if (again) save(n);
+}
+
+document.addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (chip) {
+    document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+    const f = chip.dataset.f;
+    document.querySelectorAll(".item").forEach(it => {
+      const show = f === "all" || (f === "bug" && it.dataset.k === "bug") || (f === "dec" && it.dataset.k === "dec") || (f === "new" && it.dataset.age === "new") || (f === "old" && it.dataset.age === "old");
+      it.hidden = !show;
+    });
+    document.getElementById("bugs-sec").hidden = f === "dec";
+    document.getElementById("dec-sec").hidden = f === "bug";
+    return;
+  }
+  const bar = e.target.closest(".bar");
+  if (bar) {
+    document.querySelector('.chip[data-f="all"]').click();
+    const el = document.getElementById("item-" + bar.dataset.go);
+    el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+    el.querySelector(".opt")?.focus({preventScroll: true});
+    return;
+  }
+  const opt = e.target.closest(".opt");
+  if (opt) {
+    const n = Number(opt.dataset.n);
+    const cur = picks[n]?.choice;
+    picks[n] = {...(picks[n] || {}), choice: cur === opt.dataset.v ? "" : opt.dataset.v};
+    paint(n); paintSummary(); save(n);
+    return;
+  }
+  if (e.target.id === "takeRec") {
+    ITEMS.forEach(i => {
+      if (picks[i.n]?.choice) return;
+      picks[i.n] = {...(picks[i.n] || {}), choice: i.k === "bug" ? "fix" : i.rec};
+    });
+    paintAll();
+    (async () => { for (const i of ITEMS) await save(i.n); })();
+    return;
+  }
+  if (e.target.id === "copy") {
+    const t = summaryText() || "No picks yet.";
+    navigator.clipboard.writeText(t).then(() => { status.textContent = "Copied"; }, () => { status.textContent = "Couldn't copy: select the summary text instead."; });
+  }
+});
+const timers = {};
+document.addEventListener("input", e => {
+  const ta = e.target;
+  if (ta.id === "other") { other = ta.value; paintSummary(); clearTimeout(timers.o); timers.o = setTimeout(() => save("other"), 700); return; }
+  if (!ta.dataset.note) return;
+  const n = Number(ta.dataset.note);
+  picks[n] = {...(picks[n] || {}), note: ta.value};
+  paintSummary();
+  clearTimeout(timers[n]); timers[n] = setTimeout(() => save(n), 700);
+});
+
+paintAll();
+
+// Saved picks
+(async () => {
+  const wait = setTimeout(() => { status.textContent = "Saved picks can't be reached yet."; }, 10000);
+  try {
+    db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+  } catch (e) { db = null; }
+  if (!db) { clearTimeout(wait); status.textContent = "Picks aren't saved in this view: copy them into the thread."; return; }
+  canSave = true;
+  db.collection("picks").where("run", "==", RUN).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(wait);
+    snap.docs.forEach(d => {
+      const v = d.data() || {};
+      if (v.item === "other") {
+        if (document.activeElement?.id !== "other") { other = String(v.note || ""); document.getElementById("other").value = other; }
+        return;
+      }
+      const n = Number(v.item);
+      if (!ITEMS.some(i => i.n === n)) return;
+      picks[n] = {choice: String(v.choice || ""), note: String(v.note || "")};
+      paint(n);
+    });
+    paintSummary();
+    if (!snap.metadata.fromCache && status.textContent.startsWith("Loading")) status.textContent = "Picks save as you go";
+  }, err => {
+    clearTimeout(wait);
+    status.textContent = "Saved picks can't be loaded: copy them into the thread.";
+  });
+})();
+}
+</script>
+</body>
+</html>

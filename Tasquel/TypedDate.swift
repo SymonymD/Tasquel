@@ -279,8 +279,12 @@ struct TypedDate: Equatable {
                   let title = title(text, without: candidate.range) else { continue }
             return TypedDate(day: day, phrase: phrase, titleWithoutDate: title)
         }
+        // A typed weekday beats a holiday's name (JB, 2026-12-14: "valentines cookies order
+        // friday" on Wed Feb 10 was Sun Feb 14; the holiday says what it's for, the day when).
+        let namesWeekday = text.range(of: #"\b(sun|mon|tues?|wed|thu|thurs|fri|sat)(day|nesday|sday|rsday|urday)?\b"#,
+                                      options: [.regularExpression, .caseInsensitive]) != nil
         return dayOfMonth(in: text, earliest: earliest, today: today, calendar: calendar)
-            ?? holiday(in: text, from: earliest > today ? earliest : today, today: today, region: region)
+            ?? (namesWeekday ? nil : holiday(in: text, from: earliest > today ? earliest : today, today: today, region: region))
     }
 
     /// For a date read as "2 january" with a number after it ("test 2 january 9", or "room 12 dec
@@ -776,6 +780,18 @@ struct RelativeDate: Equatable {
         }
         // Longer phrases first: "week after next" before "next week".
         let rules: [(pattern: String, date: ([String]) -> (DayKey, Bool)?)] = [
+            // "2 weeks from friday", "3 days after monday": that many on from the weekday's next
+            // one (today's own). The weekday alone was read, and the rest kept in the name:
+            // "Invoice acme 2 weeks from" on Dec 4 (Amara, the logic test of 2026-12-13).
+            (count + #"\s*(days?|weeks?|wks?)\s+(?:from|after)\s+(?:this\s+|next\s+)?"# + day + partOfDay, { g in
+                guard let n = counts[g[1].trimmingCharacters(in: .whitespaces)] ?? Int(g[1].trimmingCharacters(in: .whitespaces)),
+                      n > 0, n <= 52, let weekday = weekdays[g[3]] else { return nil }
+                var from = nextOn(weekday)
+                if g[0].range(of: #"\bnext\s"#, options: .regularExpression) != nil, from < thisWeek.adding(days: 7) {
+                    from = onDay(weekday, inWeekStarting: thisWeek.adding(days: 7))
+                }
+                return (from.adding(days: g[2].hasPrefix("d") ? n : 7 * n), false)
+            }),
             // "Test 5 in two weeks" was a goal of 5 (the user, 2026-11-23).
             (#"(?:in|within)\s+"# + count + #"\s*(days?|weeks?|wks?|months?|fortnight)(?:['’]?\s+time)?"#, { g in
                 guard let n = counts[g[1].trimmingCharacters(in: .whitespaces)] ?? Int(g[1].trimmingCharacters(in: .whitespaces)),

@@ -1889,11 +1889,10 @@ struct TaskDayTests {
         #expect(store.selectedWeek!.categories[0].orderedTasks(firstWeekday: 2).map(\.title) == ["Call", "Return", "Gym", "Party", "Brunch"],
                 "given a day, it stays where it is")
 
-        store.setTaskDay(categoryID: category.id, taskID: ids["Return"]!, day: 3)
+        store.setTaskDay(categoryID: category.id, taskID: ids["Return"]!, day: 5)
         let task = try #require(store.selectedWeek?.categories[0].tasks.first)
-        #expect(task.dayOfWeek == 3 && task.isUserEdited)
-        let next = store.ensureWeekExists(for: TestClock(2099, 3, 11).now)
-        #expect(next.categories[0].tasks.first { $0.title == "Return" }?.dayOfWeek == 3, "next week's copy keeps its day")
+        // A day is a date off Repeating (2026-12-13): Thursday's date, this week.
+        #expect(task.dayOfWeek == 5 && task.isUserEdited && task.expiresOn == DayKey(year: 2099, month: 3, day: 5))
         store.setTaskDay(categoryID: category.id, taskID: ids["Return"]!, day: nil)
         #expect(store.selectedWeek?.categories[0].tasks.first?.dayOfWeek == nil)
     }

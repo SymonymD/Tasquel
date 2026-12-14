@@ -178,7 +178,10 @@ final class GracePhone {
         let thisWeekOnly = isThisWeekOnly(name)
         let defaultMode = defaultMode(name)
         parsed.link = linked?.link
-        if parsed.mode == .oneTime, !TaskTextHints.saysMode(text, dateRepeats: found?.repeats != nil) { parsed.mode = defaultMode }
+        // As `finishSmartAdd` does since 1.3: a Just this week card takes the add row's mode.
+        if thisWeekOnly {
+            parsed.mode = defaultMode
+        } else if parsed.mode == .oneTime, !TaskTextHints.saysMode(text, dateRepeats: found?.repeats != nil) { parsed.mode = defaultMode }
         if parsed.day == nil, parsed.mode != .repeating,
            let date = TaskTextHints.relativeDate(text, today: store.currentDay, calendar: store.calendar) {
             parsed.day = store.calendar.component(.weekday, from: date.date(in: store.calendar))
@@ -290,17 +293,20 @@ final class GracePhone {
         // 6.  One next one: for a card's name and a task's name, the tasks still repeating by
         //     date are all one task (its copies), never two lines ("a year of a monthly bill").
         var repeatingLines: [String: Set<UUID>] = [:]
+        var toldOrKept = Set<String>()
         for week in s.weeks {
             for card in week.categories {
                 for task in card.tasks where task.dateRepeat != nil {
                     if let date = task.expiresOn {
                         fail(date >= today, "“\(task.title)” in \(card.name) (week of \(week.startDay)) still repeats \(task.dateRepeat!) from \(date), gone by")
                     }
+                    // Marked Duplicate, or kept both (Keep Both): the mark's to settle (fix C, 2026-12-14).
+                    if task.keepsDuplicate || card.duplicateTaskIDs.contains(task.id) { toldOrKept.insert("\(card.name.lowercased()) | \(DuplicateNames.key(task.title))") }
                     repeatingLines["\(card.name.lowercased()) | \(DuplicateNames.key(task.title))", default: []].insert(lines.first(of: task.id))
                 }
             }
         }
-        for (key, found) in repeatingLines {
+        for (key, found) in repeatingLines where !toldOrKept.contains(key) {
             fail(found.count <= 1, "\(found.count) separate tasks repeat by date as “\(key)”, where one comes back")
         }
 
@@ -403,7 +409,9 @@ final class GracePhone {
         for (start, week) in before where !store.isFutureWeek(week) {
             #expect(after[start] != nil, "\(step): the week of \(start) is gone after relaunch", sourceLocation: sourceLocation)
         }
-        #expect(again.expiryReminders == store.expiryReminders, "\(step): reminders differ after relaunch", sourceLocation: sourceLocation)
+        // As sets: the same reminders can come in another order (nothing schedules by order).
+        #expect(again.expiryReminders.sorted { $0.id < $1.id } == store.expiryReminders.sorted { $0.id < $1.id },
+                "\(step): reminders differ after relaunch", sourceLocation: sourceLocation)
         #expect(again.rollUpWeeks().map(\.startDay) == store.rollUpWeeks().map(\.startDay),
                 "\(step): Last Week covers other weeks after relaunch", sourceLocation: sourceLocation)
         #expect(again.weekRollUp() == store.weekRollUp(), "\(step): Last Week differs after relaunch", sourceLocation: sourceLocation)
@@ -697,7 +705,8 @@ final class GraceLife {
         let water23 = p.find("Water", in: "Health")
         expect(water23?.goalProgress == water22?.goalProgress, "Water's total kept across the switch back")
         expect(water23?.goalProgress(onWeekday: 2) == 4, "Monday's 4 on Monday: \(water23?.goalDayProgress ?? [])")
-        expect(p.find("Course module 3", in: "Study")?.dayOfWeek == 6, "Course module 3 still on Friday")
+        // JB's pick 4a (2026-12-14): late after its date's week, it has no day.
+        expect(p.find("Course module 3", in: "Study")?.dayOfWeek == nil, "Course module 3, late since Fri Mar 20, still has a day")
         // Last week, as it was.
         p.view(weeksAhead: -1)
         p.dump("last week after switching back")
@@ -746,9 +755,9 @@ final class GraceLife {
             let names = { (items: [WeekOverview.Item]) in items.map { "\($0.task.title)@\($0.weekStart.map { "\($0)" } ?? "-")" } }
             print("GRACE rollup Apr20 weekStart=\(roll.weekStart) through=\(roll.throughWeek) done=\(names(roll.done)) goals=\(names(roll.goals)) partway=\(names(roll.goalsPartway)) carried=\(names(roll.carriedOver)) left=\(names(roll.leftBehind)) ranOut=\(roll.ranOut.count) backOn=\(roll.backOn.values.map { "\($0)" })")
             #expect(roll.weekStart == p.day(2099, 3, 23), "Last Week covers from the week of Mar 23 (\(roll.weekStart))")
-            let cpr = roll.leftBehind.first { $0.task.title.hasPrefix("CPR") }
-            #expect(cpr != nil, "CPR recertification ran out while she was away: listed")
-            if let cpr { #expect(roll.backOn[cpr.task.id] == p.day(2100, 4, 14), "back Apr 14, 2100: \(String(describing: roll.backOn[cpr.task.id]))") }
+            // A Carry Over date is a deadline (Missed dates, 2026-12-12): CPR, missed while she
+            // was away, is here late, carried over, until it's done.
+            #expect(roll.carriedOver.contains { $0.task.title.hasPrefix("CPR") }, "CPR recertification, missed while she was away, carried over late")
             #expect(roll.leftBehind.contains { $0.task.title.hasPrefix("Practice") } || roll.goals.contains { $0.task.title.hasPrefix("Practice") },
                     "Practice CPR (dated Apr 10) is said")
         } else { expect(false, "Last Week opened on Apr 20") }
@@ -796,7 +805,9 @@ final class GraceLife {
         print("GRACE modes before \(modesBefore)")
         check("Night shifts, step 4 (Just this week off)")
         expect(p.find("Meditate", in: "Night shifts")?.goalProgress(onWeekday: 3) == 10, "Tuesday's 10 minutes kept through the mode changes")
-        expect(p.find("Meditate", in: "Night shifts")?.mode == .repeating, "Meditate back to Repeating")
+        // Smart Add in a Just this week card makes it One-Time, the add row's mode (1.3), with no
+        // other to go back to.
+        expect(p.find("Meditate", in: "Night shifts")?.mode == .oneTime, "Meditate stays One-Time, as it was added")
         p.view(weeksAhead: 1)
         p.dump("Apr 27 preview, night shifts")
         check("Night shifts, step 5 (next week previewed)")

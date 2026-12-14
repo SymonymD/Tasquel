@@ -184,7 +184,9 @@ extension LogicPhone {
                     }
                     if task.asksHideUntil == true {
                         fail(!offered(task.dateRepeat, task.dateRepeatWeek).isEmpty, "\(at) asks Hide Until, with \(task.dateRepeat.map { "\($0)" } ?? "no repeat"), which offers no choice")
-                        fail(task.carriedFrom == nil && task.repeatsFrom == nil, "\(at) asks Hide Until, but it's a copy (copies start without the question)")
+                        // A copy whose repeat was set in its own week is the task there (`setDateRepeat`,
+                        // "on the task only"): only a carried copy starts without it, and copies ahead.
+                        fail(task.carriedFrom == nil && (task.repeatsFrom == nil || week.startDay <= currentStart), "\(at) asks Hide Until, but it's a copy (copies start without the question)")
                     }
                     // 23. A next one comes back by its Hide Until ("A next date comes back by it:
                     //     … `max(week of the come-back date, this week)`"; a week before, a month

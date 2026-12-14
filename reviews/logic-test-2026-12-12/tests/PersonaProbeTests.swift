@@ -290,17 +290,20 @@ final class ProbePhone {
         // 6.  One next one: for a card's name and a task's name, the tasks still repeating by
         //     date are all one task (its copies), never two lines ("a year of a monthly bill").
         var repeatingLines: [String: Set<UUID>] = [:]
+        var toldOrKept = Set<String>()
         for week in s.weeks {
             for card in week.categories {
                 for task in card.tasks where task.dateRepeat != nil {
                     if let date = task.expiresOn {
                         fail(date >= today, "“\(task.title)” in \(card.name) (week of \(week.startDay)) still repeats \(task.dateRepeat!) from \(date), gone by")
                     }
+                    // Marked Duplicate, or kept both (Keep Both): the mark's to settle (fix C, 2026-12-14).
+                    if task.keepsDuplicate || card.duplicateTaskIDs.contains(task.id) { toldOrKept.insert("\(card.name.lowercased()) | \(DuplicateNames.key(task.title))") }
                     repeatingLines["\(card.name.lowercased()) | \(DuplicateNames.key(task.title))", default: []].insert(lines.first(of: task.id))
                 }
             }
         }
-        for (key, found) in repeatingLines {
+        for (key, found) in repeatingLines where !toldOrKept.contains(key) {
             fail(found.count <= 1, "\(found.count) separate tasks repeat by date as “\(key)”, where one comes back")
         }
 

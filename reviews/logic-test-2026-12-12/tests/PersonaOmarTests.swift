@@ -358,7 +358,9 @@ final class OmarLife {
         let rollUp = p.pass(days: 1, hour: 9)  // Mon Dec 14
         step("S3, step 15: Monday Dec 14, Last Week")
         log("Last Week: left behind \(rollUp?.leftBehind.map { "\($0.task.title) (\($0.categoryName))" } ?? []); carried \(rollUp?.carriedOver.map(\.task.title) ?? [])")
-        for name in ["Cancel Hulu trial", "Cancel gym membership"] {
+        // A Carry Over date is a deadline: late, it carried over with its date (2026-12-12), so
+        // these are Carried Over, not Left Behind, and there's nothing to Bring.
+        for name in ["Cancel Hulu trial", "Cancel gym membership"] where rollUp?.carriedOver.contains(where: { $0.task.title.hasPrefix(name) }) != true {
             guard let rollUp, let item = rollUp.leftBehind.first(where: { $0.task.title.hasPrefix(name) }) else {
                 expect(false, "S3: \(name) isn't in Last Week's Left Behind"); continue
             }

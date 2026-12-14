@@ -983,6 +983,9 @@ struct TaskRowCard: View {
                 alertMinutesBefore: task.alertMinutesBefore,
                 alertAt: task.alertAt,
                 onSelectTime: setTime,
+                datesRemind: store.remindsBeforeExpiry,
+                remindersOff: task.remindersOff == true,
+                onRemindersOff: { store.setRemindersOff(categoryID: categoryID, taskID: task.id, off: $0) },
                 moveTargets: moveTargets,
                 onMove: { target in
                     onDone()
@@ -1033,30 +1036,9 @@ struct TaskRowCard: View {
                     .hidden()
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { markWidth = $0 }
             }
-        if isPastWeek || showsEditIcons {
-            shown.accessibilityHidden(true)
-        } else {
-            let dated = task.expiresOn != nil
-            // (Under the name, the name has its own tap in front of this one's area.)
-            Button { Self.afterEndingTyping { showMarkOptions = true } } label: {
-                shown.contentShape(Rectangle()).touchTarget()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(dated ? "Change date of \(task.title)" : "Change day of \(task.title)")
-            .accessibilityValue(daysTaskSaid ?? "")
-            // Anchored to the mark's first 24 points, which stay put: a time set from the popup
-            // lengthens the mark, and anchored to the whole of it the popup was moved partly off
-            // the screen. Not a point: iOS put the popup beside one, squeezed into the room right
-            // of the mark, where its Day row took a line more and Done was cut off (the user,
-            // 2026-12-09).
-            .background(alignment: .leading) {
-                Color.clear
-                    .frame(width: 24)
-                    .popover(isPresented: $showMarkOptions) {
-                        taskOptionsPicker(startsOnDate: dated, whenOnly: true, onDone: { showMarkOptions = false })
-                    }
-            }
-        }
+        // Not a button since 2026-12-13 (JB: "just the one type/mode popup triggered by tapping
+        // the type/mode button, and disable the other 2"): what it says is read with the name.
+        shown.accessibilityHidden(true)
     }
 
     /// The day and date marks, if any (see `dayMark`, `dateMark`).
@@ -1108,7 +1090,7 @@ struct TaskRowCard: View {
         let icon = Text(Image(systemName: "bell.fill")).font(.expandedCard(.caption1, scale: 0.8))
             .customAttribute(DayPulseRenderer.Jingles())
         let time = Text(verbatim: TaskTime.text(minutes))
-        let mark = task.hasOwnAlert ? Text("\(time)\u{00A0}\(icon)") : time
+        let mark = task.hasOwnAlert && task.remindersOff != true ? Text("\(time)\u{00A0}\(icon)") : time
         // The day's and date's size (`dayMark`): the marks' own 16pt was a size larger. Once
         // its time has passed, unfinished, the time and its bell are the late orange.
         return mark
@@ -1684,7 +1666,9 @@ struct TaskRowCard: View {
             isTaskDay ? "today" : hasRunOut ? "was " + Weekday.name($0, short: false)
                 : Weekday.name($0, short: false) + (isLate ? ", late" : "")
         } ?? ""
-        return [day, isTimePast ? "time passed" : "", task.repeatWords.map { "date repeats \($0)" } ?? "", foldedCountDescription,
+        // The date and time beside the name, read with it now that they're no button (2026-12-13).
+        let when = task.dayOfWeek == nil ? (daysTaskSaid ?? "") : ""
+        return [day, when, isTimePast ? "time passed" : "", task.repeatWords.map { "date repeats \($0)" } ?? "", foldedCountDescription,
                 showsDuplicate ? "duplicate" : "", showsPinMark ? "pinned" : ""]
             .filter { !$0.isEmpty }.joined(separator: ", ")
     }
@@ -1885,7 +1869,9 @@ struct TaskRowCard: View {
                 // Reminder, as from the date's mark (the user, 2026-12-09).
                 reminder: ExpiryPicker.Reminder(time: task.timeOfDay, alertMinutesBefore: task.alertMinutesBefore,
                                                 alertAt: task.alertAt, hasDay: task.dayOfWeek != nil,
-                                                onSet: setTime),
+                                                onSet: setTime, datesRemind: store.remindsBeforeExpiry,
+                                                isOff: task.remindersOff == true,
+                                                onOff: { store.setRemindersOff(categoryID: categoryID, taskID: task.id, off: $0) }),
                 isRepeating: task.mode == .repeating
             )
         }
@@ -4939,6 +4925,11 @@ struct AddTaskRowCard: View {
             // A written date is the task's at once too (`takeTypedDate`; offered on the task's
             // line with Set Date until 2026-12-10).
             parsed.takeTypedDate(found, in: outcome.text, pickedMode: pickedMode)
+        }
+        // A date read from a weekday alone ("paper due friday") is a day's, as "paper friday" is (pick 7a).
+        if newDate == nil, let date = parsed.lastDay, !parsed.lastDayIsWeek, parsed.dateRepeat == nil,
+           TaskTextHints.datesByWeekday(outcome.text, weekday: store.calendar.component(.weekday, from: date.date(in: store.calendar))) {
+            parsed.dateIsDay = true
         }
         // A date before the week on screen (typed on a later week's page): into its date's week.
         if let date = outcome.relativeDate?.day ?? outcome.typedDate?.day, let start = outcome.weekStart, date < start {

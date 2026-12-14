@@ -403,7 +403,10 @@ final class RosaPhone {
         for (start, week) in before where !store.isFutureWeek(week) {
             #expect(after[start] != nil, "\(step): the week of \(start) is gone after relaunch", sourceLocation: sourceLocation)
         }
-        #expect(again.expiryReminders == store.expiryReminders, "\(step): reminders differ after relaunch", sourceLocation: sourceLocation)
+        // The same reminders, in any order (the logic test of 2026-12-13: Payday Jan 1 came back in
+        // another place).
+        #expect(again.expiryReminders.sorted { $0.id < $1.id } == store.expiryReminders.sorted { $0.id < $1.id },
+                "\(step): reminders differ after relaunch", sourceLocation: sourceLocation)
         #expect(again.rollUpWeeks().map(\.startDay) == store.rollUpWeeks().map(\.startDay),
                 "\(step): Last Week covers other weeks after relaunch", sourceLocation: sourceLocation)
         #expect(again.weekRollUp() == store.weekRollUp(), "\(step): Last Week differs after relaunch", sourceLocation: sourceLocation)

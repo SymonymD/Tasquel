@@ -94,6 +94,11 @@ struct TaskOptionsPicker: View {
     /// Custom…: an alert at a date and time of its own (`ChecklistTask.alertAt`).
     var alertAt: AlertMoment? = nil
     var onSelectTime: ((Int?, Int?, AlertMoment?) -> Void)? = nil
+    /// Date Reminders is on in Settings (a dated task gets one), the task's reminders are
+    /// switched off, and the switch beside Reminder (`onRemindersOff`; nil, no switch: the add row).
+    var datesRemind = false
+    var remindersOff = false
+    var onRemindersOff: ((Bool) -> Void)? = nil
     /// The week's other cards, for Move beside Done (1.3 step 3); `onMove` shows it.
     var moveTargets: [MoveTarget] = []
     var onMove: ((UUID) -> Void)? = nil
@@ -186,10 +191,8 @@ struct TaskOptionsPicker: View {
                         onRepeatUntil?(day, week)
                         finishDate()
                     },
-                    reminder: onSelectTime.map { set in
-                        ExpiryPicker.Reminder(time: time, alertMinutesBefore: alertMinutesBefore, alertAt: alertAt,
-                                              hasDay: day != nil, onSet: set)
-                    },
+                    // Reminder is the options' own row, one place for it (2026-12-13).
+                    reminder: nil,
                     isRepeating: mode == .repeating
                 )
             } else {
@@ -422,11 +425,12 @@ struct TaskOptionsPicker: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         reminderButton
+                        remindersSwitch
                         Spacer(minLength: 0)
                         timeButton
                     }
                     VStack(alignment: .leading, spacing: 6) {
-                        reminderButton
+                        HStack(spacing: 8) { reminderButton; remindersSwitch }
                         timeButton
                     }
                 }
@@ -599,6 +603,25 @@ struct TaskOptionsPicker: View {
     /// The task has an alert of its own (a time and one before it, or Custom…'s moment).
     private var hasReminder: Bool { time != nil && (alertMinutesBefore != nil || alertAt != nil) }
 
+    /// Something will notify for the task: its own alert, or a date reminder.
+    private var anyReminder: Bool { hasReminder || (datesRemind && date != nil) }
+
+    /// On or off for the task's reminders, beside Reminder while it has one (JB, 2026-12-13:
+    /// "an on/off toggle next to it to shut it off").
+    @ViewBuilder
+    private var remindersSwitch: some View {
+        if let onRemindersOff, anyReminder {
+            Toggle("Reminders", isOn: Binding(get: { !remindersOff }, set: { onRemindersOff(!$0) }))
+                .labelsHidden()
+                .tint(Theme.expirySet(theme, rc: rc))
+                // Its own width, a size smaller: unsized it took the row's room, and Time went under it.
+                .fixedSize()
+                .scaleEffect(0.8)
+                .frame(width: 42)
+                .accessibilityLabel("Reminders for this task")
+        }
+    }
+
     /// Reminder, at the row's left (the user, 2026-12-13): the Time page with its Alert, so a time
     /// goes with it; greyed until the task has a day, a date or a time.
     private var reminderButton: some View {
@@ -607,21 +630,24 @@ struct TaskOptionsPicker: View {
             picksReminder = true
             isPickingTime = true
         } label: {
-            whenChip(icon: hasReminder ? "bell.fill" : "bell", words: retro ? "REMINDER" : "Reminder", isOn: hasReminder, widens: false)
+            whenChip(icon: anyReminder && !remindersOff ? "bell.fill" : "bell", words: retro ? "REMINDER" : "Reminder",
+                     isOn: anyReminder && !remindersOff, widens: false, green: true)
         }
         .buttonStyle(.plain)
         .disabled(!hasWhen)
         .opacity(hasWhen ? 1 : 0.45)
         .accessibilityLabel("Reminder")
-        .accessibilityValue(hasReminder ? TaskTime.alertWords(alertMinutesBefore, at: alertAt) : "None")
+        .accessibilityValue(remindersOff && anyReminder ? "Off" : hasReminder ? TaskTime.alertWords(alertMinutesBefore, at: alertAt)
+                            : anyReminder ? "Date reminder" : "None")
         .accessibilityHint(hasWhen ? "Sets an alert" : "Pick a day, a date or a time first")
     }
 
     /// Time's and Reminder's face: an icon and words, outlined, tinted while set; Weekly's size
     /// and tap area (the review's B5: caption text with no 44pt area).
-    private func whenChip(icon: String, words: String, isOn: Bool, widens: Bool) -> some View {
+    private func whenChip(icon: String, words: String, isOn: Bool, widens: Bool, green: Bool = false) -> some View {
         let retro = Theme.isRetro(theme)
-        let color = isOn ? Theme.accent(theme, rc: rc) : Theme.textSecondary(theme, rc: rc)
+        // Reminder on is green, the app's "set" color (JB, 2026-12-13: it looked inactive).
+        let color = isOn ? (green ? Theme.expirySet(theme, rc: rc) : Theme.accent(theme, rc: rc)) : Theme.textSecondary(theme, rc: rc)
         let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
         return WiderBy(factor: widens ? 1.2 : 1) {
             HStack(spacing: 4) {

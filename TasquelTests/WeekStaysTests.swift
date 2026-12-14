@@ -55,7 +55,7 @@ struct WeekStaysTests {
         let pinned = try #require(store.addTask(categoryID: card, title: "Pinned", mode: .oneTime))
         store.setTaskPinned(categoryID: card, taskID: pinned, pinned: true)
         _ = store.addTask(categoryID: card, title: "Other", mode: .oneTime)
-        var parsed = ParsedTask(title: "Call dentist", mode: .carryOver)
+        var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
         parsed.day = 2  // Monday: gone by on a Wednesday
         let placed = try #require(store.placeParsedTask(parsed, categoryID: card))
         #expect(placed.weekStart == day(9))
@@ -69,7 +69,7 @@ struct WeekStaysTests {
     @Test("Undo while it's leaving takes the new task back from the week it went to")
     func undoWhileLeaving() throws {
         let (store, _, card) = store()
-        var parsed = ParsedTask(title: "Call dentist", mode: .carryOver)
+        var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
         parsed.day = 2
         let placed = try #require(store.placeParsedTask(parsed, categoryID: card))
         #expect(store.hasTask(placed.id, inWeekStarting: day(9)))
@@ -82,7 +82,7 @@ struct WeekStaysTests {
     @Test("The countdown starts once the pop-up goes; its end takes the row away")
     func countdown() throws {
         let (store, _, card) = store()
-        var parsed = ParsedTask(title: "Call dentist", mode: .carryOver)
+        var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
         parsed.day = 2
         let placed = try #require(store.placeParsedTask(parsed, categoryID: card))
         store.startLeavingCountdown()
@@ -95,7 +95,7 @@ struct WeekStaysTests {
     @Test("Going to another week ends what was leaving this one")
     func weekChangeEndsIt() throws {
         let (store, clock, card) = store()
-        var parsed = ParsedTask(title: "Call dentist", mode: .carryOver)
+        var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
         parsed.day = 2
         _ = try #require(store.placeParsedTask(parsed, categoryID: card))
         store.navigateToDate(clock.weeks(1, from: clock.now))
@@ -105,7 +105,7 @@ struct WeekStaysTests {
     @Test("A task added in its own week leaves nothing")
     func staysHere() throws {
         let (store, _, card) = store()
-        var parsed = ParsedTask(title: "Call dentist", mode: .carryOver)
+        var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
         parsed.day = 6  // Friday: still to come
         _ = try #require(store.placeParsedTask(parsed, categoryID: card))
         #expect(store.leaving.isEmpty)

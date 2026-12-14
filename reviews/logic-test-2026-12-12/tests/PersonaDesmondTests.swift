@@ -269,11 +269,13 @@ final class DesmondLife {
         step("S2.4 Dec 1 rent A collected")
         // Its line no longer asks (this week's rent is a carried copy, and copies start without
         // the question): he answers in the date's calendar's Hide Until section instead.
-        expect(task("Unit A", "collect rent")?.asksHideUntil == true,
-               "rent A was never answered, but this week's copy no longer asks Hide Until on its line: \(task("Unit A", "collect rent").map(describe) ?? "none")")
+// JB, 2026-12-14 (pick b): the Hide Until pop-up can't be skipped, so it's answered in the week
+        // the task was added; a carried copy starts without the question (copies don't ask), and
+        // the calendar's pick of the default changes nothing.
+        expect(task("Unit A", "collect rent")?.asksHideUntil != true, "a carried copy doesn't ask: \(task("Unit A", "collect rent").map(describe) ?? "none")")
         setDate("Unit A", task("Unit A", "collect rent"), day(2099, 12, 1), repeats: .monthly, hideUntil: .weekBefore)
         if let t = task("Unit A", "collect rent") {
-            expect(t.isCompleted && t.dateRepeatShows == .weekBefore, "rent A here, done, 1 Week Before kept: \(describe(t))")
+            expect(t.isCompleted && (t.dateRepeatShows ?? .weekBefore) == .weekBefore, "rent A here, done, 1 Week Before (its default) kept: \(describe(t))")
         } else { expect(false, "rent A left this week though it was checked off") }
         step("S2.5 rent A Hide Until after paying")
 
@@ -746,14 +748,14 @@ struct PersonaDesmondRepros {
                 "no Settings reminder (Dec 14) and no alert left for the Dec 21 bill")
     }
 
-    @Test("Repro: an unanswered Hide Until question is gone once its week rolls over")
+    @Test("An unanswered Hide Until question isn't carried: copies don't ask (JB, 2026-12-14, pick b: the pop-up is answered first)")
     func hideUntilQuestionGoneNextWeek() {
         let phone = phone(2099, 11, 18, cards: ["Unit A"])
         phone.smartAdd("collect rent unit A first week of every month", in: "Unit A")
         #expect(phone.find("collect rent", in: "Unit A")?.asksHideUntil == true)
         phone.pass(days: 5)  // Mon Nov 23: carried over, unanswered, its date still ahead
         let t = phone.find("collect rent", in: "Unit A")
-        #expect(t?.asksHideUntil == true, "this week's rent (a carried copy, Dec 1 monthly, never answered) no longer asks Hide Until")
+        #expect(t?.asksHideUntil != true, "this week's rent, a carried copy, doesn't ask")
     }
 
     @Test("Repro: a later week saved before an own alert was set: Settings still reminds of next month's water bill")

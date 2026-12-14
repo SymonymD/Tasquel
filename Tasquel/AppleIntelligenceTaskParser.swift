@@ -49,7 +49,25 @@ final class AppleIntelligenceTaskParser: TaskTextParser {
     static func parse(_ text: String, model: (String) async throws -> ParsedTask) async throws -> ParsedTask {
         guard hasRealWords(text) else { throw TaskTextParserError.noRealWords }
         let parsed = TaskTextHints.dropInvented(try await model(text), from: text)
-        return fixingTypos(TaskTextHints.refine(parsed, from: text), typed: text)
+        return keepingTypedWords(fixingTypos(TaskTextHints.refine(parsed, from: text), typed: text), typed: text)
+    }
+
+    /// A word typed into the name never goes (the logic test of 2026-12-14, bug 3: "farmers
+    /// market every saturday" came back "Saturday market"): where the model's name misses a
+    /// word the rules' name keeps, and no item or unit took it, the rules' name it is.
+    static func keepingTypedWords(_ parsed: ParsedTask, typed text: String) -> ParsedTask {
+        var task = parsed
+        let plain = fixingTypos(TaskTextHints.refine(TaskTextHints.dropInvented(ParsedTask(title: text), from: text), from: text), typed: text)
+        let words = { (text: String) in
+            Set(TaskTextHints.loose(text.lowercased()).split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        }
+        let taken = words(task.title).union(words(task.goalUnit)).union(task.items.flatMap { words($0) })
+        // Small words and, on a list, its list word may go ("Go to zoo", "Packing").
+        var spare: Set<String> = ["a", "an", "the", "to", "of", "on", "at", "in", "for", "and", "or", "my", "with",
+                                  "by", "from", "then", "also", "up", "some", "is", "be"]
+        if task.type == .list { spare.formUnion(["list", "checklist", "lists"]) }
+        if !words(plain.title).subtracting(spare).isSubset(of: taken) { task.title = plain.title }
+        return task
     }
 
     /// A digit, or a word the system spell checker knows.
@@ -221,7 +239,7 @@ final class AppleIntelligenceTaskParser: TaskTextParser {
             "Swim Mondays and Thursdays" -> Swim, goal, repeating, amount 2, unit count.
             "Hike on weekends" -> Hike, goal, repeating, amount 2, unit count.
             "Yoga each Monday" -> Yoga, checkbox, repeating.
-            "Dinner with Sam on Friday" -> Dinner with Sam, checkbox, oneTime.
+            "Lunch with Ana on Friday" -> Lunch with Ana, checkbox, oneTime.
             "Paint the fence until done" -> Paint the fence, checkbox, carryOver.
             "Fix the bike sometime" -> Fix the bike, checkbox, carryOver.
             """)

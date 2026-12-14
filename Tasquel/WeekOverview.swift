@@ -282,16 +282,27 @@ extension ChecklistStore {
                     if task.isCompleted || (isGoal && task.goalWasMet) {
                         if counts { rollUp.done.append(item) }
                     } else if task.syncMode == .oneTime || ranOut,
+                              !(ranOut && task.mode == .repeating && comesEveryWeek(task, inCardNamed: card.name)),
                               !sources.contains(task.id),
                               !namesHere.contains("\(card.name.lowercased())|\(task.title.lowercased())") {
-                        rollUp.leftBehind.append(item)
                         if ranOut, let date = task.expiresOn {
-                            rollUp.ranOut.insert(task.id)
                             let next = nextDate(of: task, after: date, inCardNamed: card.name)
+                            // A repeat's date: missed, and its next one comes. One row a repeat,
+                            // every date on it, as the spec says: Hana's shift was two rows,
+                            // "missed Feb 4" and "missed Feb 7" (the logic test of 2026-12-13).
+                            if task.givesWayIn != nil || next != nil {
+                                if let same = rollUp.leftBehind.first(where: { $0.categoryName.caseInsensitiveCompare(card.name) == .orderedSame
+                                    && DuplicateNames.key($0.task.title) == DuplicateNames.key(task.title) && rollUp.missed[$0.id] != nil }) {
+                                    rollUp.missed[same.id] = Array(Set((rollUp.missed[same.id] ?? []) + [date])).sorted()
+                                    if let next, (rollUp.backOn[same.id] ?? next) <= next { rollUp.backOn[same.id] = next }
+                                    continue
+                                }
+                                rollUp.missed[task.id] = [date]
+                            }
+                            rollUp.ranOut.insert(task.id)
                             rollUp.backOn[task.id] = next
-                            // A repeat's date: missed, and its next one comes.
-                            if task.givesWayIn != nil || next != nil { rollUp.missed[task.id] = [date] }
                         }
+                        rollUp.leftBehind.append(item)
                     }
                 }
             }
@@ -333,6 +344,21 @@ extension ChecklistStore {
     /// When a task that repeats by its date comes back after `date`: the soonest one of its
     /// name, in a card of `cardName`, dated later and repeating (`placeNextDates` makes it,
     /// and stops the old ones repeating). Nil for one that doesn't come back.
+    /// Whether a Repeating task is on Every Week, or was (a gone-by copy stops repeating; its
+    /// next one, of its name in a card of `cardName`, repeats every week): in every week on
+    /// its day, its gone-by date isn't left behind (pick 13a, the logic test of 2026-12-13).
+    func comesEveryWeek(_ task: ChecklistTask, inCardNamed cardName: String) -> Bool {
+        if task.isEveryWeekRepeating { return true }
+        guard task.dateRepeat == nil, let date = task.expiresOn else { return false }
+        return weeks.contains { week in
+            week.categories.contains { card in
+                card.name.caseInsensitiveCompare(cardName) == .orderedSame && card.tasks.contains {
+                    $0.isEveryWeekRepeating && $0.title.caseInsensitiveCompare(task.title) == .orderedSame && ($0.expiresOn ?? date) > date
+                }
+            }
+        }
+    }
+
     private func nextDate(of task: ChecklistTask, after date: DayKey, inCardNamed cardName: String) -> DayKey? {
         var soonest: DayKey?
         for week in weeks {

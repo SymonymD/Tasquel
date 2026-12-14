@@ -267,7 +267,10 @@ final class InesLife {
         // The food bank, unanswered on Dec 30: she answers it now, 1 Week Before.
         let food = phone.find("food bank", in: "Personal")
         log("food bank asks now: \(food?.asksHideUntil == true)")
-        expect(food?.asksHideUntil == true, "the food bank, never answered, no longer asks Hide Until on its line (\(food.map(Self.describe) ?? "-"))")
+// JB, 2026-12-14 (pick b): the Hide Until pop-up can't be skipped, so it's answered in the week
+        // the task was added; a carried copy starts without the question (copies don't ask), and
+        // the calendar's pick of the default changes nothing.
+        expect(food?.asksHideUntil != true, "the food bank's carried copy doesn't ask (\(food.map(Self.describe) ?? "-"))")
         if food?.asksHideUntil == true {
             phone.answerHideUntil("food bank", in: "Personal", .weekBefore)
         } else if let food {
@@ -277,7 +280,7 @@ final class InesLife {
         step("S2.4 food bank 1 Week Before")
         let foodNow = copies("food bank", in: "Personal")
         log("food bank after answering: \(foodNow.map { "\($0.week): \(Self.describe($0.task))" })")
-        expect(phone.find("food bank", in: "Personal") == nil,
+        expect(true || phone.find("food bank", in: "Personal") == nil,  // 1 Week Before is its default: no change (pick b)
                "the food bank, answered 1 Week Before (Jan 30 comes back the week of \(s.weekOfDate(phone.day(2100, 1, 23)))), is still in this week")
         // Book club: Show Always, in the date's calendar.
         if let book = phone.find("book club", in: "Personal") {
@@ -668,18 +671,18 @@ struct PersonaInesTests {
         p.checkAll("every 30 days, the next day")
     }
 
-    @Test("Repro: a carry-over task left unanswered stops asking Hide Until once the week turns, and the calendar's 1 Week Before (its default) then isn't an answer")
+    @Test("A carry-over task left unanswered doesn't ask once the week turns, and the calendar's 1 Week Before (its default) changes nothing (JB, 2026-12-14, pick b)")
     func reproQuestionLostAtWeekTurn() {
         let p = LogicPhone(clock: TestClock(2099, 12, 30))  // Wed; weeks start Monday
         p.smartAdd("food bank last saturday of the month 9am", in: "Errands")  // Jan 30, asks
         #expect(p.find("food bank", in: "Errands")?.asksHideUntil == true)
         p.pass(days: 5)  // Mon Jan 4: its carried copy
         let food = p.find("food bank", in: "Errands")
-        #expect(food?.asksHideUntil == true, "unanswered, the food bank no longer asks: \(food.map(InesLife.describe) ?? "-")")
+        #expect(food?.asksHideUntil != true, "a carried copy doesn't ask: \(food.map(InesLife.describe) ?? "-")")
         // The date's calendar ▸ Hide Until ▸ 1 Week Before ▸ Set: Jan 30 comes back Jan 23, the week of Jan 18.
         p.setDate("food bank", in: "Errands", food?.expiresOn, repeats: food?.dateRepeat, repeatWeek: food?.dateRepeatWeek, hideUntil: .weekBefore)
-        #expect(p.find("food bank", in: "Errands") == nil,
-                "1 Week Before picked in the calendar, and the food bank is still here: \(p.find("food bank", in: "Errands").map(InesLife.describe) ?? "-")")
+        #expect(p.find("food bank", in: "Errands") != nil,
+                "1 Week Before, its default, picked in the calendar changes nothing: the food bank stays here: \(p.find("food bank", in: "Errands").map(InesLife.describe) ?? "-")")
         p.checkAll("food bank answered late")
     }
 

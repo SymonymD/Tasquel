@@ -148,7 +148,8 @@ final class LogicPhone {
     func addTyped(_ text: String, in name: String, type: TaskType = .checkbox, mode picked: TaskMode? = nil,
                   day pickedDay: Int? = nil, date: DayKey? = nil, wholeWeek: Bool = false, repeats: DateRepeat? = nil,
                   repeatWeek: Int? = nil, time: Int? = nil, alert: Int = 0, alertAt: AlertMoment? = nil,
-                  after anchor: UUID? = nil, dayFilter: Int? = nil) -> (id: UUID, weekStart: DayKey)? {
+                  after anchor: UUID? = nil, dayFilter: Int? = nil,
+                  hideUntil: RepeatShows? = nil) -> (id: UUID, weekStart: DayKey)? {
         let words = text.trimmingCharacters(in: .whitespaces)
         guard !words.isEmpty else { return nil }
         let mode = picked ?? defaultMode(name)
@@ -178,6 +179,9 @@ final class LogicPhone {
         task.dateRepeat = date != nil && !wholeWeek ? repeats : nil
         // Every Month on its weekday's place, as the calendar's menu picked it (`pickDate`).
         task.dateRepeatWeek = task.dateRepeat?.hasNumber == true ? repeatWeek : nil
+        // Hide Until picked in the add row's calendar, its menu or Set's question (2026-12-13,
+        // `newDateRepeatShows` → `ParsedTask.dateRepeatShows`; the Dec 13 harness).
+        task.dateRepeatShows = task.dateRepeat != nil ? hideUntil : nil
         // A time picked on the options' Time page, with its alert (minutes before; 0 at the
         // time, the add row's default, `newAlert`). 1.3 step 5.
         task.timeOfDay = time
@@ -216,8 +220,8 @@ final class LogicPhone {
         // The rules-only parser (`RulesOnlyTaskParser`, `AppleIntelligenceTaskParser.parse`
         // with no model), without its pause: words with no real word are refined as typed.
         var parsed = AppleIntelligenceTaskParser.hasRealWords(words)
-            ? AppleIntelligenceTaskParser.fixingTypos(
-                TaskTextHints.refine(TaskTextHints.dropInvented(model?(words) ?? ParsedTask(title: words), from: words), from: words), typed: words)
+            ? AppleIntelligenceTaskParser.keepingTypedWords(AppleIntelligenceTaskParser.fixingTypos(
+                TaskTextHints.refine(TaskTextHints.dropInvented(model?(words) ?? ParsedTask(title: words), from: words), from: words), typed: words), typed: words)
             : TaskTextHints.refine(ParsedTask(title: words), from: words)
         let thisWeekOnly = isThisWeekOnly(name)
         let defaultMode = defaultMode(name)
@@ -243,6 +247,10 @@ final class LogicPhone {
             if parsed.mode == .oneTime, !TaskTextHints.saysMode(relative.titleWithoutDate) { parsed.mode = defaultMode }
         } else if let found {
             parsed.takeTypedDate(found, in: text, pickedMode: false)
+        }
+        if let date = parsed.lastDay, !parsed.lastDayIsWeek, parsed.dateRepeat == nil,
+           TaskTextHints.datesByWeekday(text, weekday: store.calendar.component(.weekday, from: date.date(in: store.calendar))) {
+            parsed.dateIsDay = true
         }
         if let date = relative?.day ?? found?.day, let weekStart, date < weekStart { parsed.dateWeek = store.weekOfDate(date) }
         // An amount's goal by when the words set it (`TaskTextHints.goalByWhen`).
@@ -359,6 +367,8 @@ final class LogicPhone {
         //     later week than it): a deleted copy never excuses a second repeating line in this
         //     week or a later one (the monthly weekday plan's final re-review, 2026-12-10).
         var repeatingLines: [String: Set<UUID>] = [:]
+        var toldOrKept = Set<String>()
+        var repeatingTasks: [String: [ChecklistTask]] = [:]
         var lastDeletion: [UUID: DayKey] = [:]
         for week in s.weeks {
             for id in week.dismissedCarryOvers ?? [] {
@@ -373,11 +383,25 @@ final class LogicPhone {
                         fail(date >= today, "“\(task.title)” in \(card.name) (week of \(week.startDay)) still repeats \(task.dateRepeat!) from \(date), gone by")
                     }
                     if s.isPastWeek(week), let deleted = lastDeletion[lines.first(of: task.id)], deleted > week.startDay { continue }
-                    repeatingLines["\(card.name.lowercased()) | \(DuplicateNames.key(task.title))", default: []].insert(lines.first(of: task.id))
+                    let key = "\(card.name.lowercased()) | \(DuplicateNames.key(task.title))"
+                    // Two kept on purpose (Keep Both), or marked Duplicate for the user to decide,
+                    // are the Duplicate mark's to settle (fix C, 2026-12-14).
+                    if task.keepsDuplicate || card.duplicateTaskIDs.contains(task.id) { toldOrKept.insert(key) }
+                    if repeatingTasks[key, default: []].contains(where: { lines.first(of: $0.id) != lines.first(of: task.id) && ($0.isDuplicate(of: task) || task.isDuplicate(of: $0)) }) {
+                        toldOrKept.insert(key)
+                    }
+                    repeatingTasks[key, default: []].append(task)
+                    repeatingLines[key, default: []].insert(lines.first(of: task.id))
                 }
             }
         }
-        for (key, found) in repeatingLines {
+        // The week on screen, a preview too: what the user sees marked Duplicate there.
+        for card in s.selectedWeek?.categories ?? [] {
+            for task in card.tasks where card.duplicateTaskIDs.contains(task.id) || task.keepsDuplicate {
+                toldOrKept.insert("\(card.name.lowercased()) | \(DuplicateNames.key(task.title))")
+            }
+        }
+        for (key, found) in repeatingLines where !toldOrKept.contains(key) {
             fail(found.count <= 1, "\(found.count) separate tasks repeat by date as “\(key)”, where one comes back")
         }
 

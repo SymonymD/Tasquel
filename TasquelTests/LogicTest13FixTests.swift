@@ -104,7 +104,7 @@ struct LogicTest13FixTests {
         p.checkAll("3, done")
     }
 
-    @Test("4: Remind Me Tomorrow on a dated task's alert on its date: nothing the day after it ran out")
+    @Test("4: Remind Me Tomorrow on a one-time task's alert on its date comes the next day (JB, 2026-12-13)")
     func snoozePastTheLastDay() throws {
         let p = LogicPhone(clock: TestClock(2099, 11, 10, hour: 9))
         p.addTyped("Dermatology", in: "Appointments", mode: .oneTime, date: DayKey(year: 2099, month: 11, day: 10),
@@ -112,7 +112,7 @@ struct LogicTest13FixTests {
         let alert = try #require(p.alerts(for: "Dermatology").first)
         p.waitFor(alert)
         p.snooze(alert, hour: false)
-        #expect(p.alerts(for: "Dermatology").isEmpty)
+        #expect(p.alerts(for: "Dermatology").map(\.day) == [DayKey(year: 2099, month: 11, day: 11)])
         p.checkAll("4")
     }
 
@@ -136,7 +136,7 @@ struct LogicTest13FixTests {
     @Test("7: Remind Me Tomorrow on a task with a day keeps its clock time across a flight, and a relaunch")
     func tomorrowSnoozeFloats() throws {
         let p = LogicPhone(clock: TestClock(2099, 11, 20, hour: 7))  // Friday, New York
-        p.addTyped("Pharmacy", in: "Errands", mode: .oneTime, day: 6, time: 9 * 60 + 30, alert: 0)  // Friday 9:30
+        p.addTyped("Pharmacy", in: "Errands", mode: .repeating, day: 6, time: 9 * 60 + 30, alert: 0)  // Friday 9:30
         let alert = try #require(p.alerts(for: "Pharmacy").first)
         p.waitFor(alert)
         p.snooze(alert, hour: false)  // Saturday 9:30
@@ -151,7 +151,7 @@ struct LogicTest13FixTests {
     @Test("Remind Me in 1 Hour stays a moment: an hour from now, wherever she is")
     func hourSnoozeIsAMoment() throws {
         let p = LogicPhone(clock: TestClock(2099, 11, 20, hour: 7))
-        p.addTyped("Pharmacy", in: "Errands", mode: .oneTime, day: 6, time: 9 * 60 + 30, alert: 0)
+        p.addTyped("Pharmacy", in: "Errands", mode: .repeating, day: 6, time: 9 * 60 + 30, alert: 0)
         let alert = try #require(p.alerts(for: "Pharmacy").first)
         p.waitFor(alert)
         let now = p.clock.now

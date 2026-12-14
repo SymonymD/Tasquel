@@ -202,7 +202,7 @@ struct TimeAlertTests {
 
     @Test("Snooze's buttons: in 1 hour from now; tomorrow, the day after today at the alert's time")
     func snoozeTimes() throws {
-        let id = try timed("Call Mom", mode: .oneTime, time: 19 * 60)
+        let id = try timed("Call Mom", mode: .repeating, time: 19 * 60)
         store.setTaskDay(categoryID: card.id, taskID: id, day: 4)  // today, Wednesday
         let line = try #require(lineOf(id))
         clock.now = at(4, 19, 7)

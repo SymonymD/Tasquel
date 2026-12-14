@@ -90,6 +90,8 @@ struct ParsedTask: Equatable {
     /// week's with `lastDayIsWeek`.
     var lastDay: DayKey?
     var lastDayIsWeek = false
+    /// `lastDay` came from a day (a day is a date off Repeating): the task's `dateIsDay`.
+    var dateIsDay = false
     /// Every Month or Every Year for `lastDay` (the calendar's Repeat, or Smart Add's
     /// "monthly", "every year", a birthday): the task is One-Time in the week of each date.
     var dateRepeat: DateRepeat?
@@ -172,6 +174,19 @@ extension ChecklistStore {
 
     private func placingParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey?,
                                    after anchor: UUID?) -> (id: UUID, weekStart: DayKey)? {
+        // A day is a date off Repeating (`setTaskDay`): "invoice acme friday" is that Friday, in
+        // the week its words or the add row gave, or the next once it's gone by. Goals keep days.
+        var parsed = parsed
+        if parsed.lastDay == nil, let day = parsed.day, (1...7).contains(day), parsed.mode != .repeating,
+           parsed.type != .goal, parsed.dateRepeat == nil, let shown = selectedWeek?.startDay {
+            let date = dayDate(day, inWeekStarting: parsed.dayWeek ?? shown)
+            parsed.lastDay = date
+            parsed.lastDayIsWeek = false
+            parsed.dayWeek = nil
+            // "tomorrow" typed while next week shows: this week's, the screen going back with it.
+            if weekOfDate(date) < shown { parsed.dateWeek = weekOfDate(date) }
+            parsed.dateIsDay = true
+        }
         let title = parsed.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, weekStart == nil || selectedWeek?.startDay == weekStart else { return nil }
         var task = ChecklistTask(title: title, mode: parsed.mode, taskType: parsed.type)
@@ -190,6 +205,7 @@ extension ChecklistStore {
         if let lastDay = parsed.lastDay {
             task.expiresOn = lastDay
             task.expirySetOn = currentDay
+            task.dateIsDay = parsed.dateIsDay ? true : nil
             task.expiresWithWeek = parsed.lastDayIsWeek
             // A date that repeats: the same rules, and the next one once it's gone by
             // (`setTaskDate`, `placeNextDates`).
@@ -306,6 +322,19 @@ extension ChecklistStore {
 /// small model can miss them. They only catch clear phrases; anything else is left exactly
 /// as typed. No AI framework, so they work anywhere.
 enum TaskTextHints {
+    /// Whether the words date a task by a weekday alone, "due friday", "by fri", with no month
+    /// or written date: its date is a day's (`dateIsDay`, the user's pick 7a, the logic test of
+    /// 2026-12-14: "paper due friday" kept its date when made Repeating, "paper friday" didn't).
+    static func datesByWeekday(_ text: String, weekday: Int) -> Bool {
+        let names = ["sun(day)?", "mon(day)?", "tue(s|sday)?", "wed(s|nesday)?", "thu(r|rs|rsday)?", "fri(day)?", "sat(urday)?"]
+        guard (1...7).contains(weekday) else { return false }
+        let lower = text.lowercased()
+        let months = #"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*\d|\d{1,2}/\d{1,2}|\d(st|nd|rd|th)\b"#
+        guard lower.range(of: months, options: .regularExpression) == nil,
+              lower.range(of: #"\b(from|after)\b"#, options: .regularExpression) == nil else { return false }
+        return lower.range(of: "\\b\(names[weekday - 1])\\b", options: .regularExpression) != nil
+    }
+
     /// Corrects a parsed task from the words it came from. When a rule matched, the title
     /// loses the schedule and count; otherwise it's left as it was.
     static func refine(_ parsed: ParsedTask, from text: String) -> ParsedTask {
@@ -754,6 +783,8 @@ enum TaskTextHints {
         if !sharesAWord(task.title, with: text) {
             let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
             task.title = words.prefix(1).uppercased() + words.dropFirst()
+        } else {
+            task.title = onlyTypedWords(task.title, from: text)
         }
         // A time of day is never an amount: the model made "return U-Haul by Sunday 6pm" a goal
         // of 6, kept as a goal by its deadline (the 1.3 logic test).
@@ -867,6 +898,9 @@ enum TaskTextHints {
         var words = loose(lower)
         let title = loose(task.title.lowercased()).trimmingCharacters(in: .whitespaces)
         if !title.isEmpty, let at = words.range(of: title) { words.replaceSubrange(at, with: " ") }
+        // Items besides its own name: a list named "Bugs" holding "Bugs" stays a list, empty.
+        let hadItems = task.type == .list
+            && task.items.contains { loose($0.lowercased()).trimmingCharacters(in: .whitespaces) != title }
         task.items = task.items.filter { item in
             let wanted = loose(item.lowercased()).trimmingCharacters(in: .whitespaces)
             guard wanted != title else { return false }
@@ -888,6 +922,12 @@ enum TaskTextHints {
         // ("Bugs", "Groceries", "Packing list", "v1.2", "Trip: …"); the model made "Test's
         // birthday" an empty list.
         if task.type == .list, task.items.isEmpty, !text.contains(":"), !soundsLikeAList(lower) {
+            task.type = .checkbox
+        }
+        // Every item the model named dropped (none was in the words): its list was made up, and
+        // a plural name ("client invoices", once "1st and 3rd monday" was read out as its dates)
+        // kept an empty list (Amara, the logic test of 2026-12-13). Only a list word keeps one.
+        if task.type == .list, hadItems, task.items.isEmpty, !text.contains(":"), !mentionsAList(lower) {
             task.type = .checkbox
         }
         return task
@@ -914,6 +954,27 @@ enum TaskTextHints {
     }
 
     /// Whether two texts have a word in common, capitals and accents aside.
+    /// The name without words that weren't typed: the model copied its own example, "Dinner
+    /// on Friday" became "Dinner with Sam" (the user, on the phone, 2026-12-13). A word counts
+    /// as typed by its letters and digits, capitals and accents aside; a name with none left
+    /// is the words as typed.
+    static func onlyTypedWords(_ name: String, from text: String) -> String {
+        let key = { (word: Substring) in loose(String(word).lowercased()).filter { $0.isLetter || $0.isNumber } }
+        let typed = Set(text.split(whereSeparator: \.isWhitespace).map(key))
+        let kept = name.split(whereSeparator: \.isWhitespace).filter { word in
+            let k = key(word)
+            return k.isEmpty || typed.contains(k)
+        }
+        guard kept.contains(where: { !key($0).isEmpty }) else {
+            let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return words.prefix(1).uppercased() + words.dropFirst()
+        }
+        guard kept.count < name.split(whereSeparator: \.isWhitespace).count else { return name }
+        // Its first letter a capital, as the model's name had.
+        let joined = kept.joined(separator: " ")
+        return joined.prefix(1).uppercased() + joined.dropFirst()
+    }
+
     private static func sharesAWord(_ one: String, with other: String) -> Bool {
         let words = { (text: String) in
             Set(loose(text.lowercased()).split { !$0.isLetter && !$0.isNumber }.map(String.init))
@@ -1110,7 +1171,7 @@ enum TaskTextHints {
     }
 
     /// Lowercased text with accents and curly quotes folded, for loose matching.
-    private static func loose(_ text: String) -> String {
+    static func loose(_ text: String) -> String {
         text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
             .replacingOccurrences(of: "’", with: "'")
             .replacingOccurrences(of: "‘", with: "'")

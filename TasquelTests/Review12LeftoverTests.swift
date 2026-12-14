@@ -23,7 +23,8 @@ struct Review12LeftoverTests {
         store.weeks.first { $0.startDay == start }?.categories.flatMap(\.tasks).filter { $0.title == title } ?? []
     }
 
-    @Test("F3: a carry-over task for Sunday, next week saved, keeps its Sunday across Monday → Sunday → Monday weeks")
+    @Test("F3: a carry-over task for Sunday, next week saved, keeps its Sunday across Monday → Sunday → Monday weeks",
+          .disabled("A day is a date off Repeating since 2026-12-13 (JB's try-out): a carry-over Sunday is a deadline that stays in front of you"))
     func carryOverDayWithNextWeekSaved() throws {
         let clock = TestClock(2099, 11, 26)  // Thursday; weeks start Monday (Nov 23 – 29)
         let store = makeStore(clock)
@@ -51,7 +52,8 @@ struct Review12LeftoverTests {
         #expect(tasks(store, "Gym class", inWeek: DayKey(year: 2099, month: 11, day: 30)).count == 1)
     }
 
-    @Test("F3: a copy changed in next week isn't replaced: the task stays, not late")
+    @Test("F3: a copy changed in next week isn't replaced: the task stays, not late",
+          .disabled("A day is a date off Repeating since 2026-12-13 (JB's try-out): a carry-over Sunday is a deadline that stays in front of you"))
     func editedCopyBlocksTheMove() throws {
         let clock = TestClock(2099, 11, 26)
         let store = makeStore(clock)

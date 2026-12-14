@@ -725,6 +725,19 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
     /// this week isn't "late": nothing was missed (on a Saturday, "every Tuesday" for the
     /// trash showed "Tue · late" at once, 2026-11-14). Copies don't take it.
     var daySetOn: DayKey? = nil
+    /// The day a date in a later week took away (`setTaskDate`: a day and a date are one choice),
+    /// given back when the date goes (the user's pick 15a, the logic test of 2026-12-13: Felix's
+    /// "Call grandma" Friday 6 PM, given Oct 30 and then Remove Date, was any day, its alert
+    /// every day). A day set since forgets it. Copies keep it.
+    var dayBeforeDate: Int? = nil
+    /// Its date came from a day picked or typed (a day is a date off Repeating, 2026-12-13):
+    /// made Repeating, the date goes and the day stays every week's. Any date set since forgets
+    /// it (`setTaskExpiry`). Copies keep it.
+    var dateIsDay: Bool? = nil
+    /// Its reminders switched off (the options' and the calendar's switch beside Reminder; JB,
+    /// 2026-12-13): neither its own alert nor a date reminder notifies, both kept for switching
+    /// back on. Copies keep it.
+    var remindersOff: Bool? = nil
     /// A time of day, in minutes after midnight (1.3 step 5, a time and an alert on a task):
     /// shown beside its day, the task's day being its day, or today's for one with none.
     /// Copies in later weeks keep it. Nil: no time. Its alert notifies on the days in
@@ -1262,6 +1275,9 @@ extension ChecklistTask {
         expiresWithWeek = (try? container.decodeIfPresent(Bool.self, forKey: .expiresWithWeek)) ?? false
         dayOfWeek = (try? container.decodeIfPresent(Int.self, forKey: .dayOfWeek)).flatMap { (1...7).contains($0) ? $0 : nil }
         daySetOn = (try? container.decodeIfPresent(DayKey.self, forKey: .daySetOn)) ?? nil
+        dayBeforeDate = (try? container.decodeIfPresent(Int.self, forKey: .dayBeforeDate)).flatMap { (1...7).contains($0) ? $0 : nil }
+        dateIsDay = (try? container.decodeIfPresent(Bool.self, forKey: .dateIsDay)) == true ? true : nil
+        remindersOff = (try? container.decodeIfPresent(Bool.self, forKey: .remindersOff)) == true ? true : nil
         // (Left out until 2026-12-02: a time and its alert were gone after a relaunch.)
         timeOfDay = (try? container.decodeIfPresent(Int.self, forKey: .timeOfDay)).flatMap { (0..<24 * 60).contains($0) ? $0 : nil }
         alertMinutesBefore = timeOfDay == nil ? nil
@@ -1383,8 +1399,12 @@ extension ChecklistTask {
     /// stay only once their date has gone by unpaid. A missed date of a repeat is, unfinished,
     /// from the week its next one is in (`givesWayIn`).
     func isExpired(before cutoff: DayKey, today: DayKey) -> Bool {
-        guard isPastDue != true, let date = expiresOn, date < cutoff else { return false }
-        if let week = givesWayIn, !isCompleted, cutoff >= week { return true }
+        guard isPastDue != true, let date = expiresOn else { return false }
+        // Given way: from the week holding its next one, and in its own week once its date has
+        // gone by there (the user's pick 16a, the logic test of 2026-12-13: Hana's night shift
+        // showed Feb 9 and Feb 13 beside Feb 17; an Every Week Piano on Don't Hide showed twice).
+        if let week = givesWayIn, !isCompleted, cutoff >= week, date < max(cutoff, today) { return true }
+        guard date < cutoff else { return false }
         return !(staysUntilDone && date < today)
     }
 
@@ -1427,6 +1447,9 @@ extension ChecklistTask {
         expirySetOn = source.expirySetOn
         expiresWithWeek = source.expiresWithWeek
         dayOfWeek = source.dayOfWeek
+        dayBeforeDate = source.dayBeforeDate
+        dateIsDay = source.dateIsDay
+        remindersOff = source.remindersOff
         timeOfDay = source.timeOfDay
         alertMinutesBefore = source.alertMinutesBefore
         alertAt = source.alertAt
@@ -1487,7 +1510,7 @@ extension ChecklistTask {
     /// and an alert, once done, past its last day, or on a day outside that week (next week's
     /// copy, on screen beside this week's, doesn't jingle today).
     func alertsOn(_ day: DayKey, inWeekStarting start: DayKey, firstWeekday: Int) -> Bool {
-        guard timeOfDay != nil, alertMinutesBefore != nil, !isCompleted, !(taskType == .goal && goalIsComplete),
+        guard remindersOff != true, timeOfDay != nil, alertMinutesBefore != nil, !isCompleted, !(taskType == .goal && goalIsComplete),
               day >= start, day < start.adding(days: 7) else { return false }
         if let last = expiresOn, last < day { return false }
         // A Day goal on its planned days only (any when it has none), and not once that day's
@@ -1499,9 +1522,24 @@ extension ChecklistTask {
             guard goalPlans(weekday: weekday), goalCounts(weekday: weekday) else { return false }
             if !isLimitGoal, goalIsMet(onWeekday: weekday) { return false }
         }
+        if datesAfter(weekStarting: start) { return false }
         if let own = self.day(inWeekStarting: start, firstWeekday: firstWeekday) { return own == day }
         if let date = expiresOn, !expiresWithWeek { return date == day }
         return true
+    }
+
+    /// A Repeating task on Every Week (every 7 days): in every week on its day, so a date of
+    /// it gone by isn't missed, or left behind (the user's pick 13a, the logic test of
+    /// 2026-12-13: Amara's weekly team sync came back from three weeks away as three dates
+    /// missed).
+    var isEveryWeekRepeating: Bool { mode == .repeating && dateRepeat == .everyDays && dateRepeatWeek == 7 }
+
+    /// Whether its date repeats and is after the week starting `start`: its time is for that
+    /// date, not for its day this week. A Repeating task Skip moved on stays in the week with
+    /// its day, and rang at its time anyway (Felix's piano, the logic test of 2026-12-13).
+    func datesAfter(weekStarting start: DayKey) -> Bool {
+        guard dateRepeat != nil, let date = expiresOn, !expiresWithWeek else { return false }
+        return date >= start.adding(days: 7)
     }
 
     /// Something to uncheck: the task, or one of its items (Uncheck All, 1.3 step 4).
@@ -1516,6 +1554,7 @@ extension ChecklistTask {
     func timeDay(today: DayKey, inWeekStarting start: DayKey, firstWeekday: Int) -> DayKey? {
         guard timeOfDay != nil, !isCompleted, !(taskType == .goal && goalIsComplete) else { return nil }
         let end = start.adding(days: 7)
+        if datesAfter(weekStarting: start) { return nil }
         if let own = day(inWeekStarting: start, firstWeekday: firstWeekday) { return own }
         if let date = expiresOn, !expiresWithWeek { return date < end ? date : nil }
         guard today >= start, today < end else { return nil }
@@ -2257,7 +2296,19 @@ extension RetroColor {
 enum TaskTime {
     static func text(_ minutes: Int, calendar: Calendar = .current) -> String {
         let date = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
-        return date.formatted(date: .omitted, time: .shortened)
+        // In the calendar's zone, as the moment was made: in the phone's, an 8 PM alert set in
+        // Chicago said "9:00 PM" once the phone was in New York (the logic test of 2026-12-13).
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
+    }
+
+    /// A day's words ("Fri, Dec 18", "Friday") in `calendar`'s zone, where its `DayKey` is
+    /// midnight: in another zone west of it, they named the day before.
+    static func dayWords(_ day: DayKey, _ style: Date.FormatStyle, calendar: Calendar) -> String {
+        var style = style
+        style.timeZone = calendar.timeZone
+        return day.date(in: calendar).formatted(style)
     }
 
     static func minutes(of date: Date, calendar: Calendar = .current) -> Int {
@@ -2300,7 +2351,7 @@ enum TaskTime {
 
     /// A Custom… alert's date and time: "Sat, Mar 7, 6:00 PM".
     static func text(_ moment: AlertMoment, calendar: Calendar = .current) -> String {
-        let day = moment.day.date(in: calendar).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian))
+        let day = dayWords(moment.day, .dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.gregorian), calendar: calendar)
         return "\(day), \(text(moment.minute, calendar: calendar))"
     }
 

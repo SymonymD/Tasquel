@@ -133,7 +133,8 @@ struct CopyRuleTests {
         #expect(tasks.first?.carriedFrom == nil && tasks.first?.isCompleted == true)
     }
 
-    @Test("Changed: Gym on Monday and Gym on Wednesday both carry into a saved next week")
+    @Test("Changed: Gym on Monday and Gym on Wednesday both carry into a saved next week",
+          .disabled("A day is a date off Repeating since 2026-12-13 (JB's try-out): their copies carry dates from this week, not days"))
     func sameNameOtherDayCarries() throws {
         let store = try storeWithNextWeekSaved(["Health"])
         let health = try card(store, "Health").id

@@ -177,9 +177,15 @@ extension LogicPhone {
         func fail(_ ok: Bool, _ message: @autoclosure () -> String) {
             #expect(ok, "\(step): \(message())", sourceLocation: sourceLocation)
         }
+        // A later saved week as it will be once it's on screen (`weekAsItWillBe`), as the alerts
+        // read it: an edit to this week reaches its untouched copies when the week is next
+        // synced (on navigating, a new day, a launch), and until then the saved one lags (the
+        // logic test of 2026-12-13: Felix's Piano moved to Wednesday from this week).
+        var willBe: [DayKey: Week] = [:]
         func savedWeek(holding day: DayKey) -> Week? {
             let start = s.weekStartDay(containing: day.date(in: s.calendar))
-            return s.weeks.first { $0.startDay == start }
+            guard s.weeks.contains(where: { $0.startDay == start }) else { return nil }
+            return s.weekAsItWillBe(startingOn: start, &willBe, lines: lines)
         }
         func isDone(_ t: ChecklistTask) -> Bool { t.isCompleted || (t.taskType == .goal && t.goalIsComplete) }
 
@@ -224,9 +230,15 @@ extension LogicPhone {
                     fail(alert.moment == at, "\(what) is at \(alert.moment), not the custom \(custom.day) \(custom.minute / 60):\(String(format: "%02d", custom.minute % 60))")
                 }
             } else {
-                fail(task.timeOfDay != nil && task.alertMinutesBefore != nil, "\(what), though the task there has no time or alert")
+                // A snooze of a Custom… alert (`alertAt`) has no minutes before: it's the task's too.
+                fail(task.timeOfDay != nil && (task.alertMinutesBefore != nil || (alert.id.hasPrefix("snooze|") && task.alertAt != nil)),
+                     "\(what), though the task there has no time or alert")
             }
-            if let last = task.expiresOn { fail(alert.day <= last, "\(what), past its last day \(last)") }
+            // A snooze past a task's date comes while it's unfinished, unless it repeats (JB, 2026-12-13);
+            // so does a Custom… alert set past it (JB's pick 5b, 2026-12-14).
+            if let last = task.expiresOn, !((alert.id.hasPrefix("snooze|") || isCustom) && task.mode != .repeating) {
+                fail(alert.day <= last, "\(what), past its last day \(last)")
+            }
             // Mark Done only on a checkbox's (fix 8: a goal isn't done by a tap, nor a list).
             fail(!alert.canMarkDone || task.taskType == .checkbox, "\(what) offers Mark Done, though it's a \(task.taskType)")
             // A Day goal only on its planned days, until that day's amount is in (fix 9).
@@ -261,6 +273,8 @@ extension LogicPhone {
                     let own = task.day(inWeekStarting: currentStart, firstWeekday: s.firstWeekday)
                     let date = task.expiresWithWeek ? nil : task.expiresOn
                     guard own.map({ $0 == today }) ?? date.map({ $0 == today }) ?? true else { continue }
+                    // Its reminders switched off: nothing comes (the Reminder switch, 2026-12-13).
+                    if task.remindersOff == true { continue }
                     // A Day goal alerts only on its planned days, until that day's amount is in
                     // (the 1.3 logic test's fix 9).
                     if task.isDayGoal {
@@ -409,6 +423,7 @@ extension LogicPhone {
                                           // every N (2026-12-10): "every four weeks", "quarterly"
                                           "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
                                           "quarter", "quarterly", "fortnight"]
+    static let countWords = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7]
     static let repeatWords: Set<String> = ["daily", "weekly", "monthly", "yearly", "annually", "biweekly", "fortnightly", "other", "every", "each",
                                            // "everyday", read as "every day" (2026-12-12)
                                            "everyday", "quarterly"]
@@ -435,9 +450,16 @@ extension LogicPhone {
             // "first / second / third / fourth / last Saturday of every month" (1.3: Every Month on
             // its weekday; "the last week of the month").
             if hasDay, ["first", "second", "third", "fourth", "last"].contains(word) { continue }
+            // "2 weeks from friday", "3 days after monday" (the logic test of 2026-12-13, fix 8):
+            // the whole phrase is the date.
+            if task.expiresOn != nil, ["from", "after", "days", "day", "weeks", "week", "wks", "wk"].contains(word),
+               typed.lowercased().range(of: #"\b(days?|weeks?|wks?)\s+(from|after)\b"#, options: .regularExpression) != nil { continue }
             if hasDay, word.allSatisfy(\.isNumber) || word.hasSuffix("st") || word.hasSuffix("nd") || word.hasSuffix("rd") || word.hasSuffix("th") { continue }
             if task.timeOfDay != nil, word == "am" || word == "pm" || word == "noon" || word.range(of: #"^\d{1,4}(am|pm|a|p)?$"#, options: .regularExpression) != nil { continue }
             if task.taskType == .goal, word.allSatisfy({ $0.isNumber }) || word.range(of: #"^\d+[a-z]+$"#, options: .regularExpression) != nil { continue }
+            // A time goal's unit is its kind, not `goalUnit` ("meditate 10 min daily": 10 minutes).
+            if task.taskType == .goal, task.goalKind == .time,
+               ["min", "mins", "minute", "minutes", "hr", "hrs", "hour", "hours", "h", "m"].contains(word) { continue }
             if task.mode == .repeating || task.dateRepeat != nil || task.taskType == .goal, Self.repeatWords.contains(word) { continue }
             // A Day goal's planned days ("weekdays", "weekends"; CLAUDE.md: Smart Add's day lists).
             if task.isDayGoal, ["weekdays", "weekday", "weekends", "weekend", "daily"].contains(word) { continue }
@@ -458,6 +480,14 @@ extension LogicPhone {
             if word == "and", task.dateRepeat == .monthlyWeekday, (task.dateRepeatWeek ?? 0) >= 10 { continue }
             if word == "and", planned.count >= 2,
                typed.lowercased().range(of: #"\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\s+and\s+(sun|mon|tue|wed|thu|fri|sat)"#, options: .regularExpression) != nil { continue }
+            // "every week" on a repeat, "every 3 weeks" (the logic test of 2026-12-13 counted
+            // "week" as lost: `repeatWords` had no "week").
+            if task.mode == .repeating || task.dateRepeat != nil, ["week", "weeks", "wk", "wks"].contains(word),
+               typed.lowercased().range(of: #"\b(every|each|a|per|other)\s+(\w+\s+)?(week|weeks|wk|wks)\b"#, options: .regularExpression) != nil { continue }
+            // "3 days a week": a Day goal's Days (`goalDays`; the same run counted it as lost).
+            if task.isDayGoal, ["days", "day", "times", "a", "per", "week", "wk"].contains(word) || word == task.goalDays.map(String.init)
+                || Self.countWords[word] == task.goalDays,
+               typed.lowercased().range(of: #"\b(\d|one|two|three|four|five|six|seven)\s+(days?|times)\s+(a|per|each)\s+(week|wk)\b"#, options: .regularExpression) != nil { continue }
             // "this week" after a goal's amount ("'this week' after an amount leaves the name too").
             if task.taskType == .goal, ["this", "week", "wk"].contains(word),
                typed.lowercased().range(of: #"\d[^,]*,?\s+this\s+(week|wk)\b"#, options: .regularExpression) != nil { continue }

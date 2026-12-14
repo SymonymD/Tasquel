@@ -158,8 +158,10 @@ struct WeekOverviewTests {
         #expect(trash.isLate(inWeekStarting: store.selectedWeek!.startDay, firstWeekday: store.firstWeekday, today: store.currentDay))
 
         let next = store.previewWeek(for: clock.weeks(1, from: clock.now))
-        #expect(store.weekOverview(for: next).dates.map(\.task.title) == ["Trash out", "Gym"],
-                "next week: the repeating one on its Tuesday, the carried one on its Friday")
+        // A day is a date off Repeating (2026-12-13): the carried Gym is this Friday's deadline,
+        // not late yet, so not one of next week's dates.
+        #expect(store.weekOverview(for: next).dates.map(\.task.title) == ["Trash out"],
+                "next week: the repeating one on its Tuesday")
         #expect(next.categories[0].tasks.first { $0.title == "Trash out" }?
             .dueDay(inWeekStarting: next.startDay, firstWeekday: store.firstWeekday) == DayKey(year: 2099, month: 3, day: 10))
     }

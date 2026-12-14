@@ -786,7 +786,8 @@ struct PersonaJamalReproTests {
         p.snooze(alert, hour: false)                                  // Fri 3 PM, the day after its last day
         let snoozed = p.alerts.filter { $0.id.hasPrefix("snooze|") }
         print("JAMAL repro snooze past last day: \(snoozed.map { "\($0.day) \($0.title)" })")
-        #expect(snoozed.isEmpty, "a snooze lists “Turn in mileage report” on \(snoozed.first?.day.description ?? ""), past its last day Oct 29")
+        // JB's pick (b), 2026-12-13: Remind Me Tomorrow past a One-Time date comes.
+        #expect(!snoozed.isEmpty, "no snooze; it lists “Turn in mileage report” on \(snoozed.first?.day.description ?? ""), past its last day Oct 29")
         p.checkAll("snooze past last day")
     }
 
