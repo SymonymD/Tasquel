@@ -63,7 +63,7 @@ final class ConflictsStudyUITests: XCTestCase {
         closeKeyboard(app)
         XCTAssertFalse(setDateButtons.firstMatch.exists, "nothing offered")
         for name in ["Cardiologist", "pay electric bill", "Dentist"] {
-            XCTAssertTrue(app.buttons["Change date of \(name)"].exists, "\(name) is dated, the date out of its name")
+            XCTAssertTrue(app.datedCheckbox(name).exists, "\(name) is dated, the date out of its name")
         }
         let named = NSPredicate(format: "label ==[c] %@", "pay electric bill")
         XCTAssertTrue(app.staticTexts.matching(named).firstMatch.exists)
@@ -89,7 +89,7 @@ final class ConflictsStudyUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Pills 2 a day")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         // Its settings, opened by its sliders (Smart Add leaves them shut since 2026-12-11).
         app.goalSliders(for: "Pills").tap()
         Thread.sleep(forTimeInterval: 1.5)

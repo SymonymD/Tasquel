@@ -751,7 +751,7 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
 
     /// An alert of its own, before its time or at a date and time: in place of Settings'
     /// reminder before its date (`ChecklistStore.expiryReminders`).
-    var hasOwnAlert: Bool { timeOfDay != nil && (alertMinutesBefore != nil || alertAt != nil) }
+    var hasOwnAlert: Bool { usedTime != nil && (alertMinutesBefore != nil || alertAt != nil) }
     /// Kept beside another task of its name in its card (the Duplicate mark's Keep Both, the
     /// user's ask, 2026-11-18): not marked while every task of that name and day is kept, and a
     /// new one marks them all again. Not an edit, like a pin; copies take it, so next week's
@@ -967,6 +967,26 @@ struct ChecklistTask: Codable, Identifiable, Equatable {
 
     /// A goal counted per day (`goalPeriod`).
     var isDayGoal: Bool { taskType == .goal && goalPeriod == .day }
+
+    /// Whether it takes a time of day: not a goal (JB, 2026-12-15: "run 15 miles" at 9:04 AM
+    /// showed orange, its bell jingling; "Can we just omit time/alert for weekly goals?", every
+    /// goal counting by the week, days or none), save a days task, a day's tick on its days
+    /// ("soccer practice tues thurs 4:30pm", the user, 2026-12-10; "study for CFP every day at
+    /// 4pm", 2026-12-12), which is a goal only underneath (JB, 2026-12-15, on a decision card:
+    /// "Keep time for days tasks"). A daily reminder for goals waits for
+    /// a fitness package (the 1.3 plan's later list). `takesTime(type:isDaysTask:)` for the
+    /// options and Smart Add.
+    var takesTime: Bool { Self.takesTime(type: taskType, isDaysTask: isDaysTask) }
+
+    nonisolated static func takesTime(type: TaskType, isDaysTask: Bool) -> Bool {
+        type != .goal || isDaysTask
+    }
+
+    /// Its time of day where it takes one (`takesTime`), else nil: a time saved on a goal
+    /// before 2026-12-15 is kept, coming back if it's made a checkbox or a list, but shows
+    /// nothing and never alerts meanwhile (its pending alerts go at the next update, as
+    /// `timeAlerts` no longer lists them).
+    var usedTime: Int? { takesTime ? timeOfDay : nil }
 
     /// A days task: a Day goal of once a day with no unit, from days alone ("soccer practice
     /// tues thurs 4:30pm", "Meditate daily", "Gym 3 days a week"). Its row has the week's dots,
@@ -1510,7 +1530,7 @@ extension ChecklistTask {
     /// and an alert, once done, past its last day, or on a day outside that week (next week's
     /// copy, on screen beside this week's, doesn't jingle today).
     func alertsOn(_ day: DayKey, inWeekStarting start: DayKey, firstWeekday: Int) -> Bool {
-        guard remindersOff != true, timeOfDay != nil, alertMinutesBefore != nil, !isCompleted, !(taskType == .goal && goalIsComplete),
+        guard remindersOff != true, usedTime != nil, alertMinutesBefore != nil, !isCompleted, !(taskType == .goal && goalIsComplete),
               day >= start, day < start.adding(days: 7) else { return false }
         if let last = expiresOn, last < day { return false }
         // A Day goal on its planned days only (any when it has none), and not once that day's
@@ -1552,7 +1572,7 @@ extension ChecklistTask {
     /// amount is in. Nil without a time, once done, for a date after the week, or with no day
     /// for a week that isn't `today`'s.
     func timeDay(today: DayKey, inWeekStarting start: DayKey, firstWeekday: Int) -> DayKey? {
-        guard timeOfDay != nil, !isCompleted, !(taskType == .goal && goalIsComplete) else { return nil }
+        guard usedTime != nil, !isCompleted, !(taskType == .goal && goalIsComplete) else { return nil }
         let end = start.adding(days: 7)
         if datesAfter(weekStarting: start) { return nil }
         if let own = day(inWeekStarting: start, firstWeekday: firstWeekday) { return own }

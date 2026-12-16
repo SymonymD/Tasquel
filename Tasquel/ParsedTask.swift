@@ -86,6 +86,8 @@ struct ParsedTask: Equatable {
     var alertMinutesBefore: Int? = 0
     /// Custom…: an alert at a date and time of its own, in place of `alertMinutesBefore`'s.
     var alertAt: AlertMoment?
+    /// The new task's reminders switched off on Reminder's page (`ChecklistTask.remindersOff`).
+    var remindersOff = false
     /// A date picked in the type and mode popup: the task's last day (`expiresOn`), a whole
     /// week's with `lastDayIsWeek`.
     var lastDay: DayKey?
@@ -140,9 +142,11 @@ extension ChecklistStore {
 
     /// As `addParsedTask`, saying which week the task went into. A day that has already gone
     /// by this week means next week's ("Call dentist Thursday" typed on a Friday, or Thursday
-    /// picked for it): the task goes into next week's card of that name, on that day. The
-    /// user's rule, 2026-11-14, after four of six new users saw tasks "late" the moment they
-    /// added them. A card that doesn't come back next week (This week only) keeps it here.
+    /// picked for it): a Repeating task or a goal goes into next week's card of that name, on
+    /// that day (the user's rule, 2026-11-14, after four of six new users saw tasks "late" the
+    /// moment they added them); any other takes the day's next date (a day is a date, 2026-12-13),
+    /// so Carry Over stays here until it and One-Time goes into its date's week (JB, 2026-12-15).
+    /// A card that doesn't come back next week (This week only) keeps it here.
     /// `anchor`: the task added from the line before, pasted with it, which this one follows.
     func placeParsedTask(_ parsed: ParsedTask, categoryID: UUID, weekStart: DayKey? = nil,
                          after anchor: UUID? = nil) -> (id: UUID, weekStart: DayKey)? {
@@ -192,9 +196,13 @@ extension ChecklistStore {
         var task = ChecklistTask(title: title, mode: parsed.mode, taskType: parsed.type)
         task.link = parsed.link
         task.dayOfWeek = parsed.day.flatMap { (1...7).contains($0) ? $0 : nil }
-        task.timeOfDay = parsed.timeOfDay
-        task.alertMinutesBefore = parsed.timeOfDay == nil || parsed.alertAt != nil ? nil : parsed.alertMinutesBefore
-        task.alertAt = parsed.timeOfDay == nil ? nil : parsed.alertAt
+        // No time on a goal (a days task aside: `ChecklistTask.takesTime`), whatever was typed
+        // or picked: "run 15 miles a week at 9am" is the goal alone (JB, 2026-12-15).
+        let time = ChecklistTask.takesTime(type: parsed.type, isDaysTask: parsed.isDaysTask) ? parsed.timeOfDay : nil
+        task.timeOfDay = time
+        task.alertMinutesBefore = time == nil || parsed.alertAt != nil ? nil : parsed.alertMinutesBefore
+        task.alertAt = time == nil ? nil : parsed.alertAt
+        task.remindersOff = parsed.remindersOff ? true : nil
         // A date before the week on screen: the task goes into its date's week, so its rules
         // are that week's.
         let earlierWeek = parsed.dateWeek.flatMap { week in selectedWeek.map { week < $0.startDay } == true ? week : nil }
@@ -468,6 +476,13 @@ enum TaskTextHints {
             task.title = matched ? cleanTitle(list.title, fallback: list.title) : list.title
             task.items = list.items
         }
+        // "Dog list", "Grocery list", "Packing list for Maine": a list's name is a list, by
+        // the rules too, its name as typed (JB, 2026-12-15: "'List' still not qualifying as a
+        // list": Return read the name, `namesAList`, but the rules kept a checkbox, so the
+        // Smart Add card said only "Dog list · carry over" and the options showed Checkbox).
+        if task.type == .checkbox, task.items.isEmpty, namesAList(text) || namesAList(task.title) {
+            task.type = .list
+        }
         // A bill is never a goal, by the rules either ("Pay $150 electric bill" isn't $150 to
         // reach; `dropInvented` for the model's): the name as typed. Nor a price or a length
         // of time (`isPriceOrTimeSpan`).
@@ -525,13 +540,13 @@ enum TaskTextHints {
 
     /// Whether Return reads one typed line with Smart Add: a day or a date in it
     /// (`holdsDayOrDate`), how many days a week (`holdsDaysAWeek`), a time of day ("Call Mom 7pm", "at 3"; 1.3, the user's time on
-    /// a task), or a list's name ("Grocery list", `endsInAList`; the user, 2026-12-12: Return
+    /// a task), or a list's name ("Grocery list", `namesAList`; the user, 2026-12-12: Return
     /// made a checkbox where ✨ made a list). The caller fixes typos first
     /// (`AppleIntelligenceTaskParser.correctingTypos`, which this platform-neutral file doesn't
     /// call).
     static func readsOnReturn(_ text: String, today: DayKey, firstWeekday: Int, calendar: Calendar) -> Bool {
         holdsDayOrDate(text, today: today, earliest: today, firstWeekday: firstWeekday, calendar: calendar)
-            || holdsDaysAWeek(text) || holdsTimeOfDay(text) || endsInAList(text)
+            || holdsDaysAWeek(text) || holdsTimeOfDay(text) || namesAList(text)
     }
 
     /// The weekday of `relativeDate` (1 Sunday … 7 Saturday).
@@ -982,11 +997,15 @@ enum TaskTextHints {
         return !words(one).isDisjoint(with: words(other))
     }
 
-    /// Words naming a list: "list" or "checklist" ending them, after a word of their own ("Don
-    /// list", "Packing checklist"; not "Make a list of gifts", "Blacklist" or "list" alone).
-    static func endsInAList(_ text: String) -> Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .range(of: #"\S\s+(?:check)?list[.!]?$"#, options: [.regularExpression, .caseInsensitive]) != nil
+    /// Words naming a list: "list" or "checklist" after a word of their own, ending them or
+    /// before "for …" ("Don list", "Packing checklist", "Packing list for Maine"; not "Make a
+    /// list of gifts", "Update the list", "Blacklist" or "list" alone). Return reads them
+    /// (`readsOnReturn`; the user, 2026-12-12) and the rules make them a list (`refine`; JB,
+    /// 2026-12-15: "'List' still not qualifying as a list").
+    static func namesAList(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).range(
+            of: #"(?<![\w'’-])(?!(?:a|an|the|my|our|your|his|her|their|this|that|its|one|another)\s)[\w'’-]+\s+(?:check)?list(?:\s+for\s+\S.*)?[.!]?$"#,
+            options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// A list word: "list", "groceries", "packing", "supplies"…
@@ -1094,7 +1113,11 @@ enum TaskTextHints {
     /// A goal's amount, by when the words set it (the user, 2026-12-01: "Diaz 40 cupcakes
     /// Saturday 9am" is an order to deliver, not a goal of 40 with a step of 6). How often keeps
     /// a goal that repeats ("a day", "every Monday", "3x per week"). Otherwise:
-    /// - no day, date or time: a goal that carries over until it's met ("Read 90 pages");
+    /// - no day, date or time: with a verb first and an amount of effort, a goal that carries
+    ///   over until it's met ("Read 90 pages", "Practice piano 2 hours", `ActionWords`; "Buy 3
+    ///   lemons" is a name: bought in one go); with neither, and no
+    ///   "until done", a plain task, the amount staying in its name ("Chen 2 pies"; JB,
+    ///   2026-12-14: "there are no verbs in 'Chen 2 pies'");
     /// - a deadline ("by Saturday", "due Friday"): a one-time goal until then ("Read 90 pages
     ///   by Saturday"); a date in a later week carries it over until then (`dateMode`), so it
     ///   doesn't wait in that week;
@@ -1106,14 +1129,25 @@ enum TaskTextHints {
     /// `setsWhen`: the words hold a day, a date or a time; `datedApart`: a date was read apart
     /// from them. A type or mode picked wins (the caller).
     static func goalByWhen(_ parsed: ParsedTask, text: String, words: String, setsWhen: Bool, datedApart: Bool) -> ParsedTask {
-        guard parsed.type == .goal, parsed.mode != .repeating, setsWhen, !saysHowOften(text) else { return parsed }
+        guard parsed.type == .goal, parsed.mode != .repeating, !saysHowOften(text) else { return parsed }
         var task = parsed
-        if saysDeadline(text) {
+        if setsWhen, saysDeadline(text) {
             task.mode = .oneTime
             return task
         }
+        if !setsWhen {
+            // A verb first and an amount of effort: something to do that much of ("Read 90
+            // pages"), not things done in one go ("Buy 3 lemons").
+            if ActionWords.isAmountToDo(words, kind: task.goalKind, unit: task.goalUnit) {
+                return task
+            }
+            // "Until done", "until it's done": counting until it's met is its time frame.
+            if text.range(of: #"\b(?:until|till|til)\s+(?:it'?s\s+|it\s+is\s+)?(?:done|finished|complete|met)\b"#,
+                          options: [.regularExpression, .caseInsensitive]) != nil { return task }
+        } else if !datedApart {
+            task.mode = .oneTime
+        }
         task.type = .checkbox
-        if !datedApart { task.mode = .oneTime }
         task.goalTarget = nil
         task.goalStep = nil
         task.goalDays = nil
@@ -1214,15 +1248,21 @@ enum TaskTextHints {
                 .compactMap { Range($0.range, in: list).flatMap { numbers[String(list[$0].prefix(3))] } })
             if days.count >= 2 { return days.sorted() }
         }
-        if text.contains(#/\b(weekdays|every weekday|each weekday)\b/#) { return [2, 3, 4, 5, 6] }
+        if matchesAny(text, [weekdayWords]) { return [2, 3, 4, 5, 6] }
         if matchesAny(text, [weekends]) { return [1, 7] }
         return nil
     }
 
     /// "3 days a week", "5 days per week", "3 days/week".
     private static let daysAWeek = #"\b([1-7]|one|two|three|four|five|six|seven)\s+days?(?:\s+(?:a|per|each|every)\s+|\s*/\s*)(?:week|wk)\b"#
-    /// "On weekends", "every weekend", or "weekends" ending the words.
-    private static let weekends = #"\b(?:on\s+weekends\b|(?:every|each)\s+weekend\b|weekends\s*$)"#
+    /// "On weekends", "every weekend", or "weekends" ending the words or before a time ("hike
+    /// weekends at 9am", JB's weeknights, 2026-12-16).
+    private static let weekends = #"\b(?:on\s+weekends\b|(?:every|each)\s+weekend\b|weekends"# + endOrTime + ")"
+    /// Monday to Friday: "weekdays", "every weekday", "weeknights", "on weeknights", "every week
+    /// night", "week days", "weeknightly" (JB, 2026-12-16: "study for cfp every week night at
+    /// 9pm" was a Repeating checkbox, where "every day at 9pm" is a days task). A weeknight alone
+    /// isn't one ("Weeknight dinner ideas").
+    private static let weekdayWords = #"\b(?:(?:every|each)\s+week[\s-]?(?:day|night)s?|(?:on\s+)?week[\s-]?(?:days|nights)|weeknightly)\b"#
     /// "Morning and night", "every morning and evening": twice a day (Walt's pills were a
     /// one-time checkbox, 2026-11-22).
     private static let twiceDaily = #"\b(?:(?:every|each)\s+)?morning\s+and\s+(?:night|evening|bedtime)\b"#
@@ -1240,6 +1280,7 @@ enum TaskTextHints {
         "\\b(every|each)\\s+(\(days))s?\\b",
         "\\bon\\s+(\(namedDays))s\\b",
         #"\b(daily|nightly|each day|every day|weekdays)\b"#,
+        weekdayWords,
         weekends,
     ] + weekdayListPatterns
 
@@ -1352,7 +1393,7 @@ enum TaskTextHints {
         }
         if let weekly { return weekly.count }  // a bare "3x" ending the text
         if let days = weekdayListCount(text) { return days }
-        if text.contains(#/\b(weekdays|every weekday|each weekday)\b/#) { return 5 }
+        if matchesAny(text, [weekdayWords]) { return 5 }
         if matchesAny(text, [weekends]) { return 2 }
         return nil
     }
@@ -1369,7 +1410,7 @@ enum TaskTextHints {
         if matchesAny(text, [daily]) { return (weekly?.count ?? 1, 7) }
         if weekly != nil { return nil }
         if let days = weekdayListCount(text) { return (1, days) }
-        if text.contains(#/\b(weekdays|every weekday|each weekday)\b/#) { return (1, 5) }
+        if matchesAny(text, [weekdayWords]) { return (1, 5) }
         if matchesAny(text, [weekends]) { return (1, 2) }
         return nil
     }
@@ -1379,7 +1420,7 @@ enum TaskTextHints {
     static func daysPerWeek(_ text: String) -> Int? {
         if let days = daysAWeekCount(text) ?? weekdayListCount(text) { return days }
         if matchesAny(text, [daily]) { return 7 }
-        if text.contains(#/\b(weekdays|every weekday|each weekday)\b/#) { return 5 }
+        if matchesAny(text, [weekdayWords]) { return 5 }
         if matchesAny(text, [weekends]) { return 2 }
         if matchesAny(text, [#"\b(?:every|each)\s+"# + weekday, #"\bon\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s\b"#]) { return 1 }
         return nil
@@ -1465,6 +1506,10 @@ enum TaskTextHints {
         // removed at the end. So are days of this week and "sometime" ("Friday team lunch"
         // keeps its name).
         let removals = [
+            // Monday to Friday first: "every week" would leave "night" of "every week night".
+            #"\b(?:every|each)\s+week[\s-]?(?:day|night)s?(?:\s+(?:night|evening|morning|afternoon)s?)?\b"#,
+            #"\bon\s+week[\s-]?(?:days|nights)\b"#,
+            #"\b(?:week[\s-]?(?:days|nights)|weeknightly)"# + endOrTime,
             twiceDaily,
             #"\b"# + counts + #"(\s*(a|an|per|each|every|this|/)\s*(week|wk|day)|\s+(daily|nightly|weekly))"#,
             daysAWeek,

@@ -90,11 +90,89 @@ struct SwitcherStudy1201Tests {
 
     // MARK: 1. An amount, by when (the user's rule, 2026-12-01)
 
-    @Test("An amount with no day, date or time is a goal (it carries over: the add row's default)")
-    func amountAloneIsAGoal() {
-        let pages = smartAdd("Read 90 pages")
-        #expect(pages.type == .goal && pages.goalTarget == 90 && pages.goalUnit == "pages")
-        #expect(smartAdd("Practice piano 2 hours").type == .goal)
+    /// JB, 2026-12-14: an amount with no time frame is a goal only with a verb before it
+    /// ("Read 90 pages", carrying over until met, as the rule of 2026-12-01 had it); with no
+    /// verb it stays in the name ("Chen 2 pies": "there are no verbs in 'Chen 2 pies'").
+    /// And (JB, 2026-12-14, the general test in place of word lists) the amount is effort, built
+    /// up over sittings (time, distance, pages, reps, measures, money), not how many things are
+    /// done in one go ("Buy 3 lemons", "Bake 40 cupcakes").
+    @Test("A verb and an amount of effort with no day, date or time is a goal (it carries over: the add row's default)", arguments: [
+        ("Read 90 pages", 90.0), ("Practice piano 2 hours", 120), ("Run 5 miles", 5), ("Do 50 push-ups", 50),
+        ("Drink 8 glasses of water", 8), ("Save $150 for the trip", 150), ("Write 2000 words", 2000),
+    ])
+    func verbAndAmountIsAGoal(_ text: String, _ target: Double) {
+        let task = smartAdd(text)
+        #expect(task.type == .goal, "\(text): \(task.type)")
+        #expect(task.goalTarget == target, "\(text)")
+    }
+
+    @Test("An amount with no verb, or not of effort, and no time frame is a plain task, the amount in its name", arguments: [
+        "Chen 2 pies", "Diaz 40 cupcakes", "Smith 12 chairs", "chen 2 pies", "Clam bake 2 dozen", "Bake sale 3 tables",
+        "Buy 3 lemons", "Bake 40 cupcakes", "Make 3 calls", "Swim meet 3 events", "Learn 2 new songs",
+    ])
+    func amountAloneIsAName(_ text: String) {
+        let task = smartAdd(text)
+        #expect(task.type == .checkbox, "\(text): \(task.type)")
+        #expect(task.goalTarget == nil)
+        #expect(task.title.lowercased() == text.lowercased(), "\(text): \(task.title)")
+    }
+
+    @Test("A verb that names a thing, with no amount, is a plain task on its day (\"Clam bake on Saturday\", JB)")
+    func clamBakeOnSaturday() {
+        let task = smartAdd("Clam bake on Saturday")
+        #expect(task.type == .checkbox)
+        #expect(task.goalTarget == nil)
+        #expect(task.title == "Clam bake", "\(task.title)")
+        #expect(task.day == 7 || task.lastDay != nil, "on Saturday")
+    }
+
+    @Test("Verbs the tagger reads, and the list's, before the amount; names, nouns and amounts first aren't", arguments: [
+        ("Read 90 pages", true), ("Practice piano 2 hours", true), ("Stretch 15 min", true), ("Walk dog 30 min", true),
+        ("Learn 2 new songs", true), ("Drink 8 glasses of water", true), ("Save $150 for the trip", true),
+        ("Chen 2 pies", false), ("Diaz 40 cupcakes", false), ("Mom 3 boxes", false), ("Chen's 2 pies", false),
+        ("2 pies for Chen", false), ("Groceries", false), ("Clam bake 20 people", false), ("clam bake on Saturday", false),
+        ("Bake sale 3 tables", false), ("Clam bake 2 dozen", false), ("Bake 40 cupcakes", true), ("Kim 4 chairs", false),
+    ])
+    func verbs(_ text: String, _ isAction: Bool) {
+        #expect(ActionWords.hasVerbBeforeAmount(text) == isAction, "\(text)")
+    }
+
+    /// The word classes are a system download a device can lack (the iOS 26.3 simulator's never
+    /// came, 2026-12-15): without them an amount of effort stands in for the verb (JB, 2026-12-15,
+    /// "Use the unit alone").
+    @Test("Without Apple's word model, an amount of effort stands in for the verb", arguments: [
+        ("Practice piano 2 hours", true), ("Walk dog 30 min", true), ("Read 90 pages", true), ("Run 5 miles", true),
+        ("Save $150 for the trip", true), ("Do 50 push-ups", true),
+        ("Chen 2 pies", false), ("Diaz 40 cupcakes", false), ("Kim 4 chairs", false), ("Clam bake 2 dozen", false),
+        ("Bake sale 3 tables", false), ("2 hours of piano", false), ("Groceries", false),
+    ])
+    func verbsWithoutTheWordModel(_ text: String, _ isAction: Bool) {
+        #expect(ActionWords.hasVerbBeforeAmount(text, wordModel: false) == isAction, "\(text)")
+    }
+
+    @Test("Without the word model, an amount of effort is a goal; things done in one go and amounts with no verb aren't", arguments: [
+        ("Practice piano 2 hours", GoalUnitKind.time, "", true), ("Walk dog 30 min", .time, "", true),
+        ("Read 90 pages", .custom, "pages", true), ("Save $150 for the trip", .custom, "dollars", true),
+        ("Buy 3 lemons", .custom, "lemons", false), ("Chen 2 pies", .custom, "pies", false),
+        ("Bake 40 cupcakes", .custom, "cupcakes", false), ("Make 3 calls", .custom, "calls", false),
+    ])
+    func amountToDoWithoutTheWordModel(_ text: String, _ kind: GoalUnitKind, _ unit: String, _ isGoal: Bool) {
+        #expect(ActionWords.isAmountToDo(text, kind: kind, unit: unit, wordModel: false) == isGoal, "\(text)")
+    }
+
+    @Test("The model's goal from an amount with no time frame is a plain task too")
+    func modelsAmountAloneIsAName() async throws {
+        let task = try await smartAdd("Chen 2 pies", model: ParsedTask(title: "Chen", type: .goal, goalTarget: 2, goalUnit: "pies"))
+        #expect(task.type == .checkbox)
+        #expect(task.title == "Chen 2 pies")
+    }
+
+    @Test("A time frame keeps the goal", arguments: [
+        "Run 20 miles this week", "Run 20 km a week", "Read 90 pages by Saturday", "Chen 2 pies until done", "Call mom 3 times this week", "Buy 3 lemons this week",
+        "No-spend days: 3 this week", "Billable hours 25 this week",
+    ])
+    func timeFrameKeepsTheGoal(_ text: String) {
+        #expect(smartAdd(text).type == .goal, "\(text)")
     }
 
     @Test("An amount with a day or a time is a one-time task, the amount in its name (\"Diaz 40 cupcakes Saturday 9am\": Priya, Linda, Tom)", arguments: [

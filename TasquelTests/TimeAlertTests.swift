@@ -100,9 +100,12 @@ struct TimeAlertTests {
         #expect(store.alertMoment(of: task, on: day(4), inWeekStarting: day(9)) == nil)
     }
 
-    @Test("A goal's alert has no Mark Done")
+    @Test("A days task's alert has no Mark Done (no other goal takes a time: JB, 2026-12-15)")
     func goalHasNoMarkDone() throws {
-        _ = try timed("Read", type: .goal, time: 21 * 60)
+        let id = try timed("Read", type: .goal, time: 21 * 60)
+        store.setGoalTarget(categoryID: card.id, taskID: id, target: 1)
+        store.setGoalStep(categoryID: card.id, taskID: id, step: nil, period: .day)
+        #expect(store.viewedTask(card.id, id)?.isDaysTask == true)
         #expect(store.timeAlerts.first.map { !$0.canMarkDone } == true)
     }
 

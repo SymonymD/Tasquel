@@ -59,7 +59,7 @@ final class MonthlyWeekdayUITests: XCTestCase {
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText("cut hair first saturday of every month")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         let alert = hideUntilAlert("cut hair Saturday")
         XCTAssertTrue(alert.waitForExistence(timeout: 8), "Hide Until asks")
         return alert
@@ -274,8 +274,9 @@ final class MonthlyWeekdayUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
 
-        // Its date's calendar again: the weekday kept, and Hide Until in the menu, the kind's default checked.
-        app.buttons["Change date of Book club"].tap()
+        // Its date's calendar again (through its options since cad118d, the mark being text):
+        // the weekday kept, and Hide Until in the menu, the kind's default checked.
+        app.openDateCalendar(of: "Book club")
         XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
         XCTAssertEqual(repeatMenu.value as? String, "every month on the second Saturday")
         // Another date: its kind stays, its place follows the date (Dec 26 is the 4th and the last).
@@ -320,7 +321,8 @@ final class MonthlyWeekdayUITests: XCTestCase {
         let name = app.staticTexts["Book club"]
         XCTAssertTrue(name.exists, "Dec 1 has gone by: it stays")
 
-        app.buttons["Change date of Book club"].tap()
+        // (Through its options since cad118d: the date mark is text.)
+        app.openDateCalendar(of: "Book club")
         XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
         repeatMenu.tap()
         let monthly = app.buttons["Every Month (on the 31st)"]
@@ -331,6 +333,7 @@ final class MonthlyWeekdayUITests: XCTestCase {
         XCTAssertTrue(weekBefore.waitForExistence(timeout: 3), "Hide Until's choices for Every Month")
         weekBefore.tap()
         app.buttons["Set"].tap()
+        closePopover()  // Set comes back to the options
         XCTAssertTrue(name.waitForNonExistence(timeout: 4), "an answer: it goes to the week of Dec 21")
 
         let next = app.buttons["Next week"].firstMatch
@@ -407,8 +410,9 @@ final class MonthlyWeekdayUITests: XCTestCase {
         add(shot)
     }
 
-    /// Run alone on the iPhone SE (375pt): the closed menu at its longest and Reminder share the
-    /// calendar's row, inside the popover.
+    /// Run alone on the iPhone SE (375pt): the closed menu at its longest fits the calendar's
+    /// row, inside the popover. (Reminder shared the row until cad118d took it out of the
+    /// calendar, JB: one place for it, the options.)
     @MainActor
     func testRepeatRowFitsOnSE() throws {
         openBookClubCalendar()
@@ -421,15 +425,12 @@ final class MonthlyWeekdayUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Every Month (on the 4th Wednesday)"].exists, "the 30th is the fifth")
         last.tap()
         XCTAssertEqual(repeatMenu.value as? String, "every month on the last Wednesday")
-        let reminder = app.buttons["Date Reminder"]
         let until = app.staticTexts["Until"]
         let set = app.buttons["Set"]
-        XCTAssertTrue(reminder.exists)
-        XCTAssertEqual(repeatMenu.frame.midY, reminder.frame.midY, accuracy: 6, "on one line")
-        XCTAssertLessThan(repeatMenu.frame.maxX, reminder.frame.minX, "side by side")
+        XCTAssertFalse(app.buttons["Date Reminder"].exists, "Reminder is the options' since cad118d")
         XCTAssertGreaterThanOrEqual(repeatMenu.frame.minX, until.frame.minX - 30, "inside the popover, at its left")
-        XCTAssertLessThanOrEqual(reminder.frame.maxX, set.frame.maxX + 1, "inside the popover, at its right")
-        XCTAssertLessThanOrEqual(reminder.frame.maxX, app.windows.firstMatch.frame.maxX)
+        XCTAssertLessThanOrEqual(repeatMenu.frame.maxX, set.frame.maxX + 1, "inside the popover, at its right")
+        XCTAssertLessThanOrEqual(repeatMenu.frame.maxX, app.windows.firstMatch.frame.maxX)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Repeat row on an SE"
         shot.lifetime = .keepAlways
@@ -462,17 +463,18 @@ final class MonthlyWeekdayUITests: XCTestCase {
         keepShot("SE add row calendar")
         app.buttons["Set"].tap()
 
-        // Back on the options, the keyboard still up.
+        // Back on the options, a panel from the screen's bottom with the keyboard down (JB's
+        // phone feedback, 2026-12-14; until then in the keyboard's place, the field keeping it).
         let hint = app.staticTexts["Sat, Dec 26, then every month on the last Saturday"]
         XCTAssertTrue(hint.waitForExistence(timeout: 3), "the options' hint")
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.exists, "the keyboard is up")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "the keyboard down under the options")
         let addTask = app.buttons["Add Task"]
         XCTAssertTrue(addTask.exists)
+        if !addTask.isHittable { app.buttons["Add Task"].swipeUp(velocity: .slow) }  // the options scroll where they don't fit
         XCTAssertTrue(addTask.isHittable, "Add Task can be tapped")
-        XCTAssertLessThanOrEqual(addTask.frame.maxY, keyboard.frame.minY, "above the keyboard")
+        XCTAssertLessThanOrEqual(addTask.frame.maxY, app.windows.firstMatch.frame.maxY, "on the screen")
         XCTAssertLessThan(hint.frame.height, 24, "the hint on one line")
-        XCTAssertGreaterThanOrEqual(addTask.frame.minY, hint.frame.maxY, "under the hint, in the popover")
+        XCTAssertGreaterThanOrEqual(addTask.frame.minY, hint.frame.maxY, "under the hint")
         keepShot("SE add row options with the keyboard up")
         addTask.tap()
         XCTAssertTrue(app.staticTexts["Book club"].waitForExistence(timeout: 3), "added")

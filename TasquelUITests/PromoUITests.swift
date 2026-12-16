@@ -31,9 +31,9 @@ final class PromoUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         sleep(1)
         mark("smart")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         // Dated at once (Set Date went on 2026-12-10).
-        XCTAssertTrue(app.buttons["Change date of Thanksgiving groceries"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.datedCheckbox("Thanksgiving groceries").waitForExistence(timeout: 10))
         mark("dated")
         sleep(1)
         let item = app.textFields["Add item"]

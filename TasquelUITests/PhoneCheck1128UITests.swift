@@ -39,7 +39,7 @@ final class PhoneCheck1128UITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Drink 8 glasses of water a day")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         // Its settings stay shut (the user, 2026-12-11).
         _ = app.goalSliders(for: "Drink")
         closeKeyboard(app)

@@ -128,15 +128,20 @@ final class LogicPhone {
     /// Typed and Return, as `submitTyped` does: one line with a day or a date goes to Smart
     /// Add; anything else is added as typed (`addTask`).
     @discardableResult
-    func pressReturn(_ text: String, in name: String, dayFilter: Int? = nil) -> (id: UUID, weekStart: DayKey)? {
+    func pressReturn(_ text: String, in name: String, dayFilter: Int? = nil,
+                     pickedType: TaskType? = nil) -> (id: UUID, weekStart: DayKey)? {
         let line = text.trimmingCharacters(in: .whitespaces)
-        // A day, a date or (1.3) a time of day: `TaskTextHints.readsOnReturn`, as `submitTyped`.
-        if !line.contains("\n"),
-           TaskTextHints.readsOnReturn(AppleIntelligenceTaskParser.correctingTypos(line), today: store.currentDay,
-                                       firstWeekday: store.firstWeekday, calendar: store.calendar) {
+        // Anything the rules read (the new task field, 2026-12-14: `SmartAddReading`, as
+        // `submitTyped`), unless Checkbox was picked: then as typed. Before, only a day, a date,
+        // a time, days a week or a list's name (`TaskTextHints.readsOnReturn`).
+        let reading = SmartAddReading.read(line, today: store.currentDay, firstWeekday: store.firstWeekday,
+                                           calendar: store.calendar, defaultMode: defaultMode(name),
+                                           inThisWeekOnlyCard: isThisWeekOnly(name))
+        if !line.contains("\n"), pickedType == nil,
+           SmartAddReading.returnRunsSmartAdd(reading, typed: line, pickedType: pickedType) {
             return smartAdd(line, in: name, dayFilter: dayFilter)
         }
-        return addTyped(line, in: name, dayFilter: dayFilter)
+        return addTyped(line, in: name, type: pickedType ?? .checkbox, dayFilter: dayFilter)
     }
 
     /// Added exactly as typed (`AddTaskRowCard.addTask`), with what was picked in the options

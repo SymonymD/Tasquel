@@ -63,12 +63,21 @@ struct SkipThisWeekTests {
         #expect(store.pendingSkips.isEmpty)
     }
 
+    /// Waits for the store's own timer to skip it, up to 200 looks 50 ms apart: on a busy main
+    /// thread (the full suite, 2026-12-16) it runs late, and a fixed wait against the clock
+    /// failed there while the skip still came, a moment later. Counted in looks, not by the
+    /// clock: another test held the main thread ~18 s on iOS 27.2, and a deadline by the clock
+    /// had passed by the first look after it, before the timer's turn, queued behind it.
+    private func waitFor(_ store: ChecklistStore, looks: Int = 200, _ done: () -> Bool) async throws {
+        for _ in 0..<looks where !done() { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
     @Test("Its countdown over, it's skipped, even with its card closed (the store's own timer)")
     func countdownEnds() async throws {
         let (store, _, card, gym) = try setUp()
         store.skipCountdown = 0.1
         store.beginSkip(categoryID: card, taskID: gym)
-        try await Task.sleep(for: .seconds(1))
+        try await waitFor(store) { store.pendingSkips.isEmpty }
         #expect(store.viewedTask(card, gym) == nil)
         #expect(store.pendingSkips.isEmpty)
     }
@@ -96,7 +105,7 @@ struct SkipThisWeekTests {
         #expect(store.pendingSkips.first?.isVanishing == true)
         try await Task.sleep(for: .seconds(0.8))
         #expect(store.viewedTask(card, gym) != nil, "the countdown's own timer left it to the bounce")
-        try await Task.sleep(for: .seconds(1.2))
+        try await waitFor(store) { store.pendingSkips.isEmpty }
         #expect(store.viewedTask(card, gym) == nil, "skipped once it's over, with its card closed too")
         #expect(store.pendingSkips.isEmpty)
     }

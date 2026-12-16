@@ -183,6 +183,10 @@ final class LargeTextLeftoversUITests: XCTestCase {
         addTasks([task], in: app)
         app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         let addDate = app.buttons["Add a date"].firstMatch
+        // At larger text on an SE the options scroll above Move and Done, which stay at the
+        // bottom (the new task field, 2026-12-14), and the day grid builds its last row, the
+        // calendar's, once it's scrolled to.
+        if !addDate.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(addDate.waitForExistence(timeout: 3))
         addDate.tap()
         let day = app.buttons["Monday, December 28"].firstMatch
@@ -223,6 +227,8 @@ final class LargeTextLeftoversUITests: XCTestCase {
         set.tap()
         Thread.sleep(forTimeInterval: 0.8)
         let dateButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Date:")).firstMatch
+        // Its row, the day grid's last, is built once it's scrolled to (as "Add a date" above).
+        if !dateButton.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(dateButton.waitForExistence(timeout: 3))
         if !dateButton.isHittable { app.swipeUp(velocity: .slow) }
         dateButton.tap()
@@ -337,6 +343,8 @@ final class LargeTextLeftoversUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8)
         // The options again (still open), then its date: the calendar opens on the date.
         let dateButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Date:")).firstMatch
+        // Its row, the day grid's last, is built once it's scrolled to (as "Add a date" above).
+        if !dateButton.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(dateButton.waitForExistence(timeout: 3))
         if !dateButton.isHittable { app.swipeUp(velocity: .slow) }
         dateButton.tap()
@@ -346,7 +354,7 @@ final class LargeTextLeftoversUITests: XCTestCase {
         snap(retro ? "3-date-sheet-retro-\(size)" : "3-date-sheet-\(size)")
         XCTAssertTrue(day.isHittable, "the picked day in view as it opens: \(day.frame)")
         XCTAssertTrue(day.isSelected)
-        // And from the date's mark beside the name, once the options are closed.
+        // And opened again, once the options are closed.
         let done = app.buttons["Done"].firstMatch
         let cancel = app.buttons["Cancel"].firstMatch
         if cancel.exists, cancel.isHittable { cancel.tap() } else { app.swipeUp(velocity: .slow); cancel.tap() }
@@ -357,13 +365,21 @@ final class LargeTextLeftoversUITests: XCTestCase {
             if done.isHittable { done.tap() } else { done.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap() }
         }
         Thread.sleep(forTimeInterval: 0.8)
-        let mark = app.buttons["Change date of Refill Frank's prescription"].firstMatch
-        XCTAssertTrue(mark.waitForExistence(timeout: 3))
-        mark.tap()
+        // (Its mark opened the calendar until cad118d; now its options do, the mark being text.)
+        let options = app.taskOptions(for: "Refill Frank's prescription")
+        XCTAssertTrue(options.waitForExistence(timeout: 3))
+        if !options.isHittable { app.swipeDown(velocity: .slow) }
+        options.tap()
+        let again = app.optionsDateButton
+        // As above: its row is built once it's scrolled to.
+        if !again.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(again.waitForExistence(timeout: 3))
+        if !again.isHittable { app.swipeUp(velocity: .slow) }
+        again.tap()
         XCTAssertTrue(day.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.8)
-        snap(retro ? "3-date-sheet-from-mark-retro-\(size)" : "3-date-sheet-from-mark-\(size)")
-        XCTAssertTrue(day.isHittable, "the picked day in view, from the mark: \(day.frame)")
+        snap(retro ? "3-date-sheet-again-retro-\(size)" : "3-date-sheet-again-\(size)")
+        XCTAssertTrue(day.isHittable, "the picked day in view, opened again: \(day.frame)")
     }
 
     /// A new task, One-Time, dated Dec 28 from the add row's options: the calendar opened again
@@ -400,6 +416,8 @@ final class LargeTextLeftoversUITests: XCTestCase {
         set.tap()
         Thread.sleep(forTimeInterval: 0.8)
         let dateButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Date:")).firstMatch
+        // Its row, the day grid's last, is built once it's scrolled to (as "Add a date" above).
+        if !dateButton.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(dateButton.waitForExistence(timeout: 3))
         if !dateButton.isHittable { app.swipeUp(velocity: .slow) }
         dateButton.tap()
@@ -436,10 +454,21 @@ final class LargeTextLeftoversUITests: XCTestCase {
         XCTAssertTrue(options.waitForExistence(timeout: 5), "a days goal")
         if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
         Thread.sleep(forTimeInterval: 0.8)
-        let mark = app.buttons["Change day of Leo swim"].firstMatch
+        // Its days, read with its name since cad118d (the mark is text).
+        let mark = app.taskName("Leo swim")
         XCTAssertTrue(mark.waitForExistence(timeout: 3))
         XCTAssertEqual(mark.value as? String, "Monday, Wednesday")
 
+        // At large text on an SE the row's top is under the header once the keyboard has gone
+        // (the grid kept the note under the task above the keys): scrolled back, as by hand, a
+        // little at a time (a long pull past the top closes every card).
+        // Under the header the button is still "hittable" to XCUITest, so the header's edge decides.
+        let header = app.buttons["Week days"].firstMatch
+        for _ in 0..<4 where options.frame.minY < header.frame.maxY + 8 {
+            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 80)))
+            Thread.sleep(forTimeInterval: 0.6)
+        }
         options.tap()
         let popup = app.popovers.firstMatch.exists ? app.popovers.firstMatch : app.otherElements.containing(.button, identifier: "Any day").firstMatch
         let friday = planDay("Friday", in: app)

@@ -89,7 +89,7 @@ final class SwitcherStudy1212UITests: XCTestCase {
     // MARK: Bug 5 (b): the date pop-up shows its days
 
     /// Gives "Expense report" Friday's date through its options, `others` added after it above it
-    /// (new tasks go on top), and opens the date pop-up from its mark.
+    /// (new tasks go on top), and opens the date pop-up again from its options.
     private func openDatePopup(tasksAbove others: [String], in app: XCUIApplication) -> XCUIElement {
         openCard("Errands", in: app)
         addTasks(["Expense report"] + others, in: app)
@@ -106,9 +106,14 @@ final class SwitcherStudy1212UITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
         if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
         Thread.sleep(forTimeInterval: 0.8)
-        let change = app.buttons["Change date of Expense report"].firstMatch
-        XCTAssertTrue(change.waitForExistence(timeout: 3))
-        change.tap()
+        // Its options again and their calendar (its date mark opened it until cad118d; the
+        // mark is text now, the options the one way in).
+        let itsOptions = app.taskOptions(for: "Expense report")
+        XCTAssertTrue(itsOptions.waitForExistence(timeout: 3))
+        itsOptions.tap()
+        let date = app.optionsDateButton
+        XCTAssertTrue(date.waitForExistence(timeout: 3))
+        date.tap()
         XCTAssertTrue(friday.waitForExistence(timeout: 3), "the day grid")
         Thread.sleep(forTimeInterval: 0.8)
         return friday
@@ -197,11 +202,12 @@ final class SwitcherStudy1212UITests: XCTestCase {
         if !set.isHittable { app.swipeUp(velocity: .slow) }
         Thread.sleep(forTimeInterval: 0.6)
         snap(retro ? "5c-date-popup-ax-l-retro" : "5c-date-popup-ax-l")
-        let reminder = app.buttons["Date Reminder"].firstMatch
+        // Reminder, at the row's right until cad118d took it out of the calendar (JB: the
+        // options' only), was what ran off; the row's Repeat menu is whole.
         let screen = app.windows.firstMatch.frame
-        XCTAssertTrue(reminder.exists)
-        XCTAssertLessThanOrEqual(reminder.frame.maxX, screen.maxX - 8, "Reminder whole: \(reminder.frame)")
-        XCTAssertTrue(reminder.isHittable)
+        XCTAssertFalse(app.buttons["Date Reminder"].exists, "Reminder is the options' since cad118d")
+        XCTAssertLessThanOrEqual(repeatMenu.frame.maxX, screen.maxX - 8, "Repeat whole: \(repeatMenu.frame)")
+        XCTAssertTrue(repeatMenu.isHittable)
         let cancel = app.buttons["Cancel"].firstMatch
         XCTAssertLessThan(remove.frame.height, cancel.frame.height * 1.5, "✕ Date on one line: \(remove.frame) \(cancel.frame)")
         XCTAssertGreaterThanOrEqual(set.frame.minY, max(remove.frame.maxY, cancel.frame.maxY) - 1, "Set under them: \(set.frame)")

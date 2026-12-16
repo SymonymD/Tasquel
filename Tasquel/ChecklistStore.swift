@@ -238,6 +238,27 @@ final class ChecklistStore {
     /// Counts taps on the keyboard's Done button. Rows with something typed but not yet
     /// added (a task, a goal amount) watch it and save what's typed. Not saved.
     var keyboardDoneRequests = 0
+    /// While a new task field has the keyboard or its options panel, with its bar at the
+    /// screen's bottom (`addRowAccessory`): the keyboard's Done is the bar's, not the screen's
+    /// (that one sat under the bar, 2026-12-14), and the bottom bar and Undo message stay
+    /// hidden. Not saved.
+    var addRowBarIsUp = false
+    /// While the options panel is up in the keyboard's place: only then do the cards keep clear
+    /// of its height. Off the moment the field takes the keyboard back, not once the panel has
+    /// slid away (`addRowAccessoryPanelHeight` lasts until then): its height and the keyboard's
+    /// both under the cards were more than an SE's screen holds, so the whole screen, header
+    /// and all, was pushed up ~60pt for the second the panel took to go (2026-12-15). Not saved.
+    var addRowPanelIsUp = false
+    /// The new task field's bar and options panel, drawn at the screen's bottom by
+    /// `AddRowAccessoryLayer` (JB, 2026-12-15), and their heights, which the cards keep clear
+    /// of. Not saved.
+    var addRowAccessory: AddRowAccessoryContent?
+    var addRowAccessoryBarHeight: CGFloat = 0
+    var addRowAccessoryPanelHeight: CGFloat = 0
+    /// Where the viewed week's cards start on screen, under its header (the grid's top safe
+    /// area), in the window's points: the room above the options panel (`AddTaskRowCard`).
+    /// Read only when scrolling, so not observed.
+    @ObservationIgnored var cardGridVisibleTop: CGFloat = 0
     var savedCategories: [CategoryTemplate] = [] { didSet { previewCache.removeAll() } }
     /// Previewed weeks, so repeated previews (every render while paging) return identical
     /// values instead of new IDs. Cleared whenever the data they're built from changes.
@@ -3195,7 +3216,7 @@ final class ChecklistStore {
             let week = weekAsItWillBe(startingOn: start, &memo, lines: lines)
             for category in week.categories {
                 for task in category.tasks {
-                    guard let time = task.timeOfDay, let before = task.alertMinutesBefore,
+                    guard let time = task.usedTime, let before = task.alertMinutesBefore,
                           let moment = alertMoment(of: task, on: day, inWeekStarting: start), moment > now, moment < horizon else { continue }
                     let line = lines.first(of: task.id)
                     let id = "\(line)|\(day)"
@@ -3222,7 +3243,7 @@ final class ChecklistStore {
         for week in weeks.sorted(by: { $0.startDay < $1.startDay }) where !isPastWeek(week) {
             for category in week.categories {
                 for task in category.tasks {
-                    guard let custom = task.alertAt, task.timeOfDay != nil, task.remindersOff != true,
+                    guard let custom = task.alertAt, task.usedTime != nil, task.remindersOff != true,
                           let moment = calendar.date(bySettingHour: custom.minute / 60, minute: custom.minute % 60, second: 0,
                                                      of: custom.day.date(in: calendar)), moment > now else { continue }
                     let line = lines.first(of: task.id)
@@ -3258,7 +3279,7 @@ final class ChecklistStore {
             let week = weekAsItWillBe(startingOn: start, &memo, lines: lines)
             guard let category = week.categories.first(where: { $0.tasks.contains { lines.first(of: $0.id) == snooze.line } }),
                   let task = category.tasks.first(where: { lines.first(of: $0.id) == snooze.line }),
-                  !isDone(task), let time = task.timeOfDay, task.hasOwnAlert, task.remindersOff != true,
+                  !isDone(task), let time = task.usedTime, task.hasOwnAlert, task.remindersOff != true,
                   // A snooze is asked for: past its date it still comes while the task is
                   // unfinished, a one-time task's too, the week's last day's into next week (JB,
                   // 2026-12-13: "if someone needs to push it to the following day they should get
@@ -3286,7 +3307,7 @@ final class ChecklistStore {
     /// The moment a task's time comes on the day it's for (`ChecklistTask.timeDay`), in this
     /// week or a later one; nil in a past week (view only) or without such a day.
     func timeMoment(of task: ChecklistTask, inWeekStarting start: DayKey) -> Date? {
-        guard let time = task.timeOfDay, start >= weekStartDay(containing: now()),
+        guard let time = task.usedTime, start >= weekStartDay(containing: now()),
               let day = task.timeDay(today: today, inWeekStarting: start, firstWeekday: firstWeekday) else { return nil }
         return calendar.date(bySettingHour: time / 60, minute: time % 60, second: 0, of: day.date(in: calendar))
     }
@@ -3302,11 +3323,11 @@ final class ChecklistStore {
     func alertMoment(of task: ChecklistTask, on day: DayKey, inWeekStarting start: DayKey) -> Date? {
         // Custom…: its own moment, from its day on.
         if let custom = task.alertAt {
-            guard task.timeOfDay != nil, custom.day <= day else { return nil }
+            guard task.usedTime != nil, custom.day <= day else { return nil }
             return calendar.date(bySettingHour: custom.minute / 60, minute: custom.minute % 60, second: 0, of: custom.day.date(in: calendar))
         }
         guard task.alertsOn(day, inWeekStarting: start, firstWeekday: firstWeekday),
-              let time = task.timeOfDay, let before = task.alertMinutesBefore,
+              let time = task.usedTime, let before = task.alertMinutesBefore,
               let at = calendar.date(bySettingHour: time / 60, minute: time % 60, second: 0, of: day.date(in: calendar)) else { return nil }
         // A day or a week before by the calendar, at the same clock time: in minutes, a week
         // before across a daylight-saving change came an hour off.

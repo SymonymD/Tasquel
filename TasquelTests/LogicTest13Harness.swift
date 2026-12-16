@@ -221,6 +221,7 @@ extension LogicPhone {
                 continue
             }
             fail(!isDone(task) || week.startDay > currentStart, "\(what), though it's done in that week")
+            fail(task.takesTime, "\(what), though a goal takes no time (a days task aside)")
             if isCustom {
                 // Custom… (`alertAt`): "one notification then", at its own day and minute.
                 fail(task.timeOfDay != nil && task.alertAt != nil, "\(what), though the task there has no custom alert")
@@ -270,6 +271,8 @@ extension LogicPhone {
             for card in current.categories {
                 for task in card.tasks where task.timeOfDay != nil && task.alertMinutesBefore != nil && !isDone(task) {
                     if let last = task.expiresOn, last < today { continue }
+                    // A goal takes no time, a days task aside (JB, 2026-12-15, `takesTime`).
+                    if !task.takesTime { continue }
                     let own = task.day(inWeekStarting: currentStart, firstWeekday: s.firstWeekday)
                     let date = task.expiresWithWeek ? nil : task.expiresOn
                     guard own.map({ $0 == today }) ?? date.map({ $0 == today }) ?? true else { continue }

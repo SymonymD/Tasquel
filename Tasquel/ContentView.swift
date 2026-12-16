@@ -319,7 +319,8 @@ struct ContentView: View {
                 // let it ride up the screen on top of the rising keyboard.
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    if !isKeyboardVisible {
+                    // Nor while the new task field's bar or options panel is up, in its place.
+                    if !isKeyboardVisible && !store.addRowBarIsUp {
                         bottomBar
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                                 bottomBarHeight = height
@@ -334,7 +335,8 @@ struct ContentView: View {
                 // Just above the keyboard while it's up.
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    if isKeyboardVisible {
+                    // A new task field has its own Done, in its options bar.
+                    if isKeyboardVisible && !store.addRowBarIsUp {
                         keyboardDoneLayer
                             .transition(.opacity)
                     }
@@ -344,7 +346,7 @@ struct ContentView: View {
             // "Deleted … · Undo", just above the bottom bar. Hidden while the keyboard is up:
             // above it, it sat over the field being typed in. (Not ended: a keyboard notice
             // as a goal editor's Delete Task took its field away ended it at once.)
-            if store.persistenceError == nil, let deletion = store.lastDelete, !isKeyboardVisible {
+            if store.persistenceError == nil, let deletion = store.lastDelete, !isKeyboardVisible, !store.addRowBarIsUp {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
                     undoDeleteMessage(deletion)
@@ -355,6 +357,12 @@ struct ContentView: View {
                         .padding(.bottom, max(8, bottomBarHeight - homeIndicatorInset + 8))
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+            }
+
+            // The new task field's bar, flush on the keyboard, and its options panel in the
+            // keyboard's place (JB, 2026-12-15).
+            if store.persistenceError == nil {
+                AddRowAccessoryLayer(store: store)
             }
 
             weekPanelLayer
@@ -382,8 +390,12 @@ struct ContentView: View {
         .foregroundStyle(Theme.textPrimary(theme, rc: rc))
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: store.lastDelete)
         .preferredColorScheme(store.colorScheme)
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { keyboardWillShow($0) }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) {
+            KeyboardMotion.note($0)
+            keyboardWillShow($0)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) {
+            KeyboardMotion.note($0)
             withAnimation(.snappy(duration: 0.3)) { isKeyboardVisible = false }
         }
         // Closed another way while its house's week change runs, it's down already.
@@ -468,6 +480,10 @@ struct ContentView: View {
             // simulator's 8 MB hid it (2026-11-27, 2026-12-01).
             if ProcessInfo.processInfo.arguments.contains("-demoOpenCards"), let week = store.selectedWeek {
                 expandedCategoryKeys = Set(gridEntries(for: week).map(\.id))
+            }
+            // `-uiState`: its card open alone, for the new task field's screenshots (`DebugUIState`).
+            if DebugUIState.state != nil, let week = store.selectedWeek {
+                expandedCategoryKeys = Set(gridEntries(for: week).map(\.id).filter { $0.name == DebugUIState.cardName })
             }
             #endif
         }
@@ -2485,9 +2501,24 @@ struct ContentView: View {
             .scrollDisabled(cardDrag != nil)
             .sensoryFeedback(.impact(weight: .medium), trigger: cardDrag?.key) { _, new in new != nil }
             .sensoryFeedback(.selection, trigger: liveCardOrder)
-            // Keeps the field being edited (and its options) clear of the Done button.
-            .safeAreaPadding(.bottom, isKeyboardVisible ? Self.keyboardDoneClearance : 0)
+            // Keeps the field being edited (and its options) clear of the Done button, or of the
+            // new task field's bar and options panel.
+            // While the new task's options panel is up the keys are going or gone: the cards don't
+            // follow them down, their bottom room the bar's and panel's alone from the panel's
+            // first frame, so the field and its Smart Add card are scrolled above the panel once,
+            // where they stay (JB, 2026-12-15: scrolled there while the keys still counted, they
+            // then slid under the panel as the keys went).
+            .ignoresSafeArea(store.addRowPanelIsUp ? .keyboard : [], edges: .bottom)
+            .safeAreaPadding(.bottom, store.addRowBarIsUp
+                             ? store.addRowAccessoryBarHeight + (store.addRowPanelIsUp ? store.addRowAccessoryPanelHeight : 0)
+                             : isKeyboardVisible ? Self.keyboardDoneClearance : 0)
             .environment(\.cardGridScroll, scroll)
+            // Where its cards start under the header: the new task field's room above its panel.
+            // (Its frame starts under the header; its safe area's top, the header's height too,
+            // isn't room it lacks: counted, a 17 Pro's room above the panel read as 88pt, 2026-12-15.)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
+                if isViewed { store.cardGridVisibleTop = top }
+            }
             .environment(\.cardGridBottomBar, isKeyboardVisible ? 0 : bottomBarHeight)
             .environment(\.keyboardIsUp, isKeyboardVisible)
         }

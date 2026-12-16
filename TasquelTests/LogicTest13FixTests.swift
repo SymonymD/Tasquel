@@ -206,32 +206,44 @@ struct LogicTest13FixTests {
 
     // MARK: - 9: Day goals' alerts
 
-    @Test("9: a Day goal alerts only on its planned days, and not once that day's amount is in")
+    // Since JB, 2026-12-15, only a days task (a Day goal of 1, no unit) takes a time of the
+    // goals ("Can we just omit time/alert for weekly goals?"): these are days tasks now, and a
+    // Day goal of an amount alerts never.
+
+    @Test("9: a days task alerts only on its planned days, and not once that day is ticked")
     func dayGoalAlertsOnItsDays() throws {
         let p = LogicPhone(clock: TestClock(2099, 10, 26, hour: 5))  // Monday
-        p.addTyped("Morning run", in: "Fitness", type: .goal, mode: .repeating, time: 6 * 60, alert: 10)
+        // Its time once it's a days task: a new goal's time is dropped as it's added.
+        p.addTyped("Morning run", in: "Fitness", type: .goal, mode: .repeating)
         let task = try #require(p.find("Morning run", in: "Fitness"))
-        p.store.setGoalTarget(categoryID: p.cardID("Fitness"), taskID: task.id, target: 3)
+        p.store.setGoalTarget(categoryID: p.cardID("Fitness"), taskID: task.id, target: 1)
         p.store.setGoalStep(categoryID: p.cardID("Fitness"), taskID: task.id, step: 1, days: 3, period: .day, weekdays: [2, 4, 6])
+        p.store.setTaskTime(categoryID: p.cardID("Fitness"), taskID: task.id, time: 6 * 60, alertMinutesBefore: 10)
         let days = Set(p.alerts(for: "Morning run").map(\.day))
         let monday = p.today
         #expect(days == [monday, monday.adding(days: 2), monday.adding(days: 4)], "Mon, Wed, Fri: \(days.sorted())")
-        p.tap("Morning run", in: "Fitness", times: 3)  // Monday's 3 logged before 5:50
+        p.tap("Morning run", in: "Fitness", times: 1)  // Monday ticked before 5:50
         #expect(!p.alerts(for: "Morning run").contains { $0.day == monday }, "Monday's is in")
         #expect(p.alerts(for: "Morning run").contains { $0.day == monday.adding(days: 2) })
+        // Three a day is a goal with an amount: no time, no alerts.
+        p.store.setGoalTarget(categoryID: p.cardID("Fitness"), taskID: task.id, target: 3)
+        #expect(p.alerts(for: "Morning run").isEmpty)
         p.checkAll("9")
     }
 
-    @Test("9: a Day goal with no planned days still alerts every day until that day's amount is in; a Week goal, until it's met")
+    @Test("9: a days task with no planned days alerts every day until that day is ticked; a goal of an amount, never")
     func dayGoalWithoutPlan() throws {
         let p = LogicPhone(clock: TestClock(2099, 10, 26, hour: 5))
-        p.addTyped("Water", in: "Fitness", type: .goal, mode: .repeating, time: 9 * 60, alert: 0)
+        p.addTyped("Water", in: "Fitness", type: .goal, mode: .repeating)
         let task = try #require(p.find("Water", in: "Fitness"))
-        p.store.setGoalTarget(categoryID: p.cardID("Fitness"), taskID: task.id, target: 2)
+        p.store.setGoalTarget(categoryID: p.cardID("Fitness"), taskID: task.id, target: 1)
         p.store.setGoalStep(categoryID: p.cardID("Fitness"), taskID: task.id, step: 1, days: 7, period: .day)
+        p.store.setTaskTime(categoryID: p.cardID("Fitness"), taskID: task.id, time: 9 * 60, alertMinutesBefore: 0)
         #expect(p.alerts(for: "Water").count == 7)
-        p.tap("Water", in: "Fitness", times: 2)
+        p.tap("Water", in: "Fitness", times: 1)
         #expect(p.alerts(for: "Water").count == 6)
+        p.store.setGoalTarget(categoryID: p.cardID("Fitness"), taskID: task.id, target: 2)
+        #expect(p.alerts(for: "Water").isEmpty)
     }
 
     // MARK: - 6 and 11: typed words

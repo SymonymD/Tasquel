@@ -99,7 +99,7 @@ final class LinkUITests: XCTestCase {
         let addTask = app.addTaskField
         XCTAssertTrue(addTask.waitForExistence(timeout: 3))
         addTask.typeText("Workout mix https://open.spotify.com/playlist/12345 every Monday")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Open link Workout mix"].waitForExistence(timeout: 3), "named by its words, with the link")
         XCTAssertEqual(app.buttons["Open link Workout mix"].label, "Open playlist, Spotify")

@@ -100,7 +100,7 @@ final class LessClutterUITests: XCTestCase {
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText("Go to doctor today")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
         let added = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "go to doctor")).firstMatch

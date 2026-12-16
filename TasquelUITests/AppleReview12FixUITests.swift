@@ -68,7 +68,7 @@ final class AppleReview12FixUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Admin no more than 4 hours this week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         // Smart Add leaves its settings shut (the user, 2026-12-11): its own button opens them.
         app.goalSliders(for: "Admin").tap()
         let save = app.buttons["Save Goal"]
@@ -113,7 +113,7 @@ final class AppleReview12FixUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Read 300 pages this week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         // Smart Add leaves its settings shut (the user, 2026-12-11): its own button opens them.
         app.goalSliders(for: "Read").tap()
         let save = app.buttons["Save Goal"]

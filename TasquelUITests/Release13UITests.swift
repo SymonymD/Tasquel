@@ -135,8 +135,9 @@ final class Release13UITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 3))
         let dates = app.buttons["Dates"].firstMatch
         XCTAssertTrue(dates.exists)
-        let later = app.buttons["Later"].firstMatch
-        XCTAssertGreaterThan(search.frame.minX, later.frame.maxX, "at the row's end")
+        // The groups' last, Skipped since cad118d (Later before).
+        let skipped = app.buttons["Skipped"].firstMatch
+        XCTAssertGreaterThan(search.frame.minX, skipped.frame.maxX, "at the row's end")
         search.tap()
         let field = app.textFields["Search field"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))

@@ -46,6 +46,13 @@ struct TaskOptionsPicker: View {
     var isThisWeekOnlyCategory = false
     /// The day it's for (1 Sunday … 7 Saturday, nil any day); `onSelectDay` shows the Day row.
     var day: Int? = nil
+    /// A day picked becomes the task's date off Repeating (`ChecklistStore.setTaskDay`), so it
+    /// doesn't clear the date (`dayClearsDate`). False for the add row, whose day and date the
+    /// new task's placing works out.
+    var dayIsADate = false
+    /// The task's date came from a weekday picked (`ChecklistTask.dateIsDay`): the Day row's
+    /// Weekly shows for it as for a day (JB, 2026-12-14).
+    var dateIsADay = false
     var onSelectDay: ((Int?) -> Void)? = nil
     /// A Day goal's planned days (`ChecklistTask.goalWeekdays`, set in its goal settings): with
     /// no day of its own, they're its days, and the Day row shows them (Jordan, the switcher study
@@ -98,13 +105,31 @@ struct TaskOptionsPicker: View {
     /// switched off, and the switch beside Reminder (`onRemindersOff`; nil, no switch: the add row).
     var datesRemind = false
     var remindersOff = false
+    /// Turns the task's reminders off or on: the switch on Reminder's page, in place of its
+    /// ✕ Reminder (JB, 2026-12-15: beside Reminder on the row it pushed Weekly to a line of its own).
     var onRemindersOff: ((Bool) -> Void)? = nil
+    /// The new task's day becomes its date as it's added off Repeating (`placingParsedTask`), so
+    /// Date Reminders counts it (JB, 2026-12-15: Thursday read from the words, Reminder unlit,
+    /// "if reminders are set by default in settings, why is Reminder greyed out").
+    var dayBecomesDate = false
+    /// A days task (a day's tick on its days, "soccer tues thurs 4:30pm"): the one goal that
+    /// takes a time (`ChecklistTask.takesTime`).
+    var isDaysTask = false
     /// The week's other cards, for Move beside Done (1.3 step 3); `onMove` shows it.
     var moveTargets: [MoveTarget] = []
     var onMove: ((UUID) -> Void)? = nil
     /// Opened from the day, date or time beside the name: those only, without the type, the
     /// mode and Move (the user, 2026-12-02).
     var whenOnly = false
+    /// The add row's options preset with what Smart Add's rules read in the words (JB's new
+    /// task field, 2026-12-14): "Picked by Smart Add from your words", or "Smart Add's picks,
+    /// with your changes" after one. Nil: nothing read.
+    var smartAddNote: String? = nil
+    /// Shown in the new task's options panel (an iPhone, from the screen's bottom): the calendar
+    /// and the time page scroll in its height, and the options keep Add Task at the bottom, the
+    /// rows above it scrolling where they don't all fit (JB, on the phone, 2026-12-14: the Weekly
+    /// row pushed Add Task under the screen's edge).
+    var inPanel = false
 
     struct MoveTarget: Identifiable, Equatable {
         let id: UUID
@@ -127,6 +152,8 @@ struct TaskOptionsPicker: View {
     /// The Time page opened from Reminder: with its Alert (Time's own has none).
     @State private var picksReminder = false
     @State private var leftStartingDate = false
+    /// Reminder tapped without what it needs: the hint line says what, for 3 s.
+    @State private var saysWhy: String?
 
     private var picksDate: Bool { isPickingDate || (startsOnDate && !leftStartingDate) }
 
@@ -150,7 +177,7 @@ struct TaskOptionsPicker: View {
     var body: some View {
         Group {
             if isPickingTime, let onSelectTime {
-                TaskTimePage(time: time, alertMinutesBefore: alertMinutesBefore, alertAt: alertAt,
+                keyboardScroll { TaskTimePage(time: time, alertMinutesBefore: alertMinutesBefore, alertAt: alertAt,
                              hasDay: day != nil || (date != nil && !dateIsWeek), hasDate: date != nil && !dateIsWeek,
                              customDay: customAlertDay, today: today, showsAlert: picksReminder,
                              theme: theme, rc: rc,
@@ -158,10 +185,13 @@ struct TaskOptionsPicker: View {
                                  onSelectTime(minutes, alert, custom)
                                  isPickingTime = false
                              },
-                             onCancel: { isPickingTime = false })
+                             onCancel: { isPickingTime = false },
+                             remindersOn: picksReminder && onRemindersOff != nil ? !remindersOff : nil,
+                             onRemindersOn: { onRemindersOff?(!$0) },
+                             fillsWidth: inPanel) }
             } else if picksDate, let onSelectDate, let earliestDate, let today {
                 // The date's calendar, in place of the options until Set or Cancel.
-                ExpiryPicker(
+                keyboardScroll { ExpiryPicker(
                     taskTitle: taskTitle.isEmpty ? "New task" : taskTitle, current: date, currentIsWeek: dateIsWeek,
                     currentRepeat: dateRepeat, currentRepeatWeek: dateRepeatWeek, currentRepeatDay: dateRepeatDay,
                     // Not for a One-Time task: each of its dates goes into its own week.
@@ -194,17 +224,23 @@ struct TaskOptionsPicker: View {
                     // Reminder is the options' own row, one place for it (2026-12-13).
                     reminder: nil,
                     isRepeating: mode == .repeating
-                )
+                ) }
             } else {
-                // Scrolls when it's taller than the screen (accessibility text sizes).
+                // Scrolls when it's taller than the room it's given (accessibility text sizes,
+                // the keyboard's place on an SE), Add Task staying at the bottom.
                 ViewThatFits(in: .vertical) {
-                    content
-                    ScrollView { content }
+                    content(withButtons: true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ScrollView { content(withButtons: false) }
+                            .scrollBounceBehavior(.basedOnSize)
+                        bottomButtons
+                    }
                 }
                 .padding(16)
             }
         }
         .frame(minWidth: 300)
+        .onAppear(perform: applyDebugPage)
         // Clear of the bottom bar (the switcher study of 2026-12-12).
         // From a day mark, above or below it, never beside (`aboveOrBelow`).
         .background { TaskPopoverPlacement(bottomClearance: bottomBar, aboveOrBelow: whenOnly).allowsHitTesting(false) }
@@ -214,7 +250,8 @@ struct TaskOptionsPicker: View {
         // At accessibility sizes a sheet, the screen's width: above a task a popover was
         // narrower still, its calendar's day numbers broken over two lines and "Re-/peat" (Linda,
         // the 2026-12-01 study, at Accessibility L).
-        .presentationCompactAdaptation(dynamicTypeSize.isAccessibilitySize ? .sheet : .popover)
+        // (Not in the new task's panel, a sheet of its own: it would adapt the panel.)
+        .presentationCompactAdaptation(inPanel ? .automatic : dynamicTypeSize.isAccessibilitySize ? .sheet : .popover)
         .modifier(RetroPopoverBackground(theme: theme))
         .confirmationDialog("Change to \(pendingType?.label ?? "")?", isPresented: Binding(
             get: { pendingType != nil },
@@ -229,8 +266,56 @@ struct TaskOptionsPicker: View {
         }
     }
 
+    /// Debug `-uiState optionsReminder:…`, `optionsTime:…`, `taskReminder`: the page opened a moment
+    /// after the options appear, once a launch.
+    private func applyDebugPage() {
+        #if DEBUG
+        guard let page = DebugUIState.optionsPage, !DebugUIState.didOpenPage, onSelectTime != nil else { return }
+        DebugUIState.didOpenPage = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            picksReminder = page == "reminder"
+            isPickingTime = true
+        }
+        #endif
+    }
+
+    /// In the keyboard's place, a page as tall as it is, scrolling only where it's taller than
+    /// the room (JB, 2026-12-15: Reminder's and Time's pages, in a ScrollView, took the panel's
+    /// whole height, most of it empty).
+    @ViewBuilder
+    private func keyboardScroll<V: View>(@ViewBuilder _ page: () -> V) -> some View {
+        if inPanel {
+            let page = page()
+            ViewThatFits(in: .vertical) {
+                page
+                ScrollView { page }.scrollBounceBehavior(.basedOnSize)
+            }
+        } else {
+            page()
+        }
+    }
+
+    /// Move and Add Task (or Done).
+    @ViewBuilder
+    private var bottomButtons: some View {
+        if let action = onAdd ?? onDone {
+            // One above the other where they don't fit side by side (at the largest text sizes
+            // Move broke as "M / ov / e" beside Done).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    if let onMove, !moveTargets.isEmpty, !whenOnly { moveMenu(onMove) }
+                    doneButton(action)
+                }
+                VStack(spacing: 8) {
+                    if let onMove, !moveTargets.isEmpty, !whenOnly { moveMenu(onMove).frame(maxWidth: .infinity) }
+                    doneButton(action)
+                }
+            }
+        }
+    }
+
     /// Two columns side by side; one above the other at accessibility text sizes.
-    private var content: some View {
+    private func content(withButtons: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             let columns = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
@@ -258,20 +343,28 @@ struct TaskOptionsPicker: View {
                 }
             } }
             if let onSelectDay { dayRow(onSelectDay) }
-            Text(hint).foregroundStyle(Theme.textSecondary(theme, rc: rc))
+            Text(saysWhy ?? hint)
+            .foregroundStyle(saysWhy != nil ? Theme.late(theme) : Theme.textSecondary(theme, rc: rc))
             .font(Theme.isRetro(theme) ? .system(.footnote, design: .monospaced) : .footnote)
             // A weekday repeat's hint on one line, shrinking where it must (with the keyboard
             // up, a second line pushed Add Task out of the popover).
             .lineLimit(hintIsOneLine ? 1 : nil)
             .minimumScaleFactor(hintIsOneLine ? 0.5 : 1)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(spokenHint)
-            if let action = onAdd ?? onDone {
-                HStack(spacing: 8) {
-                    if let onMove, !moveTargets.isEmpty, !whenOnly { moveMenu(onMove) }
-                    doneButton(action)
-                }
+            .accessibilityLabel(saysWhy ?? spokenHint)
+            .task(id: saysWhy) {
+                guard saysWhy != nil else { return }
+                try? await Task.sleep(for: .seconds(3))
+                if !Task.isCancelled { saysWhy = nil }
             }
+            if let smartAddNote {
+                Label(smartAddNote, systemImage: "sparkles")
+                    .font(Theme.isRetro(theme) ? .system(.footnote, design: .monospaced) : .footnote)
+                    .foregroundStyle(Theme.accent(theme, rc: rc))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("Smart Add picks")
+            }
+            if withButtons { bottomButtons }
         }
     }
 
@@ -378,17 +471,19 @@ struct TaskOptionsPicker: View {
         VStack(alignment: .leading, spacing: 6) {
             // No "Day" over the days (the user, 2026-12-13: "Drop the word 'Day'"); a later week
             // still says which ("Next Week": after "Added to next week" a W picked next went into
-            // next week, the days study, 2026-11-22), and Repeat Weekly is on that line.
-            if weekTitle != nil || offersWeekly {
+            // next week, the days study, 2026-11-22). Weekly is on the Reminder and Time row
+            // (JB, 2026-12-15), and on this line only where there's no such row.
+            let weeklyHere = offersWeekly && onSelectTime == nil
+            if weekTitle != nil || weeklyHere {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         if let weekTitle { columnTitle(weekTitle) }
                         Spacer(minLength: 0)
-                        if offersWeekly { weeklyToggle }
+                        if weeklyHere { weeklyToggle().fixedSize() }
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         if let weekTitle { columnTitle(weekTitle) }
-                        if offersWeekly { weeklyToggle }
+                        if weeklyHere { weeklyToggle().fixedSize() }
                     }
                 }
             }
@@ -419,24 +514,69 @@ struct TaskOptionsPicker: View {
                         .accessibilityHint("Opens a calendar for the task's last day")
                 }
             }
-            // Reminder at the left and Time at the right, under the days and the calendar (the
-            // user, 2026-12-13: Time was on the title's line). Stacked where they don't fit.
-            if onSelectTime != nil {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        reminderButton
-                        remindersSwitch
-                        Spacer(minLength: 0)
-                        timeButton
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 8) { reminderButton; remindersSwitch }
-                        timeButton
-                    }
-                }
+            // Reminder, Weekly and Time under the days and the calendar (the user, 2026-12-13:
+            // Time was on the title's line; JB, 2026-12-15: Weekly had a line of its own over the
+            // days), evenly (JB, 2026-12-15: "equally spaced"), on one line (JB, 2026-12-15:
+            // "2 Weeks" went to a line of its own in a task's options on a Pro Max): three of a
+            // width where the widest fits a third, else at their own widths with equal gaps
+            // (`EvenTrioLayout`); where neither fits, their padding tighter, then their words
+            // alone without icons, then their words shrinking a little where the room is fixed
+            // (the panel), and only then Weekly under the others, then each on its own; never
+            // cut. Weekly's place is kept while it's hidden, so nothing moves as a day is picked.
+            // Always these three: the reminders' switch is on Reminder's page (JB, 2026-12-15:
+            // on this row it pushed Weekly to a line of its own). A goal has no time (`hidesTime`):
+            // Weekly alone, in the middle, where it's offered.
+            if onSelectTime != nil, !hidesTime {
+                whenRowLadder
+                    // 6pt more than the rows' spacing under the days (JB, 2026-12-15).
+                    .padding(.top, 6)
+            } else if onSelectTime != nil, offersWeekly {
+                weeklyAloneLadder
+                    .padding(.top, 6)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Reminder, Weekly and Time on one row, from their full look down to each on its own
+    /// line (`ChipFit`). Each rung is an `AnyView`, and the ladder too: as one type its nine
+    /// rows of buttons nested so deep that working the type out ran a phone's 1 MB main-thread
+    /// stack out as a task's popup opened (JB, on the phone, 2026-12-15 8:45 PM; a simulator's
+    /// 8 MB hid it; `ViewTypeDepthTests.optionsPickerDepth`).
+    private var whenRowLadder: AnyView {
+        AnyView(ViewThatFits(in: .horizontal) {
+            AnyView(trio(.full, equalWidths: true))
+            AnyView(trio(.full))
+            AnyView(trio(.tight, equalWidths: true))
+            AnyView(trio(.tight))
+            AnyView(trio(.wordsOnly, equalWidths: true))
+            AnyView(trio(.wordsOnly))
+            AnyView(trio(.wordsOnly, squeeze: 0.9))
+            AnyView(VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    reminderButton(.full)
+                    timeButton(.full)
+                }
+                weeklySlot(.full)
+            })
+            AnyView(VStack(alignment: .leading, spacing: 6) {
+                reminderButton(.full)
+                timeButton(.full)
+                weeklySlot(.full)
+            })
+        })
+    }
+
+    /// Weekly alone, in the middle (a goal: no Time or Reminder).
+    private var weeklyAloneLadder: AnyView {
+        AnyView(ViewThatFits(in: .horizontal) {
+            AnyView(EvenTrioLayout(spacing: 8, equalWidths: true) {
+                Color.clear.frame(width: 1, height: 1)
+                weeklyToggle()
+                Color.clear.frame(width: 1, height: 1)
+            })
+            AnyView(weeklyToggle().fixedSize())
+        })
     }
 
     /// The days the Day row shows picked: none with a date that's the day (the calendar is
@@ -477,7 +617,22 @@ struct TaskOptionsPicker: View {
     /// year needs a date, so Every Month and Every Year are the date's (`ExpiryPicker`).
     /// Every 2 Weeks too (the dates study, 2026-11-23: all four testers asked): that's the date's
     /// repeat, its next day's date repeating every 2 weeks, so it shows for such a date as well.
-    private var offersWeekly: Bool { (day != nil && !dateIsTheDay || isEveryTwoWeeks) && pastWeekNote == nil }
+    /// Since cad118d a weekday picked off Repeating is that day's date (`dateIsDay`), which hid
+    /// Weekly; JB, 2026-12-14: "bring back the Weekly toggle", whenever one weekday is picked, in
+    /// any mode. Every Week then makes it Repeating on that day (`updateTaskMode` turns the date
+    /// back into the day), and Off puts the mode and the day's date back.
+    private var offersWeekly: Bool {
+        Self.offersWeekly(day: day, dateIsTheDay: dateIsTheDay, dateIsADay: dateIsADay && !dateIsWeek,
+                          dateRepeats: dateRepeat != nil, isEveryTwoWeeks: isEveryTwoWeeks, pastWeek: pastWeekNote != nil)
+    }
+
+    nonisolated static func offersWeekly(day: Int?, dateIsTheDay: Bool, dateIsADay: Bool, dateRepeats: Bool,
+                                         isEveryTwoWeeks: Bool, pastWeek: Bool) -> Bool {
+        guard !pastWeek else { return false }
+        if isEveryTwoWeeks { return true }
+        if dateIsTheDay { return dateIsADay && !dateRepeats }
+        return day != nil
+    }
 
     /// The date repeats every 2 weeks.
     private var isEveryTwoWeeks: Bool { dateRepeat == .everyTwoWeeks && date != nil && !dateIsWeek }
@@ -546,7 +701,7 @@ struct TaskOptionsPicker: View {
     /// "Repeat" and which.
     /// Done, or Add Task for a new task: the one main action (`PrimaryButton`, the whole width).
     private func doneButton(_ action: @escaping () -> Void) -> some View {
-        PrimaryButton(title: onAdd != nil ? "Add Task" : "Done", theme: theme, rc: rc, fills: true, action: action)
+        PrimaryButton(title: onAdd != nil ? "Add Task" : "Done", theme: theme, rc: rc, fills: true, tall: inPanel, action: action)
     }
 
     /// Move: the week's other cards (1.3 step 3; Marcus's dealbreaker, and four other testers
@@ -583,84 +738,95 @@ struct TaskOptionsPicker: View {
         .accessibilityLabel("Move to another card")
     }
 
-    /// "Time", or the task's ("3:40 PM"): opens `TaskTimePage` for the time alone. A fifth wider
-    /// than its words (the user, 2026-12-13).
-    private var timeButton: some View {
+    /// "Time", or the task's ("3:40 PM"): opens `TaskTimePage` for the time alone.
+    private func timeButton(_ fit: ChipFit) -> some View {
         let retro = Theme.isRetro(theme)
         return Button {
             picksReminder = false
             isPickingTime = true
         } label: {
-            whenChip(icon: "clock", words: time.map { TaskTime.text($0) } ?? (retro ? "TIME" : "Time"), isOn: time != nil, widens: true)
+            whenChip(icon: "clock", words: shownTime.map { TaskTime.text($0) } ?? (retro ? "TIME" : "Time"), isOn: shownTime != nil, fit: fit)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(time.map { "Time: \(TaskTime.text($0)), \(TaskTime.alertWords(alertMinutesBefore, at: alertAt))" } ?? "Add a time")
+        .accessibilityLabel(shownTime.map { "Time: \(TaskTime.text($0)), \(TaskTime.alertWords(alertMinutesBefore, at: alertAt))" } ?? "Add a time")
+    }
+
+    /// A goal takes no time, a days task aside (`ChecklistTask.takesTime`; JB, 2026-12-15: "Can
+    /// we just omit time/alert for weekly goals?"): Time and Reminder aren't on the row, which
+    /// is Weekly alone, where it's offered. Back with another type.
+    private var hidesTime: Bool { !ChecklistTask.takesTime(type: type, isDaysTask: isDaysTask) }
+
+    /// The time shown and counted: none where it takes none (one saved is kept on the task).
+    private var shownTime: Int? { hidesTime ? nil : time }
+
+    /// The hint line says `why` for 3 s, and VoiceOver hears it.
+    private func say(_ why: String) {
+        saysWhy = why
+        AccessibilityNotification.Announcement(why).post()
     }
 
     /// Whether the task has a day, a date or a time, which a reminder needs.
-    private var hasWhen: Bool { day != nil || date != nil || time != nil }
+    private var hasWhen: Bool { day != nil || date != nil || shownTime != nil }
 
     /// The task has an alert of its own (a time and one before it, or Custom…'s moment).
-    private var hasReminder: Bool { time != nil && (alertMinutesBefore != nil || alertAt != nil) }
+    private var hasReminder: Bool { shownTime != nil && (alertMinutesBefore != nil || alertAt != nil) }
 
-    /// Something will notify for the task: its own alert, or a date reminder.
-    private var anyReminder: Bool { hasReminder || (datesRemind && date != nil) }
-
-    /// On or off for the task's reminders, beside Reminder while it has one (JB, 2026-12-13:
-    /// "an on/off toggle next to it to shut it off").
-    @ViewBuilder
-    private var remindersSwitch: some View {
-        if let onRemindersOff, anyReminder {
-            Toggle("Reminders", isOn: Binding(get: { !remindersOff }, set: { onRemindersOff(!$0) }))
-                .labelsHidden()
-                .tint(Theme.expirySet(theme, rc: rc))
-                // Its own width, a size smaller: unsized it took the row's room, and Time went under it.
-                .fixedSize()
-                .scaleEffect(0.8)
-                .frame(width: 42)
-                .accessibilityLabel("Reminders for this task")
-        }
+    /// Something will notify for the task: its own alert, or a date reminder (a new task's day
+    /// off Repeating, not a goal, is a date once it's added: `dayBecomesDate`).
+    private var anyReminder: Bool {
+        hasReminder || (datesRemind && (date != nil || (dayBecomesDate && day != nil && mode != .repeating && type != .goal)))
     }
+
+    /// What Reminder needs, said on the hint line when it's tapped without it.
+    static let reminderNeedsWhen = "Pick a day, a date or a time for a reminder"
+    /// Reminder's value to VoiceOver while it's dimmed, needing a day, a date or a time.
+    static let reminderNeedsWhenValue = "Needs a day, a date or a time"
 
     /// Reminder, at the row's left (the user, 2026-12-13): the Time page with its Alert, so a time
     /// goes with it; greyed until the task has a day, a date or a time.
-    private var reminderButton: some View {
+    private func reminderButton(_ fit: ChipFit) -> some View {
         let retro = Theme.isRetro(theme)
         return Button {
+            // Without a day, a date or a time it says so on the hint line, rather than nothing
+            // happening (JB, 2026-12-15: "why is Reminder greyed out").
+            guard hasWhen else {
+                say(Self.reminderNeedsWhen)
+                return
+            }
             picksReminder = true
             isPickingTime = true
         } label: {
             whenChip(icon: anyReminder && !remindersOff ? "bell.fill" : "bell", words: retro ? "REMINDER" : "Reminder",
-                     isOn: anyReminder && !remindersOff, widens: false, green: true)
+                     isOn: anyReminder && !remindersOff, green: true, fit: fit)
         }
         .buttonStyle(.plain)
-        .disabled(!hasWhen)
         .opacity(hasWhen ? 1 : 0.45)
         .accessibilityLabel("Reminder")
-        .accessibilityValue(remindersOff && anyReminder ? "Off" : hasReminder ? TaskTime.alertWords(alertMinutesBefore, at: alertAt)
+        .accessibilityValue(!hasWhen ? Self.reminderNeedsWhenValue
+                            : remindersOff && anyReminder ? "Off" : hasReminder ? TaskTime.alertWords(alertMinutesBefore, at: alertAt)
                             : anyReminder ? "Date reminder" : "None")
         .accessibilityHint(hasWhen ? "Sets an alert" : "Pick a day, a date or a time first")
     }
 
     /// Time's and Reminder's face: an icon and words, outlined, tinted while set; Weekly's size
     /// and tap area (the review's B5: caption text with no 44pt area).
-    private func whenChip(icon: String, words: String, isOn: Bool, widens: Bool, green: Bool = false) -> some View {
+    private func whenChip(icon: String, words: String, isOn: Bool, green: Bool = false, fit: ChipFit) -> some View {
         let retro = Theme.isRetro(theme)
         // Reminder on is green, the app's "set" color (JB, 2026-12-13: it looked inactive).
         let color = isOn ? (green ? Theme.expirySet(theme, rc: rc) : Theme.accent(theme, rc: rc)) : Theme.textSecondary(theme, rc: rc)
         let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
-        return WiderBy(factor: widens ? 1.2 : 1) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                Text(words)
-                    .foregroundStyle(isOn ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
-            }
-            .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
-            .foregroundStyle(color)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 10).padding(.vertical, 5)
+        return HStack(spacing: 4) {
+            if fit != .wordsOnly { Image(systemName: icon) }
+            Text(words)
+                .foregroundStyle(isOn ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
         }
+        .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
+        .foregroundStyle(color)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, fit == .full ? 10 : 5).padding(.vertical, 5)
+        // As wide as the row gives it: a third of it where the three fit so (`EvenTrioLayout`).
+        .frame(maxWidth: .infinity)
         .background {
             shape.fill(isOn ? color.opacity(0.18) : Color.clear)
             shape.stroke(isOn ? color : Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: isOn ? 1.5 : 1)
@@ -696,13 +862,37 @@ struct TaskOptionsPicker: View {
         return weekStart.adding(days: Weekday.offset(day, firstWeekday: firstWeekday))
     }
 
-    private var weeklyToggle: some View {
+    /// How much Reminder, Weekly and Time give up to stay on one line: their icons and full
+    /// padding, tighter padding, then their words alone.
+    enum ChipFit { case full, tight, wordsOnly }
+
+    /// Reminder, Weekly and Time on one line, as `fit` has them (`EvenTrioLayout`).
+    private func trio(_ fit: ChipFit, equalWidths: Bool = false, squeeze: CGFloat = 1) -> some View {
+        EvenTrioLayout(spacing: 8, equalWidths: equalWidths, squeeze: squeeze) {
+            reminderButton(fit)
+            weeklySlot(fit)
+            timeButton(fit)
+        }
+    }
+
+    /// Weekly where it's offered, else its place kept, unseen and untouchable.
+    /// Weekly, or while it isn't offered its face alone, hidden, keeping its place. Not the
+    /// menu itself made see-through: with `accessibilityHidden` the `Menu` stayed in the
+    /// accessibility tree, and a UI test found "Repeat" before a day was picked (2026-12-16,
+    /// `WeekPanelUITests.testDayRepeatsWeekly`).
+    @ViewBuilder private func weeklySlot(_ fit: ChipFit) -> some View {
+        if offersWeekly {
+            weeklyToggle(fit)
+        } else {
+            weeklyFace(fit)
+                .hidden()
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func weeklyToggle(_ fit: ChipFit = .full) -> some View {
         let isOn = mode == .repeating || isEveryTwoWeeks
-        let retro = Theme.isRetro(theme)
-        let color = Theme.taskMode(.repeating, theme, rc: rc)
-        let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
         let dayName = repeatWeekday.map { Weekday.name($0, short: false) } ?? ""
-        let shown = isEveryTwoWeeks ? (retro ? "2_WEEKS" : "2 Weeks") : (retro ? "WEEKLY" : "Weekly")
         return Menu {
             repeatChoice("Every Week", isChosen: mode == .repeating, action: repeatEveryWeek)
             if onSelectDate != nil, !isThisWeekOnlyCategory {
@@ -710,28 +900,41 @@ struct TaskOptionsPicker: View {
             }
             repeatChoice("Off", isChosen: !isOn, action: stopRepeating)
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: TaskMode.repeating.symbol)
-                    .foregroundStyle(isOn ? color : Theme.textSecondary(theme, rc: rc))
-                Text(shown)
-                    .foregroundStyle(isOn ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
-            }
-            .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 5)
-            .background {
-                shape.fill(isOn ? color.opacity(0.18) : Color.clear)
-                shape.stroke(isOn ? color : Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: isOn ? 1.5 : 1)
-            }
-            .contentShape(Rectangle())
-            .touchTarget()
+            weeklyFace(fit)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Repeat")
         .accessibilityValue(isEveryTwoWeeks ? "Every 2 weeks" : mode == .repeating ? "Every week" : "Off")
         .accessibilityHint("Brings it back every \(dayName), or every other \(dayName)")
+    }
+
+    /// Weekly's look: the repeat arrows and "Weekly" (or "2 Weeks"), lit while it repeats.
+    private func weeklyFace(_ fit: ChipFit) -> some View {
+        let isOn = mode == .repeating || isEveryTwoWeeks
+        let retro = Theme.isRetro(theme)
+        let color = Theme.taskMode(.repeating, theme, rc: rc)
+        let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
+        let shown = isEveryTwoWeeks ? (retro ? "2_WEEKS" : "2 Weeks") : (retro ? "WEEKLY" : "Weekly")
+        return HStack(spacing: fit == .full ? 6 : 4) {
+            if fit != .wordsOnly {
+                Image(systemName: TaskMode.repeating.symbol)
+                    .foregroundStyle(isOn ? color : Theme.textSecondary(theme, rc: rc))
+            }
+            Text(shown)
+                .foregroundStyle(isOn ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+        }
+        .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, fit == .full ? 14 : 5)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity)
+        .background {
+            shape.fill(isOn ? color.opacity(0.18) : Color.clear)
+            shape.stroke(isOn ? color : Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: isOn ? 1.5 : 1)
+        }
+        .contentShape(Rectangle())
+        .touchTarget()
     }
 
     /// A day picked. For a one-time or carry-over task with a date, the date is its day: a
@@ -744,9 +947,17 @@ struct TaskOptionsPicker: View {
             onSelectDate?(moved.day, false, dateRepeat, moved.week)
             return
         }
-        let clearsDate = dateIsTheDay
+        let clearsDate = Self.dayClearsDate(dateIsTheDay: dateIsTheDay, day: day, dayIsADate: dayIsADate && mode != .repeating)
         select(day)
         if clearsDate { onSelectDate?(nil, false, nil, nil) }
+    }
+
+    /// Whether a day picked takes the task's date away (a day and a date are one choice). Not
+    /// where a day is a date (cad118d, `setTaskDay`): the day gives the task its own date, and
+    /// clearing it after left the task with neither, its time and alert gone with Clear Date's
+    /// rule (JB, 2026-12-14). Any still takes it away.
+    nonisolated static func dayClearsDate(dateIsTheDay: Bool, day: Int?, dayIsADate: Bool) -> Bool {
+        dateIsTheDay && !(dayIsADate && day != nil)
     }
 
     /// A weekday picked for a date that repeats (Marcus, the switcher study of 2026-12-12: F
@@ -927,7 +1138,17 @@ struct TaskTimePage: View {
     let rc: RetroColor
     let onSet: (Int?, Int?, AlertMoment?) -> Void
     let onCancel: () -> Void
+    /// Reminder's page: the task's reminders on or off, a switch in ✕ Reminder's place (JB,
+    /// 2026-12-15: it sat beside Reminder on the options' row). Nil, no switch. Off, the page's
+    /// alert is dimmed and Set only turns them off (`onRemindersOn`), keeping what's set for
+    /// when they're turned on again.
+    var remindersOn: Bool? = nil
+    var onRemindersOn: ((Bool) -> Void)? = nil
+    /// The panel's width (the new task's options in the keyboard's place), its wheel centered:
+    /// at the popover's 300pt it sat left of the middle there (JB, 2026-12-15).
+    var fillsWidth = false
     @State private var picked = Date()
+    @State private var switchOn = true
     @State private var alert: Int? = 0
     @State private var customDate = Date()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -961,6 +1182,8 @@ struct TaskTimePage: View {
                     .frame(width: Self.wheelWidth, height: 150)
                     .clipped()
                     .frame(maxWidth: .infinity)
+                    .opacity(isSwitchedOff ? 0.35 : 1)
+                    .disabled(isSwitchedOff)
             }
             // Under its title at accessibility sizes: beside it, "At the time" broke over three
             // lines.
@@ -993,7 +1216,9 @@ struct TaskTimePage: View {
                 }
                 .pickerStyle(.menu)
             }
-            .font(.system(.body, design: design)) }
+            .font(.system(.body, design: design))
+            .opacity(isSwitchedOff ? 0.35 : 1)
+            .disabled(isSwitchedOff) }
             if showsAlert, alert == Self.custom {
                 // Compact: a date and a time that open their own pickers, so the page grows by
                 // one line.
@@ -1005,7 +1230,7 @@ struct TaskTimePage: View {
                     .accessibilityLabel("Alert on")
             }
             if showsAlert {
-                Text(summary)
+                Text(isSwitchedOff ? "Reminders off for this task" : summary)
                     .font(.system(.caption, design: design))
                     .foregroundStyle(Theme.textSecondary(theme, rc: rc))
             }
@@ -1035,9 +1260,11 @@ struct TaskTimePage: View {
             }
         }
         .padding(14)
-        .frame(width: Self.wheelWidth + 28)
+        .frame(width: fillsWidth ? nil : Self.wheelWidth + 28)
+        .frame(maxWidth: fillsWidth ? .infinity : nil)
         .tint(Theme.accent(theme, rc: rc))
         .onAppear {
+            switchOn = remindersOn ?? true
             let minutes = time ?? 9 * 60
             picked = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
             // Reminder starts at the time where there's no alert yet; Time keeps what there is,
@@ -1115,9 +1342,28 @@ struct TaskTimePage: View {
     /// The page's width less its padding: the options' least (300).
     static let wheelWidth: CGFloat = 272
 
+    /// The reminders' switch is there and off.
+    private var isSwitchedOff: Bool { remindersOn != nil && !switchOn }
+
     @ViewBuilder
     private var removeButton: some View {
-        if showsAlert {
+        if showsAlert, remindersOn != nil {
+            // On or off for the task's reminders, its own alert and Settings' Date Reminder alike;
+            // None in Alert takes its own alert away.
+            HStack(spacing: 8) {
+                Toggle("Reminders", isOn: $switchOn)
+                    .labelsHidden()
+                    .tint(Theme.expirySet(theme, rc: rc))
+                    .fixedSize()
+                    .accessibilityLabel("Reminders for this task")
+                Text(Theme.isRetro(theme) ? (switchOn ? "ON" : "OFF") : (switchOn ? "On" : "Off"))
+                    .font(.system(.subheadline, design: design))
+                    .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                    .fixedSize()
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+        } else if showsAlert {
             // Reminder's: the alert goes, the time stays.
             if time != nil, alertMinutesBefore != nil || alertAt != nil {
                 Button(role: .destructive) { onSet(time, nil, nil) } label: { Label("Reminder", systemImage: "xmark") }
@@ -1139,6 +1385,9 @@ struct TaskTimePage: View {
 
     private func setButton(fills: Bool) -> some View {
         PrimaryButton(title: "Set", theme: theme, rc: rc, fills: fills) {
+            // The switch first; off, nothing else is set (what's set is kept for turning on).
+            if let remindersOn, switchOn != remindersOn { onRemindersOn?(switchOn) }
+            if isSwitchedOff { onCancel(); return }
             // Time's page keeps a Custom… moment as it was.
             let custom = alert == Self.custom ? (showsAlert ? customMoment : alertAt) : nil
             // Reminder's None on a task with no time sets nothing.
@@ -1174,19 +1423,61 @@ struct TaskTimePage: View {
     }
 }
 
-/// Lays out its content a factor wider than it asks for, centered (Time's chip, a fifth wider,
-/// the user, 2026-12-13), within what it's offered.
-struct WiderBy: Layout {
-    let factor: CGFloat
+/// Three views on a line, evenly (JB, 2026-12-15: the options' Reminder, Weekly and Time
+/// "should be equally spaced"): with `equalWidths`, each a third of the line, where the widest
+/// fits in a third; else each at its own width, the first at the line's leading edge, the last
+/// at its trailing edge and the middle one between them, the two gaps equal; where even that
+/// doesn't fit (Retro on an SE), each narrowed alike, its words shrinking
+/// (`minimumScaleFactor`), by at most a tenth (`squeeze`), never cut. Its ideal width is the
+/// least its way needs, so a `ViewThatFits` takes the next way only where this one wouldn't fit.
+/// (Until then Weekly was centered on the line, Reminder and Time at its ends, the gaps beside
+/// it as unequal as their widths, `CenteredTrioLayout`.)
+struct EvenTrioLayout: Layout {
+    var spacing: CGFloat = 8
+    var equalWidths = false
+    var squeeze: CGFloat = 1
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let content = subviews.first else { return .zero }
-        let size = content.sizeThatFits(ProposedViewSize(width: proposal.width.map { $0 / factor }, height: proposal.height))
-        return CGSize(width: size.width * factor, height: size.height)
+        guard subviews.count == 3 else { return .zero }
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let widths = sizes.map(\.width)
+        let least = equalWidths ? 3 * (widths.max() ?? 0) + 2 * spacing : widths.reduce(0, +) * squeeze + 2 * spacing
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? least
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
-                              proposal: ProposedViewSize(width: bounds.width / factor, height: bounds.height))
+        guard subviews.count == 3 else { return }
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
+        for (subview, frame) in zip(subviews, Self.frames(ideal: ideal, width: bounds.width, spacing: spacing, equalWidths: equalWidths)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.x, y: bounds.midY), anchor: .leading,
+                          proposal: ProposedViewSize(width: frame.width, height: nil))
+        }
     }
+
+    /// Where the three go on a line `width` wide, from its leading edge: a third each with
+    /// `equalWidths`, else their `ideal` widths (narrowed alike where they don't fit), the two
+    /// gaps between them equal.
+    nonisolated static func frames(ideal: [CGFloat], width: CGFloat, spacing: CGFloat,
+                                   equalWidths: Bool) -> [(x: CGFloat, width: CGFloat)] {
+        let widths: [CGFloat]
+        if equalWidths {
+            widths = Array(repeating: max(0, (width - 2 * spacing) / 3), count: ideal.count)
+        } else {
+            let total = ideal.reduce(0, +)
+            let scale = total > 0 ? min(1, (width - 2 * spacing) / total) : 1
+            widths = ideal.map { $0 * scale }
+        }
+        let gap = max(spacing, (width - widths.reduce(0, +)) / 2)
+        var x: CGFloat = 0
+        return widths.map { w in
+            defer { x += w + gap }
+            return (x, w)
+        }
+    }
+
+    func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+                           subviews: Subviews, cache: inout ()) -> CGFloat? { nil }
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+                           subviews: Subviews, cache: inout ()) -> CGFloat? { nil }
 }

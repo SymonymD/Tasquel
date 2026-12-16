@@ -197,27 +197,194 @@ final class CardStateUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Another category is already named Work."].exists, "and the message stays")
     }
 
-    /// A type picked is for the task being typed: once it's added the field says Add Task again
-    /// (a card of lists said "Add List" for every new task, the user, 2026-11-29). A mode picked
-    /// stays for the card's next tasks, and the field says so, so Return holds no surprise.
+    /// A type and mode picked are for the task being typed: once it's added the next starts
+    /// as a Carry Over checkbox and the field says Add Task (a card of lists said "Add List" for
+    /// every new task, the user, 2026-11-29; a mode kept for the card made the field "Add
+    /// Repeating Task" and the next task Repeating, JB, 2026-12-14: "it should just say 'Add
+    /// Task'").
     @MainActor
-    func testAddFieldTypeResetsModeStays() throws {
+    func testAddFieldStartsAsDefaultAfterEachAdd() throws {
         card("Fitness").tap()
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         XCTAssertEqual(field.placeholderValue, "Add Task")
         field.tap()
-        field.typeText("Run")
+        field.typeText("Stretch")
         app.buttons["New task options: Checkbox, Carry Over"].tap()
-        app.buttons["Goal"].tap()
         app.buttons["Repeating"].firstMatch.tap()
-        let dismiss = app.otherElements["PopoverDismissRegion"]
-        if dismiss.exists { dismiss.tap() }
-        field.tap()
+        // The bar's button, at the screen's bottom, brings the keyboard back (on an SE the
+        // panel covers the field).
+        app.buttons["New task options"].firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         field.typeText("\n")
-        XCTAssertTrue(app.buttons["Task options: Goal, Repeating"].waitForExistence(timeout: 3))
-        // The new goal took the keyboard for its target, so the empty field folded to its +.
-        XCTAssertEqual(app.addTaskField.placeholderValue, "Add Repeating Task", "a checkbox next, still Repeating, and the field says so")
+        XCTAssertTrue(app.buttons["Task options: Checkbox, Repeating"].waitForExistence(timeout: 3),
+                      "the task added is Repeating")
+        let next = app.addTaskField
+        XCTAssertEqual(next.placeholderValue, "Add Task", "never the mode")
+        next.typeText("Foam roll")
+        XCTAssertTrue(app.buttons["New task options: Checkbox, Carry Over"].waitForExistence(timeout: 3),
+                      "the next task starts as the default")
+        XCTAssertEqual(app.staticTexts["Plain preview"].label, "Checkbox · carries over until done. Return adds it this way.")
+    }
+
+    /// The new task field is the inline edit field's size (JB, 2026-12-15): at rest as tall as a
+    /// task's name being renamed (its words and the 4pt of fill above and below them,
+    /// `cardFieldBox`), its left edge on the task rows' checkboxes; tapped, the same height and
+    /// the same left edge (tapping in halved its height, 2026-12-14), the row's width for typing.
+    @MainActor
+    func testAddFieldMatchesTheEditFieldAndKeepsItsHeight() throws {
+        card("Errands").tap()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Buy milk\n")
+        let checkbox = app.buttons["Complete Buy milk"]
+        XCTAssertTrue(checkbox.waitForExistence(timeout: 3))
+        // A task's name being renamed, with the keyboard.
+        app.staticTexts["Buy milk"].tap()
+        let rename = app.textFields["Task name"]
+        XCTAssertTrue(rename.waitForExistence(timeout: 3))
+        rename.waitUntilStill()
+        // The field's box reaches 4pt past its words above and below and 8pt beside them.
+        let renameBox = rename.frame.height + 8
+        let renameWidth = rename.frame.width + 16
+        app.buttons["keyboard.chevron.compact.down"].firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+
+        let rest = app.buttons["Add task"]
+        XCTAssertTrue(rest.waitForExistence(timeout: 3))
+        rest.waitUntilStill()
+        checkbox.waitUntilStill()
+        let window = app.windows.firstMatch.frame
+        // The checkbox's circle, centered in its 44pt tap area (the button's frame to a UI test):
+        // `expandedCardControl(18)` at the default text size, 18 × 1.15.
+        let circleMinX = checkbox.frame.midX - 18 * 1.15 / 2
+        XCTAssertEqual(rest.frame.height, renameBox, accuracy: 1, "as tall as the edit field")
+        XCTAssertEqual(rest.frame.minX, circleMinX, accuracy: 1, "its left edge on the checkboxes' circles")
+        XCTAssertEqual(rest.frame.width, renameWidth, accuracy: 1.5, "as wide as the edit field (JB, 2026-12-15)")
+        XCTAssertLessThan(rest.frame.maxX, window.width - circleMinX - 30, "short of the type and mode buttons at rest")
+        let restFrame = rest.frame
+
+        rest.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.waitUntilStill()
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "typing")
+        XCTAssertEqual(field.frame.height + 8, restFrame.height, accuracy: 1, "the same height typing")
+        XCTAssertEqual(field.frame.minX - 8, restFrame.minX, accuracy: 1, "the same left edge typing")
+        XCTAssertGreaterThan(field.frame.width + 16, restFrame.width + 20, "the row's width while typing")
+    }
+
+    /// The bar is the app's own, flush on the keyboard (JB, 2026-12-15: the system's floating
+    /// toolbar put the type and mode button and a round keyboard button above the keys): the
+    /// type and mode button in its middle, Done in words at its right, nothing of the system's.
+    /// The options panel takes the keyboard's place, its Add Task the panel's width and 50pt
+    /// tall, the bar under it.
+    @MainActor
+    func testBarSitsOnTheKeyboardAndThePanelTakesItsPlace() throws {
+        card("Errands").tap()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Stretch")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 3))
+        let options = app.buttons["New task options"].firstMatch
+        let done = app.buttons["keyboard.chevron.compact.down"].firstMatch
+        XCTAssertTrue(options.waitForExistence(timeout: 3))
+        options.waitUntilStill()
+        let window = app.windows.firstMatch.frame
+        XCTAssertEqual(done.label, "Done")
+        XCTAssertEqual(options.frame.midX, window.midX, accuracy: 2, "the type and mode button in the middle")
+        XCTAssertGreaterThan(done.frame.minX, options.frame.maxX, "Done at its right")
+        XCTAssertGreaterThan(done.frame.maxX, window.maxX - 40, "at the bar's end")
+        // Flush on the keys: the bar's 8pt under the button, no gap of its own. The keyboard's
+        // top is its suggestion row's while it has one: to a UI test that row is "Typing
+        // Predictions", apart from the keys (`keyboard`'s frame starts under it, 44pt lower).
+        let predictions = app.otherElements["Typing Predictions"]
+        let keyboardTop = predictions.exists ? min(predictions.frame.minY, keyboard.frame.minY) : keyboard.frame.minY
+        XCTAssertEqual(keyboardTop - options.frame.maxY, 8, accuracy: 2, "on the keyboard")
+        XCTAssertFalse(app.toolbars.firstMatch.exists, "no system toolbar over the keys")
+        XCTAssertGreaterThanOrEqual(options.frame.height, 36)
+
+        options.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 3), "the panel in the keyboard's place")
+        let add = app.buttons["Add Task"]
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        add.waitUntilStill()
+        options.waitUntilStill()
+        XCTAssertGreaterThanOrEqual(add.frame.height, 49.5, "50pt tall")
+        XCTAssertGreaterThan(add.frame.width, window.width - 2 * (8 + 16) - 2, "the panel's width")
+        XCTAssertGreaterThan(options.frame.minY, add.frame.maxY, "the bar under the panel")
+        XCTAssertLessThan(options.frame.minY - add.frame.maxY, 30, "no room under Add Task but the panel's own")
+        XCTAssertGreaterThan(options.frame.maxY, window.maxY - 120, "at the screen's bottom")
+        XCTAssertEqual(options.frame.midX, window.midX, accuracy: 2, "still in the middle")
+
+        // With the panel up the bar's right button is Cancel (JB, 2026-12-15: Done there added the
+        // words beside Add Task): back to typing, the words kept, nothing added.
+        let cancel = app.buttons["New task options cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 3))
+        XCTAssertEqual(cancel.label, "Cancel")
+        cancel.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 3), "the keyboard back")
+        XCTAssertTrue(add.waitForNonExistence(timeout: 3), "the panel goes")
+        XCTAssertEqual(field.value as? String, "Stretch", "the words kept")
+        XCTAssertFalse(app.buttons["Complete Stretch"].exists, "nothing added")
+        XCTAssertEqual(done.label, "Done", "Done again while typing")
+
+        // Done while typing adds what's typed and puts everything away.
+        done.tap()
+        XCTAssertTrue(app.buttons["Complete Stretch"].waitForExistence(timeout: 3), "added")
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 3), "the bottom bar is back")
+    }
+
+    /// The options' Add Task adds what the Smart Add card says, with the options' picks, at once
+    /// (JB, on the phone, 2026-12-15: "Take garbage out on Thursday" with Friday picked was added
+    /// under that name, on Friday, after a second or two).
+    @MainActor
+    func testOptionsAddTaskUsesSmartAddsNameAtOnce() throws {
+        card("Errands").tap()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Take garbage out on Thursday")
+        let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch
+        XCTAssertTrue(options.waitForExistence(timeout: 3))
+        options.tap()
+        let friday = app.buttons["Friday"].firstMatch
+        XCTAssertTrue(friday.waitForExistence(timeout: 3))
+        friday.tap()
+        let add = app.buttons["Add Task"]
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        add.tap()
+        let added = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Complete Take garbage out")).firstMatch
+        XCTAssertTrue(added.waitForExistence(timeout: 1), "added at once")
+        XCTAssertEqual(added.label, "Complete Take garbage out", "Smart Add's name, without \"on Thursday\"")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Fri")).firstMatch.exists,
+                      "on Friday, the day picked")
+        // The keyboard back for the next task, as after Return.
+        XCTAssertTrue(app.buttons["keyboard.chevron.compact.down"].waitForExistence(timeout: 3), "the bar's Done: typing again")
+        XCTAssertTrue(app.addTaskField.value(forKey: "hasKeyboardFocus") as? Bool ?? false, "the field has the keyboard")
+    }
+
+    /// Smart Add answers every key: a day's short name ("thu") is read at its third letter, the
+    /// card under the field coming with it, and a day alone gets the card too (JB, 2026-12-15:
+    /// nothing showed until "thur", and "Bring garbage out Thursday" had only a line).
+    @MainActor
+    func testSmartAddCardComesAsTheDayIsTyped() throws {
+        card("Errands").tap()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        for character in "Take garbage out every th" { field.typeText(String(character)) }
+        let preview = app.descendants(matching: .any)["Smart Add preview"]
+        XCTAssertFalse(preview.waitForExistence(timeout: 1), "two letters are no day yet")
+        field.typeText("u")
+        XCTAssertTrue(preview.waitForExistence(timeout: 2), "read at \"thu\"")
+        XCTAssertTrue(preview.label.contains("every Thu"), preview.label)
+        XCTAssertTrue(app.buttons["New task options: Checkbox, Repeating"].exists, "the button says what it read")
+        // Clear it, then a day alone.
+        let typed = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
+        XCTAssertTrue(preview.waitForNonExistence(timeout: 2))
+        for character in "Bring garbage out Thursday" { field.typeText(String(character)) }
+        XCTAssertTrue(preview.waitForExistence(timeout: 2), "a day alone gets the card")
+        XCTAssertTrue(preview.label.contains("on Thu") || preview.label.contains("on Next Thu"), preview.label)
     }
 
     /// Return adds each task and keeps the keyboard for the next; typing straight on after

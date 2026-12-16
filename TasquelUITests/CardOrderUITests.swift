@@ -58,7 +58,10 @@ final class CardOrderUITests: XCTestCase {
     func testPinnedCardsMoveWhateverTheSort() throws {
         app.buttons["Settings"].tap()
         let sort = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sort Cards")).firstMatch
-        for _ in 0..<4 where !sort.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        // Scrolled until the row is clear of the screen's bottom: on an SE a swipe left it at the
+        // edge, by the home indicator, still "hittable" to XCUITest, and the tap opened nothing.
+        let bottom = app.windows.firstMatch.frame.maxY - 60
+        for _ in 0..<8 where !(sort.isHittable && sort.frame.maxY < bottom) { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
         sort.tap()
         app.buttons["Recently Edited First"].tap()
         app.buttons["Done"].firstMatch.tap()
@@ -103,7 +106,10 @@ final class CardOrderUITests: XCTestCase {
 
         app.buttons["Settings"].tap()
         let sort = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sort Cards")).firstMatch
-        for _ in 0..<4 where !sort.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        // Scrolled until the row is clear of the screen's bottom: on an SE a swipe left it at the
+        // edge, by the home indicator, still "hittable" to XCUITest, and the tap opened nothing.
+        let bottom = app.windows.firstMatch.frame.maxY - 60
+        for _ in 0..<8 where !(sort.isHittable && sort.frame.maxY < bottom) { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
         sort.tap()
         app.buttons["Recently Edited First"].tap()
         app.buttons["Done"].firstMatch.tap()

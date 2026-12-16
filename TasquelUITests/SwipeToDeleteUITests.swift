@@ -28,7 +28,7 @@ final class SwipeToDeleteUITests: XCTestCase {
         field.typeText("Alpha\n")
         field.typeText("Bravo\n")
         field.typeText("Groceries: milk, eggs")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.staticTexts["eggs"].waitForExistence(timeout: 10))
         if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
         sleep(1)
@@ -168,7 +168,11 @@ final class SwipeToDeleteUITests: XCTestCase {
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText("Alpha\n")
-        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        // The keyboard's bar's Done (its identifier is the old round button's): on an SE it can
+        // come a moment after the keys (the full SE suite, 2026-12-16: "Done" found no match).
+        let done = app.buttons["keyboard.chevron.compact.down"].firstMatch
+        if done.waitForExistence(timeout: 3) { done.tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard put away")
         sleep(1)
         let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
         let week = title.label

@@ -794,9 +794,12 @@ private struct ExpandedCategoryContent: View {
                     // New tasks stay just under the field, by their note, while it's in use
                     // ("Call mom Sunday" went elsewhere, its note left by the field, 2026-11-15).
                     .environment(\.freezesTaskOrder, freezeOrderAction.calling(freezeOrder))
-                    // Clear of the task below: the field's fill reaches past its text (see
-                    // cardField), which crowded the row next to it.
-                    .padding(.bottom, 8 * expandedCardScale)
+                    // As far from the first task as the tasks are from each other (JB,
+                    // 2026-12-15: 10pt too far): the field's box reaches 4pt past its words
+                    // and the rows' 44pt touch areas reach past theirs, so it takes back a
+                    // little of the rows' spacing. (8pt more, for the plain field's fill,
+                    // until the field became the edit field's box.)
+                    .padding(.bottom, -2 * expandedCardScale)
             }
 
             // Pinned first, then the rest (`orderedTasks`); with a day picked in the day strip,

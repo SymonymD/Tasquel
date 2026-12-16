@@ -55,7 +55,8 @@ final class DesignTourUITests: XCTestCase {
         snap("01-week")
         if tapIfThere(app.buttons["Week days"]) {
             snap("02-week-panel")
-            if tapIfThere(app.buttons["Later"].firstMatch, timeout: 2) { snap("03-week-panel-later") }
+            // Skipped took Later's place in cad118d.
+            if tapIfThere(app.buttons["Skipped"].firstMatch, timeout: 2) { snap("03-week-panel-skipped") }
             if tapIfThere(app.buttons["Search"]) {
                 app.textFields["Search field"].typeText("milk")
                 snap("04-search")

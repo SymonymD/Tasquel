@@ -17,41 +17,14 @@ final class TimeAlertUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
     }
 
-    /// A day mark with a time opens its popup above or below it, never beside it (the user,
-    /// 2026-12-09: Done was cut off). Anchored at a point, iOS put it beside the mark, in the
-    /// room right of it, where the time and Weekly went under the Day title and the popup,
-    /// sized for one line, cut off its bottom.
-    @MainActor
-    func testDayMarkPopupOpensUnderTheMark() throws {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
-        let addTask = app.addTaskField
-        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
-        // Today, never a day gone by: "Friday" on a Saturday went to next week (2026-12-12).
-        addTask.typeText("Gift today 9am\n")
-        let mark = app.buttons["Change day of Gift"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 5))
-        app.buttons["Done"].firstMatch.tap()  // the keyboard
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
-        mark.tap()
-        let time = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch
-        XCTAssertTrue(time.waitForExistence(timeout: 3))
-        let done = app.buttons["Done"].firstMatch
-        XCTAssertLessThan(done.frame.minX, mark.frame.minX, "the popup isn't beside the mark")
-        // Whole on the screen: the calendar and the time aren't cut off at its right edge.
-        let screen = app.windows.firstMatch.frame
-        XCTAssertLessThanOrEqual(time.frame.maxX, screen.maxX, "the time is on the screen")
-        let calendar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Add a date")).firstMatch
-        if calendar.exists { XCTAssertLessThanOrEqual(calendar.frame.maxX, screen.maxX, "the calendar is on the screen") }
-        // Time is under the days since 2026-12-13 (the user's design: no "Day" title).
-        let monday = app.buttons["Monday"].firstMatch
-        XCTAssertGreaterThan(time.frame.midY, monday.frame.maxY, "the time under the days")
-    }
+    // `testDayMarkPopupOpensUnderTheMark` was deleted 2026-12-14 (JB's answer): the day and date
+    // marks are plain text since cad118d, so there's no mark popup to place.
 
-    /// A date's calendar has Reminder (the user, 2026-12-09: from the date under a task, "that's
-    /// where I was expecting to see a 'Reminder' option"): the repeat menu at the left by its
-    /// icon, Reminder at the right, opening the Time page in the calendar's place; Set there
-    /// comes back to the calendar, the date picked still picked, and the calendar's Set saves
-    /// them all (the user, 2026-12-09: with only a reminder changed, Set was grey); Cancel none.
+    /// A dated task's Reminder (the user, 2026-12-09: from the date, "that's where I was
+    /// expecting to see a 'Reminder' option"; since cad118d, 2026-12-13, it's in the options
+    /// popup, left of Time, and no longer in the date's calendar): it opens the Reminder page in
+    /// the options' place; Cancel there keeps nothing and comes back to the options; Set saves
+    /// the time and alert alone, the date as it was.
     @MainActor
     func testReminderFromTheDate() throws {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
@@ -63,65 +36,74 @@ final class TimeAlertUITests: XCTestCase {
         XCTAssertTrue(addDate.waitForExistence(timeout: 3))
         addDate.tap()
         XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Date Reminder"].exists, "the add row's calendar has it too")
+        XCTAssertFalse(app.buttons["Date Reminder"].exists, "Reminder isn't in the calendar")
         let day = Calendar.current.date(byAdding: .day, value: 2, to: Date())!
         if !Calendar.current.isDate(day, equalTo: Date(), toGranularity: .month) { app.buttons["Next month"].tap() }
         app.buttons[day.formatted(.dateTime.weekday(.wide).month(.wide).day())].tap()
         app.buttons["Set"].tap()
         app.buttons["Add Task"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Gifts"].firstMatch.waitForExistence(timeout: 3))
-        app.buttons["Done"].firstMatch.tap()  // the keyboard
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }  // the keyboard
+        XCTAssertTrue(app.datedCheckbox("Gifts").waitForExistence(timeout: 3), "the task has its date")
 
-        let mark = app.buttons["Change date of Gifts"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 3))
-        mark.tap()
-        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
-        let reminder = app.buttons["Date Reminder"]
-        XCTAssertTrue(reminder.exists, "Reminder in the date's calendar")
-        XCTAssertEqual(reminder.label, "Reminder")
-        XCTAssertEqual(reminder.value as? String, "None")
-        let repeats = app.buttons["Repeat"]
-        XCTAssertTrue(repeats.exists)
-        XCTAssertLessThan(repeats.frame.midX, reminder.frame.midX, "the repeat menu at the left, Reminder at the right")
-        XCTAssertEqual(repeats.frame.midY, reminder.frame.midY, accuracy: 6, "on one row")
-        XCTAssertFalse(app.staticTexts["Repeat"].exists, "no word Repeat, its icon says it")
+        let options = app.taskOptions(for: "Gifts")
+        options.tap()
+        let reminder = app.buttons["Reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 3), "Reminder in the options")
+        XCTAssertTrue(reminder.isEnabled, "a date is enough for it")
+        XCTAssertFalse((reminder.value as? String ?? "").hasPrefix("At the time"), "no alert of its own yet")
+        let time = app.buttons["Add a time"]
+        XCTAssertTrue(time.exists)
+        // Reminder at Time's left on one row, or above it where they don't fit (an SE, with the
+        // reminders switch beside Reminder: the options stack them, `ViewThatFits`).
+        if abs(reminder.frame.midY - time.frame.midY) <= 2 {
+            XCTAssertLessThan(reminder.frame.maxX, time.frame.minX, "Reminder at Time's left")
+        } else {
+            XCTAssertLessThan(reminder.frame.midY, time.frame.midY, "stacked: Reminder above Time (their 44pt tap areas overlap)")
+        }
+        let dateLabel = app.optionsDateButton.label
+        XCTAssertTrue(dateLabel.hasPrefix("Date: "), "the options say its date: \(dateLabel)")
 
-        // A day picked, then Reminder: the Time page, and back to the calendar with that day.
-        let other = Calendar.current.date(byAdding: .day, value: 3, to: Date())!
-        if !Calendar.current.isDate(other, equalTo: day, toGranularity: .month) { app.buttons["Next month"].tap() }
-        let otherDay = app.buttons[other.formatted(.dateTime.weekday(.wide).month(.wide).day())]
-        otherDay.tap()
+        // Reminder's page in the options' place; Cancel keeps nothing.
         reminder.tap()
         XCTAssertTrue(app.staticTexts["Reminder"].waitForExistence(timeout: 3), "the Reminder page")
-        XCTAssertFalse(app.staticTexts["Until"].exists, "in the calendar's place")
-        app.buttons["Set"].tap()  // 9:00 AM, at the time
-        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3), "back to the calendar")
-        XCTAssertTrue(otherDay.isSelected, "the day picked is still picked")
-        XCTAssertTrue((reminder.value as? String ?? "").hasPrefix("9:00"), "Reminder shows the time")
+        XCTAssertFalse(app.optionsDateButton.exists, "in the options' place")
         app.buttons["Cancel"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Until"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.optionsDateButton.waitForExistence(timeout: 3), "back to the options")
+        XCTAssertTrue(app.buttons["Add a time"].exists, "Cancel left no time")
+        XCTAssertEqual(app.optionsDateButton.label, dateLabel, "nor changed the date")
 
-        // Cancel kept neither the day nor the time.
-        let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options:")).firstMatch
-        options.tap()
-        XCTAssertTrue(app.buttons["Add a time"].waitForExistence(timeout: 3), "Cancel left no time")
-        app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Add a time"].waitForNonExistence(timeout: 3))
-
-        // A reminder alone: the calendar's Set saves it.
-        mark.tap()
-        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
+        // A reminder alone: its Set saves it, the date as it was.
         reminder.tap()
         XCTAssertTrue(app.staticTexts["Reminder"].waitForExistence(timeout: 3))
-        app.buttons["Set"].tap()
-        XCTAssertTrue(app.staticTexts["Until"].waitForExistence(timeout: 3))
-        let set = app.buttons["Set"]
-        XCTAssertTrue(set.isEnabled, "Set saves the reminder, the date as it was")
-        set.tap()
-        XCTAssertTrue(app.staticTexts["Until"].waitForNonExistence(timeout: 3), "and closes")
+        app.buttons["Set"].tap()  // 9:00 AM, at the time
+        let timeSet = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch
+        XCTAssertTrue(timeSet.waitForExistence(timeout: 3), "back to the options with the time")
+        XCTAssertEqual(app.optionsDateButton.label, dateLabel, "the date as it was")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.optionsDateButton.waitForNonExistence(timeout: 3))
         options.tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch.waitForExistence(timeout: 3),
-                      "the task has the time")
+        XCTAssertTrue(timeSet.waitForExistence(timeout: 3), "the task has the time")
+        XCTAssertTrue(app.datedCheckbox("Gifts").exists, "and still its date")
+    }
+
+    /// A goal has no time or reminder (JB, 2026-12-15: "Can we just omit time/alert for weekly
+    /// goals?"): the options' row has neither, Weekly alone once a day is picked, and both come
+    /// back with Checkbox.
+    @MainActor
+    func testGoalHasNoTimeOrReminder() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText("Water plants")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add a time"].waitForExistence(timeout: 3), "a checkbox has Time")
+        app.buttons["Goal"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add a time"].waitForNonExistence(timeout: 3), "a goal has no Time")
+        XCTAssertFalse(app.buttons["Reminder"].exists, "nor Reminder")
+        app.buttons["Checkbox"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add a time"].waitForExistence(timeout: 3), "back with Checkbox")
+        XCTAssertTrue(app.buttons["Reminder"].exists)
     }
 
     @MainActor
@@ -134,7 +116,12 @@ final class TimeAlertUITests: XCTestCase {
         let time = app.buttons["Add a time"]
         XCTAssertTrue(time.waitForExistence(timeout: 3))
         let reminder = app.buttons["Reminder"]
-        XCTAssertFalse(reminder.isEnabled, "no day, date or time: nothing to remind of")
+        // Dimmed with no day, date or time; a tap says what it needs, its page staying shut
+        // (JB, 2026-12-15: "why is Reminder greyed out").
+        XCTAssertEqual(reminder.value as? String, "Needs a day, a date or a time", "nothing to remind of")
+        reminder.tap()
+        XCTAssertTrue(app.staticTexts["Pick a day, a date or a time for a reminder"].waitForExistence(timeout: 2), "says why")
+        XCTAssertFalse(app.buttons["Set"].exists, "its page stays shut")  // the chip's own words are a "Reminder" text
         time.tap()
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "At the time", "At the time")).firstMatch.exists,
                        "Time's page has no Alert")
@@ -142,7 +129,7 @@ final class TimeAlertUITests: XCTestCase {
         let picked = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch
         XCTAssertTrue(picked.waitForExistence(timeout: 3), "the add row's options show it")
         XCTAssertTrue(picked.label.hasSuffix("No alert"), picked.label)
-        XCTAssertTrue(reminder.isEnabled, "a time: Reminder")
+        XCTAssertNotEqual(reminder.value as? String, "Needs a day, a date or a time", "a time: Reminder")
         reminder.tap()
         app.buttons["Set"].tap()  // at the time
         XCTAssertTrue(picked.waitForExistence(timeout: 3))
@@ -154,6 +141,22 @@ final class TimeAlertUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options:")).firstMatch.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch.waitForExistence(timeout: 3),
                       "the task has it")
+    }
+
+    /// A task's time is read with its name (CLAUDE.md: the marks are text since cad118d, and
+    /// VoiceOver reads the date and time with the name): "Gift today 9am" says "9:00 AM",
+    /// with its alert, beside "Gift"; its date is the checkbox's.
+    @MainActor
+    func testTimeIsReadWithTheName() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Errands,")).firstMatch.tap()
+        let addTask = app.addTaskField
+        XCTAssertTrue(addTask.waitForExistence(timeout: 3))
+        addTask.typeText("Gift today 9am\n")
+        let name = app.taskName("Gift")
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let said = (name.value as? String ?? "").replacingOccurrences(of: "\u{202F}", with: " ")
+        XCTAssertTrue(said.contains("9:00 AM"), "the time with the name: \(said)")
+        XCTAssertTrue(app.datedCheckbox("Gift").exists, "the date on its checkbox")
     }
 
     /// A time gone by on an unfinished task turns orange with its bell (the user, 2026-12-08),
@@ -309,15 +312,16 @@ final class TimeAlertUITests: XCTestCase {
         XCTAssertGreaterThan(time.frame.maxX, calendar.frame.minX, "at the right, under it")
         XCTAssertEqual(reminder.frame.midY, time.frame.midY, accuracy: 2, "Reminder in line with it")
         XCTAssertLessThan(reminder.frame.maxX, time.frame.minX, "Reminder at its left")
-        XCTAssertFalse(reminder.isEnabled, "greyed: no day, date or time")
+        let needs = "Needs a day, a date or a time"
+        XCTAssertEqual(reminder.value as? String, needs, "greyed: no day, date or time")
         app.buttons["Monday"].firstMatch.tap()
-        XCTAssertTrue(reminder.isEnabled, "a day")
+        XCTAssertNotEqual(reminder.value as? String, needs, "a day")
         app.buttons["Any day"].firstMatch.tap()
-        XCTAssertFalse(reminder.isEnabled, "Any again")
+        XCTAssertEqual(reminder.value as? String, needs, "Any again")
         time.tap()
         app.buttons["Set"].tap()
         XCTAssertTrue(reminder.waitForExistence(timeout: 3))
-        XCTAssertTrue(reminder.isEnabled, "a time")
+        XCTAssertNotEqual(reminder.value as? String, needs, "a time")
         reminder.tap()
         let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "At the time", "At the time")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 3))

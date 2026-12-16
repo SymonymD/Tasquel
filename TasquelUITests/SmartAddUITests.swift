@@ -21,7 +21,7 @@ final class SmartAddUITests: XCTestCase {
     func testClosingCardWhileWorking() throws {
         relaunchWithSlowSmartAdd()
         typeInFitness("run 3x per week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         closeFitnessWhileTyping()
         let added = NSPredicate(format: "label BEGINSWITH %@", "Open Fitness, 0 of 1")
         XCTAssertTrue(app.buttons.matching(added).firstMatch.waitForExistence(timeout: 10), "the task was added")
@@ -40,7 +40,7 @@ final class SmartAddUITests: XCTestCase {
         app.launch()
         if app.staticTexts["Welcome to Tasquel"].waitForExistence(timeout: 3) { app.buttons["Skip"].tap() }
         typeInFitness("run 3x per week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         swipeWeek(forward: true)
         let nextWeek = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch.label
         sleep(7)  // longer than Smart Add takes
@@ -71,30 +71,54 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testKeyboardDoneWhileWorking() throws {
         typeInFitness("run 3x per week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         app.buttons["Done"].firstMatch.tap()
         assertOneRunGoal()
         XCTAssertFalse(app.staticTexts["run 3x per week"].exists)
+    }
+
+    /// The bar's Smart Add (JB, 2026-12-15): lit once the rules read anything ("Dentist thu"),
+    /// as the type and mode button is; a tap adds the task as Smart Add reads it, the keyboard
+    /// staying for the next one.
+    @MainActor
+    func testBarSmartAddLightsAndAdds() throws {
+        typeInFitness("Dentist thu")
+        let smartAdd = app.buttons["Smart Add"]
+        XCTAssertTrue(smartAdd.waitForExistence(timeout: 3))
+        let lit = NSPredicate(format: "value == %@", "Words read")
+        expectation(for: lit, evaluatedWith: smartAdd)
+        waitForExpectations(timeout: 3)
+        XCTAssertTrue(app.buttons["New task options"].exists, "the type and mode button beside it")
+        smartAdd.tap()
+        XCTAssertTrue(app.staticTexts["Dentist"].waitForExistence(timeout: 30), "added as read")
+        XCTAssertTrue(app.addTaskField.value(forKey: "hasKeyboardFocus") as? Bool ?? false, "typing goes on")
+        XCTAssertEqual(smartAdd.value as? String ?? "", "", "unlit again, nothing typed")
     }
 
     /// Two quick taps on Smart Add add one task.
     @MainActor
     func testDoubleTapAddsOnce() throws {
         typeInFitness("run 3x per week")
+        app.buttons["Smart Add"].waitUntilStill()  // the preview settled, the button where it'll stay
         app.buttons["Smart Add"].doubleTap()
         assertOneRunGoal()
     }
 
     /// Opening another card while Smart Add works: the task lands in the card it was typed
-    /// in and both cards stay open.
+    /// in and both cards stay open. Work, above Fitness, is in sight with the keyboard up:
+    /// Study, under it, had its middle under the keyboard's bar, and the test's tap
+    /// landed on the bar (2026-12-15 evening, once Smart Add moved right of the type and mode
+    /// button; it had passed while Smart Add sat at the bar's left).
     @MainActor
     func testOpeningAnotherCardWhileWorking() throws {
         typeInFitness("run 3x per week")
-        app.buttons["Smart Add"].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Study,")).firstMatch.tap()
+        app.smartAdd()
+        let work = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open Work,")).firstMatch
+        XCTAssertTrue(work.isHittable, "Work is in sight")
+        work.tap()
         assertOneRunGoal()
         XCTAssertTrue(app.buttons["Close Fitness"].exists)
-        XCTAssertTrue(app.buttons["Close Study"].exists)
+        XCTAssertTrue(app.buttons["Close Work"].exists)
     }
 
     /// A list with no items yet takes the keyboard for its first item; the words aren't
@@ -106,19 +130,92 @@ final class SmartAddUITests: XCTestCase {
         typeInFitness("Groceries")
         app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["List"].tap()
-        let dismiss = app.otherElements["PopoverDismissRegion"]
-        if dismiss.exists { dismiss.tap() }  // the picker stays open: tap outside it
-        let smartAdd = app.buttons["Smart Add"]
-        XCTAssertTrue(smartAdd.waitForExistence(timeout: 3))
-        smartAdd.tap()
+        // The options are in the keyboard's place: their button brings the keys back.
+        app.buttons["New task options"].tap()
+        app.smartAdd()
         let item = app.textFields["Add item"]
         XCTAssertTrue(item.waitForExistence(timeout: 10), "the new list's item field appears")
         sleep(1)
         XCTAssertEqual(taskCount, 1, "added once")
         XCTAssertTrue(item.value(forKey: "hasKeyboardFocus") as? Bool ?? false, "the keyboard moved to the first item")
+        // The Add task field is back at rest, its + and rest width, while Add Item types (JB,
+        // 2026-12-15: it kept its typing look under the new list).
+        XCTAssertTrue(app.buttons["Add task"].waitForExistence(timeout: 3), "the Add task field at rest")
+        XCTAssertFalse(app.textViews["Add task"].exists, "not the open field")
         item.typeText("Milk\n")
         XCTAssertTrue(app.staticTexts["Milk"].waitForExistence(timeout: 3))
         XCTAssertEqual(taskCount, 1, "still one task")
+    }
+
+    /// The options show the days Smart Add read before the task is added (JB's design, 2026-12-14:
+    /// "preset with Smart Add's picks"; 2026-12-16, "every week night" showed Any): Mon–Fri picked
+    /// in the Day row, a day taken off there, and the panel's Add Task adds it with those days.
+    @MainActor
+    func testPanelShowsTheDaysSmartAddReadAndAddsThem() throws {
+        typeInFitness("study for cfp every week night at 9pm")
+        let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch
+        XCTAssertTrue(options.waitForExistence(timeout: 3))
+        options.tap()
+        let any = app.buttons["Any day"].firstMatch
+        XCTAssertTrue(any.waitForExistence(timeout: 3))
+        sleep(1)
+        // The panel's day buttons: in the Any day button's row (a days task's own dots in the
+        // card are named for their days too).
+        func day(_ name: String) -> XCUIElement {
+            let y = any.frame.midY
+            return app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
+                .first { abs($0.frame.midY - y) < 6 } ?? app.buttons[name].firstMatch
+        }
+        for name in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] {
+            XCTAssertTrue(day(name).isSelected, "\(name) picked by Smart Add")
+        }
+        XCTAssertFalse(day("Saturday").isSelected)
+        XCTAssertFalse(day("Sunday").isSelected)
+        XCTAssertFalse(any.isSelected, "not Any")
+        // A day taken off, as with any other pick.
+        day("Friday").tap()
+        XCTAssertFalse(day("Friday").isSelected, "Friday off")
+        XCTAssertTrue(day("Thursday").isSelected)
+        let add = app.buttons["Add Task"]
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        add.tap()
+        let name = app.staticTexts["Study for cfp"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "added, named without the schedule")
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+        sleep(1)
+        // Its options: Goal, Repeating, Mon–Thu.
+        let rowOptions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Task options: Goal, Repeating"))
+            .allElementsBoundByIndex.min { abs($0.frame.midY - name.frame.midY) < abs($1.frame.midY - name.frame.midY) }
+        let taskOptions = try XCTUnwrap(rowOptions, "its type and mode button")
+        XCTAssertLessThan(abs(taskOptions.frame.midY - name.frame.midY), 30, "on its row")
+        taskOptions.tap()
+        let popup = app.popovers.firstMatch
+        XCTAssertTrue(popup.buttons["Monday"].firstMatch.waitForExistence(timeout: 3))
+        sleep(1)
+        for name in ["Monday", "Tuesday", "Wednesday", "Thursday"] {
+            XCTAssertTrue(popup.buttons[name].firstMatch.isSelected, "\(name) one of its days")
+        }
+        XCTAssertFalse(popup.buttons["Friday"].firstMatch.isSelected, "Friday taken off in the panel")
+        XCTAssertTrue(popup.buttons.matching(NSPredicate(format: "label CONTAINS %@", "9:00")).firstMatch.exists, "at 9 PM")
+    }
+
+    /// A list added from the options panel's Add Task takes the keyboard for its first item,
+    /// and the Add task field goes back to rest, its + and rest width (JB, 2026-12-15 9:36 PM:
+    /// after "Sci-fi" the field kept its typing look under the new list).
+    @MainActor
+    func testNewListFromTheOptionsLeavesTheFieldAtRest() throws {
+        typeInFitness("Sci-fi")
+        app.buttons["New task options: Checkbox, Carry Over"].tap()
+        app.buttons["List"].tap()
+        let add = app.buttons["Add Task"]
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        add.tap()
+        let item = app.textFields["Add item"]
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "the new list's item field appears")
+        XCTAssertTrue(app.buttons["Add task"].waitForExistence(timeout: 3), "the Add task field at rest")
+        XCTAssertFalse(app.textViews["Add task"].exists, "not the open field")
+        XCTAssertTrue(item.value(forKey: "hasKeyboardFocus") as? Bool ?? false, "the keyboard on the first item")
+        XCTAssertEqual(taskCount, 1, "added once")
     }
 
     /// With List picked, words in parts are its name and items, whatever the model makes: the
@@ -128,11 +225,8 @@ final class SmartAddUITests: XCTestCase {
         typeInFitness("Go to the zoo and harass penguins")
         app.buttons["New task options: Checkbox, Carry Over"].tap()
         app.buttons["List"].tap()
-        let dismiss = app.otherElements["PopoverDismissRegion"]
-        if dismiss.exists { dismiss.tap() }
-        let smartAdd = app.buttons["Smart Add"]
-        XCTAssertTrue(smartAdd.waitForExistence(timeout: 3))
-        smartAdd.tap()
+        app.buttons["New task options"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.staticTexts["Go to the zoo"].waitForExistence(timeout: 10), "named by the first part")
         XCTAssertTrue(app.staticTexts["harass penguins"].exists, "the rest is its item")
         XCTAssertEqual(taskCount, 1)
@@ -143,14 +237,14 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testClosingCardWhileWorkingOnEmptyList() throws {
         relaunchWithSlowSmartAdd()
-        typeInFitness("Groceries")
-        app.buttons["New task options: Checkbox, Carry Over"].tap()
+        // Words Smart Add reads, so it works (6 s here): plain words with List picked are added
+        // at once, as typed, since the new task field (2026-12-14), and the new list's Add Item
+        // took the keyboard back from Done as it came.
+        typeInFitness("Groceries every week")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
         app.buttons["List"].tap()
-        let dismiss = app.otherElements["PopoverDismissRegion"]
-        if dismiss.exists { dismiss.tap() }
-        let smartAdd = app.buttons["Smart Add"]
-        XCTAssertTrue(smartAdd.waitForExistence(timeout: 3))
-        smartAdd.tap()
+        app.buttons["New task options"].tap()
+        app.smartAdd()
         closeFitnessWhileTyping()
         let added = NSPredicate(format: "label BEGINSWITH %@", "Open Fitness, 0 of 1")
         XCTAssertTrue(app.buttons.matching(added).firstMatch.waitForExistence(timeout: 10), "the list was added")
@@ -166,7 +260,7 @@ final class SmartAddUITests: XCTestCase {
     func testMessageSitsUnderTheAddedTask() throws {
         // Not a goal: a goal opened its settings and put the keyboard down (until 2026-12-11).
         typeInFitness("water plants every week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
         let task = app.buttons["Task options: Checkbox, Repeating"]
@@ -190,7 +284,7 @@ final class SmartAddUITests: XCTestCase {
     func testTaskUnderTheMessageMovesUpWhenItGoes() throws {
         typeInFitness("Stretch")  // a task for the note to sit above
         app.textFields["Add task"].typeText("\nwater plants every week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
         app.buttons["Done"].firstMatch.tap()
@@ -199,10 +293,14 @@ final class SmartAddUITests: XCTestCase {
         let task = app.staticTexts["Stretch"]
         XCTAssertTrue(task.exists)
         XCTAssertGreaterThan(task.frame.minY, undo.frame.maxY, "under the note")
-        let taskY = task.frame.minY, noteHeight = undo.frame.height
+        // Measured from the task the note is under, in the card: on an SE the grid is scrolled to
+        // its end, so as the card grows shorter the whole card comes down the screen.
+        let added = app.staticTexts["Water plants"]
+        XCTAssertTrue(added.exists)
+        let gap = task.frame.minY - added.frame.minY, noteHeight = undo.frame.height
         XCTAssertTrue(undo.waitForNonExistence(timeout: 12), "gone when its time is up")  // 8 seconds
         sleep(1)  // the rows have slid up
-        XCTAssertLessThan(task.frame.minY, taskY - noteHeight / 2, "and the task moved up into its place")
+        XCTAssertLessThan(task.frame.minY - added.frame.minY, gap - noteHeight / 2, "and the task moved up into its place")
     }
 
     /// Leaving the app ends the note, so there's no empty place where it was on coming back
@@ -213,7 +311,7 @@ final class SmartAddUITests: XCTestCase {
     func testMessageGoesOnATripAway() throws {
         typeInFitness("Stretch")  // a task for the note to sit above
         app.textFields["Add task"].typeText("\nwater plants every week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
         app.buttons["Done"].firstMatch.tap()
@@ -221,14 +319,18 @@ final class SmartAddUITests: XCTestCase {
         sleep(1)  // the field is back to its +
         let task = app.staticTexts["Stretch"]
         XCTAssertGreaterThan(task.frame.minY, undo.frame.maxY, "under the note")
-        let taskY = task.frame.minY
+        // Measured from the task the note is under, in the card: on an SE the grid is scrolled to
+        // its end, so as the card grows shorter the whole card comes down the screen.
+        let added = app.staticTexts["Water plants"]
+        XCTAssertTrue(added.exists)
+        let gap = task.frame.minY - added.frame.minY
 
         XCUIDevice.shared.press(.home)
         sleep(2)
         app.activate()
         XCTAssertTrue(task.waitForExistence(timeout: 5))
         XCTAssertTrue(undo.waitForNonExistence(timeout: 3), "the note went with the trip away")
-        XCTAssertLessThan(task.frame.minY, taskY - 5, "and its place with it")
+        XCTAssertLessThan(task.frame.minY - added.frame.minY, gap - 5, "and its place with it")
     }
 
     /// Once the note has gone, the card's order isn't held for it: a task dragged in edit mode
@@ -250,7 +352,7 @@ final class SmartAddUITests: XCTestCase {
         let again = app.addTaskField
         again.tap()
         again.typeText("water plants every week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         app.buttons["Done"].firstMatch.tap()
         sleep(10)  // past the note's 8 seconds: it has gone
@@ -270,7 +372,7 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testNextTaskTakesTheMessageAway() throws {
         typeInFitness("water plants every week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
         app.textFields["Add task"].typeText("Stretch\n")
@@ -279,15 +381,19 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertEqual(taskCount, 2)
     }
 
-    /// Words with no real word in them skip the model and are added as typed, saying so.
+    /// Words with no real word in them are read as nothing: no preview, the bar's Smart Add
+    /// unlit, and Return adds them as typed (the new task field, 2026-12-14; the button's "set
+    /// up from your words" note is for words it reads).
     @MainActor
     func testNoRealWordsAddedAsTyped() throws {
         typeInFitness("asldkjlkd")
-        app.buttons["Smart Add"].tap()
+        XCTAssertFalse(app.descendants(matching: .any)["Smart Add preview"].exists)
+        XCTAssertEqual(app.buttons["Smart Add"].value as? String ?? "", "", "the bar's Smart Add, unlit")
+        app.addTaskField.typeText("\n")
+        XCTAssertTrue(app.staticTexts["asldkjlkd"].waitForExistence(timeout: 3))
         // Words that say no mode: the default, Carry Over (1.2).
-        let note = app.staticTexts["Added asldkjlkd · carry over · set up from your words"]
-        XCTAssertTrue(note.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists)
+        XCTAssertFalse(app.buttons["Undo Smart Add"].exists)
         XCTAssertEqual(taskCount, 1)
     }
 
@@ -310,7 +416,7 @@ final class SmartAddUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 3))
         }
         field.typeText("Gear: shoes, socks")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         sleep(1)  // the scroll has settled
         XCTAssertTrue(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false, "still typing")
@@ -346,8 +452,8 @@ final class SmartAddUITests: XCTestCase {
         let parts = Calendar.current.dateComponents([.month, .day], from: date)
         let typed = "Exam \(parts.month!)/\(parts.day!)"
         typeInFitness(typed)
-        app.buttons["Smart Add"].tap()
-        XCTAssertTrue(app.buttons["Change date of Exam"].waitForExistence(timeout: 10), "dated at once")
+        app.smartAdd()
+        XCTAssertTrue(app.datedCheckbox("Exam").waitForExistence(timeout: 10), "dated at once")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Set date to")).firstMatch.exists, "nothing offered")
         if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
         sleep(1)
@@ -380,7 +486,8 @@ final class SmartAddUITests: XCTestCase {
         // There, its calendar goes back to today, and a date this week brings it back (the
         // user, 2026-11-23: it couldn't go back a month).
         let laterWeek = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch.label
-        app.buttons["Change date of Exam"].tap()
+        // (Through its options since cad118d: the date beside the name is text.)
+        app.openDateCalendar(of: "Exam")
         let today = app.buttons[Date().formatted(.dateTime.weekday(.wide).month(.wide).day())]
         XCTAssertTrue(app.buttons["Previous month"].waitForExistence(timeout: 3))
         if !today.exists { app.buttons["Previous month"].tap() }
@@ -388,6 +495,8 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertTrue(today.isEnabled, "today can be picked")
         today.tap()
         app.buttons["Set"].tap()
+        // Set comes back to the options; Done closes them.
+        if app.optionsDateButton.waitForExistence(timeout: 2) { app.buttons["Done"].firstMatch.tap() }
         XCTAssertTrue(app.buttons["Moved OK"].waitForExistence(timeout: 5), "moved back, with the pop-up")
         let week = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
         XCTAssertEqual(week.label, laterWeek, "the screen stays")
@@ -412,12 +521,12 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let thisWeek = title.label
         typeInFitness("test 2 next thursday")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Moved OK"].exists, "no move to another week")
         XCTAssertEqual(title.label, thisWeek, "still this week")
         XCTAssertTrue(app.staticTexts["test 2"].exists, "the date out of the name")
-        XCTAssertTrue(app.buttons["Change date of test 2"].exists, "its date beside it")
+        XCTAssertTrue(app.datedCheckbox("test 2").exists, "its date beside it")
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over until then")
         let note = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "until Thu,")).firstMatch
         XCTAssertTrue(note.exists, "the note says until when")
@@ -431,7 +540,7 @@ final class SmartAddUITests: XCTestCase {
         app.addTaskField.typeText("\n")
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10), "Smart Add read it")
         XCTAssertTrue(app.staticTexts["Call board chair"].exists, "the date out of the name")
-        XCTAssertTrue(app.buttons["Change date of Call board chair"].exists, "its date beside it")
+        XCTAssertTrue(app.datedCheckbox("Call board chair").exists, "its date beside it")
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over until then")
     }
 
@@ -458,18 +567,35 @@ final class SmartAddUITests: XCTestCase {
         app.addTaskField.typeText("Chen 2 pies\n")
         XCTAssertTrue(app.staticTexts["Chen 2 pies"].waitForExistence(timeout: 3))
         // The time is the task's own.
-        app.buttons["Change day of Diaz 40 cupcakes"].tap()
+        // (Its options, since cad118d the one way to its settings: the day mark is text.)
+        app.taskOptions(for: "Diaz 40 cupcakes").tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time: 9:00")).firstMatch.waitForExistence(timeout: 3),
                       "at 9 AM")
     }
 
-    /// Words with no day or date are still added as typed by Return, at once.
+    /// Plain words are added as typed by Return, at once; words the rules read are added as
+    /// the preview says, and with Checkbox picked as typed (the new task field, 2026-12-14:
+    /// until then Return read only days and dates, and "Stretch 3x per week" was a checkbox).
     @MainActor
     func testReturnAddsPlainWordsAsTyped() throws {
-        typeInFitness("Stretch 3x per week")
+        typeInFitness("Stretch hamstrings")
         app.addTaskField.typeText("\n")
-        XCTAssertTrue(app.staticTexts["Stretch 3x per week"].waitForExistence(timeout: 3), "as typed")
+        XCTAssertTrue(app.staticTexts["Stretch hamstrings"].waitForExistence(timeout: 3), "as typed")
         XCTAssertFalse(app.buttons["Undo Smart Add"].exists)
+
+        app.addTaskField.typeText("Stretch 3x per week")
+        XCTAssertTrue(app.descendants(matching: .any)["Smart Add preview"].waitForExistence(timeout: 2), "the preview says what Return adds")
+        app.addTaskField.typeText("\n")
+        XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10), "Return ran Smart Add")
+        XCTAssertTrue(app.staticTexts["Stretch"].exists)
+
+        // Checkbox picked: the words exactly as typed.
+        app.addTaskField.typeText("Yoga 2x per week")
+        app.buttons["New task options"].tap()
+        app.buttons["Checkbox"].firstMatch.tap()
+        app.buttons["New task options"].tap()  // the keys back
+        app.addTaskField.typeText("\n")
+        XCTAssertTrue(app.staticTexts["Yoga 2x per week"].waitForExistence(timeout: 3), "Checkbox picked: as typed")
     }
 
     /// On another week the add row says so ("Add Task · Next Week"): three of four testers typed
@@ -497,8 +623,8 @@ final class SmartAddUITests: XCTestCase {
         let date = Calendar.current.date(byAdding: .day, value: 20, to: Date())!
         let parts = Calendar.current.dateComponents([.month, .day], from: date)
         typeInFitness("Essay due \(parts.month!)/\(parts.day!)")
-        app.buttons["Smart Add"].tap()
-        XCTAssertTrue(app.buttons["Change date of Essay"].waitForExistence(timeout: 10), "dated at once")
+        app.smartAdd()
+        XCTAssertTrue(app.datedCheckbox("Essay").waitForExistence(timeout: 10), "dated at once")
         XCTAssertTrue(app.staticTexts["Essay"].waitForExistence(timeout: 3), "here, the date out of the name")
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over"].exists, "carrying over until its date")
     }
@@ -510,8 +636,8 @@ final class SmartAddUITests: XCTestCase {
     func testHolidayIsADeadline() throws {
         try XCTSkipUnless(["US", "CA"].contains(Locale.current.region?.identifier ?? ""), "Thanksgiving is the US's and Canada's")
         typeInFitness("Thanksgiving groceries")
-        app.buttons["Smart Add"].tap()
-        XCTAssertTrue(app.buttons["Change date of Thanksgiving groceries"].waitForExistence(timeout: 10), "dated at once")
+        app.smartAdd()
+        XCTAssertTrue(app.datedCheckbox("Thanksgiving groceries").waitForExistence(timeout: 10), "dated at once")
         XCTAssertTrue(app.staticTexts["Thanksgiving groceries"].exists, "the name keeps the holiday")
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Task options:", "Carry Over"))
         XCTAssertTrue(options.firstMatch.waitForExistence(timeout: 3), "carrying over until Thanksgiving")
@@ -523,7 +649,7 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testNewListsCarryOver() throws {
         typeInFitness("Gym bag: shoes, towel")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.buttons["Task options: List, Carry Over"].waitForExistence(timeout: 10), "Smart Add's list carries over")
 
         // The card scrolls the field back into view after the add: tapped at once, the tap
@@ -539,8 +665,12 @@ final class SmartAddUITests: XCTestCase {
         app.buttons["List"].firstMatch.tap()
         XCTAssertTrue(app.buttons["New task options: List, Carry Over"].waitForExistence(timeout: 3), "List picked: Carry Over with it")
         app.buttons["Add Task"].firstMatch.tap()
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Task options: List, Carry Over")).count, 2,
-                       "added as typed, a Carry Over list too")
+        // The add comes once the panel is down (`onAdd`, 0.35 s): the panel's slide now ends
+        // sooner than that, and the tap's wait for the app to be still with it.
+        let lists = app.buttons.matching(NSPredicate(format: "label == %@", "Task options: List, Carry Over"))
+        let deadline = Date().addingTimeInterval(3)
+        while lists.count < 2, Date() < deadline { usleep(100_000) }
+        XCTAssertEqual(lists.count, 2, "added as typed, a Carry Over list too")
     }
 
     private var fitnessCard: XCUIElement {
@@ -590,7 +720,6 @@ final class SmartAddUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText(text)
-        XCTAssertTrue(app.buttons["Smart Add"].waitForExistence(timeout: 2))
         sleep(1)  // the row and keyboard have settled (an iPad may still be rotating back)
     }
 
@@ -599,7 +728,7 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testEditingCardWhileWorking() throws {
         typeInFitness("run 3x per week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         app.editCard("Fitness")
         XCTAssertTrue(app.buttons["Done editing Fitness"].waitForExistence(timeout: 2))
         sleep(4)  // Smart Add (2s here) finishes while the card is in edit mode
@@ -614,9 +743,12 @@ final class SmartAddUITests: XCTestCase {
     @MainActor
     func testDeletingAddedTaskTakesTheMessageAway() throws {
         typeInFitness("run 3x per week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         let undo = app.buttons["Undo Smart Add"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        // The card settles first: on an SE the tap came while the added task still moved it, and
+        // landed where Edit had been (the full SE suite, 2026-12-16).
+        app.buttons["Edit Fitness"].waitUntilStill()
         app.editCard("Fitness")
         XCTAssertTrue(undo.waitForNonExistence(timeout: 2), "hidden in edit mode")
         app.buttons["Delete Run"].tap()

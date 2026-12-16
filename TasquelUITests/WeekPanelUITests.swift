@@ -53,7 +53,7 @@ final class WeekPanelUITests: XCTestCase {
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         pickNewTaskOption(app, "One-Time")
         pickNewTaskOption(app, "Add Task")
-        XCTAssertTrue(app.buttons["New task options: Checkbox, One-Time"].waitForExistence(timeout: 3), "One-Time picked")
+        XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].waitForExistence(timeout: 3), "added One-Time")
         closeKeyboard(app)
         app.buttons["Task options: Checkbox, Carry Over"].firstMatch.tap()
         app.buttons["Add a date"].firstMatch.tap()
@@ -279,9 +279,72 @@ final class WeekPanelUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 due this week, soonest first"].exists)
     }
 
-    /// A task that takes the screen to next week: there, the add row keeps the mode picked
-    /// (it was back on Carry Over) and its Day row says which week it is (the days study,
-    /// 2026-11-22). With no last week, the drop-down has no Last Week.
+    /// The new task's options in the keyboard's space (JB, on the phone, 2026-12-14): a day
+    /// picked shows Weekly, off, the mode staying Carry Over; and as the Weekly row comes the
+    /// options grow with it, Add Task staying on screen (it was cut off at the screen's bottom).
+    func testNewTaskDayShowsWeeklyOffAndAddTaskStays() throws {
+        let app = XCUIApplication()
+        launch(app, id: "weekly-new-\(UUID().uuidString)", today: "2026-11-18")  // a Wednesday
+        openErrands(app)
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Bring garbage out")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        let thursday = app.buttons["Thursday"].firstMatch
+        XCTAssertTrue(thursday.waitForExistence(timeout: 3))
+        thursday.tap()
+        let weekly = app.buttons["Repeat"].firstMatch
+        XCTAssertTrue(weekly.waitForExistence(timeout: 3), "a day shows Weekly")
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertEqual(weekly.value as? String, "Off", "Weekly is off until turned on")
+        XCTAssertTrue(app.buttons["Carry Over"].firstMatch.isSelected, "the mode stays")
+        XCTAssertTrue(app.buttons["New task options: Checkbox, Carry Over"].exists)
+        let add = app.buttons["Add Task"].firstMatch
+        XCTAssertTrue(add.exists)
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(add.frame.maxY, screen.maxY, "Add Task on screen: \(add.frame) in \(screen)")
+        XCTAssertTrue(add.isHittable, "Add Task can be tapped")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "the keyboard went down as the panel came up")
+        // A tap in the field: the panel goes down, the keyboard comes back, the words kept.
+        app.textFields["Add task"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "the keyboard is back")
+        XCTAssertTrue(add.waitForNonExistence(timeout: 3), "the panel went down")
+        app.textFields["Add task"].typeText(" now")
+        XCTAssertEqual(app.textFields["Add task"].value as? String, "Bring garbage out now")
+        // The options' bar button again, then Add Task.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New task options")).firstMatch.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        add.tap()
+        XCTAssertTrue(app.staticTexts["Bring garbage out now"].waitForExistence(timeout: 3))
+    }
+
+    /// Plain words get a quiet line saying what Return adds (JB, 2026-12-14: nothing showed under
+    /// "Bring garbage out"); no Smart Add box, and the bar's button isn't lit.
+    func testPlainWordsSayWhatReturnAdds() throws {
+        let app = XCUIApplication()
+        // The rules' Smart Add, so the bar has its button where the simulator has no Apple
+        // Intelligence.
+        launch(app, id: "plain-\(UUID().uuidString)", today: "2026-11-18", extra: ["-smartAddRules"])
+        openErrands(app)
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Bring garbage out")
+        let line = app.staticTexts["Plain preview"]
+        XCTAssertTrue(line.waitForExistence(timeout: 3))
+        XCTAssertEqual(line.label, "Checkbox · carries over until done. Return adds it this way.")
+        XCTAssertFalse(app.otherElements["Smart Add preview"].exists)
+        // The bar's Smart Add is there for any words (JB, 2026-12-15: "Smart Add will still work
+        // before it's activated right?"), unlit: nothing read.
+        let smartAdd = app.buttons["Smart Add"]
+        XCTAssertTrue(smartAdd.exists, "the bar's Smart Add")
+        XCTAssertEqual(smartAdd.value as? String ?? "", "", "unlit")
+        XCTAssertTrue(app.textFields["Add task"].exists)
+    }
+
+    /// A task that takes the screen to next week: there, the add row starts again as Carry
+    /// Over (a mode picked is for its task only, JB, 2026-12-14; it was kept from the days
+    /// study, 2026-11-22) and its Day row says which week it is. With no last week, the
+    /// drop-down has no Last Week.
     @MainActor
     func testNextWeekFromTheAddRow() throws {
         let app = XCUIApplication()
@@ -294,21 +357,24 @@ final class WeekPanelUITests: XCTestCase {
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         pickNewTaskOption(app, "Repeating")
         pickNewTaskOption(app, "Monday")
-        XCTAssertTrue(app.staticTexts["DAY"].exists, "this week's: just Day")
+        // No "DAY" over the days in this week since 2026-12-13 (JB), a later week's name only.
+        XCTAssertFalse(app.staticTexts["DAY"].exists, "this week's: no title")
+        XCTAssertFalse(app.staticTexts["NEXT WEEK"].exists)
         try XCTUnwrap(app.buttons.matching(NSPredicate(format: "label == %@", "Add Task")).allElementsBoundByIndex.last).tap()
         XCTAssertTrue(app.staticTexts["Added to next week"].waitForExistence(timeout: 5))
         // The screen stays (2026-12-08); Show goes there.
         app.buttons["Moved Show"].tap()
 
-        let options = app.buttons["New task options: Checkbox, Repeating"]
+        XCTAssertTrue(app.buttons["Task options: Checkbox, Repeating"].waitForExistence(timeout: 3), "added Repeating")
+        let options = app.buttons["New task options: Checkbox, Carry Over"]
         if !options.waitForExistence(timeout: 3) { _ = app.addTaskField }
-        XCTAssertTrue(options.waitForExistence(timeout: 3), "next week's add row keeps Repeating")
+        XCTAssertTrue(options.waitForExistence(timeout: 3), "next week's add row back on Carry Over")
         // The options wait for words (the user, 2026-12-09): one typed, then taken back.
         let nextField = app.addTaskField
         if !app.keyboards.firstMatch.exists { nextField.tap() }
         nextField.typeText("Bins")
         options.firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["DAY · NEXT WEEK"].waitForExistence(timeout: 3), "the Day row says which week")
+        XCTAssertTrue(app.staticTexts["NEXT WEEK"].waitForExistence(timeout: 3), "the Day row says which week")
         closePopover(app)
         if !app.keyboards.firstMatch.exists { nextField.tap() }
         nextField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
@@ -316,7 +382,10 @@ final class WeekPanelUITests: XCTestCase {
 
         let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of")).firstMatch
         let nextWeek = title.label
-        app.buttons.matching(NSPredicate(format: "identifier == %@", "Bar Back to This Week")).firstMatch.tap()
+        // The bar comes back once the keyboard has gone (on an SE a moment after the 0.6 s).
+        let house = app.buttons.matching(NSPredicate(format: "identifier == %@", "Bar Back to This Week")).firstMatch
+        XCTAssertTrue(house.waitForExistence(timeout: 3))
+        house.tap()
         let deadline = Date().addingTimeInterval(5)
         while title.label == nextWeek && Date() < deadline { usleep(200_000) }
         XCTAssertNotEqual(title.label, nextWeek, "back on this week")
@@ -347,7 +416,7 @@ final class WeekPanelUITests: XCTestCase {
         app.buttons["New task options: Checkbox, Carry Over"].firstMatch.tap()
         pickNewTaskOption(app, "One-Time")
         pickNewTaskOption(app, "Add Task")
-        XCTAssertTrue(app.buttons["New task options: Checkbox, One-Time"].waitForExistence(timeout: 3), "One-Time picked")
+        XCTAssertTrue(app.buttons["Task options: Checkbox, One-Time"].waitForExistence(timeout: 3), "added One-Time")
         closeKeyboard(app)
         app.terminate()
 

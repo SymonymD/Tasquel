@@ -16,6 +16,9 @@ struct TasquelApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG && targetEnvironment(simulator)
+        PhoneStack.install()
+        #endif
         let store = ChecklistStore.makeDefault()
         _store = State(initialValue: store)
         TaskNotifications.shared.start()

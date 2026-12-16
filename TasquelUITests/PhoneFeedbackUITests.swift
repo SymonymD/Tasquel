@@ -27,7 +27,7 @@ final class PhoneFeedbackUITests: XCTestCase {
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText(words)
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
     }
 
     @MainActor
@@ -44,8 +44,12 @@ final class PhoneFeedbackUITests: XCTestCase {
     @MainActor
     func testDailyGoalTimeInItsSettings() throws {
         smartAdd("study for CFP everyday at 4pm")
-        let plain = { (text: String?) in text?.replacingOccurrences(of: "\u{202F}", with: " ") }
-        let mark = app.buttons["Change day of Study for CFP"]
+        // Its days and time after its name, read with the name since cad118d (the mark is text;
+        // after 4 PM the name's value also says "time passed").
+        let plain = { (text: String?) in
+            text?.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: ", time passed", with: "")
+        }
+        let mark = app.taskName("Study for CFP")
         XCTAssertTrue(mark.waitForExistence(timeout: 8), "a day-dot goal, its days and time after its name")
         XCTAssertEqual(plain(mark.value as? String), "Every day, 4:00 PM")
         XCTAssertFalse(app.buttons["Save Goal"].exists, "Smart Add leaves its settings shut")
@@ -96,7 +100,9 @@ final class PhoneFeedbackUITests: XCTestCase {
     @MainActor
     func testGoalSettingsCloseOnATapOutside() throws {
         smartAdd("study for CFP everyday at 4pm")
-        let plain = { (text: String?) in text?.replacingOccurrences(of: "\u{202F}", with: " ") }
+        let plain = { (text: String?) in
+            text?.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: ", time passed", with: "")
+        }
         let save = app.buttons["Save Goal"]
         let sliders = app.goalSliders(for: "Study for CFP")
         sliders.tap()
@@ -127,7 +133,7 @@ final class PhoneFeedbackUITests: XCTestCase {
         let completed = try XCTUnwrap(lines.max { $0.frame.minY < $1.frame.minY }, "the card's Completed line")
         completed.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 120, dy: 0)).tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 3), "a tap outside the goal closed them")
-        XCTAssertEqual(plain(app.buttons["Change day of Study for CFP"].value as? String),
+        XCTAssertEqual(plain(app.taskName("Study for CFP").value as? String),
                        "Every day, 4:00 PM", "closed as Cancel: the time picked wasn't saved")
         // Another task.
         app.goalSliders(for: "Study for CFP").tap()
@@ -141,8 +147,10 @@ final class PhoneFeedbackUITests: XCTestCase {
     @MainActor
     func testTypedDateIsSetAtOnce() throws {
         smartAdd("test 2 january 9")
-        let date = app.buttons["Change date of test 2"]
-        XCTAssertTrue(date.waitForExistence(timeout: 8), "dated, its date's button after the name")
+        // Its checkbox says the date (the mark after the name is text since cad118d).
+        let date = app.datedCheckbox("test 2")
+        XCTAssertTrue(date.waitForExistence(timeout: 8), "dated")
+        XCTAssertTrue((date.value as? String ?? "").contains("January 9"), "Jan 9: \(date.value ?? "")")
         XCTAssertFalse(app.buttons["Set Date"].exists, "no Set Date")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Jan 9")).firstMatch.exists, "Jan 9")
         keepShot("Dated at once")
@@ -238,9 +246,10 @@ final class PhoneFeedbackUITests: XCTestCase {
         let plain = { (text: String) in text.replacingOccurrences(of: "\u{202F}", with: " ") }
         XCTAssertTrue(plain(note.label).hasSuffix("· repeating · Tue, Thu · 4:30 PM"), note.label)
         // Its days and time after its name, said in full to VoiceOver.
-        let mark = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Change day of soccer practice")).firstMatch
+        // (Read with its name since cad118d, the mark being text; after 4:30 "time passed" too.)
+        let mark = app.taskName("soccer practice")
         XCTAssertTrue(mark.waitForExistence(timeout: 3), "its days after its name")
-        XCTAssertEqual((mark.value as? String).map(plain), "Tuesday, Thursday, 4:30 PM")
+        XCTAssertEqual((mark.value as? String).map(plain)?.replacingOccurrences(of: ", time passed", with: ""), "Tuesday, Thursday, 4:30 PM")
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(app.buttons["Save Goal"].exists, "no goal settings")
         if app.keyboards.firstMatch.exists { app.buttons["Done"].firstMatch.tap() }

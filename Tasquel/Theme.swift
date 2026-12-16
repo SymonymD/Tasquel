@@ -369,6 +369,24 @@ extension View {
     }
 }
 
+extension View {
+    /// `cardField(outset: true)`'s look in the layout: the same fill, corners and room around
+    /// the words (8 points beside them, 4 above and below), padding them rather than reaching
+    /// past them, so its edge is where the view's is: the new task field's box, its left edge
+    /// on the task rows' checkboxes (JB, 2026-12-15).
+    @ViewBuilder
+    func cardFieldBox(_ theme: AppearanceMode, rc: RetroColor) -> some View {
+        let box = textFieldStyle(.plain)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background { FieldFrame(theme: theme, rc: rc) }
+        if Theme.isRetro(theme) {
+            box.tint(Theme.textPrimary(theme, rc: rc))  // the cursor, Retro's color
+        } else {
+            box
+        }
+    }
+}
+
 /// A card field's frame (`cardField`): a soft fill, or Retro's brackets.
 private struct FieldFrame: View {
     let theme: AppearanceMode
@@ -506,6 +524,9 @@ struct PrimaryButton: View {
     /// Retro's smaller words, for a row it shares (the goal editor's: [SAVE_GOAL] in the
     /// headline's size stacked the row).
     var compact = false
+    /// 50pt tall, a capsule in the accent: the new task options panel's Add Task, which fills
+    /// the panel's width (JB, 2026-12-15: it was narrow, with room under it).
+    var tall = false
     var isEnabled = true
     let action: () -> Void
 
@@ -520,13 +541,26 @@ struct PrimaryButton: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, fills ? 0 : compact ? 8 : 12)
-                        .frame(maxWidth: fills ? .infinity : nil, minHeight: compact ? 34 : 44)
+                        .frame(maxWidth: fills ? .infinity : nil, minHeight: tall ? 50 : compact ? 34 : 44)
                         .touchHeight()
                         .overlay {
                             RoundedRectangle(cornerRadius: 2)
                                 .stroke(isEnabled ? accent : Theme.textTertiary(theme, rc: rc), lineWidth: 1.5)
                         }
                         .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else if tall {
+                Button(action: action) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(isEnabled ? Theme.onAccent(theme) : Theme.textTertiary(theme, rc: rc))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: fills ? .infinity : nil, minHeight: 50)
+                        .background(isEnabled ? accent : Theme.textTertiary(theme, rc: rc).opacity(0.3), in: Capsule())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             } else {

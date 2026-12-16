@@ -59,7 +59,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Swim 3 times a week")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         // With demo data the "Added …" message stays (it's gone after 4 seconds otherwise,
         // which a slow simulator missed).
@@ -136,11 +136,11 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         field.typeText("Dentist December 18")
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         let keyboardDone = app.buttons["keyboard.chevron.compact.down"]
         if keyboardDone.exists { keyboardDone.tap() }
-        XCTAssertTrue(app.buttons["Change date of Dentist"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.datedCheckbox("Dentist").waitForExistence(timeout: 3))
         snap("seasonal-4-winter-smart-add")
 
         systemAppearance("light")
@@ -170,7 +170,7 @@ final class ScreenshotTests: XCTestCase {
 
         // 2. Smart Add made it a repeating goal of 3, its settings opened to check (they stay
         // shut after Smart Add since 2026-12-11).
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         app.goalSliders(for: "Swim").tap()
         let save = app.buttons["Save Goal"]
         XCTAssertTrue(save.waitForExistence(timeout: 10), "its settings open")
@@ -195,7 +195,7 @@ final class ScreenshotTests: XCTestCase {
         snap("04-list-typed")
 
         // 5. The list made, with its items and the note under it.
-        app.buttons["Smart Add"].tap()
+        app.smartAdd()
         XCTAssertTrue(app.buttons["Undo Smart Add"].waitForExistence(timeout: 10))
         let keyboardDown = app.buttons["keyboard.chevron.compact.down"]
         if keyboardDown.exists { keyboardDown.tap() }
