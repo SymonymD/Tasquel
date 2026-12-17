@@ -43,7 +43,8 @@ enum ActionWords {
     nonisolated static func hasVerbBeforeAmount(_ text: String, wordModel: Bool = ActionWords.hasWordModel) -> Bool {
         guard let amountAt = text.firstIndex(where: { $0.isNumber || $0 == "$" }) else { return false }
         let words = text[..<amountAt].split(whereSeparator: { !$0.isLetter && $0 != "-" && $0 != "'" && $0 != "’" })
-        guard let first = words.first?.lowercased(), first.count > 1, !notActions.contains(first) else { return false }
+        guard let first = words.first?.lowercased(), first.count > 1, !notActions.contains(first),
+              !doneInOneGo.contains(first) else { return false }
         // The word straight before the amount: "Bake 40 cupcakes", "Jog 3hrs".
         let nextIsAmount = words.count == 1
         if taskVerbs.contains(first), nextIsAmount { return true }
@@ -138,6 +139,15 @@ enum ActionWords {
         // Measures.
         "g", "mg", "kg", "lb", "lbs", "oz", "ml", "cl", "l", "liter", "litre", "cal", "kcal", "calorie",
         "glass", "glasse", "cup", "bottle", "serving", "gram", "pound", "ounce",
+    ]
+
+    /// Paying, sending, buying: an amount handed over in one go, not built up ("Pay $40 to the
+    /// cleaner", "Send $200 to mom", "Buy 2 lbs coffee", Kofi, the logic test of 2026-12-16: each was
+    /// a goal named without its amount). A plain task, the amount in its name, as "Buy 3 lemons".
+    /// Saving, raising and earning money still build up ("Save $500 for taxes").
+    private nonisolated static let doneInOneGo: Set<String> = [
+        "pay", "send", "buy", "order", "tip", "give", "spend", "transfer", "wire", "venmo", "zelle",
+        "purchase", "lend", "loan", "owe", "repay", "refund", "return", "deposit", "withdraw", "pick",
     ]
 
     /// Everyday task verbs, for the tagger's misses at the start of a line.

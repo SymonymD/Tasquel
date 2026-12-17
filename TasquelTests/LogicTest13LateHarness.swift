@@ -65,8 +65,11 @@ extension LogicPhone {
     @discardableResult
     func answerHideUntil(_ prefix: String, in name: String, _ choice: RepeatShows) -> Bool {
         guard let t = find(prefix, in: name) else { Issue.record("no “\(prefix)” in \(name)"); return false }
-        guard t.asksHideUntil == true, t.mode != .oneTime, t.offeredDate == nil, !store.isPastWeek(week),
-              let kind = t.dateRepeat, RepeatShows.choices(for: kind, week: t.dateRepeatWeek).contains(choice) else {
+        // The type and mode menu's Hide Until line (JB, 2026-12-16; the line's question before):
+        // a task that isn't One-Time, dated after this week, its date's choices.
+        guard t.mode != .oneTime, !store.isPastWeek(week), let date = t.expiresOn, t.expiresWithWeek != true,
+              date > store.weekOfDate(store.currentDay).adding(days: 6),
+              RepeatShows.choices(forDate: t.dateRepeat, week: t.dateRepeatWeek).contains(choice) else {
             Issue.record("“\(t.title)” in \(name) shows no Hide Until line with \(choice)"); return false
         }
         return store.setHideUntil(categoryID: cardID(name), taskID: t.id, choice)

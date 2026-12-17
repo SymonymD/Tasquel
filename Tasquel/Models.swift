@@ -383,16 +383,6 @@ enum DateRepeat: String, Codable, CaseIterable {
 /// When the next one of a date that repeats shows in its cards (a task's `dateRepeatShows`):
 /// a week or a month before its date, or at once. Nil on a task: the kind's own rule
 /// (`DateRepeat.comesBack`). Every 2 Weeks has no choice.
-/// Hide Until's question, for ContentView's pop-up (`ChecklistStore.hideUntilQuestion`): the task
-/// asking, its choices, and its date and repeat in words ("Sun, Jan 10, then every month").
-nonisolated struct HideUntilQuestion: Equatable, Identifiable {
-    let categoryID: UUID
-    let taskID: UUID
-    let title: String
-    let choices: [RepeatShows]
-    let when: String
-    var id: UUID { taskID }
-}
 
 nonisolated enum RepeatShows: String, Codable, CaseIterable {
     /// `weekOf`: Every Week's, hidden until its date's week (the user, 2026-12-13: a Repeating
@@ -414,6 +404,15 @@ nonisolated enum RepeatShows: String, Codable, CaseIterable {
     /// none under four weeks apart (Every 2 Weeks, every 3 days: each comes a week before,
     /// `DateRepeat.comesBack`), a week before from four weeks, a month before too from about two
     /// months.
+    /// Hide Until's choices for a task's date (JB, 2026-12-16: an option in the type and mode
+    /// menu for any task dated in a later week, replacing the pop-up): its repeat's
+    /// (`choices(for:week:)`), or for a date that doesn't repeat, Week Of (hidden until its
+    /// date's week) and Don't Hide (here, carrying over until it: none saved reads as this).
+    static func choices(forDate repeats: DateRepeat?, week: Int? = nil) -> [RepeatShows] {
+        guard let repeats else { return [.weekOf, .always] }
+        return choices(for: repeats, week: week)
+    }
+
     static func choices(for repeats: DateRepeat, week: Int? = nil) -> [RepeatShows] {
         switch repeats {
         // Every Week: every week (Don't Hide, the default), or hidden until its first date's
@@ -1313,7 +1312,9 @@ extension ChecklistTask {
         // Every N Days or Months with no number to go by: no repeat.
         if dateRepeat == .everyDays || dateRepeat == .everyMonths, dateRepeatWeek == nil { dateRepeat = nil }
         dateRepeatShows = (try? container.decodeIfPresent(RepeatShows.self, forKey: .dateRepeatShows)) ?? nil
-        asksHideUntil = (try? container.decodeIfPresent(Bool.self, forKey: .asksHideUntil)).flatMap { $0 == true ? true : nil }
+        // No longer asked (JB, 2026-12-16: Hide Until is a line in the type and mode menu); a
+        // flag saved before reads as none.
+        asksHideUntil = nil
         isPastDue = (try? container.decodeIfPresent(Bool.self, forKey: .isPastDue)).flatMap { $0 == true ? true : nil }
         givesWayIn = (try? container.decodeIfPresent(DayKey.self, forKey: .givesWayIn)) ?? nil
         skipsDates = (try? container.decodeIfPresent([DayKey].self, forKey: .skipsDates)).flatMap { $0?.isEmpty == false ? $0 : nil }
@@ -1374,20 +1375,11 @@ extension ChecklistTask {
 
     /// When the next one, dated `next`, shows in its cards (`DateRepeat.comesBack`, by its Hide Until).
     func comesBack(before next: DayKey) -> DayKey? {
-        dateRepeat?.comesBack(before: next, shows: dateRepeatShows, week: dateRepeatWeek)
+        // A date that doesn't repeat: hidden until its week only with Week Of picked.
+        guard let dateRepeat else { return dateRepeatShows == .weekOf ? next : nil }
+        return dateRepeat.comesBack(before: next, shows: dateRepeatShows, week: dateRepeatWeek)
     }
 
-    /// Whether a task in `mode` given `repeats`, having had `old`, asks Hide Until
-    /// (`asksHideUntil`): a repeat that offers the choice, new to it (not when `old` offered it
-    /// already: Every Month made Every Year keeps its answer), and not One-Time, whose dates
-    /// each go into their own week.
-    static func newlyAsksHideUntil(_ repeats: DateRepeat?, week: Int? = nil, had old: DateRepeat?, oldWeek: Int? = nil,
-                                   mode: TaskMode) -> Bool {
-        // Every Week asks nothing: the calendar's Week Of is its choice, picked or not.
-        guard mode != .oneTime, let repeats, !(repeats == .everyDays && week == 7),
-              !RepeatShows.choices(for: repeats, week: week).isEmpty else { return false }
-        return old.map { RepeatShows.choices(for: $0, week: oldWeek).isEmpty } ?? true
-    }
 
     /// Whether Hide Until picked in the date's calendar (`ExpiryPicker.HideUntil`) answers, read
     /// against the task as Set left it (the date and its repeat saved first): a choice its repeat
@@ -1399,9 +1391,9 @@ extension ChecklistTask {
     /// a week before, so 1 Week Before picked with it looked like no change, and the task was
     /// left where it was (the final review, 2026-12-10).
     func calendarPickAnswers(_ shows: RepeatShows, repeatChanged: Bool) -> Bool {
-        guard let kind = dateRepeat, RepeatShows.choices(for: kind, week: dateRepeatWeek).contains(shows) else { return false }
-        return repeatChanged || asksHideUntil == true
-            || shows != (dateRepeatShows ?? RepeatShows.defaultChoice(for: kind, week: dateRepeatWeek))
+        guard expiresOn != nil, RepeatShows.choices(forDate: dateRepeat, week: dateRepeatWeek).contains(shows) else { return false }
+        guard let kind = dateRepeat else { return shows != (dateRepeatShows ?? .always) }
+        return repeatChanged || shows != (dateRepeatShows ?? RepeatShows.defaultChoice(for: kind, week: dateRepeatWeek))
     }
 
     /// "every month on the second Saturday" for VoiceOver and hints, else the repeat's words
@@ -1530,7 +1522,7 @@ extension ChecklistTask {
     /// and an alert, once done, past its last day, or on a day outside that week (next week's
     /// copy, on screen beside this week's, doesn't jingle today).
     func alertsOn(_ day: DayKey, inWeekStarting start: DayKey, firstWeekday: Int) -> Bool {
-        guard remindersOff != true, usedTime != nil, alertMinutesBefore != nil, !isCompleted, !(taskType == .goal && goalIsComplete),
+        guard remindersOff != true, usedTime != nil, alertMinutesBefore != nil || alertAt != nil, !isCompleted, !(taskType == .goal && goalIsComplete),
               day >= start, day < start.adding(days: 7) else { return false }
         if let last = expiresOn, last < day { return false }
         // A Day goal on its planned days only (any when it has none), and not once that day's

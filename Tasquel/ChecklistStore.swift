@@ -179,7 +179,6 @@ final class ChecklistStore {
     /// Rows whose task asks Hide Until (`TaskRowCard`'s `HideUntilSlide`), by task ID: ContentView's
     /// pop-up hands the answer to the row, which slides away before the store moves the task. A
     /// task with no row on screen (its card closed) is answered by the store directly. Not saved.
-    @ObservationIgnored var hideUntilRows: [UUID: (token: UUID, answer: (RepeatShows) -> Void)] = [:]
     /// Rows with their goal's settings open (`TaskRowCard`'s editor, registered by its
     /// `HideUntilSlide`), by task ID: the row's frame on the screen and how to close them as
     /// Cancel does. A tap outside the row closes them (`closeGoalEditors(outside:)`, from
@@ -371,6 +370,8 @@ final class ChecklistStore {
         let launchedBefore = defaults.object(forKey: "didMigrateStarters_v1") != nil
         updatedFromBefore12 = (defaults.string(forKey: Self.lastLaunchedVersionKey) ?? (launchedBefore ? "1.0" : nil))
             .map { WhatsNew.isVersion($0, olderThan: "1.2") } ?? false
+        updatedFromBefore13 = (defaults.string(forKey: Self.lastLaunchedVersionKey) ?? (launchedBefore ? "1.0" : nil))
+            .map { WhatsNew.isVersion($0, olderThan: "1.3") } ?? false
         loadAndPrepare()
         noteLaunchForWhatsNew(appVersion: appVersion, launchedBefore: launchedBefore)
     }
@@ -378,6 +379,41 @@ final class ChecklistStore {
     /// This launch is the first since an update from a version before 1.2, until what that
     /// version showed is kept (`keepWhatBefore12Showed`).
     @ObservationIgnored private var updatedFromBefore12 = false
+
+    /// This launch is the first since an update from a version before 1.3, until what that
+    /// version let run out is kept so (`keepWhatBefore13LetRunOut`).
+    @ObservationIgnored private var updatedFromBefore13 = false
+
+    /// The first launch after an update from before 1.3, once: a Carry Over task whose date
+    /// 1.2 let run out, before the week 1.2 last opened, stays gone, as 1.2 left it (the
+    /// 2026-12-16 review, JB's pick (a): "Submit form", dated Fri Dec 11 and dropped by 1.2
+    /// from the week of Dec 14, came back late in every week after the update, since 1.3 keeps
+    /// a deadline gone by until it's done). It gives way from that week (`givesWayIn`), so it
+    /// isn't carried again and Last Week still has it left behind. Bills stay until paid, as
+    /// in 1.2. Dates that run out from that week on wait, late, as 1.3 does.
+    private func keepWhatBefore13LetRunOut() {
+        guard updatedFromBefore13 else { return }
+        updatedFromBefore13 = false
+        let thisWeek = weekStartDay(containing: now())
+        // The latest week 1.2 made current (its final sync done): not one saved ahead while
+        // browsing, which it hadn't reached (the code review of the fixes).
+        guard let lastOpened = weeks.filter({ $0.startDay <= thisWeek && $0.didFinalSync == true }).map(\.startDay).max()
+        else { return }
+        var changed = false
+        for wi in weeks.indices where weeks[wi].startDay < lastOpened {
+            for ci in weeks[wi].categories.indices {
+                for ti in weeks[wi].categories[ci].tasks.indices {
+                    let task = weeks[wi].categories[ci].tasks[ti]
+                    guard task.staysUntilDone, !task.isCompleted, task.isPastDue != true, !task.staysUntilPaid,
+                          task.givesWayIn == nil, let date = task.expiresOn,
+                          date < weeks[wi].startDay.adding(days: 7) else { continue }
+                    weeks[wi].categories[ci].tasks[ti].givesWayIn = lastOpened
+                    changed = true
+                }
+            }
+        }
+        if changed { save() }
+    }
 
     /// The version launching, recorded once its data has loaded (`noteLaunchForWhatsNew`): a
     /// launch that couldn't load it hasn't kept what 1.1 showed yet, and recorded, the next
@@ -545,6 +581,7 @@ final class ChecklistStore {
         guard weekLoadError == nil else { return }
         inferWeekStartFromSavedWeeks()
         keepWhatBefore12Showed()
+        keepWhatBefore13LetRunOut()
         if let version = versionToRecord {
             defaults.set(version, forKey: Self.lastLaunchedVersionKey)
             versionToRecord = nil
@@ -1857,6 +1894,25 @@ final class ChecklistStore {
                 weeks[wi].categories[ci].tasks[ti].expiresOn = moved
                 weeks[wi].categories[ci].tasks[ti].expirySetOn = today
                 weeks[wi].categories[ci].tasks[ti].alertAt = Self.alertAt(task.alertAt, from: date, to: moved)
+                // The line's copies in earlier weeks (this one on) holding the same date move with
+                // it: the date is the line's, and earlier weeks never follow a later edit (Marisol,
+                // the logic test of 2026-12-16: "lab safety check every monday", brought back to
+                // this week by Every Week's Don't Hide, given Wednesday on next week's copy, kept
+                // Monday here and a Date Reminder for it).
+                let lines = TaskLines(weeks)
+                for ow in weeks.indices where ow != wi && weeks[ow].startDay < weeks[wi].startDay && !isPastWeek(weeks[ow]) {
+                    for oc in weeks[ow].categories.indices {
+                        for ot in weeks[ow].categories[oc].tasks.indices {
+                            let other = weeks[ow].categories[oc].tasks[ot]
+                            guard lines.sameLine(other.id, taskID), other.expiresOn == date, other.mode == .repeating,
+                                  other.dateRepeat == .everyDays, other.dateRepeatWeek == 7 else { continue }
+                            weeks[ow].categories[oc].tasks[ot].expiresOn = moved
+                            weeks[ow].categories[oc].tasks[ot].expirySetOn = today
+                            weeks[ow].categories[oc].tasks[ot].alertAt = Self.alertAt(other.alertAt, from: date, to: moved)
+                            if other.dayOfWeek != nil { weeks[ow].categories[oc].tasks[ot].dayOfWeek = day }
+                        }
+                    }
+                }
             }
         }
         markEdited(wi, ci, ti)
@@ -2308,11 +2364,7 @@ final class ChecklistStore {
         weeks[wi].categories[ci].tasks[ti].dateRepeatDay = repeats == nil ? nil : day
         weeks[wi].categories[ci].tasks[ti].dateRepeatWeek = week
         weeks[wi].categories[ci].tasks[ti].dateRepeatShows = RepeatShows.kept(task.dateRepeatShows, for: repeats, week: week)
-        if ChecklistTask.newlyAsksHideUntil(repeats, week: week, had: task.dateRepeat, oldWeek: task.dateRepeatWeek, mode: task.mode) {
-            weeks[wi].categories[ci].tasks[ti].asksHideUntil = true
-        } else if repeats.map({ RepeatShows.choices(for: $0, week: week).isEmpty }) ?? true {
-            weeks[wi].categories[ci].tasks[ti].asksHideUntil = nil
-        }
+        weeks[wi].categories[ci].tasks[ti].asksHideUntil = nil
         markEdited(wi, ci, ti)
         let lines = TaskLines(weeks)
         let line = lines.first(of: taskID)
@@ -2340,35 +2392,12 @@ final class ChecklistStore {
                         : copy.expiresOn.flatMap { repeats?.week(repeats == .monthlyWeekday ? nil : week, for: $0) }
                     let copyWeek = weeks[wj].categories[cj].tasks[tj].dateRepeatWeek
                     weeks[wj].categories[cj].tasks[tj].dateRepeatShows = RepeatShows.kept(copy.dateRepeatShows, for: repeats, week: copyWeek)
-                    if repeats.map({ RepeatShows.choices(for: $0, week: copyWeek).isEmpty }) ?? true {
-                        weeks[wj].categories[cj].tasks[tj].asksHideUntil = nil
-                    }
+                    weeks[wj].categories[cj].tasks[tj].asksHideUntil = nil
                 }
             }
         }
         noteEdit(categoryID)
         save()
-    }
-
-    /// Hide Until's question for the week on screen (`asksHideUntil`), asked in a pop-up that
-    /// waits for an answer, with no Cancel (ContentView's `hideUntilAlert`; the user, 2026-12-10:
-    /// "That was supposed to be a popup that the user can't just skip or ignore"; it was a line of
-    /// buttons under the task's name). The first task asking, in the cards' order, unless the week
-    /// is gone by or the task is One-Time (each of its dates goes into its own week). Asked again
-    /// whenever the app is opened until it's answered (`setHideUntil`) or the repeat ends.
-    var hideUntilQuestion: HideUntilQuestion? {
-        guard let week = selectedWeek, !isPastWeek(week) else { return nil }
-        for category in week.categories {
-            for task in category.tasks where task.asksHideUntil == true && task.mode != .oneTime {
-                guard let repeats = task.dateRepeat, let date = task.expiresOn else { continue }
-                let choices = RepeatShows.choices(for: repeats, week: task.dateRepeatWeek)
-                guard !choices.isEmpty else { continue }
-                let when = ExpiryPicker.summary(picked: date, wholeWeek: false, repeats: repeats, repeatWeek: task.dateRepeatWeek,
-                                                lateSince: nil, calendar: calendar)
-                return HideUntilQuestion(categoryID: category.id, taskID: task.id, title: task.title, choices: choices, when: when)
-            }
-        }
-        return nil
     }
 
     /// Hide Until's answer (the question on the task's line, `asksHideUntil`): when the task's
@@ -2389,11 +2418,11 @@ final class ChecklistStore {
         guard let wi = editableSelectedWeekIndex(),
               let ci = weeks[wi].categories.firstIndex(where: { $0.id == categoryID }),
               let ti = weeks[wi].categories[ci].tasks.firstIndex(where: { $0.id == taskID }),
-              let repeats = weeks[wi].categories[ci].tasks[ti].dateRepeat,
-              RepeatShows.choices(for: repeats, week: weeks[wi].categories[ci].tasks[ti].dateRepeatWeek).contains(shows),
-              // The choice it has, already answered: nothing changes, so no edit.
-              weeks[wi].categories[ci].tasks[ti].dateRepeatShows != shows
-                || weeks[wi].categories[ci].tasks[ti].asksHideUntil == true else { return false }
+              weeks[wi].categories[ci].tasks[ti].expiresOn != nil,
+              RepeatShows.choices(forDate: weeks[wi].categories[ci].tasks[ti].dateRepeat,
+                                  week: weeks[wi].categories[ci].tasks[ti].dateRepeatWeek).contains(shows),
+              // The choice it has: nothing changes, so no edit.
+              weeks[wi].categories[ci].tasks[ti].dateRepeatShows != shows else { return false }
         weeks[wi].categories[ci].tasks[ti].dateRepeatShows = shows
         weeks[wi].categories[ci].tasks[ti].asksHideUntil = nil
         markEdited(wi, ci, ti)
@@ -2426,7 +2455,8 @@ final class ChecklistStore {
     /// to Every Year with 1 Month Before, and Show Always, stayed hidden in next week). The row
     /// reads it too, to slide only when the task goes.
     func hideUntilWeek(of task: ChecklistTask) -> DayKey? {
-        guard task.mode != .oneTime, !task.isCompleted, task.dateRepeat != nil, let date = task.expiresOn else { return nil }
+        guard task.mode != .oneTime, !task.isCompleted, let date = task.expiresOn,
+              task.dateRepeat != nil || task.dateRepeatShows == .weekOf else { return nil }
         let thisWeek = weekOfDate(today)
         return max(task.comesBack(before: date).map { weekOfDate($0) } ?? thisWeek, thisWeek)
     }
@@ -3216,8 +3246,12 @@ final class ChecklistStore {
             let week = weekAsItWillBe(startingOn: start, &memo, lines: lines)
             for category in week.categories {
                 for task in category.tasks {
-                    guard let time = task.usedTime, let before = task.alertMinutesBefore,
-                          let moment = alertMoment(of: task, on: day, inWeekStarting: start), moment > now, moment < horizon else { continue }
+                    // A Custom… alert is the loop below's; a days task's daily one, once that has
+                    // gone by, this one's, at its time (`alertMoment`).
+                    guard let time = task.usedTime, let before = task.alertMinutesBefore ?? (task.alertAt != nil ? 0 : nil),
+                          let moment = alertMoment(of: task, on: day, inWeekStarting: start), moment > now, moment < horizon,
+                          task.alertAt.map({ $0.day < day && calendar.isDate(moment, inSameDayAs: day.date(in: calendar)) }) ?? true
+                    else { continue }
                     let line = lines.first(of: task.id)
                     let id = "\(line)|\(day)"
                     guard ids.insert(id).inserted else { continue }
@@ -3322,12 +3356,18 @@ final class ChecklistStore {
     /// alerts that day (`ChecklistTask.alertsOn`). The row's bell jingles from it too.
     func alertMoment(of task: ChecklistTask, on day: DayKey, inWeekStarting start: DayKey) -> Date? {
         // Custom…: its own moment, from its day on.
+        // A days task's daily alert comes back once its Custom… moment has gone by (JB's OK on
+        // decision 6, the logic test of 2026-12-16: a one-off Custom… alert on "study for cfp
+        // every week night at 9pm", once spent, left it never alerting again), at its time.
+        var spentCustom = false
         if let custom = task.alertAt {
             guard task.usedTime != nil, custom.day <= day else { return nil }
-            return calendar.date(bySettingHour: custom.minute / 60, minute: custom.minute % 60, second: 0, of: custom.day.date(in: calendar))
+            let moment = calendar.date(bySettingHour: custom.minute / 60, minute: custom.minute % 60, second: 0, of: custom.day.date(in: calendar))
+            guard task.isDaysTask, let moment, moment <= now(), custom.day < day else { return moment }
+            spentCustom = true
         }
         guard task.alertsOn(day, inWeekStarting: start, firstWeekday: firstWeekday),
-              let time = task.usedTime, let before = task.alertMinutesBefore,
+              let time = task.usedTime, let before = spentCustom ? 0 : task.alertMinutesBefore,
               let at = calendar.date(bySettingHour: time / 60, minute: time % 60, second: 0, of: day.date(in: calendar)) else { return nil }
         // A day or a week before by the calendar, at the same clock time: in minutes, a week
         // before across a daylight-saving change came an hour off.
@@ -3400,9 +3440,14 @@ final class ChecklistStore {
     @discardableResult
     func completeFromAlert(line: UUID, day: DayKey) -> Bool {
         let week = weekStartDay(containing: day.date(in: calendar))
-        guard persistenceError == nil, week == weekStartDay(containing: now()) else { return false }
+        let thisWeek = weekStartDay(containing: now())
+        // An alert from an earlier week checks off a Carry Over task's copy here, the same task
+        // still to do (the 2026-12-16 review: Sunday night's Mark Done, tapped Monday, did
+        // nothing and the notification went); a Repeating one's is a new week's, left alone.
+        let isOld = week < thisWeek
+        guard persistenceError == nil, week == thisWeek || isOld else { return false }
         let shown = selectedDate
-        let elsewhere = weekStartDay(containing: shown) != week
+        let elsewhere = weekStartDay(containing: shown) != thisWeek
         if elsewhere { navigateToDate(now()) }
         defer { if elsewhere { navigateToDate(shown) } }
         let lines = TaskLines(weeks)
@@ -3410,7 +3455,7 @@ final class ChecklistStore {
         guard let current = selectedWeek else { return false }
         for category in current.categories {
             if let task = category.tasks.first(where: { !$0.isCompleted && lines.first(of: $0.id) == line }) {
-                guard task.taskType == .checkbox else { return false }
+                guard task.taskType == .checkbox, !isOld || task.mode == .carryOver else { return false }
                 toggleTask(categoryID: category.id, taskID: task.id)
                 return true
             }

@@ -171,10 +171,15 @@ struct NewTaskPanelDaysTests {
     }
 
     @Test("No days of its own: the Day row is the task's day, as before", arguments: [
-        "study for cfp every day at 9pm", "Dentist thu", "Run 15 miles a week", "call mom every week",
+        "Dentist thu", "Run 15 miles a week", "call mom every week",
     ])
     func noPlan(_ typed: String) {
         #expect(preset(typed) == nil, "\(typed)")
+    }
+
+    @Test("Every day: all seven, so a tap takes one out (JB, 2026-12-17)")
+    func everyDay() {
+        #expect(preset("study for cfp every day at 9pm") == Array(1...7))
     }
 
     @Test("Days picked win; Any takes them away; a type picked is no days task")

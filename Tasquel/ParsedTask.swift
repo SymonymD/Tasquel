@@ -183,6 +183,7 @@ extension ChecklistStore {
         var parsed = parsed
         if parsed.lastDay == nil, let day = parsed.day, (1...7).contains(day), parsed.mode != .repeating,
            parsed.type != .goal, parsed.dateRepeat == nil, let shown = selectedWeek?.startDay {
+            let saidWeek = parsed.dayWeek  // "tomorrow" on a Sunday: next week's, as said
             let date = dayDate(day, inWeekStarting: parsed.dayWeek ?? shown)
             parsed.lastDay = date
             parsed.lastDayIsWeek = false
@@ -190,6 +191,15 @@ extension ChecklistStore {
             // "tomorrow" typed while next week shows: this week's, the screen going back with it.
             if weekOfDate(date) < shown { parsed.dateWeek = weekOfDate(date) }
             parsed.dateIsDay = true
+            // A day gone by, typed with no mode picked, stays here like a picked one, carrying over
+            // until next week's date (JB's pick 4a, the logic test of 2026-12-16: "send acme
+            // invoice monday" typed on a Wednesday went to next week with the pop-up, Monday picked
+            // in the options stayed). A typed day alone reads One-Time; not in a Just this week card.
+            let thisWeekOnly = selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true
+            if parsed.mode == .oneTime, !parsed.keepsMode, !thisWeekOnly, saidWeek == nil,
+               weekOfDate(date) > shown {
+                parsed.mode = .carryOver
+            }
         }
         let title = parsed.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, weekStart == nil || selectedWeek?.startDay == weekStart else { return nil }
@@ -232,13 +242,22 @@ extension ChecklistStore {
             if task.mode == .repeating && task.dateRepeat == .everyDays && task.dateRepeatWeek == 7 {
                 task.dayOfWeek = calendar.component(.weekday, from: lastDay.date(in: calendar))
             }
-            // Hide Until picked in the calendar: as answered on the task.
-            if let shows = parsed.dateRepeatShows, let repeats = task.dateRepeat,
-               RepeatShows.choices(for: repeats, week: task.dateRepeatWeek).contains(shows) {
+            // Hide Until picked in the options or the calendar: as answered on the task (Week Of
+            // on a date that doesn't repeat too).
+            if let shows = parsed.dateRepeatShows,
+               RepeatShows.choices(forDate: task.dateRepeat, week: task.dateRepeatWeek).contains(shows) {
                 task.dateRepeatShows = shows
             }
             let hiddenUntil = task.dateRepeatShows == nil ? nil
                 : hideUntilWeek(of: task).flatMap { week in start.flatMap { week > $0 ? week : nil } }
+            // A goal with a deadline after this week, One-Time only by its words, works toward it
+            // from now: Carry Over until its date, its total kept week to week (JB's pick 5a, the
+            // logic test of 2026-12-16: "Save $500 by dec 15" went into December's week).
+            if task.mode == .oneTime, task.taskType == .goal, !parsed.keepsMode, let start,
+               lastDay > start.adding(days: 6),
+               selectedWeek?.categories.first(where: { $0.id == categoryID })?.isThisWeekOnly != true {
+                task.mode = .carryOver
+            }
             if task.mode == .oneTime, let start, lastDay > start.adding(days: 6) {
                 let week = weekOfDate(lastDay)
                 datesWeek = week
@@ -261,10 +280,6 @@ extension ChecklistStore {
                 }
             }
         }
-        // Every Month or Every Year (not One-Time, whose dates go into their own weeks): its line
-        // asks when its dates show (Hide Until), until it's answered.
-        if task.dateRepeatShows == nil,
-           ChecklistTask.newlyAsksHideUntil(task.dateRepeat, week: task.dateRepeatWeek, had: nil, mode: task.mode) { task.asksHideUntil = true }
         switch parsed.type {
         case .goal:
             // The unit is kept even without an amount, ready for the target to be typed.
@@ -304,7 +319,6 @@ extension ChecklistStore {
             // task's does.
             task.mode = .carryOver
             task.dayOfWeek = nil
-            task.asksHideUntil = ChecklistTask.newlyAsksHideUntil(task.dateRepeat, week: task.dateRepeatWeek, had: nil, mode: .carryOver) ? true : nil
         } else if let earlierWeek, let name = selectedWeek?.categories.first(where: { $0.id == categoryID })?.name,
                   let id = addTask(task, toWeekStarting: earlierWeek, categoryNamed: name, onTop: true) {
             return (id, earlierWeek)
@@ -470,6 +484,24 @@ enum TaskTextHints {
             let named = task.title.replacingOccurrences(of: limitWords, with: " ", options: [.regularExpression, .caseInsensitive])
             task.title = cleanTitle(named, fallback: task.title)
         }
+        // An amount on one weekday, every week ("Twenty pushups every Monday", "run 3 miles
+        // every saturday"): that day's goal, a Day goal of the amount on that day alone, its
+        // dot there (JB, 2026-12-16: a weekly goal with Monday for its day went to next week
+        // and would read late on Tuesday: "maybe that should be a day dot?"). Repeating; no day
+        // of its own, so it stays in this week.
+        // Not money ("Transfer $150 to savings every Friday" is the week's amount, put by on
+        // its day: `DayGoalTests.smartAddStudyFixes`).
+        if task.type == .goal, let target = task.goalTarget, target > 0, task.goalPeriod != .day, task.goalLimit != true,
+           let day = task.day, !lower.contains("$"), task.goalUnit.lowercased() != "dollars", namedWeekdays(amounts) == nil,
+           lower.range(of: #"\b(?:every|each)\s+(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*s?\b|\b(?:sun|mon|tues|wednes|thurs|fri|satur)days\b"#,
+                       options: .regularExpression) != nil {
+            task.goalPeriod = .day
+            task.goalDays = 1
+            task.goalWeekdays = [day]
+            task.goalStep = nil
+            task.mode = .repeating
+            task.day = nil
+        }
         // "Groceries: milk, eggs, bread": a list, unless the parser already found its items.
         if task.type != .goal || task.goalTarget == nil, task.items.isEmpty, let list {
             task.type = .list
@@ -564,7 +596,9 @@ enum TaskTextHints {
     /// The title without an amount (a pattern), and what's left cleaned up. "Do 50 pushups"
     /// is better titled "Pushups" than "Do".
     private static func title(_ title: String, without phrase: String, unit: String) -> String {
-        let stripped = title.replacingOccurrences(of: phrase, with: " ", options: [.regularExpression, .caseInsensitive])
+        // An "of" after the amount goes with it ("Drink 48oz of water every day" was "Drink of
+        // water", JB, 2026-12-17; "Drink 8 glasses of water a day" is "Drink water").
+        let stripped = title.replacingOccurrences(of: "(?:" + phrase + #")(?:\s+of\b)?"#, with: " ", options: [.regularExpression, .caseInsensitive])
         // Nothing but the amount: it's named for what's counted ("49 pull-ups a week" is
         // "Pull-ups"; it kept all the words, the goals study, 2026-11-23).
         if !unit.isEmpty, stripped.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).isEmpty {
@@ -1008,6 +1042,16 @@ enum TaskTextHints {
             options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    /// A list with no items for words holding a date is a checkbox, unless a list word or a
+    /// colon says list ("Packing list friday" stays one): the date's words leave the name
+    /// before the model reads it, so the name's plural alone made one (`soundsLikeAList`).
+    static func noEmptyListForADate(_ task: ParsedTask, typed: String) -> ParsedTask {
+        guard task.type == .list, task.items.isEmpty, !typed.contains(":"), !mentionsAList(typed.lowercased()) else { return task }
+        var task = task
+        task.type = .checkbox
+        return task
+    }
+
     /// A list word: "list", "groceries", "packing", "supplies"…
     private static func mentionsAList(_ text: String) -> Bool {
         text.contains(#/\b(list|lists|groceries|grocery|shopping|packing|pack|to-?dos?|items|supplies|ingredients|checklist)\b/#)
@@ -1041,11 +1085,15 @@ enum TaskTextHints {
         text.replacingOccurrences(of: labelNumber, with: " ", options: [.regularExpression, .caseInsensitive])
     }
 
-    /// A time of day: "10am", "3:30pm", "7 AM", "7 a.m.", "at 4", "at 7:30", "@ 6", "7p", and
+    /// A time of day: "10am", "3:30pm", "7 AM", "7 a.m.", "at 4", "at 7:30", "@ 6", "7p", a
+    /// 24-hour clock's "friday 21:00" (13–23, or a leading zero, right after a day: the
+    /// 2026-12-16 review, "Call mom friday 21:00"; not "10:30" alone, a morning or a night, nor
+    /// a time, a verse or a score, "Luke 15:11", "score 14:12", "Plank 01:30") or "07:15"
+    /// (06–09 with its zero, ending the words: "Train 07:15"), and
     /// a range with am or pm at either end: "7p-7a", "9-5pm", "7:30a-3:30p" (Tom's shifts, the
     /// 2026-12-01 study: "Shift Wed 7p-7a" got no day). Not "at 24 hour…" or "at 5 km": a unit
     /// after it is an amount's; not "3-5" alone, which may be pages or chapters.
-    private static let timeOfDay = #"(?:\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)?|\b\d{1,2}(?::\d{2})?\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)|(?:\bat|@)\s*\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?|\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}(?::\d{2})?[ap])(?![a-z0-9])(?!\s*(?:x\b|times\b|min|mins\b|minutes?\b|hours?\b|hrs?\b|h\b|secs?\b|seconds?\b|%|pages?\b|miles?\b|mi\b|km\b|k\b|reps?\b|sets?\b|laps?\b|glass|cups?\b))"#
+    private static let timeOfDay = #"(?:\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)?|\b\d{1,2}(?::\d{2})?\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|a|p)|(?:\bat|@)\s*\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?|\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}(?::\d{2})?[ap]|(?<=(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|day|tomorrow|tonight|tmrw|tmr)\s)(?:0\d|1[3-9]|2[0-3]):[0-5]\d(?![:\-–—]?\d)|\b0[6-9]:[0-5]\d(?=\s*$))(?![a-z0-9])(?!\s*(?:x\b|times\b|min|mins\b|minutes?\b|hours?\b|hrs?\b|h\b|secs?\b|seconds?\b|%|pages?\b|miles?\b|mi\b|km\b|k\b|reps?\b|sets?\b|laps?\b|glass|cups?\b))"#
 
     /// Where words that end the text may still have a time after them ("Call mom Sunday",
     /// "Dentist Thursday 3 PM", "Stretch daily at 6:30am"): only the words go from the name,
@@ -1068,7 +1116,8 @@ enum TaskTextHints {
         if let meridiem = clock.3?.lowercased() {
             let pm = meridiem.hasPrefix("p")
             hour = hour == 12 ? (pm ? 12 : 0) : (pm && hour < 12 ? hour + 12 : hour)
-        } else if (1...6).contains(hour) {
+        } else if (1...6).contains(hour), !clock.1.hasPrefix("0") {
+            // "at 5" is 5 PM; "05:30" written with its zero is a 24-hour clock's 5:30 AM.
             hour += 12
         }
         return (hour * 60 + minute, phrase)

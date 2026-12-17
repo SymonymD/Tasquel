@@ -200,6 +200,11 @@ struct TypedDate: Equatable {
         // done, not paying by check.
         let notPaying = #"^\s*(double[\s-]?)?check\b|\b(to|and|then)\s+check\b|\b(review|re-?verify|verify|switch|change|skip|pause|compare|kill|stop|downgrade|upgrade|unsub|resubscribe|restart|reactivate)\b|\bget\b.*\bback\b"#
         if lower.range(of: notPaying, options: .regularExpression) != nil { return false }
+        // Putting money by for it: a savings goal, not the bill ("Save $1,200 for rent by dec 1",
+        // Kofi, the logic test of 2026-12-16: it was a monthly rent bill with nowhere to log what
+        // was saved). `isPriceOrTimeSpan` says the same of a deal's price.
+        let saving = #"\b(save|saving|raise|earn|put\s+(aside|away|by)|set\s+aside)\b"#
+        if lower.range(of: saving, options: .regularExpression) != nil { return false }
         let bill = #"\b(bills?|mortgage|premiums?|subscriptions?|tuition|utilities|car\s+(payment|note)|loan\s+payment|student\s+loans?|credit\s+card(\s+payment)?|membership\s+(fee|dues)|hoa|netflix|spotify|hulu|disney\+?|hbo|icloud|phone\s+plan)\b"#
         let rent = #"\brent\b(?!\s+(a|an|the|out|some|two|one|our|my|bikes?|cars?|kayaks?|movies?|skis?)\b)(?!al)"#
         let paid = #"\bpay\s+(the\s+|my\s+|our\s+)?(electric(ity)?|water|gas|internet|cable|phone|cell|insurance|car|loan|rent|utilities|mortgage|card)\b"#
@@ -453,7 +458,9 @@ struct TypedDate: Equatable {
     /// "12/15", "12-15-2026", "15.12.", "Dec 3", "December 15th": not a time, a weekday or
     /// a word like "tomorrow".
     static func isWrittenOutDate(_ phrase: String) -> Bool {
-        if phrase.range(of: #"\d{1,4}\s*[/.\-]\s*\d{1,2}"#, options: .regularExpression) != nil { return true }
+        // Not a clock's minutes beside a dash ("13:00-21:00": the regression review, 2026-12-16,
+        // read as a date from the real now, the times gone from the name).
+        if phrase.range(of: #"(?<![:\d])\d{1,4}\s*[/.\-]\s*\d{1,2}(?![:\d])"#, options: .regularExpression) != nil { return true }
         let month = #"(?i)\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"#
         return phrase.range(of: month, options: .regularExpression) != nil
             && phrase.range(of: #"\d"#, options: .regularExpression) != nil

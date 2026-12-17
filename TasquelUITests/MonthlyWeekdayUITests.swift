@@ -2,10 +2,9 @@ import XCTest
 
 /// Every Month on its weekday and Hide Until on screen (2026-12-10, the design in
 /// `docs/plans/2026-12-09-monthly-weekday-design.md`): Smart Add's "cut hair first saturday of
-/// every month" asks Hide Until in a pop-up with no Cancel (the user, 2026-12-10: "a popup that
-/// the user can't just skip or ignore"; a line under the name before); 1 Week Before slides the
-/// row away into the week before its date, with no moved pop-up (the user: "a quick 'moving'
-/// animation"), Don't Hide keeps it; the pop-up waits for the date's calendar to go; the date's
+/// every month" asks nothing: Hide Until is a line in its type and mode menu (JB, 2026-12-16;
+/// a pop-up from 2026-12-10); 1 Week Before there slides the row away into the week before its
+/// date, with no moved pop-up (the user: "a quick 'moving' animation"), Don't Hide keeps it; the date's
 /// Repeat menu offers the weekday ("Every Month (on the 2nd Saturday)") and
 /// keeps it as the date changes; and the menu and Reminder stay on one line on an SE.
 /// Today is Thursday, Dec 10, 2026; weeks start on Monday.
@@ -43,26 +42,34 @@ final class MonthlyWeekdayUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
     }
 
-    /// Hide Until's pop-up for `name`.
+    /// Picks `choice` on Hide Until's line in `name`'s type and mode menu.
     @MainActor
-    private func hideUntilAlert(_ name: String) -> XCUIElement {
-        app.alerts["Hide “\(name)” Until…"]
+    private func pickHideUntil(_ choice: String, for name: String) {
+        optionsButton(for: name).tap()
+        let line = app.buttons["Hide Until"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 3), "Hide Until's line")
+        line.tap()
+        let item = app.buttons[choice].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 3), choice)
+        item.tap()
+        Thread.sleep(forTimeInterval: 0.6)
+        closePopover()
     }
 
     /// Smart Add of "cut hair first saturday of every month" in Errands: "cut hair Saturday" (its
     /// weekday stays in the name, 2026-12-11), Sat, Jan 2, Every Month on its 1st Saturday,
-    /// carrying over here; Hide Until asks, left up.
+    /// carrying over here; nothing asks.
     @MainActor
-    @discardableResult
-    private func smartAddCutHair() -> XCUIElement {
+    private func smartAddCutHair() {
         openErrands()
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText("cut hair first saturday of every month")
         app.smartAdd()
-        let alert = hideUntilAlert("cut hair Saturday")
-        XCTAssertTrue(alert.waitForExistence(timeout: 8), "Hide Until asks")
-        return alert
+        XCTAssertTrue(app.staticTexts["cut hair Saturday"].waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "no pop-up")
+        closeKeyboard()
     }
 
     /// The type and mode button on `name`'s line: the one level with its name (every task's
@@ -91,27 +98,52 @@ final class MonthlyWeekdayUITests: XCTestCase {
     }
 
     @MainActor
-    func testHideUntilAsksAfterSmartAdd() throws {
-        let alert = smartAddCutHair()
-        XCTAssertTrue(alert.staticTexts["Sat, Jan 2, then every 1st Saturday."].exists, "its date and repeat")
-        XCTAssertTrue(alert.buttons["1 Week Before"].exists)
-        XCTAssertTrue(alert.buttons["Don't Hide"].exists)
-        XCTAssertFalse(alert.buttons["1 Month Before"].exists, "Every Month: no month before")
-        XCTAssertFalse(alert.buttons["Cancel"].exists, "no Cancel: it's answered")
-        XCTAssertEqual(alert.buttons.count, 2)
-        keepShot("Hide Until pop-up")
+    func testHideUntilInTheOptions() throws {
+        smartAddCutHair()
+        optionsButton(for: "cut hair Saturday").tap()
+        let line = app.buttons["Hide Until"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 3), "Hide Until's line")
+        XCTAssertEqual(line.value as? String, "1 Week Before", "none picked: Every Month's later dates come a week before")
+        XCTAssertTrue(app.staticTexts["cut hair Saturday"].exists, "its first date stays")
+        keepShot("Hide Until line")
+        line.tap()
+        XCTAssertTrue(app.buttons["1 Week Before"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Don't Hide"].exists)
+        XCTAssertFalse(app.buttons["1 Month Before"].exists, "Every Month: no month before")
+        keepShot("Hide Until menu")
+    }
+
+    /// A date that doesn't repeat, after this week, on a Carry Over task: Week Of and Don't Hide.
+    @MainActor
+    func testHideUntilForADateThatDoesntRepeat() throws {
+        openErrands()
+        let field = app.addTaskField
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Vet visit until may 15")
+        app.smartAdd()
+        XCTAssertTrue(app.staticTexts["Vet visit"].waitForExistence(timeout: 8))
+        closeKeyboard()
+        pickHideUntil("Week of May 10", for: "Vet visit")
+        XCTAssertTrue(app.staticTexts["Vet visit"].waitForNonExistence(timeout: 4), "hidden until May")
     }
 
     @MainActor
     func testWeekBeforeSlidesItAway() throws {
-        let alert = smartAddCutHair()
-        alert.buttons["1 Week Before"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 2))
-        let name = app.staticTexts["cut hair Saturday"]
-        XCTAssertTrue(name.waitForNonExistence(timeout: 3), "the row slides away")
-        // In its place, "Moved to the week of Dec 21" for 3 seconds (the user, 2026-12-11).
+        smartAddCutHair()
+        optionsButton(for: "cut hair Saturday").tap()
+        let line = app.buttons["Hide Until"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 3))
+        line.tap()
+        let weekBefore = app.buttons["1 Week Before"].firstMatch
+        XCTAssertTrue(weekBefore.waitForExistence(timeout: 3))
+        weekBefore.tap()
+        // The options close, the row slides away, and in its place "Moved to the week of Dec 21"
+        // for 3 seconds (the user, 2026-12-11). Looked for at once: the menu's tap can take
+        // seconds to land, and the note's 3 s pass meanwhile.
         let moved = app.descendants(matching: .any)["Moved cut hair Saturday"]
-        XCTAssertTrue(moved.waitForExistence(timeout: 2), "a note in its place")
+        XCTAssertTrue(moved.waitForExistence(timeout: 10), "a note in its place")
+        let name = app.staticTexts["cut hair Saturday"]
+        XCTAssertFalse(name.exists, "the row slid away")
         XCTAssertEqual(moved.label, "cut hair Saturday, moved to the week of Dec 21")
         XCTAssertTrue(moved.waitForNonExistence(timeout: 6), "gone after 3 seconds")
         closeKeyboard()
@@ -130,13 +162,9 @@ final class MonthlyWeekdayUITests: XCTestCase {
 
     @MainActor
     func testDontHideKeepsIt() throws {
-        let alert = smartAddCutHair()
-        alert.buttons["Don't Hide"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 2))
-        closeKeyboard()
+        smartAddCutHair()
+        pickHideUntil("Don't Hide", for: "cut hair Saturday")
         XCTAssertTrue(app.staticTexts["cut hair Saturday"].exists, "it stays")
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertFalse(app.alerts.firstMatch.exists, "answered: it doesn't ask again")
 
         // Ahead, in the week of Jan 4, Feb 6's is shown with its type and mode button (the
         // user, 2026-12-11: it was missing).
@@ -200,10 +228,10 @@ final class MonthlyWeekdayUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Haircut"].waitForExistence(timeout: 4), "in the week of its date")
     }
 
-    /// The add row: Set asks whether to hide a Repeating task's Every Week date in a later week
-    /// (the user, 2026-12-13: "when I hit 'set' there was no pop up to hide").
+    /// The add row: Set asks nothing (JB, 2026-12-16: no Hide Until pop-ups); a Repeating task's
+    /// Every Week date in a later week stays here until Week Of is picked.
     @MainActor
-    func testSetAsksToHideUntilTheDatesWeek() throws {
+    func testSetAsksNothing() throws {
         openErrands()
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))
@@ -217,11 +245,13 @@ final class MonthlyWeekdayUITests: XCTestCase {
         XCTAssertTrue(sunday.waitForExistence(timeout: 3))
         sunday.tap()
         app.buttons["Set"].tap()
-        let hide = app.buttons["Hide Until Week of Dec 14"]
-        XCTAssertTrue(hide.waitForExistence(timeout: 3), "Set asks")
-        XCTAssertTrue(app.buttons["Don't Hide"].exists)
-        keepShot("Hide question")
-        hide.tap()
+        XCTAssertFalse(app.buttons["Hide Until Week of Dec 14"].waitForExistence(timeout: 2), "Set asks nothing")
+        let line = app.buttons["Hide Until"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 3), "the options' line instead")
+        line.tap()
+        let weekOf = app.buttons["Week of Dec 14"].firstMatch
+        XCTAssertTrue(weekOf.waitForExistence(timeout: 3))
+        weekOf.tap()
         let add = app.buttons["Add Task"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 3))
         add.tap()
@@ -255,15 +285,9 @@ final class MonthlyWeekdayUITests: XCTestCase {
         app.buttons["Set"].tap()
         // Back on the options: the hint says it too.
         XCTAssertTrue(app.staticTexts["Sat, Dec 12, then every month on the second Saturday"].waitForExistence(timeout: 3), "the options' hint")
-        Thread.sleep(forTimeInterval: 1)
-        XCTAssertFalse(hideUntilAlert("Book club").exists, "Hide Until waits for the options to go")
         closePopover()
-        // Every Month newly given: Hide Until asks once the options have gone. A week before
-        // Dec 12 is this week: 1 Week Before keeps it here.
-        let alert = hideUntilAlert("Book club")
-        XCTAssertTrue(alert.waitForExistence(timeout: 4), "Every Month newly given: it asks")
-        alert.buttons["1 Week Before"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "nothing asks")
 
         XCTAssertTrue(app.buttons["Task options: Checkbox, Carry Over, every month on the second Saturday"].waitForExistence(timeout: 3))
         let name = app.descendants(matching: .any)
@@ -314,10 +338,7 @@ final class MonthlyWeekdayUITests: XCTestCase {
         yearly.tap()
         app.buttons["Set"].tap()
         closePopover()
-        let alert = hideUntilAlert("Book club")
-        XCTAssertTrue(alert.waitForExistence(timeout: 4), "Every Year newly given: it asks")
-        alert.buttons["1 Month Before"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 2), "answered")
+        pickHideUntil("1 Month Before", for: "Book club")
         let name = app.staticTexts["Book club"]
         XCTAssertTrue(name.exists, "Dec 1 has gone by: it stays")
 
@@ -351,12 +372,11 @@ final class MonthlyWeekdayUITests: XCTestCase {
         app.launchArguments += ["-demoAppearance", "retro"]
         app.launch()
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
-        let alert = smartAddCutHair()
-        XCTAssertTrue(alert.buttons["Don't Hide"].exists)
-        keepShot("Retro Hide Until pop-up")
-        alert.buttons["Don't Hide"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 2))
-        closeKeyboard()
+        smartAddCutHair()
+        optionsButton(for: "cut hair Saturday").tap()
+        XCTAssertTrue(app.buttons["Hide Until"].firstMatch.waitForExistence(timeout: 3))
+        keepShot("Retro Hide Until line")
+        closePopover()
 
         let field = app.addTaskField
         XCTAssertTrue(field.waitForExistence(timeout: 3))

@@ -68,13 +68,6 @@ struct ContentView: View {
     @State private var showStartFreshConfirmation = false
     /// While the keyboard is up, the bottom bar turns into a Done button.
     @State private var isKeyboardVisible = false
-    /// Hide Until's pop-up (`hideUntilAsker`): the question last asked (kept while the pop-up goes,
-    /// so its words don't change under it), whether it's up, tasks answered whose store change
-    /// waits for their row's slide, and a wait for whatever else is on screen to go.
-    @State private var hideUntilAsk: HideUntilQuestion?
-    @State private var isAskingHideUntil = false
-    @State private var hideUntilAnswered: Set<UUID> = []
-    @State private var isWaitingToAskHideUntil = false
     private var isSheetPresented: Bool {
         showSettings || showAddCategory || showDatePicker || showOnboarding || showLastWeek || whatsNewFromButton != nil
     }
@@ -571,7 +564,6 @@ struct ContentView: View {
             addedElsewhereFollower
             columnsFollower
             schemeFollower
-            hideUntilAsker
         }
         // Midnight (or a time zone change) while the app is open.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
@@ -584,62 +576,6 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(store.saveError ?? "")
-        }
-        // Hide Until, asked in a pop-up with no Cancel: every Every Month or Every Year task in a
-        // mode that keeps it here is answered (the user, 2026-12-10: "a popup that the user can't
-        // just skip or ignore"; it was a line under the name). Its title says what it's for, the
-        // message the task's date and repeat, a button each choice.
-        .alert(Text(hideUntilAsk.map { "Hide “\($0.title)” Until…" } ?? ""), isPresented: $isAskingHideUntil,
-               presenting: hideUntilAsk) { question in
-            ForEach(question.choices, id: \.self) { shows in
-                Button(shows.label) { answerHideUntil(question, shows) }
-            }
-        } message: { question in
-            Text("\(question.when).")
-        }
-    }
-
-    /// Asks Hide Until (`ChecklistStore.hideUntilQuestion`) for the week on screen once nothing
-    /// else is: no sheet, popover or other pop-up presented (a task's calendar, whose Set gave the
-    /// repeat, is still going down), the week's drop-down shut, the app open. Looked at again
-    /// every half second while something's in the way, and whenever the question changes, a sheet
-    /// closes or the app comes back, so it's asked again on each open until it's answered.
-    private var hideUntilAsker: some View {
-        Color.clear
-            .onChange(of: store.hideUntilQuestion?.taskID, initial: true) { askHideUntilWhenCalm() }
-            .onChange(of: isSheetPresented) { askHideUntilWhenCalm() }
-            .onChange(of: showWeekPanel) { askHideUntilWhenCalm() }
-            .onChange(of: scenePhase) { askHideUntilWhenCalm() }
-    }
-
-    private func askHideUntilWhenCalm() {
-        guard !isAskingHideUntil, !isWaitingToAskHideUntil, store.persistenceError == nil,
-              let question = store.hideUntilQuestion, !hideUntilAnswered.contains(question.taskID) else { return }
-        let presenting = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows).contains { $0.rootViewController?.presentedViewController != nil }
-        guard scenePhase == .active, !presenting, !isSheetPresented, !showWeekPanel else {
-            isWaitingToAskHideUntil = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                isWaitingToAskHideUntil = false
-                askHideUntilWhenCalm()
-            }
-            return
-        }
-        hideUntilAsk = question
-        isAskingHideUntil = true
-    }
-
-    /// The pop-up's answer. Where the task's row is on screen it slides away first (its own
-    /// `answerHideUntil`, a moment on, once the pop-up has gone); else the store takes it now.
-    private func answerHideUntil(_ question: HideUntilQuestion, _ shows: RepeatShows) {
-        hideUntilAnswered.insert(question.taskID)
-        if let row = store.hideUntilRows[question.taskID] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { row.answer(shows) }
-            return
-        }
-        let moved = store.setHideUntil(categoryID: question.categoryID, taskID: question.taskID, shows)
-        if moved, let week = store.weeks.first(where: { $0.categories.contains { $0.tasks.contains { $0.id == question.taskID } } }) {
-            AccessibilityNotification.Announcement("\(question.title) moved to \(store.weekPhrase(week.startDay))").post()
         }
     }
 

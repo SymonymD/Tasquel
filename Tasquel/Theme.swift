@@ -205,6 +205,26 @@ enum Theme {
         case .seasonal: season.pastDay.color
         }
     }
+    /// Words in the accent on the new task field's bar (Done, ✨ Smart Add): the system blue was
+    /// 2.6:1 on the bar's gray in light mode, 2.1:1 on the lit capsule (the 2026-12-16 review).
+    /// In light mode the deeper blue small words already take, in dark mode a lighter blue;
+    /// Seasonal its past day's tone, made for words; Retro its bright color.
+    static func barText(_ m: AppearanceMode, rc: RetroColor = .green) -> Color {
+        switch m {
+        case .system, .light: barTextFollowingScheme
+        case .dark: Color(barTextDark)
+        case .retro: accent(m, rc: rc)
+        case .seasonal: season.pastDay.color
+        }
+    }
+    /// #5AA9FF: about 7:1 on the dark keyboard's bar.
+    static let barTextDark = UIColor(red: 0x5A / 255.0, green: 0xA9 / 255.0, blue: 1, alpha: 1)
+    /// Made once, so it compares equal from one redraw to the next.
+    private static let barTextFollowingScheme = Color(UIColor { $0.userInterfaceStyle == .dark ? barTextDark : barTextLight })
+    /// #004BB3: the light keyboard's bar is gray, not white (#0060DF measured 4.1:1 on it, and
+    /// 3.6:1 on lit Smart Add's tint: the accessibility reviewer's test, 2026-12-17); about 5.5:1
+    /// and 5:1 there.
+    static let barTextLight = UIColor(red: 0, green: 0x4B / 255.0, blue: 0xB3 / 255.0, alpha: 1)
     /// #0060DF: 5.6:1 on white.
     static let pastDayDateLight = UIColor(red: 0, green: 0x60 / 255.0, blue: 0xDF / 255.0, alpha: 1)
     /// Words and icons on a filled accent (a button, a picked day): dark where the accent is

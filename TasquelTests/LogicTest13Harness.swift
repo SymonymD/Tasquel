@@ -232,7 +232,11 @@ extension LogicPhone {
                 }
             } else {
                 // A snooze of a Custom… alert (`alertAt`) has no minutes before: it's the task's too.
-                fail(task.timeOfDay != nil && (task.alertMinutesBefore != nil || (alert.id.hasPrefix("snooze|") && task.alertAt != nil)),
+                // A days task's daily alert comes back once its Custom… has gone by (decision 6,
+                // 2026-12-16), at its time, on a day after the Custom… one.
+                let daysAfterCustom = task.isDaysTask && task.alertAt.map { $0.day < alert.day } == true
+                fail(task.timeOfDay != nil && (task.alertMinutesBefore != nil || daysAfterCustom
+                                               || (alert.id.hasPrefix("snooze|") && task.alertAt != nil)),
                      "\(what), though the task there has no time or alert")
             }
             // A snooze past a task's date comes while it's unfinished, unless it repeats (JB, 2026-12-13);
@@ -465,7 +469,12 @@ extension LogicPhone {
                ["min", "mins", "minute", "minutes", "hr", "hrs", "hour", "hours", "h", "m"].contains(word) { continue }
             if task.mode == .repeating || task.dateRepeat != nil || task.taskType == .goal, Self.repeatWords.contains(word) { continue }
             // A Day goal's planned days ("weekdays", "weekends"; CLAUDE.md: Smart Add's day lists).
-            if task.isDayGoal, ["weekdays", "weekday", "weekends", "weekend", "daily"].contains(word) { continue }
+            if task.isDayGoal, ["weekdays", "weekday", "weekends", "weekend", "daily",
+                                "weeknights", "weeknight", "weeknightly"].contains(word) { continue }
+            // "week night(s)", "week day(s)" (`TaskTextHints.weekdayWords`, 2026-12-16) and "a day",
+            // "per day" (a Day goal's period): the 2026-12-16 logic test counted these as lost.
+            if task.isDayGoal, ["night", "nights", "day", "days"].contains(word),
+               typed.lowercased().range(of: #"\b(week\s+(nights?|days?)|(a|per|each|every)\s+day)\b"#, options: .regularExpression) != nil { continue }
             // "every day" / "each day": a Day goal's days ("Every day", `daysTaskWords`; Priya's
             // "foam roll every day", 2026-12-12).
             if task.isDayGoal, word == "day",

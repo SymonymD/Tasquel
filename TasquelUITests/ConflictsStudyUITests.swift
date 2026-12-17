@@ -38,8 +38,8 @@ final class ConflictsStudyUITests: XCTestCase {
 
     /// Three dated lines typed one after another (all four testers lost every date but the
     /// last, 2026-11-25, when the note offered them): each is dated at once (since 2026-12-10,
-    /// "just.. set the date for the user"), out of its name; the bill monthly, which asks Hide
-    /// Until in a pop-up as it's added (answered Don't Hide, so it stays here); Coming Up then
+    /// "just.. set the date for the user"), out of its name; the bill monthly, staying here
+    /// (Hide Until is in its options, none picked); Coming Up then
     /// lists the dates ahead, and a tap goes to one's week.
     @MainActor
     func testDatesTypedInARowAreSet() throws {
@@ -52,13 +52,7 @@ final class ConflictsStudyUITests: XCTestCase {
         for line in ["Cardiologist Dec 10", "pay electric bill dec 29th", "Dentist Dec 22"] {
             app.openAddTaskField().typeText(line + "\n")
             Thread.sleep(forTimeInterval: 3)  // Smart Add's rules take 2 s
-            let ask = app.alerts["Hide “pay electric bill” Until…"]
-            if line.contains("bill") {
-                XCTAssertTrue(ask.waitForExistence(timeout: 3), "a bill is every month: Hide Until asks")
-                ask.buttons["Don't Hide"].tap()
-                XCTAssertTrue(ask.waitForNonExistence(timeout: 2))
-                Thread.sleep(forTimeInterval: 0.6)
-            }
+            XCTAssertFalse(app.alerts.firstMatch.exists, "nothing asks (Hide Until is in the options)")
         }
         closeKeyboard(app)
         XCTAssertFalse(setDateButtons.firstMatch.exists, "nothing offered")

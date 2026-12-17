@@ -96,6 +96,7 @@ struct LessClutterTests {
         let nextWeek = store.selectedWeek!.startDay.adding(days: 7)
         _ = store.addTask(categoryID: cardID, title: "Gym", mode: .repeating)  // so next week's card holds one
         var call = ParsedTask(title: "Call dentist", mode: .oneTime)
+        call.keepsMode = true  // One-Time picked: a day gone by sends it to next week (typed, it stays here: pick 4a, 2026-12-16).
         call.day = 2  // Monday: gone by on a Wednesday
         let placed = try #require(store.placeParsedTask(call, categoryID: cardID))
         #expect(placed.weekStart == nextWeek)

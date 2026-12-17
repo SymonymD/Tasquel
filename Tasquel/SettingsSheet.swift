@@ -365,54 +365,60 @@ struct SettingsSheet: View {
 
     // MARK: - Shared Rows
 
-    @ViewBuilder
+    /// Appearance as one row of five icons on a track, Help's tabs' look, the one chosen filled,
+    /// its name under them (JB, 2026-12-16: five rows took a lot of the screen for what most
+    /// people set once: "a 5-button selector (similar to the nav in How to Use Tasquel) using
+    /// just the icons"). Retro: outlined squares, the chosen one lit. Each icon is a button
+    /// named for its look ("Dark"), selected for VoiceOver.
     private var appearanceRows: some View {
-        ForEach(AppearanceMode.allCases, id: \.self) { mode in
-            Button {
-                store.setAppearance(mode)
-                AppIconSwitcher.update(for: mode, choice: iconChoice)
-            } label: {
-                HStack {
+        let chosen = store.appearanceMode
+        return VStack(spacing: 8) {
+            HStack(spacing: retro ? 6 : 0) {
+                ForEach(AppearanceMode.allCases, id: \.self) { mode in
+                    appearanceButton(mode, isChosen: chosen == mode)
+                }
+            }
+            .padding(retro ? 0 : 3)
+            .background {
+                if !retro { Capsule().fill(Theme.textTertiary(theme, rc: rc).opacity(0.2)) }
+            }
+            Text(retro ? "> \(chosen.label.uppercased())" + (chosen == .seasonal ? " (\(Season.current.label.uppercased()))" : "")
+                 : chosen.label + (chosen == .seasonal ? " · \(Season.current.label)" : ""))
+                .font(retro ? .system(.subheadline, design: .monospaced) : .subheadline)
+                .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+    }
+
+    private func appearanceButton(_ mode: AppearanceMode, isChosen: Bool) -> some View {
+        let accent = Theme.accent(theme, rc: rc)
+        return Button {
+            withAnimation(.snappy(duration: 0.25)) { store.setAppearance(mode) }
+            AppIconSwitcher.update(for: mode, choice: iconChoice)
+        } label: {
+            Image(systemName: mode.symbol)
+                .font(.body.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .foregroundStyle(isChosen ? (retro ? Theme.background(theme) : accent) : Theme.textSecondary(theme, rc: rc))
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background {
                     if retro {
-                        Text("> \(mode.label.uppercased())")
-                            .accessibilityLabel(mode.label)
-                            .font(Theme.bodyFont(theme))
-                            .foregroundStyle(store.appearanceMode == mode ? Theme.accent(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
-                    } else {
-                        // Color.primary, not .primary: that takes the button's blue tint.
-                        // The icon in the accent like every Settings row's (the review's B9: black).
-                        Label {
-                            Text(mode.label).foregroundStyle(Color.primary)
-                        } icon: {
-                            Image(systemName: mode.symbol).foregroundStyle(Theme.accent(theme, rc: rc))
-                        }
-                        if mode == .seasonal {
-                            // Which season it is now ("Fall"). Color.secondary: `.secondary` took
-                            // the button's blue tint.
-                            Text(Season.current.label).foregroundStyle(Color.secondary)
-                        }
-                    }
-                    Spacer()
-                    if store.appearanceMode == mode {
-                        if retro {
-                            Text("[*]")
-                                .font(.system(.subheadline, design: .monospaced).bold())
-                                .foregroundStyle(Theme.accent(theme, rc: rc))
-                        } else {
-                            Image(systemName: "checkmark").foregroundStyle(Theme.isSeasonal(theme) ? Theme.accent(theme, rc: rc) : .blue)
-                        }
+                        Rectangle().fill(isChosen ? accent : Color.clear)
+                        Rectangle().stroke(accent, lineWidth: 1)
+                    } else if isChosen {
+                        Capsule().fill(Theme.cardFill(theme, scheme: store.colorScheme ?? systemColorScheme))
+                            .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                     }
                 }
-                .padding(.vertical, 6)
-                .frame(minHeight: retro ? 44 : nil)
                 .contentShape(Rectangle())
-            }
-            // Retro's layout isn't a List: there the default button style gave each a gray fill.
-            .modifier(PlainButtonInRetro(isRetro: retro))
-            // In words, not "> RETRO, [*]"; the chosen one is selected in every theme.
-            .accessibilityLabel(mode == .seasonal ? "Seasonal, now \(Season.current.label)" : mode.label)
-            .accessibilityAddTraits(store.appearanceMode == mode ? .isSelected : [])
         }
+        .buttonStyle(.plain)
+        .frame(minHeight: 44)
+        .accessibilityLabel(mode == .seasonal ? "Seasonal, now \(Season.current.label)" : mode.label)
+        .accessibilityIdentifier(mode.label)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     /// Settings ▸ Reminders: Time Alerts (a task's alert notifies, 1.3), Date Reminders
@@ -646,7 +652,7 @@ struct SettingsSheet: View {
                     .font(retro ? .system(.caption, design: .monospaced).weight(picked ? .bold : .regular)
                                 : .caption.weight(picked ? .semibold : .regular))
                     .foregroundStyle(retro ? (picked ? Theme.accent(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
-                                           : (picked ? Color.primary : Color.secondary))
+                                           : (picked ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc)))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)

@@ -56,6 +56,7 @@ struct WeekStaysTests {
         store.setTaskPinned(categoryID: card, taskID: pinned, pinned: true)
         _ = store.addTask(categoryID: card, title: "Other", mode: .oneTime)
         var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
+        parsed.keepsMode = true  // One-Time picked: a day gone by sends it to next week (typed, it stays here: pick 4a, 2026-12-16).
         parsed.day = 2  // Monday: gone by on a Wednesday
         let placed = try #require(store.placeParsedTask(parsed, categoryID: card))
         #expect(placed.weekStart == day(9))
@@ -70,6 +71,7 @@ struct WeekStaysTests {
     func undoWhileLeaving() throws {
         let (store, _, card) = store()
         var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
+        parsed.keepsMode = true  // One-Time picked: a day gone by sends it to next week (typed, it stays here: pick 4a, 2026-12-16).
         parsed.day = 2
         let placed = try #require(store.placeParsedTask(parsed, categoryID: card))
         #expect(store.hasTask(placed.id, inWeekStarting: day(9)))
@@ -83,6 +85,7 @@ struct WeekStaysTests {
     func countdown() throws {
         let (store, _, card) = store()
         var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
+        parsed.keepsMode = true  // One-Time picked: a day gone by sends it to next week (typed, it stays here: pick 4a, 2026-12-16).
         parsed.day = 2
         let placed = try #require(store.placeParsedTask(parsed, categoryID: card))
         store.startLeavingCountdown()
@@ -96,6 +99,7 @@ struct WeekStaysTests {
     func weekChangeEndsIt() throws {
         let (store, clock, card) = store()
         var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
+        parsed.keepsMode = true  // One-Time picked: a day gone by sends it to next week (typed, it stays here: pick 4a, 2026-12-16).
         parsed.day = 2
         _ = try #require(store.placeParsedTask(parsed, categoryID: card))
         store.navigateToDate(clock.weeks(1, from: clock.now))
@@ -106,6 +110,7 @@ struct WeekStaysTests {
     func staysHere() throws {
         let (store, _, card) = store()
         var parsed = ParsedTask(title: "Call dentist", mode: .oneTime)
+        parsed.keepsMode = true  // One-Time picked: a day gone by sends it to next week (typed, it stays here: pick 4a, 2026-12-16).
         parsed.day = 6  // Friday: still to come
         _ = try #require(store.placeParsedTask(parsed, categoryID: card))
         #expect(store.leaving.isEmpty)

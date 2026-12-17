@@ -662,9 +662,10 @@ final class TheoLife {
         check("\(sc), step 9: Tue Jun 23")
         let dentist = p.pressReturn("Dentist on Monday", in: "Admin")
         check("\(sc), step 10: “Dentist on Monday” on a Tuesday")
-        expect(dentist?.weekStart == d(6, 29) && p.week.startDay == d(6, 29), "into next week, the screen following")
+        // Pick 4a (2026-12-16): a typed day gone by stays here, dated next Monday, carrying over.
+        expect(dentist?.weekStart == d(6, 22) && p.week.startDay == d(6, 22), "stays here, the screen staying")
         let dentistTask = try named("Dentist", in: "Admin")
-        expect(dentistTask.dayOfWeek == 2, "on Monday")
+        expect(dentistTask.expiresOn == d(6, 29), "dated next Monday")
         note("Dentist: “\(dentistTask.title)” \(dentistTask.mode)")
         p.viewToday()
 

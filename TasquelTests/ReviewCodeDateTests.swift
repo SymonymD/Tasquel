@@ -309,6 +309,7 @@ struct ReviewCodeWeekStartSwitchTests {
         let store = reviewStore(clock)
         let card = try #require(store.selectedWeek?.categories.first)
         var parsed = ParsedTask(title: "Gym")
+        parsed.keepsMode = true  // One-Time picked: next week's (typed, it stays here: pick 4a, 2026-12-16)
         parsed.day = 5
         let placed = try #require(store.placeParsedTask(parsed, categoryID: card.id))
         #expect(placed.weekStart == day(2026, 11, 16))

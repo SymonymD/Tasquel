@@ -129,6 +129,7 @@ struct ReviewRegressionWeekShiftTests {
         let store = regressionStore(clock, directory: directory, defaults: defaults)
         let card = try #require(store.selectedWeek?.categories.first)
         var gym = ParsedTask(title: "Gym")
+        gym.keepsMode = true  // One-Time picked: next week's (typed, it stays here: pick 4a, 2026-12-16)
         gym.day = 5  // Thursday: gone by, so next week (Nov 19)
         _ = try #require(store.placeParsedTask(gym, categoryID: card.id))
         let id = try #require(store.addTask(categoryID: card.id, title: "Dentist", mode: .oneTime))

@@ -99,6 +99,13 @@ struct SmartAddReading: Equatable {
             parsed.day = calendar.component(.weekday, from: date.date(in: calendar))
             dateWeek = Self.weekStart(of: date, firstWeekday: firstWeekday, calendar: calendar)
         }
+        // A day gone by, its mode only read from the words, stays here, Carry Over until next
+        // week's date, as `placingParsedTask` adds it (pick 4a, the logic test of 2026-12-16).
+        if parsed.mode == .oneTime, !inThisWeekOnlyCard, dateWeek == nil, relative == nil, found == nil,
+           parsed.type != .goal, parsed.dateRepeat == nil, let day = parsed.day, (1...7).contains(day) {
+            let start = Self.weekStart(of: today, firstWeekday: firstWeekday, calendar: calendar)
+            if start.adding(days: Weekday.offset(day, firstWeekday: firstWeekday)) < today { parsed.mode = .carryOver }
+        }
         if let relative {
             parsed.lastDay = relative.day
             parsed.lastDayIsWeek = relative.isWholeWeek

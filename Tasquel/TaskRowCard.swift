@@ -627,7 +627,7 @@ struct TaskRowCard: View {
                                 .focused($isSubtaskFieldFocused)
                                 .submitLabel(.next)
                                 .id(subtaskFieldID)
-                                .onChange(of: newSubtaskTitle) { _, text in submitTypedSubtask(text) }
+                                .onChange(of: newSubtaskTitle) { old, text in submitTypedSubtask(text, pasted: TypedLines.pastesLines(from: old, to: text)) }
                                 // An empty field closes when the keyboard does.
                                 .onChange(of: isSubtaskFieldFocused) { _, focused in
                                     guard !focused else { return }
@@ -687,8 +687,6 @@ struct TaskRowCard: View {
                                  answer: $hideUntilAnswer, isSlidingAway: isSlidingAway, slides: !reduceMotion,
                                  sign: layoutDirection == .rightToLeft ? -1 : 1, onAnswer: settleHideUntil,
                                  store: store, taskID: task.id,
-                                 asks: task.asksHideUntil == true && task.mode != .oneTime && !isPastWeek && !isForeseen,
-                                 onAsked: { answerHideUntil($0) },
                                  goalEditorOpen: isEditingGoal, closeGoalEditor: { closeGoalEditing() }))
         // A goal field with the keyboard up: the editor's end (the Step's hint and Save Goal)
         // above the keyboard too, not only the field (a tester typed a Step blind, 2026-11-22).
@@ -956,7 +954,10 @@ struct TaskRowCard: View {
                         store.setTaskDay(categoryID: categoryID, taskID: task.id, day: day)
                     }
                 },
-                planDays: task.isDayGoal ? task.goalWeekdays : nil,
+                // An every-day goal's plan is all seven days, so a tap takes one out (JB,
+                // 2026-12-17: Friday tapped on "Drink 48oz of water every day" did nothing,
+                // having set the task's day, which a Day goal doesn't use).
+                planDays: task.isDayGoal ? (task.goalWeekdays ?? ((task.goalDays ?? 7) >= 7 ? Array(1...7) : nil)) : nil,
                 // The Day row changes a Day goal's planned days, saved at once as the goal
                 // settings' Pick Days, the day count following (Any takes the plan away).
                 onSelectPlanDays: { days in
@@ -966,6 +967,7 @@ struct TaskRowCard: View {
                                           weekdays: days, limit: task.goalLimit == true)
                     }
                 },
+                isDayGoal: task.isDayGoal,
                 firstWeekday: store.firstWeekday,
                 date: task.expiresOn, dateIsWeek: task.expiresWithWeek, dateRepeat: task.dateRepeat,
                 dateRepeatWeek: task.dateRepeatWeek, dateRepeatDay: task.dateRepeatDay,
@@ -1599,7 +1601,7 @@ struct TaskRowCard: View {
     /// `close` then closes the popover the calendar is in, so the row can slide away.
     private func hideUntilInCalendar(closing close: @escaping () -> Void) -> ExpiryPicker.HideUntil? {
         guard task.mode != .oneTime else { return nil }
-        return ExpiryPicker.HideUntil(shows: task.dateRepeatShows, isAsked: task.asksHideUntil == true) { pick, repeatChanged in
+        return ExpiryPicker.HideUntil(shows: task.dateRepeatShows) { pick, repeatChanged in
             if pickHideUntil(pick, repeatChanged: repeatChanged) { close() }
         }
     }
@@ -3154,8 +3156,10 @@ struct TaskRowCard: View {
 
     /// Return (a line break) adds the sub-task or item and keeps the keyboard for the next;
     /// Return in an empty field closes it. Pasted lines each become one.
-    private func submitTypedSubtask(_ text: String) {
-        guard let typed = TypedLines(text) else { return }
+    private func submitTypedSubtask(_ text: String, pasted: Bool = false) {
+        guard var typed = TypedLines(text) else { return }
+        // Pasted lines, the last too (the regression review of 2026-12-16: "Jam" stayed).
+        if pasted { typed = typed.restAsALine }
         // Every finished line at once (pasted lines too): the field's change isn't reported
         // again for each line it's left with. One change to the field's text.
         let kept = typed.lines.filter { !addSubtask($0) }
@@ -3828,10 +3832,47 @@ struct TypedLines: Equatable {
     let rest: String
 
     init?(_ text: String) {
-        guard text.contains(where: \.isNewline) else { return nil }
-        var pieces = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+        // A Tab ends a line as Return does, as in a rename field (the 2026-12-16 review: on an
+        // iPad's keyboard it went into the name, "Milk⇥Eggs").
+        let ends: (Character) -> Bool = { $0.isNewline || $0 == "\t" }
+        guard text.contains(where: ends) else { return nil }
+        var pieces = text.split(omittingEmptySubsequences: false, whereSeparator: ends).map(String.init)
         rest = pieces.removeLast()
         lines = pieces.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+
+    private init(lines: [String], rest: String) {
+        self.lines = lines
+        self.rest = rest
+    }
+
+    /// Whether the change from `old` to `new` inserted lines at once (a paste, dictation): the
+    /// inserted part (between what the two share at the start and at the end) holds a line
+    /// end with words after it, or two line ends. Return inserts one at its end, after an
+    /// autocorrection too ("dont" → "don't⏎"); a paste over a longer selection still counts.
+    static func pastesLines(from old: String, to new: String) -> Bool {
+        let o = Array(old), n = Array(new)
+        var start = 0
+        while start < o.count, start < n.count, o[start] == n[start] { start += 1 }
+        var end = 0
+        while end < o.count - start, end < n.count - start, o[o.count - 1 - end] == n[n.count - 1 - end] { end += 1 }
+        let inserted = n[start..<(n.count - end)]
+        let ends: (Character) -> Bool = { $0.isNewline || $0 == "\t" }
+        guard let first = inserted.firstIndex(where: ends) else { return false }
+        let after = inserted[(first + 1)...]
+        // One line with its break isn't told from typing: UI tests' typing (and a fast hardware
+        // keyboard) brings "Dentist Dec 22⏎" in one change, so it's read as Return reads a line
+        // (the regression review's note 3, 2026-12-16, left as Return: two of the suite's tests
+        // flaked on it the same night).
+        // Nor Returns alone ("run 5 miles a week⏎⏎" typed at once, the review's double Return):
+        // pasted lines bring words after a line end.
+        return after.contains(where: { !$0.isWhitespace })
+    }
+
+    /// Pasted text: what's after its last line break is a line too, not left in the field
+    /// for Return to read differently from the lines pasted with it.
+    var restAsALine: TypedLines {
+        rest.trimmingCharacters(in: .whitespaces).isEmpty ? self : TypedLines(lines: lines + [rest], rest: "")
     }
 
     /// The field's new text: lines that couldn't be added (the week changed under them)
@@ -4524,11 +4565,11 @@ struct AddTaskRowCard: View {
                 VStack(spacing: 0) {
                     // 8pt above the field, the target where the row and its Smart Add card are
                     // taller than the room above the panel (an SE): the field stays in sight.
-                    Color.clear.frame(height: 8).id(panelFieldID).accessibilityHidden(true)
+                    Color.clear.frame(height: 8).id(panelFieldID).hiddenFromVoiceOver()
                     addRow
                         .id(rowID)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = $0 }
-                    Color.clear.frame(height: 12).id(panelEndID).accessibilityHidden(true)
+                    Color.clear.frame(height: 12).id(panelEndID).hiddenFromVoiceOver()
                 }
                     .padding(.top, -8)
                     .padding(.bottom, -12)
@@ -4850,7 +4891,11 @@ struct AddTaskRowCard: View {
         // re-focusing dropped the keyboard and brought it back (the bottom bar flashed
         // between them). The line break adds the task; see `submitTyped`.
         TextField(wrapsAddPrompt ? "" : addPlaceholder, text: $newTitle, axis: .vertical)
-            .lineLimit(wrapsAddPrompt && newTitle.isEmpty ? 2...4 : 1...4)
+            // Two lines at most at accessibility sizes, scrolling inside: four of them were
+            // taller than an SE's room above the bar, the caret's line under it (the
+            // 2026-12-16 review).
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? (wrapsAddPrompt && newTitle.isEmpty ? 2...2 : 1...2)
+                       : (wrapsAddPrompt && newTitle.isEmpty ? 2...4 : 1...4))
             // A prompt that wraps, at accessibility sizes: the field's own was cut to
             // "Add Task ·…" beside the row's buttons (Linda, the 2026-12-01 study).
             .overlay(alignment: .topLeading) {
@@ -4890,10 +4935,20 @@ struct AddTaskRowCard: View {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
                 if optionsPanelUp { keepFieldAbovePanel() }
             }
-            .onChange(of: newTitle) { _, text in
+            // An iPad window widened with the phone's panel up: the panel goes, the keys back
+            // (the 2026-12-16 review: it stayed, stretched across the window); the next time
+            // the options open, they're the popover.
+            .onChange(of: optionsArePopover) { _, popover in
+                if popover, optionsPanelUp { closeOptionsPanel() }
+            }
+            .onChange(of: newTitle) { old, text in
                 reading = read(text)
                 pickQuip(for: text)
-                submitTyped(text)
+                // Inserted text holding a line break with words after it, or two breaks: a
+                // paste (or dictation), every line of it, the last too, added as typed (the
+                // 2026-12-16 review). Not Return, after an autocorrection too: its break ends
+                // what it inserted.
+                submitTyped(text, pasted: TypedLines.pastesLines(from: old, to: text))
                 // Nothing left to set options for: the keys come back.
                 if !hasText, optionsPanelUp { closeOptionsPanel() }
             }
@@ -4939,7 +4994,15 @@ struct AddTaskRowCard: View {
             // accessibility sizes) from the field, the keyboard going first. On an iPhone they're
             // a panel in the keyboard's place (`AddRowAccessoryLayer`), the cards usable behind
             // it, so a tap in the field brings the keyboard back.
-            .popover(isPresented: $showOptions) { optionsPicker(inPanel: false) }
+            .popover(isPresented: $showOptions) {
+                optionsPicker(inPanel: false)
+                    // As a sheet (an iPhone at accessibility sizes) a way back to typing, as the
+                    // panel's bar has, the words and picks kept (the 2026-12-16 review: only
+                    // Add Task was there; a swipe down worked, unseen).
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if horizontalSizeClass != .regular { optionsSheetCancel }
+                    }
+            }
     }
 
     /// The field's text without the part of its marked text after the caret, which the keyboard
@@ -5082,7 +5145,7 @@ struct AddTaskRowCard: View {
         return Button(action: barDone) {
             Text(cancels ? (retro ? "[CANCEL]" : "Cancel") : (retro ? "[DONE]" : "Done"))
                 .font(retro ? .system(.body, design: .monospaced).weight(.semibold) : .body.weight(.semibold))
-                .foregroundStyle(Theme.accent(theme, rc: rc))
+                .foregroundStyle(Theme.barText(theme, rc: rc))
                 .lineLimit(1)
                 .padding(.horizontal, 8)
                 .frame(minWidth: 44, minHeight: 44)
@@ -5204,9 +5267,15 @@ struct AddTaskRowCard: View {
     /// options "preset with Smart Add's picks"; 2026-12-16: they showed Any). Days picked win
     /// (`.some(nil)`: Any, no plan). Nil: no plan, the Day row picks the task's day.
     static func panelPlanDays(reading: SmartAddReading, type: TaskType, pickedType: Bool, pickedDays: [Int]??) -> [Int]? {
-        guard type == .goal, !pickedType, reading.readsAnything, reading.task.isDaysTask else { return nil }
+        guard type == .goal, !pickedType, reading.readsAnything, reading.task.goalPeriod == .day else { return nil }
         if let pickedDays { return pickedDays }
-        return reading.task.goalWeekdays
+        // Every Day goal's row edits its days; an every-day one has all seven (JB, 2026-12-17).
+        return reading.task.goalWeekdays ?? ((reading.task.goalDays ?? 7) >= 7 ? Array(1...7) : nil)
+    }
+
+    /// The typed task is a Day goal: its options offer no Carry Over and no date (JB, 2026-12-17).
+    private var typedIsDayGoal: Bool {
+        shownType == .goal && !pickedType && reading.readsAnything && reading.task.goalPeriod == .day
     }
 
     /// The options' line saying where its presets came from.
@@ -5267,12 +5336,13 @@ struct AddTaskRowCard: View {
             onSelectDay: { newDay = $0; didPickDay = true },
             planDays: shownPlanDays,
             onSelectPlanDays: shownPlanDays == nil ? nil : { newPlanDays = $0; didPickPlanDays = true },
+            isDayGoal: typedIsDayGoal,
             firstWeekday: store.firstWeekday,
             date: shownDate, dateIsWeek: shownDateIsWeek, dateRepeat: shownDateRepeat,
             dateRepeatWeek: shownDateRepeatWeek,
             // Picked here (the menu, or Set's question), it's the new task's; otherwise its
             // line asks once it's added, where its kind asks.
-            hideUntil: ExpiryPicker.HideUntil(shows: newDateRepeatShows, isAsked: false) { pick, _ in
+            hideUntil: ExpiryPicker.HideUntil(shows: newDateRepeatShows) { pick, _ in
                 newDateRepeatShows = pick
             },
             earliestDate: store.earliestExpiry, today: store.currentDay, taskTitle: newTitle,
@@ -5302,6 +5372,25 @@ struct AddTaskRowCard: View {
     /// the keyboard going first (with it up, the popover opened above the row and partly off
     /// the screen; a sheet's Alert menu handed the keyboard back as it closed, Linda, the
     /// switcher study of 2026-12-07).
+    private var optionsSheetCancel: some View {
+        let retro = Theme.isRetro(theme)
+        return HStack {
+            Button { showOptions = false } label: {
+                Text(retro ? "[CANCEL]" : "Cancel")
+                    .font(retro ? .system(.body, design: .monospaced).weight(.semibold) : .body.weight(.semibold))
+                    .foregroundStyle(Theme.barText(theme, rc: rc))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cancel")
+            .accessibilityHint("Back to typing, with what you picked")
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+
     private var optionsArePopover: Bool { horizontalSizeClass == .regular || dynamicTypeSize.isAccessibilitySize }
 
     private func toggleOptions() {
@@ -5411,7 +5500,7 @@ struct AddTaskRowCard: View {
     /// right?"): the sparkle alone, plain, before; lit and with its words once the rules read
     /// anything (`AddRowBar` decides `words`, by the room). Dimmed until something is typed.
     private func barSmartAddButton(words: Bool) -> some View {
-        let accent = Theme.accent(theme, rc: rc)
+        let accent = Theme.barText(theme, rc: rc)
         let retro = Theme.isRetro(theme)
         let lit = hasText && reading.readsAnything
         return Button(action: barSmartAdd) {
@@ -5448,7 +5537,7 @@ struct AddTaskRowCard: View {
                         RoundedRectangle(cornerRadius: 2).strokeBorder(accent, lineWidth: 1.5)
                     } else {
                         Capsule()
-                            .fill(accent.opacity(0.22))
+                            .fill(accent.opacity(0.1))
                             .strokeBorder(accent, lineWidth: 1.5)
                     }
                 }
@@ -5480,7 +5569,7 @@ struct AddTaskRowCard: View {
     /// enter into type/mode select when task is empty"); lit in the accent, with a sparkle,
     /// once the rules read anything in the words, a day alone included.
     private var optionsBarButton: some View {
-        let accent = Theme.accent(theme, rc: rc)
+        let accent = Theme.barText(theme, rc: rc)
         let active = hasText && (reading.readsAnything || optionsPanelUp)
         let retro = Theme.isRetro(theme)
         return Button {
@@ -5513,7 +5602,7 @@ struct AddTaskRowCard: View {
                         .strokeBorder(active ? accent : Theme.textSecondary(theme, rc: rc), lineWidth: active ? 1.5 : 1)
                 } else {
                     Capsule()
-                        .fill(active ? accent.opacity(0.22) : Color.primary.opacity(0.06))
+                        .fill(active ? accent.opacity(0.1) : Color.primary.opacity(0.06))
                         .strokeBorder(active ? accent : Color.primary.opacity(0.25), lineWidth: active ? 1.5 : 1)
                 }
             }
@@ -5612,6 +5701,12 @@ struct AddTaskRowCard: View {
         // words as typed: the model's name may leave the service out, and the typo fixes can
         // take a lowercase brand for a word ("hulu").
         parsed.takeCancelPage(from: outcome.typed)
+        // A date read from the words: the model read only the rest, so a plural there
+        // ("Dancing lessons" of "Dancing lessons last friday of every month") isn't a list's
+        // name (JB, 2026-12-16: it was added as a Carry Over list with nothing in it).
+        if !pickedType, outcome.typedDate != nil || outcome.relativeDate != nil {
+            parsed = TaskTextHints.noEmptyListForADate(parsed, typed: outcome.text)
+        }
         if pickedMode {
             parsed.mode = newMode
             parsed.keepsMode = true
@@ -5752,19 +5847,30 @@ struct AddTaskRowCard: View {
         let dated = outcome.relativeDate ?? outcome.typedDate.map {
             RelativeDate(day: $0.day, isWholeWeek: false, phrase: $0.phrase, titleWithoutDate: $0.titleWithoutDate, repeats: $0.repeats)
         }
-        let summary = Self.describe(parsed, separator: " · ") + (dated.map { " · " + Self.untilText($0) } ?? "") + outcome.note
+        // Said as placed: `placingParsedTask` can change the mode (a day gone by stays here as
+        // Carry Over, a deadline goal too; the 2026-12-16 review: the note said "one-time").
+        var summary = Self.describe(parsed, separator: " · ") + (dated.map { " · " + Self.untilText($0) } ?? "") + outcome.note
         // One animation for the spinner going, the new row, the message under it and the
         // row's highlight, so the Add task field moves down once. (The spinner going on its
         // own shrank the row for a frame first.)
         var added: UUID?
         var nextWeek: DayKey?
         var isDuplicate = false
+        var placedHasDate = false
         let wasThisWeekOnly = store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true
         withAnimation(.snappy(duration: 0.2)) {
             isParsing = false
             let placed = store.placeParsedTask(parsed, categoryID: categoryID, weekStart: outcome.weekStart)
             added = placed?.id
             guard let added else { return }
+            let placedTask = placed.flatMap { placed in
+                store.weeks.first(where: { $0.startDay == placed.weekStart })?.categories.lazy.flatMap(\.tasks).first { $0.id == placed.id }
+            }
+            placedHasDate = placedTask.map { $0.expiresOn != nil && $0.remindersOff != true } ?? false
+            if let mode = placedTask?.mode, mode != parsed.mode {
+                parsed.mode = mode
+                summary = Self.describe(parsed, separator: " · ") + (dated.map { " · " + Self.untilText($0) } ?? "") + outcome.note
+            }
             // A day that had gone by this week put it in next week (`placeParsedTask`).
             nextWeek = placed.flatMap { $0.weekStart != store.selectedWeek?.startDay ? $0.weekStart : nil }
             // A goal it couldn't find an amount for takes the keyboard for its target.
@@ -5820,8 +5926,12 @@ struct AddTaskRowCard: View {
         newAlert = 0
         newAlertAt = nil
         newRemindersOff = false
+        // A date asks too, its Date Reminder on (the 2026-12-16 review: since dates apply at once,
+        // a typed date never asked, and its reminders were dropped), as the calendar's Set does.
         if parsed.timeOfDay != nil, parsed.alertMinutesBefore != nil || parsed.alertAt != nil, store.alertsAtTaskTimes,
            ChecklistTask.takesTime(type: parsed.type, isDaysTask: parsed.isDaysTask) {
+            TaskNotifications.shared.requestPermissionIfNeeded()
+        } else if placedHasDate, store.remindsBeforeExpiry {
             TaskNotifications.shared.requestPermissionIfNeeded()
         }
         let dateQuestion = dated.map { date in
@@ -5905,8 +6015,9 @@ struct AddTaskRowCard: View {
     /// (`TaskTextHints.readsOnReturn`); Return in an empty field
     /// closes the keyboard. Pasted lines each become a task, as typed. While Smart Add is still
     /// working, nothing is added and the words stay.
-    private func submitTyped(_ text: String) {
-        guard let typed = TypedLines(text) else { return }
+    private func submitTyped(_ text: String, pasted: Bool = false) {
+        guard var typed = TypedLines(text) else { return }
+        if pasted { typed = typed.restAsALine }
         // One line with a day or a date in it: Smart Add reads it, as the sparkles would (the
         // user, 2026-11-23, after three of four testers pressed Return expecting it). An amount
         // with a day is a task, not a goal (`TaskTextHints.goalByWhen`). Pasted lines are still
@@ -5915,7 +6026,7 @@ struct AddTaskRowCard: View {
         // Since the new task field (2026-12-14): whenever the rules read anything (a type, a
         // mode, a goal, list items, a repeat, a day, a date or a time; `SmartAddReading`), unless
         // Checkbox was picked: then the words as typed.
-        if typed.lines.count == 1, typed.rest.isEmpty, !isParsing, let line = typed.lines.first,
+        if !pasted, typed.lines.count == 1, typed.rest.isEmpty, !isParsing, let line = typed.lines.first,
            SmartAddReading.returnRunsSmartAdd(read(line), typed: line, pickedType: pickedType ? newType : nil) {
             newTitle = line
             smartAdd()
@@ -5985,9 +6096,14 @@ struct AddTaskRowCard: View {
         let wasThisWeekOnly = store.selectedWeek?.categories.first { $0.id == categoryID }?.isThisWeekOnly == true
         var added: UUID?
         var nextWeek: DayKey?
+        var placedHasDate = false
         withAnimation(.snappy(duration: 0.2)) {
             let placed = store.placeParsedTask(task, categoryID: categoryID, after: lineAnchor)
             added = placed?.id
+            // Dated as placed: a day picked, or the day strip's, becomes a date there.
+            placedHasDate = placed.flatMap { placed in
+                store.weeks.first(where: { $0.startDay == placed.weekStart })?.categories.lazy.flatMap(\.tasks).first { $0.id == placed.id }
+            }.map { $0.expiresOn != nil && $0.remindersOff != true } ?? false
             if placed?.weekStart == store.selectedWeek?.startDay { lineAnchor = placed?.id }
             nextWeek = placed.flatMap { $0.weekStart != store.selectedWeek?.startDay ? $0.weekStart : nil }
             if keepTyping && awaitsInput && nextWeek == nil {
@@ -6038,6 +6154,8 @@ struct AddTaskRowCard: View {
         newAlertAt = nil
         newRemindersOff = false
         if task.timeOfDay != nil, task.alertMinutesBefore != nil || task.alertAt != nil, store.alertsAtTaskTimes {
+            TaskNotifications.shared.requestPermissionIfNeeded()
+        } else if placedHasDate, store.remindsBeforeExpiry {
             TaskNotifications.shared.requestPermissionIfNeeded()
         }
         // Not when it went into another week: the pop-up saying so needs the screen, so the
@@ -6242,10 +6360,7 @@ private struct SetGoalPart: View {
 /// Hide Until answered (`TaskRowCard.hideUntilAnswer`, saved by `onAnswer` during SwiftUI's own
 /// update) and the row's slide before its task goes to a later week: the whole row, its items
 /// and lines too, a row's width toward the trailing edge (`sign`: -1 right to left) as it fades;
-/// with Reduce Motion (`slides` false) it only fades. While its task asks (`asks`), the row is
-/// the one ContentView's Hide Until pop-up hands its answer to (`onAsked`, kept in
-/// `ChecklistStore.hideUntilRows` under a token of its own, so a row built again and the old one
-/// going don't take each other's place). A modifier of its own: a type boundary.
+/// with Reduce Motion (`slides` false) it only fades. A modifier of its own: a type boundary.
 /// It also carries the row's save on the keyboard's Done (`ChecklistStore.keyboardDoneRequests`,
 /// `onDone`), which was a modifier of the row's own: folded in here, the row's type stays at
 /// the depth `ViewTypeDepthTests` allows a phone. And, while the goal's settings are open
@@ -6261,8 +6376,6 @@ private struct HideUntilSlide: ViewModifier {
     let onAnswer: (RepeatShows) -> Void
     let store: ChecklistStore
     let taskID: UUID
-    let asks: Bool
-    let onAsked: (RepeatShows) -> Void
     let goalEditorOpen: Bool
     let closeGoalEditor: () -> Void
     @State private var token = UUID()
@@ -6279,15 +6392,7 @@ private struct HideUntilSlide: ViewModifier {
                     store.goalEditorRows[taskID] = nil
                 }
             }
-            .onChange(of: asks, initial: true) { _, asks in
-                if asks {
-                    store.hideUntilRows[taskID] = (token, onAsked)
-                } else if store.hideUntilRows[taskID]?.token == token {
-                    store.hideUntilRows[taskID] = nil
-                }
-            }
             .onDisappear {
-                if store.hideUntilRows[taskID]?.token == token { store.hideUntilRows[taskID] = nil }
                 if store.goalEditorRows[taskID]?.token == token { store.goalEditorRows[taskID] = nil }
             }
             .onChange(of: answer) { _, shows in

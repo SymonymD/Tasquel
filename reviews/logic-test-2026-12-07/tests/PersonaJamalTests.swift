@@ -426,7 +426,8 @@ final class JamalLife {
         p.pass(days: 1, hour: 12); step("S3, step 9: Sun Nov 1, DST ends", 3)
         dumpAlerts(3)
         let monAlert = p.alerts(for: "Morning run").first { $0.day == p.day(2099, 11, 2) }
-        expect(3, monAlert.map { hm($0.moment) } == "5:50", "Mon Nov 2's run alert after DST isn't at 5:50: \(monAlert.map { hm($0.moment) } ?? "none")")
+        // Goals take no time (JB, 2026-12-15): the 3-mile Day goal keeps its saved 6 AM but never alerts.
+        expect(3, monAlert == nil && p.alerts(for: "Morning run").isEmpty, "a goal alerts though goals take no time: Mon Nov 2 \(monAlert.map { hm($0.moment) } ?? "none")")
 
         // Week of Nov 2: he skips runs; Sunday Nov 8's alert, snoozed Tomorrow across the week's end.
         p.pass(days: 1); done("Practice", "Fitness")
@@ -850,7 +851,7 @@ struct PersonaJamalReproTests {
 
     /// A Day goal planned for Mon/Wed/Fri with a time: alerts on days off its plan, and on a day
     /// already met (the spec's "with neither [a day nor a date], every day until it's done").
-    @Test("Repro: a Day goal planned Mon/Wed/Fri with a 6 AM time alerts on Tue, Thu, Sat, Sun and on a day already met")
+    @Test("Repro (fixed by goals taking no time): a Day goal planned Mon/Wed/Fri with a 6 AM time never alerts")
     func dayGoalAlertsOffPlan() {
         let p = LogicPhone(clock: TestClock(2099, 10, 26, hour: 4))   // Mon 4 AM
         guard let placed = p.addTyped("Morning run", in: "Fitness", type: .goal, mode: .repeating) else { return }
@@ -860,8 +861,8 @@ struct PersonaJamalReproTests {
         p.typeAmount(3, "Morning run", in: "Fitness")                  // ran at 4 AM: Monday met
         let days = p.alerts(for: "Morning run").map(\.day)
         print("JAMAL repro day goal alerts: \(days)")
-        let planned = Set([p.day(2099, 10, 28), p.day(2099, 10, 30)])
-        #expect(Set(days) == planned, "alerts on \(days), not only on Wed and Fri (Mon already met)")
+        // Goals take no time (JB, 2026-12-15): a 3-mile goal never alerts, so no day off its plan does.
+        #expect(days.isEmpty, "a goal with an amount alerts on \(days), though goals take no time")
         p.checkAll("day goal alerts")
     }
 

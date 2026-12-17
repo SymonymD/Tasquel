@@ -327,7 +327,8 @@ final class PriyaDec14Life {
             let m = phone.pressReturn("meet advisor monday", in: "School")
             phone.checkKept(typed: "meet advisor monday", m, "S4 advisor")
             log("meet advisor: week \(m?.weekStart.description ?? "-") shown \(phone.week.startDay) addedElsewhere \(s.addedElsewhere != nil)")
-            expect(m?.weekStart == day(2101, 1, 10), "S4: “monday” typed on Sunday should go to next week (Jan 10)")
+            // Pick 4a (2026-12-16): a typed day gone by stays here, carrying over until next week's date.
+            expect(m?.weekStart == day(2101, 1, 3), "S4: “monday” typed on Sunday should stay here, dated Jan 10")
             expect(phone.week.startDay == day(2101, 1, 3), "S4: the week shown should stay")
             step("S4 meet advisor, step 1")
             phone.view(weeksAhead: 1)

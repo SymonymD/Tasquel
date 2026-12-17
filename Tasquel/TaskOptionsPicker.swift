@@ -64,6 +64,10 @@ struct TaskOptionsPicker: View {
     /// saved as the goal settings save Pick Days (`setGoalStep(…weekdays:)`, whose day count
     /// follows them). Nil: the Day row picks the task's day, as for any task.
     var onSelectPlanDays: (([Int]?) -> Void)? = nil
+    /// A Day goal (dots): no Carry Over (its dots start empty each week, so it only came back
+    /// until one week was met) and no date or Every 2 Weeks (a dated one-day goal is a
+    /// checkbox): JB, 2026-12-17. One already set still shows, to be changed.
+    var isDayGoal = false
     /// The weekday weeks start on, for the row's order.
     var firstWeekday = 2
     /// The task's date (its last day, `expiresOn`; `dateIsWeek` when a whole week was
@@ -333,7 +337,7 @@ struct TaskOptionsPicker: View {
                     }
                 }
                 column(pastWeekNote == nil ? "After This Week" : "After That Week") {
-                    ForEach(TaskMode.ordered, id: \.self) { option in
+                    ForEach(TaskMode.ordered.filter { !isDayGoal || $0 != .carryOver || mode == .carryOver }, id: \.self) { option in
                         optionButton(option.label, symbol: option.symbol,
                                      color: Theme.taskMode(option, theme, rc: rc),
                                      isSelected: option == mode) {
@@ -487,7 +491,7 @@ struct TaskOptionsPicker: View {
                     }
                 }
             }
-            let count = (dynamicTypeSize.isAccessibilitySize ? 4 : 8) + (onSelectDate != nil && !dynamicTypeSize.isAccessibilitySize ? 1 : 0)
+            let count = (dynamicTypeSize.isAccessibilitySize ? 4 : 8) + (showsDateButton && !dynamicTypeSize.isAccessibilitySize ? 1 : 0)
             let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: count)
             LazyVGrid(columns: columns, spacing: 4) {
                 dayButton(Theme.isRetro(theme) ? "ANY" : "Any", label: "Any day", isSelected: shownDays.isEmpty && !dateIsTheDay) {
@@ -505,7 +509,7 @@ struct TaskOptionsPicker: View {
                     .accessibilityHint(!editsPlan ? "" : !isOn ? "Adds it to the goal's days"
                                        : shownDays.count > 1 ? "Takes it off the goal's days" : "Its only day: add another before taking it off")
                 }
-                if onSelectDate != nil {
+                if showsDateButton {
                     dayButton("", icon: date == nil ? "calendar" : "calendar.badge.checkmark",
                               label: date.map { day in
                                   "Date: \((dateIsWeek ? "week until " : "") + Self.dateText(day))\(dateRepeat.map { ", \($0.words(on: day, week: dateRepeatWeek))" } ?? "")"
@@ -534,8 +538,98 @@ struct TaskOptionsPicker: View {
                 weeklyAloneLadder
                     .padding(.top, 6)
             }
+            if !hideUntilChoices.isEmpty {
+                hideUntilLine
+                    .padding(.top, 6)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Hide Until's choices for the task's date (`RepeatShows.choices(forDate:)`; JB, 2026-12-16:
+    /// "we don't need a Hide Until popup. It could be an option in the type/mode menu for any task
+    /// that occurs in a future week"): a date after this week, not a whole week, on a task that
+    /// isn't One-Time (each of its dates goes into its own week) or late.
+    private var hideUntilChoices: [RepeatShows] {
+        guard hideUntil != nil, mode != .oneTime, let date, !dateIsWeek, lateSince == nil, let today,
+              date > Self.weekStart(of: today, firstWeekday: firstWeekday).adding(days: 6) else { return [] }
+        return RepeatShows.choices(forDate: dateRepeat, week: dateRepeatWeek)
+    }
+
+    /// The choice shown: the task's, else Don't Hide (a task with none saved stays here until its
+    /// first date; its next ones come by the kind's default).
+    /// The choice in effect: the saved one, else what the dates do with none saved, the kind's
+    /// default for a repeat (its later dates come that long before, `DateRepeat.comesBack`),
+    /// Don't Hide for a date that doesn't repeat.
+    private var hideUntilShown: RepeatShows {
+        let fallback = dateRepeat.flatMap { RepeatShows.defaultChoice(for: $0, week: dateRepeatWeek) } ?? .always
+        let shown = hideUntil?.shows ?? fallback
+        return hideUntilChoices.contains(shown) ? shown : .always
+    }
+
+    private func hideUntilWords(_ shows: RepeatShows) -> String {
+        guard shows == .weekOf, let date else { return shows.label }
+        // "Week of May 10", as the Repeat menu says it.
+        return "Week of " + Self.weekStart(of: date, firstWeekday: firstWeekday).date(in: Calendar.weekDates())
+            .formatted(.dateTime.month(.abbreviated).day().locale(.gregorian))
+    }
+
+    static func weekStart(of day: DayKey, firstWeekday: Int) -> DayKey {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = firstWeekday
+        let weekday = calendar.component(.weekday, from: day.date(in: calendar))
+        return day.adding(days: -((weekday - firstWeekday + 7) % 7))
+    }
+
+    /// "HIDE UNTIL" and a menu of its choices, the one in effect checked. An `AnyView`: the
+    /// options' type is at the depth a phone's stack allows (`ViewTypeDepthTests`).
+    private var hideUntilLine: AnyView {
+        let retro = Theme.isRetro(theme)
+        let shown = hideUntilShown
+        let color = Theme.taskMode(.carryOver, theme, rc: rc)
+        let shape = RoundedRectangle(cornerRadius: retro ? 2 : 7)
+        let lit = shown != .always
+        return AnyView(HStack(spacing: 8) {
+            columnTitle("Hide Until")
+            Spacer(minLength: 8)
+            Menu {
+                ForEach(hideUntilChoices, id: \.self) { shows in
+                    Button {
+                        // A pick here is an answer, whatever it is (as with a new repeat).
+                        hideUntil?.onSet(shows, true)
+                    } label: {
+                        if shows == shown {
+                            Label(hideUntilWords(shows), systemImage: "checkmark")
+                        } else {
+                            Text(hideUntilWords(shows))
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(retro ? hideUntilWords(shown).uppercased().replacingOccurrences(of: " ", with: "_") : hideUntilWords(shown))
+                        .foregroundStyle(lit ? Theme.textPrimary(theme, rc: rc) : Theme.textSecondary(theme, rc: rc))
+                    Image(systemName: "chevron.up.chevron.down")
+                        .imageScale(.small)
+                        .foregroundStyle(Theme.textSecondary(theme, rc: rc))
+                }
+                .font(retro ? .system(.subheadline, design: .monospaced).bold() : .subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background {
+                    shape.fill(lit ? color.opacity(0.18) : Color.clear)
+                    shape.stroke(lit ? color : Theme.textTertiary(theme, rc: rc).opacity(0.4), lineWidth: lit ? 1.5 : 1)
+                }
+                .contentShape(Rectangle())
+                .touchTarget()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hide Until")
+            .accessibilityValue(hideUntilWords(shown))
+            .accessibilityHint("When the task shows in your cards before its date")
+        })
     }
 
     /// Reminder, Weekly and Time on one row, from their full look down to each on its own
@@ -578,6 +672,9 @@ struct TaskOptionsPicker: View {
             AnyView(weeklyToggle().fixedSize())
         })
     }
+
+    /// The calendar ends the Day row, but not on a Day goal without a date (`isDayGoal`).
+    private var showsDateButton: Bool { onSelectDate != nil && (!isDayGoal || date != nil) }
 
     /// The days the Day row shows picked: none with a date that's the day (the calendar is
     /// picked), else the task's day, else a Day goal's planned days; none is Any.

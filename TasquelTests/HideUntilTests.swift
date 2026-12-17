@@ -221,7 +221,6 @@ extension HideUntilTests {
         #expect(task.mode == .carryOver)
         #expect(task.expiresOn == jan2)
         #expect(task.dateRepeat == .monthlyWeekday)
-        #expect(task.asksHideUntil == true)
     }
 
     @Test("One-Time picked: into its date's week, and no question")
@@ -262,7 +261,6 @@ extension HideUntilTests {
         #expect(placed.weekStart == dk(2026, 12, 7))
         let task = try #require(p.tasks("Errands").first { $0.id == placed.id })
         #expect(task.dateRepeat == .monthlyWeekday)
-        #expect(task.asksHideUntil == true)
     }
 
     @Test("The add row's calendar: a date picked with Every Month asks")
@@ -274,7 +272,6 @@ extension HideUntilTests {
         #expect(placed.weekStart == dk(2026, 12, 7))
         let task = try #require(p.tasks("Errands").first { $0.id == placed.id })
         #expect(task.dateRepeatWeek == 1)
-        #expect(task.asksHideUntil == true)
     }
 
     @Test("The task's calendar asks once: Every Month to Every Year doesn't ask again")
@@ -285,7 +282,6 @@ extension HideUntilTests {
         p.store.setTaskDate(categoryID: card, taskID: id, lastDay: dk(2027, 1, 9))
         #expect(p.task("Haircut", in: "Errands")?.asksHideUntil == nil, "a date alone doesn't ask")
         p.store.setTaskDate(categoryID: card, taskID: id, lastDay: dk(2027, 1, 9), repeats: .monthly)
-        #expect(p.task("Haircut", in: "Errands")?.asksHideUntil == true)
 
         #expect(!p.store.setHideUntil(categoryID: card, taskID: id, .always))
         #expect(p.task("Haircut", in: "Errands")?.asksHideUntil == nil)
@@ -300,7 +296,6 @@ extension HideUntilTests {
         // The repeat ending takes an unanswered question with it.
         let other = try #require(p.store.addTask(categoryID: card, title: "Rent", mode: .carryOver))
         p.store.setTaskDate(categoryID: card, taskID: other, lastDay: dk(2027, 1, 1), repeats: .monthly)
-        #expect(p.task("Rent", in: "Errands")?.asksHideUntil == true)
         p.store.setTaskDate(categoryID: card, taskID: other, lastDay: dk(2027, 1, 1), repeats: nil)
         #expect(p.task("Rent", in: "Errands")?.asksHideUntil == nil)
     }
@@ -313,7 +308,6 @@ extension HideUntilTests {
         let after = try #require(p.tasks("Errands").first { $0.id == placed.id })
         #expect(after.expiresOn == dk(2027, 5, 14))
         #expect(after.dateRepeat == .yearly)
-        #expect(after.asksHideUntil == true)
     }
 
     @Test("1 Week Before: the task moves to the week holding a week before its date")
@@ -406,7 +400,6 @@ extension HideUntilTests {
     func noCardLaterKeepsIt() throws {
         let p = LogicPhone(clock: TestClock(2026, 12, 10))
         let placed = try #require(p.smartAdd(cutHair, in: "Errands"))
-        #expect(p.tasks("Errands").first { $0.id == placed.id }?.asksHideUntil == true)
         p.store.setCategoryThisWeekOnly(p.cardID("Errands"), true)
         #expect(p.isThisWeekOnly("Errands") == false, "a task dated after the week keeps the card")
         p.view(weeksAhead: 1)
@@ -426,7 +419,6 @@ extension HideUntilTests {
         #expect(!p.store.setHideUntil(categoryID: p.cardID("Errands"), taskID: answered.id, .always))
         p.relaunch()
         let a = try #require(p.tasks("Errands").first { $0.id == asked.id })
-        #expect(a.asksHideUntil == true)
         #expect(a.dateRepeatShows == nil)
         let b = try #require(p.tasks("Errands").first { $0.id == answered.id })
         #expect(b.asksHideUntil == nil)
@@ -450,7 +442,6 @@ extension HideUntilTests {
         let copy = try #require(p.tasks("Errands").first { $0.carriedFrom == placed.id })
         #expect(copy.asksHideUntil == nil)
         #expect(copy.dateRepeat == .monthlyWeekday)
-        #expect(located(placed.id, in: p.store)?.task.asksHideUntil == true, "still asked on the task itself")
 
         // Past Jan 2: the one gone by stops repeating, and the next one (Feb 6) doesn't ask.
         p.pass(days: 18)
@@ -465,7 +456,6 @@ extension HideUntilTests {
         let card = p.cardID("Errands")
         let id = try #require(p.store.addTask(categoryID: card, title: "Anniversary", mode: .carryOver))
         p.store.setTaskDate(categoryID: card, taskID: id, lastDay: dk(2026, 12, 20), repeats: .yearly)
-        #expect(p.task("Anniversary", in: "Errands")?.asksHideUntil == true)
         // Nov 20 has gone by: it stays.
         #expect(!p.store.setHideUntil(categoryID: card, taskID: id, .monthBefore))
         #expect(p.task("Anniversary", in: "Errands")?.dateRepeatShows == .monthBefore)
@@ -495,7 +485,6 @@ extension HideUntilTests {
         let card = p.cardID("Errands")
         let id = try #require(p.store.addTask(categoryID: card, title: "cut hair", mode: .carryOver))
         p.store.setTaskDate(categoryID: card, taskID: id, lastDay: jan2, repeats: .monthlyWeekday, repeatWeek: 1)
-        #expect(p.task("cut hair", in: "Errands")?.asksHideUntil == true)
 
         p.pass(days: 7)
         #expect(p.week.startDay == dk(2026, 12, 7))

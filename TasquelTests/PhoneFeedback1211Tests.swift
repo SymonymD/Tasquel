@@ -21,9 +21,7 @@ struct PhoneFeedbackOrderTests {
         if first { _ = p.addTyped("Other task", in: "Errands") }
         let placed = try #require(p.smartAdd("cut hair first saturday every month", in: "Errands"))
         if !first { _ = p.addTyped("Other task", in: "Errands") }
-        let question = try #require(p.store.hideUntilQuestion)
-        #expect(question.taskID == placed.id)
-        p.store.setHideUntil(categoryID: question.categoryID, taskID: question.taskID, .always)
+        p.store.setHideUntil(categoryID: p.cardID("Errands"), taskID: placed.id, .always)
         return p
     }
 
@@ -184,7 +182,6 @@ struct PhoneFeedbackTwoAMonthTests {
         #expect(task.subtasks.isEmpty)
         #expect(task.expiresOn == p.day(2026, 12, 14))
         #expect(task.dateRepeat == .monthlyWeekday && task.dateRepeatWeek == 24)
-        #expect(p.store.hideUntilQuestion == nil)
         _ = p.pass(days: 4)  // Tue Dec 15: Dec 14's has gone by
         let scouts = p.store.weeks.flatMap { $0.categories.flatMap(\.tasks) }.filter { $0.title == "Scouts Monday" }
         #expect(scouts.contains { $0.expiresOn == p.day(2026, 12, 28) && $0.dateRepeatWeek == 24 },

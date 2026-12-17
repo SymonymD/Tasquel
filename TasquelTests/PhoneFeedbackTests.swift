@@ -102,7 +102,6 @@ struct PhoneFeedbackEveryNTests {
         #expect(task.mode == .carryOver)
         #expect(task.expiresOn == DayKey(year: 2027, month: 1, day: 19))
         #expect(task.dateRepeat == .everyDays && task.dateRepeatWeek == 40)
-        #expect(task.asksHideUntil == true, "40 days offers 1 Week Before")
         p.check("every 40 days")
     }
 
@@ -166,14 +165,13 @@ struct PhoneFeedbackDatesTests {
         p.check("dated at once")
     }
 
-    @Test("“mom's birthday march 3”: dated Mar 3, every year, and Hide Until asks at once")
+    @Test("“mom's birthday march 3”: dated Mar 3, every year, Hide Until in its options")
     func birthdayAsksAtOnce() throws {
         let p = LogicPhone(clock: TestClock(2026, 12, 10))
         let placed = try #require(p.smartAdd("mom's birthday march 3", in: "Errands"))
         let task = try #require(p.tasks("Errands").first { $0.id == placed.id })
         #expect(task.expiresOn == DayKey(year: 2027, month: 3, day: 3))
         #expect(task.dateRepeat == .yearly)
-        #expect(task.asksHideUntil == true)
         #expect(task.offeredDate == nil)
         #expect(task.title.lowercased().contains("birthday"))
     }
@@ -219,36 +217,34 @@ struct PhoneFeedbackDatesTests {
     }
 }
 
-// MARK: - Hide Until asks in a pop-up that can't be skipped (the user, 2026-12-10)
+// MARK: - Hide Until, a line in the type and mode menu (JB, 2026-12-16; a pop-up from 2026-12-10)
 
 @MainActor
 struct PhoneFeedbackHideUntilAskTests {
-    @Test("A task newly Every Month asks in the week on screen; the question names it, its date and its choices")
-    func asks() throws {
+    @Test("Nothing asks; a date's choices are its repeat's, or Week Of and Don't Hide for one that doesn't repeat")
+    func choices() throws {
         let p = LogicPhone(clock: TestClock(2026, 12, 10))
         let placed = try #require(p.smartAdd("cut hair monthly", in: "Errands"))
-        let question = try #require(p.store.hideUntilQuestion)
-        #expect(question.taskID == placed.id)
-        #expect(question.categoryID == p.cardID("Errands"))
-        #expect(question.title == "cut hair")
-        #expect(question.choices == [.weekBefore, .always])
-        #expect(question.when == "Sun, Jan 10, then every month", "\(question.when)")
-        p.store.setHideUntil(categoryID: question.categoryID, taskID: question.taskID, .always)
-        #expect(p.store.hideUntilQuestion == nil, "answered")
+        let task = try #require(p.task("cut hair", in: "Errands"))
+        #expect(task.id == placed.id && task.asksHideUntil == nil)
+        #expect(RepeatShows.choices(forDate: .monthly) == [.weekBefore, .always])
+        #expect(RepeatShows.choices(forDate: .yearly) == [.weekBefore, .monthBefore, .always])
+        #expect(RepeatShows.choices(forDate: nil) == [.weekOf, .always])
     }
 
-    @Test("Every Year offers 1 Month Before too; One-Time and past weeks don't ask")
-    func choicesAndQuiet() throws {
-        let p = LogicPhone(clock: TestClock(2026, 12, 10))
-        _ = try #require(p.smartAdd("mom's birthday march 3", in: "Errands"))
-        #expect(p.store.hideUntilQuestion?.choices == [.weekBefore, .monthBefore, .always])
-        let id = try #require(p.store.hideUntilQuestion?.taskID)
-        p.store.updateTaskMode(categoryID: p.cardID("Errands"), taskID: id, mode: .oneTime)
-        #expect(p.store.hideUntilQuestion == nil, "One-Time: each date goes into its own week, nothing to ask")
-        _ = try #require(p.smartAdd("cut hair monthly", in: "Errands"))
-        #expect(p.store.hideUntilQuestion != nil)
-        p.store.navigateToDate(p.store.currentDay.adding(days: -7).date(in: p.store.calendar))
-        #expect(p.store.hideUntilQuestion == nil, "a past week asks nothing")
+    @Test("Week Of on a date that doesn't repeat hides a Carry Over task until its date's week")
+    func weekOfOneOff() throws {
+        let p = LogicPhone(clock: TestClock(2026, 12, 16))
+        let placed = try #require(p.smartAdd("Fling straws at cat until may 15", in: "Errands"))
+        #expect(placed.weekStart == p.day(2026, 12, 14))
+        let task = try #require(p.task("Fling straws at cat", in: "Errands"))
+        #expect(task.mode == .carryOver && task.expiresOn == p.day(2027, 5, 15))
+        #expect(task.calendarPickAnswers(.weekOf, repeatChanged: false))
+        #expect(!task.calendarPickAnswers(.always, repeatChanged: false), "none saved is Don't Hide")
+        #expect(p.store.setHideUntil(categoryID: p.cardID("Errands"), taskID: task.id, .weekOf), "moved")
+        #expect(p.task("Fling straws at cat", in: "Errands") == nil)
+        let there = try #require(p.store.weeks.first { $0.categories.contains { $0.tasks.contains { $0.id == task.id } } })
+        #expect(there.startDay == p.day(2027, 5, 10), "\(there.startDay)")
     }
 
     @Test("“Don't Hide” is Show Always's new name")

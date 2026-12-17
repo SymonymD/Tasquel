@@ -5178,6 +5178,7 @@ struct DayGoneByTests {
         #expect(!store.dayHasGoneBy(7), "today hasn't")
 
         var parsed = ParsedTask(title: "Call dentist", type: .checkbox, mode: .oneTime)
+        parsed.keepsMode = true  // One-Time picked: a day gone by sends it to next week (typed, it stays here: pick 4a, 2026-12-16).
         parsed.day = 5  // Thursday
         let placed = store.placeParsedTask(parsed, categoryID: workID)
         #expect(placed?.weekStart == nextWeek)

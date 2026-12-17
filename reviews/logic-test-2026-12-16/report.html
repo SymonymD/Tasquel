@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tasquel logic test</title>
+<meta name="claude:search" content="An interactive logic test report for a weekly checklist app. It lists each rule conflict the testers found, with what happens, the cause in the code and a proposed fix, and lets the reader pick Fix or Not now for each bug and an option for each decision, saved on the page. Filters by bugs, decisions, new or older. A triage board or bug-bash summary for a QA run.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f2ec);--soft:light-dark(#4b5058,#a3b3aa);
+--rule:light-dark(#e1e4e8,#1d2e25);--panel:light-dark(#f6f7f8,#0d1d15);
+--green:light-dark(#00a862,#2fd08a);--onGreen:light-dark(#ffffff,#04110a);--mist:light-dark(#eafaf2,#0f2a1d);
+--red:light-dark(#c0262d,#ff7a7f);--redbg:light-dark(#fdeced,#3a1517);
+--amber:light-dark(#9a5b00,#ffc163);--amberbg:light-dark(#fff3dd,#33250b);
+--grey:light-dark(#6b7280,#93a39a);--greybg:light-dark(#eef0f2,#16241d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig b,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.meta{color:var(--soft);font-size:14px;margin:0 0 10px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;font-weight:700;margin:0 0 14px;max-width:22ch}
+.lede{font-size:clamp(17px,1.8vw,20px);line-height:1.45;max-width:64ch;margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.green{background:var(--green);color:var(--onGreen)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px 24px}
+.fig b{display:block;font-size:clamp(34px,4vw,48px);line-height:1;font-weight:700}
+.fig span{font-size:14px;opacity:.92}
+.chart h2{font-size:18px;margin:0 0 4px}
+.chart p{margin:0 0 12px;color:var(--soft);font-size:14px}
+.bar{display:grid;grid-template-columns:2.2em minmax(0,1fr) 2.6em;align-items:end;gap:8px;font-size:14px;margin:4px 0;min-height:36px;cursor:pointer;border:0;background:none;color:inherit;width:100%;padding:2px 0;text-align:start;font-family:inherit}
+.bar:hover .track i,.bar:focus-visible .track i{filter:brightness(1.1)}
+.bar .num{font-weight:700;color:var(--soft)}
+.lab{display:block}
+.lab em{display:block;font-style:normal;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.track{position:relative;display:block;height:8px;background:var(--panel);border-radius:4px;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:4px}
+.track i.d{background:var(--green)}
+.bar b{text-align:end}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:var(--ink)}
+.key i.d{background:var(--green)}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.tools .wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-block:10px}
+.chip{font:600 14px/1 Inter,system-ui,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.spacer{flex:1}
+.status{font-size:13px;color:var(--soft)}
+h2.sec{font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0 0 6px}
+.secnote{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.items{display:grid;gap:14px}
+.item{border:1px solid var(--rule);border-radius:12px;padding:18px clamp(14px,2vw,22px);background:var(--bg)}
+.item.picked{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start}
+.n{font:700 26px/1 "Space Grotesk",sans-serif;color:var(--green);min-width:1.6em}
+.item h3{font-size:19px;line-height:1.25;margin:2px 0 8px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+.tag{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--greybg);color:var(--grey)}
+.tag.new{background:var(--redbg);color:var(--red)}
+.tag.old{background:var(--amberbg);color:var(--amber)}
+.tag.ddt{background:var(--mist);color:var(--green)}
+.body{grid-column:2;max-width:78ch}
+.body p{margin:8px 0}
+.body .lbl{font-weight:600}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--soft);font-size:14px;min-height:32px;display:flex;align-items:center}
+code{font-size:13.5px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.pick{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.opt{font:600 14.5px/1.3 Inter,system-ui,sans-serif;text-align:start;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;max-width:100%}
+.opt small{display:block;font-weight:400;color:var(--soft);font-size:13.5px;margin-top:2px}
+.opt[aria-pressed=true]{border-color:var(--green);background:var(--mist)}
+.opt .rec{font-size:12px;font-weight:700;color:var(--green);margin-left:6px}
+.note{grid-column:2;margin-top:10px}
+textarea{width:100%;font:16px/1.4 Inter,system-ui,sans-serif;border:1px solid var(--rule);border-radius:8px;padding:10px;background:var(--panel);color:var(--ink);min-height:44px;resize:vertical}
+.list{margin:0;padding-left:20px}
+.list li{margin:6px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px 40px}
+.panel{background:var(--panel);border-radius:12px;padding:18px 20px}
+.panel h3{font-size:18px;margin:0 0 8px}
+.sendbar{background:var(--mist)}
+.sendbar .wrap{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{font:600 15px/1 Inter,system-ui,sans-serif;border:0;border-radius:10px;padding:0 18px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--rule)}
+.summary{font-size:15px;flex:1 1 280px}
+.empty{color:var(--soft);padding:20px 0}
+footer{color:var(--soft);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:600px){.body,.pick,.note{grid-column:1/-1}.n{font-size:22px}html{scroll-padding-top:150px}.tools .status{flex-basis:100%}.tools .spacer{display:none}}
+@media(prefers-reduced-motion:no-preference){.item{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <p class="meta">Tasquel 1.3 logic test · run Wed, Dec 16, 2026, midday · release-1.3 at cad118d plus the new task field work, not committed</p>
+   <h1>The new task field's rules, lived for weeks: 3 bugs, 3 decisions</h1>
+   <p class="lede">First, every earlier tester's tests ran again on today's build. Nothing came back: two of Jamal's checks expected a running goal to alert at 6 AM, which "goals take no time" now rightly stops, so those tests were updated. Then two new testers lived the new rules: goals losing their time, weeknights, the verb rule, a day gone by, and Return, ✨ and the panel's Add Task side by side. 18 checks failed for 7 causes. One was the test's own and is fixed. That leaves 3 bugs and 3 decisions. Nothing fixed yet: pick below.</p>
+  </div>
+  <div class="chart">
+   <h2>Failed checks by cause</h2>
+   <p>Tap a bar to jump to it.</p>
+   <div id="bars"></div>
+   <div class="key"><span><i></i>Bug</span><span><i class="d"></i>Decision</span></div>
+  </div>
+ </div>
+</header>
+<section class="band green">
+ <div class="wrap figs">
+  <div class="fig"><b>18</b><span>failed checks</span></div>
+  <div class="fig"><b>3</b><span>bugs</span></div>
+  <div class="fig"><b>3</b><span>decisions</span></div>
+  <div class="fig"><b>36</b><span>rules checked per step</span></div>
+  <div class="fig"><b>0</b><span>earlier checks that came back</span></div>
+  <div class="fig"><b>1,377</b><span>unit and persona tests run</span></div>
+ </div>
+</section>
+<section class="band" id="built">
+ <div class="wrap cols">
+  <div>
+   <h2 class="sec">What worked</h2>
+   <ul class="list">
+    <li><b>Return, ✨ and the panel's Add Task agree</b> on all 11 of Kofi's lines: type, mode, amount, unit, name, day, date and week. Return with Checkbox picked, and pasted lines, go in exactly as typed.</li>
+    <li><b>Goals take no time</b>: ✨ never saves a goal's time, so nothing you never saw comes back when a goal becomes a checkbox. A days task made a 2-hour goal and back keeps its 9 PM, its snooze and its Custom… alert.</li>
+    <li><b>Weeknights</b>: "study for cfp every week night at 9pm" is Mon–Fri at 9 PM; set up on a Wednesday it needs only the days left; the next week needs all five; Last Week says "2/3 days". "Weeknight dinner ideas" stays a name.</li>
+    <li><b>List names</b> ("Packing list for Maine") are Lists; "Make a list of gifts" isn't. The verb rule keeps "Buy 3 lemons" and "Design 3 logos" plain, and a model's goal for them is put right.</li>
+    <li><b>Sunday weeks, DST, a week away and relaunches</b>: all 36 rules held at every step.</li>
+   </ul>
+  </div>
+  <div class="panel">
+   <h3>Earlier testers, re-run</h3>
+   <p>All 1,377 unit and persona tests on today's build: the same 8 known items as Monday, nothing new. Jamal's two 6 AM run alerts were updated to "goals take no time".</p>
+  </div>
+ </div>
+</section>
+<nav class="tools" aria-label="Filter">
+ <div class="wrap">
+  <button class="chip" data-f="all" aria-pressed="true">All 6</button>
+  <button class="chip" data-f="bug" aria-pressed="false">Bugs</button>
+  <button class="chip" data-f="dec" aria-pressed="false">Decisions</button>
+  <button class="chip" data-f="new" aria-pressed="false">New this week</button>
+  <button class="chip" data-f="old" aria-pressed="false">Older</button>
+  <span class="spacer"></span>
+  <span class="status" id="status" aria-live="polite">Loading saved picks…</span>
+ </div>
+</nav>
+<main>
+ <section class="band" id="bugs-sec">
+  <div class="wrap">
+   <h2 class="sec">Bugs</h2>
+   <p class="secnote">Bugs: the spec says one thing and the code does another. "New" means it came with the new task field work; "older" means the code was already there.</p>
+   <div class="items" id="bugs"></div>
+  </div>
+ </section>
+ <section class="band" id="dec-sec" style="padding-top:0">
+  <div class="wrap">
+   <h2 class="sec">Decisions</h2>
+   <p class="secnote">Each rule is in the spec and fine alone; together they give the result described. My recommendation is marked.</p>
+   <div class="items" id="decs"></div>
+  </div>
+ </section>
+ <section class="band sendbar" id="send">
+  <div class="wrap">
+   <div class="summary" id="summary">No picks yet.</div>
+   <button class="btn" id="takeRec">Fix all bugs and take my recommendations</button>
+   <button class="btn alt" id="copy">Copy picks as text</button>
+  </div>
+  <div class="wrap" style="margin-top:14px">
+   <label for="other" class="lbl" style="font-weight:600">Something else</label>
+   <textarea id="other" placeholder="Anything to add, change or skip"></textarea>
+  </div>
+ </section>
+ <section class="band">
+  <div class="wrap cols">
+   <div>
+    <h2 class="sec">Known, or not the app's</h2>
+    <ul class="list">
+     <li><b>The test's own false failure</b> (5 checks): its "nothing typed is lost" rule didn't know "weeknights", "week night" or "a day" set a goal's days. Fixed in the test.</li>
+     <li><b>Monday's 8 known items</b> (the week's title by the real clock, Rosa's deadline on January's page and the rest) are unchanged.</li>
+    </ul>
+   </div>
+   <div>
+    <h2 class="sec">Checked and fine</h2>
+    <ul class="list">
+     <li>"Run 15 miles at 9am" is a 9 AM checkbox, "run 15 miles a week at 9am" a goal with no time.</li>
+     <li>A Just this week Thanksgiving card keeps every add One-Time and stays Just this week.</li>
+     <li>"Pay rent 1st of every month" paid late: one row, next month placed.</li>
+     <li>"call birch monday 3pm" typed Wednesday alerts next Monday at 3 PM, after DST ended.</li>
+     <li>The panel's days (M/W/F picked for "gym weeknights at 6am") are kept.</li>
+    </ul>
+   </div>
+  </div>
+ </section>
+ <section class="band" style="padding-top:0">
+  <div class="wrap">
+   <h2 class="sec">Questions no rule answers</h2>
+   <p class="secnote">What a tester ran into that the spec doesn't cover. My default is in each line; say so only if you want another.</p>
+   <div class="cols" id="qs"></div>
+  </div>
+ </section>
+ <section class="band" style="padding-top:0">
+  <div class="wrap cols">
+   <div class="panel">
+    <h3>The testers</h3>
+    <ul class="list">
+     <li><b>Marisol</b>, teacher in Chicago studying for the CFP on weeknights and training for a half marathon: Return for everything, a days task made a goal and back, Sunday weeks, spring break away.</li>
+     <li><b>Kofi</b>, freelance designer in New York: whole sentences through Return, ✨ and the panel, days already gone by, bills, savings, a Thanksgiving card.</li>
+    </ul>
+   </div>
+   <div class="panel">
+    <h3>Not covered, and the limits</h3>
+    <ul class="list">
+     <li>Skip on a days task; Hide Until or a week-start change on a day gone by; old goal times with a pending snooze.</li>
+     <li>The testers are AI playing people through the app's data layer, not the screen. A fake clock covers the store only. The verb rule ran with the word model on one simulator and without it on the other.</li>
+     <li>Full write-up and tests: <code>reviews/logic-test-2026-12-16/</code> (REPORT.md, tests/).</li>
+    </ul>
+   </div>
+  </div>
+ </section>
+</main>
+<footer class="band"><div class="wrap">This page is refreshed after each logic test. Picks are kept per run. Last refreshed Wed, Dec 16, 2026, early afternoon.</div></footer>
+<script>
+{
+const RUN = "2026-12-16";
+const ITEMS = [
+ {n:1,k:"bug",age:"new",ddt:0,checks:3,short:"Paying becomes a goal",
+  t:"A payment or a purchase by weight becomes a goal, its amount gone from the name",
+  what:"Kofi typed \"Pay $40 to the cleaner\" and got a $40 goal called \"Pay to the cleaner\". \"Send $200 to mom\" became \"Send to mom\" and \"Buy 2 lbs coffee\" a 2 lb goal called \"Buy coffee\". Each is done in one go, like \"Buy 3 lemons\", which stays plain.",
+  cause:"The new verb rule (ActionWords.isAmountToDo) counts pay, send and buy as verbs and dollars and pounds as effort; nothing says a payment or a purchase is done in one go.",
+  fix:"Paying, sending, buying, ordering, tipping or giving an amount is done in one go: a plain task with the amount in its name. Save, raise, earn or put aside money stays a goal."},
+ {n:2,k:"bug",age:"old",ddt:1,checks:2,short:"Saving for rent is a bill",
+  t:"\"Save $1,200 for rent by dec 1\" becomes a monthly rent bill",
+  what:"Kofi wanted to save toward rent and got a checkbox that repeats every month like a bill, with nowhere to log what he's saved. The spec says money to put by is a goal whatever it's for.",
+  cause:"The bill words (\"rent\", TypedDate.isBill) are checked before the saving words (isPriceOrTimeSpan), so the bill wins.",
+  fix:"Saving, raising or putting aside money is never a bill: it's a goal, by its date if one is typed."},
+ {n:3,k:"bug",age:"old",ddt:1,checks:2,short:"Old day reminded",
+  t:"An Every Week task moved to Wednesday still reminds you about Monday",
+  what:"Marisol typed \"lab safety check every monday\" on a Friday, so it went to next week. There she set Every Week, which brought it back to this week, and picked Wednesday on next week's copy. This week's card still says Monday, and Sunday's Date Reminder says \"Lab safety check is tomorrow\" for a Monday it no longer has.",
+  cause:"The day change moves only the copy on screen (setDayOnly's Every Week move); the earlier week's copy keeps the old date, and Date Reminders read it.",
+  fix:"A day picked on an Every Week task moves the line's untouched copies dated in that week too, so the line has one date and one reminder."},
+ {n:4,k:"dec",age:"old",ddt:1,checks:3,short:"Typed day gone by leaves",
+  t:"A weekday typed after it's gone by goes to next week; picked in the options, it stays",
+  what:"On Wednesday Kofi typed \"send acme invoice monday\": it went to next week with the \"Added to next week\" pop-up. Picking Monday in the options instead keeps it here, dated next Monday, carrying over, as your Dec 13 rule says (\"next date, stays here\"). \"by monday\" and \"due monday\" stay here too. Marisol's \"submit lab grades thursday\" typed on Friday did the same.",
+  rules:"\"A typed weekday is One-Time\" (you kept it on Monday's page) meets \"a day gone by gets next week's date and stays here\".",
+  a:"A day gone by, typed with no mode, stays here like a picked one (Carry Over until its date)", b:"Keep it: a typed day is One-Time, so it goes to next week", rec:"a",
+  why:"Typing a day and picking it should land in the same place, and a day gone by vanishing is what testers called a dealbreaker."},
+ {n:5,k:"dec",age:"old",ddt:1,checks:2,short:"Deadline goal leaves",
+  t:"A goal with a deadline in a later week leaves this week until then",
+  what:"Kofi typed \"Save $500 by dec 15\" in late October. It went into the week of Dec 13, six weeks away, so there's nothing to log savings on until then. A checkbox with \"by dec 15\" stays here, carrying over until its date.",
+  rules:"\"A deadline makes a goal One-Time\" meets \"a new task's date is by then, staying here\" (your Dec 9 rule).",
+  a:"A deadline goal stays here and carries over until its date", b:"Keep it: it waits in its date's week", rec:"a",
+  why:"A goal is worked on before its deadline, not only in that week."},
+ {n:6,k:"dec",age:"old",ddt:1,checks:1,short:"Custom… silences a days task",
+  t:"A one-off Custom… alert on a days task stops its daily alert for good",
+  what:"Marisol's \"study for cfp every week night at 9pm\" alerts each weeknight. She added one Custom… alert for Thursday at 6 PM. After it came, the 9 PM alert never came again, though the row still shows 9:00 PM with a bell.",
+  rules:"\"Custom… replaces the alert, once\" meets \"a days task keeps its time and alerts on its days\".",
+  a:"Once a Custom… alert has gone by, the daily alert at its time comes back", b:"Don't offer Custom… on a days task", c:"Leave it", rec:"a",
+  why:"A one-off extra reminder shouldn't switch off the everyday one."}
+];
+const QS = [
+ ["\"Brine turkey 24 hours\" is a 24-hour goal (waiting, not effort).","Leave: rare, and the options put it right."],
+ ["\"Repeating: team standup monday\" keeps \"Repeating:\" in the name.","Leave: modes are picked, not typed."],
+ ["Remind Me Tomorrow on Friday's weeknight alert comes Saturday.","Leave: you asked for tomorrow."],
+ ["A days task made a 2-hour goal turns Monday's tick into 60 minutes, and back again.","Leave."],
+ ["With Reminders off, a days task made a goal hides the switch until it's a days task again.","Leave: a goal has no reminder."],
+ ["\"pies thanksgiving\" keeps the holiday and carries over; \"pies thursday\" drops the day and is One-Time.","Leave, or follows decision 4."]
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const picks = {};      // n -> {choice, note}
+let other = "";
+let db = null, canSave = false;
+const status = document.getElementById("status");
+
+// Bars
+const max = Math.max(...ITEMS.map(i => i.checks));
+document.getElementById("bars").innerHTML = ITEMS.slice().sort((x,y) => y.checks - x.checks || x.n - y.n).map(i => {
+  const w = Math.max(4, Math.round(i.checks / max * 100));
+  return `<button class="bar" data-go="${i.n}" aria-label="${esc(i.n + '. ' + i.short + ', ' + i.checks + (i.checks === 1 ? ' failed check' : ' failed checks'))}"><span class="num">${i.n}</span><span class="lab"><em>${esc(i.short)}</em><span class="track"><i class="${i.k === 'dec' ? 'd' : ''}" style="width:${w}%"></i></span></span><b>${i.checks}</b></button>`;
+}).join("");
+
+function tags(i) {
+  return `<div class="tags"><span class="tag ${i.age}">${i.age === "new" ? "New this week" : "Older"}</span>${i.ddt ? '<span class="tag ddt">Day / date / time</span>' : ''}<span class="tag">${i.checks} failed check${i.checks === 1 ? '' : 's'}</span></div>`;
+}
+function opts(i) {
+  if (i.k === "bug") return [["fix","Fix",""],["later","Not now",""]];
+  return [["a","(a) " + i.a, i.rec === "a" ? "Recommended" : ""],["b","(b) " + i.b, i.rec === "b" ? "Recommended" : ""]].concat(i.c ? [["c","(c) " + i.c, i.rec === "c" ? "Recommended" : ""]] : []).concat([["later","Not now",""]]);
+}
+function card(i) {
+  const extra = i.k === "dec"
+    ? `<p><span class="lbl">Rules:</span> ${esc(i.rules)}</p><p><span class="lbl">Why I'd pick (${i.rec}):</span> ${esc(i.why)}</p>`
+    : `<p><span class="lbl">Fix:</span> ${esc(i.fix)}</p>`;
+  const cause = i.cause ? `<details><summary>Cause in the code</summary><p>${esc(i.cause)}</p></details>` : "";
+  return `<article class="item" id="item-${i.n}" data-k="${i.k}" data-age="${i.age}">
+   <div class="head"><div class="n">${i.n}</div><div><h3>${esc(i.t)}</h3>${tags(i)}</div>
+   <div class="body"><p>${esc(i.what)}</p>${extra}${cause}</div>
+   <div class="pick" role="group" aria-label="${esc('Pick for ' + i.n)}">${opts(i).map(([v,l,r]) => `<button class="opt" data-n="${i.n}" data-v="${v}" aria-pressed="false">${esc(l)}${r ? `<span class="rec">${r}</span>` : ''}</button>`).join("")}</div>
+   <div class="note"><label class="status" for="note-${i.n}">Note (optional)</label><textarea id="note-${i.n}" data-note="${i.n}" rows="1" placeholder="Anything about this one"></textarea></div>
+   </div></article>`;
+}
+document.getElementById("bugs").innerHTML = ITEMS.filter(i => i.k === "bug").map(card).join("");
+document.getElementById("decs").innerHTML = ITEMS.filter(i => i.k === "dec").map(card).join("");
+document.getElementById("qs").innerHTML = `<ul class="list">${QS.slice(0,5).map(q => `<li>${esc(q[0])} <i>${esc(q[1])}</i></li>`).join("")}</ul><ul class="list">${QS.slice(5).map(q => `<li>${esc(q[0])} <i>${esc(q[1])}</i></li>`).join("")}</ul>`;
+
+function paint(n) {
+  const p = picks[n] || {};
+  document.querySelectorAll(`.opt[data-n="${n}"]`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === p.choice)));
+  const ta = document.getElementById("note-" + n);
+  if (ta && document.activeElement !== ta) ta.value = p.note || "";
+  document.getElementById("item-" + n).classList.toggle("picked", !!p.choice && p.choice !== "later");
+}
+function summaryText() {
+  const fix = ITEMS.filter(i => i.k === "bug" && picks[i.n]?.choice === "fix").map(i => i.n);
+  const dec = ITEMS.filter(i => i.k === "dec" && ["a","b","c"].includes(picks[i.n]?.choice)).map(i => i.n + picks[i.n].choice);
+  const later = ITEMS.filter(i => picks[i.n]?.choice === "later").map(i => i.n);
+  const parts = [];
+  if (fix.length) parts.push("Fix " + fix.join(", ") + ".");
+  if (dec.length) parts.push(dec.join(", ") + ".");
+  if (later.length) parts.push("Not now: " + later.join(", ") + ".");
+  const notes = ITEMS.filter(i => picks[i.n]?.note).map(i => i.n + ": " + picks[i.n].note);
+  if (notes.length) parts.push("Notes: " + notes.join(" · "));
+  if (other.trim()) parts.push("Also: " + other.trim());
+  return parts.join(" ");
+}
+function paintSummary() {
+  const t = summaryText();
+  const picked = ITEMS.filter(i => picks[i.n]?.choice).length;
+  document.getElementById("summary").textContent = t ? `${picked} of ${ITEMS.length} picked. ${t}` : "No picks yet. Pick on each item, or take my recommendations in one go.";
+}
+function paintAll() { ITEMS.forEach(i => paint(i.n)); paintSummary(); }
+
+const pending = {};
+async function save(n) {
+  if (!canSave) { status.textContent = "Not saved here: copy your picks into the thread instead."; return; }
+  const id = RUN + "_" + n;
+  const data = n === "other" ? {run: RUN, item: "other", note: other, at: new Date().toISOString()}
+                             : {run: RUN, item: String(n), choice: picks[n]?.choice || "", note: picks[n]?.note || "", at: new Date().toISOString()};
+  if (pending[id]) { pending[id].again = true; return; }
+  pending[id] = {again: false};
+  status.textContent = "Saving…";
+  try {
+    await db.doc("picks/" + id).set(data);
+    status.textContent = "Saved";
+  } catch (e) {
+    status.textContent = (e && e.code === "invalid_argument") ? "This view can't save picks: copy them into the thread." : "Couldn't save just now. Try again.";
+    if (e && e.code === "invalid_argument") canSave = false;
+  }
+  const again = pending[id].again; delete pending[id];
+  if (again) save(n);
+}
+
+document.addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (chip) {
+    document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+    const f = chip.dataset.f;
+    document.querySelectorAll(".item").forEach(it => {
+      const show = f === "all" || (f === "bug" && it.dataset.k === "bug") || (f === "dec" && it.dataset.k === "dec") || (f === "new" && it.dataset.age === "new") || (f === "old" && it.dataset.age === "old");
+      it.hidden = !show;
+    });
+    document.getElementById("bugs-sec").hidden = f === "dec";
+    document.getElementById("dec-sec").hidden = f === "bug";
+    return;
+  }
+  const bar = e.target.closest(".bar");
+  if (bar) {
+    document.querySelector('.chip[data-f="all"]').click();
+    const el = document.getElementById("item-" + bar.dataset.go);
+    el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+    el.querySelector(".opt")?.focus({preventScroll: true});
+    return;
+  }
+  const opt = e.target.closest(".opt");
+  if (opt) {
+    const n = Number(opt.dataset.n);
+    const cur = picks[n]?.choice;
+    picks[n] = {...(picks[n] || {}), choice: cur === opt.dataset.v ? "" : opt.dataset.v};
+    paint(n); paintSummary(); save(n);
+    return;
+  }
+  if (e.target.id === "takeRec") {
+    ITEMS.forEach(i => {
+      if (picks[i.n]?.choice) return;
+      picks[i.n] = {...(picks[i.n] || {}), choice: i.k === "bug" ? "fix" : i.rec};
+    });
+    paintAll();
+    (async () => { for (const i of ITEMS) await save(i.n); })();
+    return;
+  }
+  if (e.target.id === "copy") {
+    const t = summaryText() || "No picks yet.";
+    navigator.clipboard.writeText(t).then(() => { status.textContent = "Copied"; }, () => { status.textContent = "Couldn't copy: select the summary text instead."; });
+  }
+});
+const timers = {};
+document.addEventListener("input", e => {
+  const ta = e.target;
+  if (ta.id === "other") { other = ta.value; paintSummary(); clearTimeout(timers.o); timers.o = setTimeout(() => save("other"), 700); return; }
+  if (!ta.dataset.note) return;
+  const n = Number(ta.dataset.note);
+  picks[n] = {...(picks[n] || {}), note: ta.value};
+  paintSummary();
+  clearTimeout(timers[n]); timers[n] = setTimeout(() => save(n), 700);
+});
+
+paintAll();
+
+// Saved picks
+(async () => {
+  const wait = setTimeout(() => { status.textContent = "Saved picks can't be reached yet."; }, 10000);
+  try {
+    db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+  } catch (e) { db = null; }
+  if (!db) { clearTimeout(wait); status.textContent = "Picks aren't saved in this view: copy them into the thread."; return; }
+  canSave = true;
+  db.collection("picks").where("run", "==", RUN).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(wait);
+    snap.docs.forEach(d => {
+      const v = d.data() || {};
+      if (v.item === "other") {
+        if (document.activeElement?.id !== "other") { other = String(v.note || ""); document.getElementById("other").value = other; }
+        return;
+      }
+      const n = Number(v.item);
+      if (!ITEMS.some(i => i.n === n)) return;
+      picks[n] = {choice: String(v.choice || ""), note: String(v.note || "")};
+      paint(n);
+    });
+    paintSummary();
+    if (!snap.metadata.fromCache && status.textContent.startsWith("Loading")) status.textContent = "Picks save as you go";
+  }, err => {
+    clearTimeout(wait);
+    status.textContent = "Saved picks can't be loaded: copy them into the thread.";
+  });
+})();
+}
+</script>
+</body>
+</html>

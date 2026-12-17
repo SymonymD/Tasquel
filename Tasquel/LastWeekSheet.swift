@@ -189,9 +189,11 @@ struct LastWeekSheet: View {
     /// as behind on a date that hadn't come).
     @ViewBuilder
     private func carriedOverSection(_ rollUp: WeekRollUp) -> some View {
-        let thisWeek = rollUp.throughWeek.adding(days: 7)
+        // Still ahead of today, not only of this week's start (the 2026-12-16 review: opened on
+        // a Wednesday, Monday's and Tuesday's dates, already late, were "still to come").
+        let from = max(rollUp.throughWeek.adding(days: 7), store.currentDay)
         let toCome = rollUp.carriedOver.filter { item in
-            item.task.isPastDue != true && item.task.expiresOn.map { $0 >= thisWeek } == true
+            item.task.isPastDue != true && item.task.expiresOn.map { $0 >= from } == true
         }
         let unfinished = rollUp.carriedOver.filter { item in !toCome.contains { $0.id == item.id } }
         let hint = onShow == nil ? "Drop takes one out of this week." : "Go shows one in its card. Drop takes it out of this week."

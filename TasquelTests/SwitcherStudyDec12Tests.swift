@@ -457,7 +457,6 @@ struct SwitcherStudyDec12Tests {
         #expect(RepeatShows.defaultChoice(for: .everyDays, week: 7) == .always, "none saved: Don't Hide, there every week")
         #expect(DateRepeat.everyDays.comesBack(before: Self.d(3, 22), shows: nil, week: 7) == nil, "none saved: at once")
         #expect(DateRepeat.everyDays.comesBack(before: Self.d(3, 15), shows: .weekOf, week: 7) == Self.d(3, 15))
-        #expect(!ChecklistTask.newlyAsksHideUntil(.everyDays, week: 7, had: nil, mode: .repeating), "no question box")
         #expect(RepeatShows.choices(for: .everyDays, week: 14).isEmpty, "every 2 weeks unchanged")
     }
 

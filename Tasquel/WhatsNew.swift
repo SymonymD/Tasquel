@@ -19,6 +19,9 @@ enum WhatsNew {
     }
 
     static let items: [Item] = [
+        Item(symbol: "text.cursor", title: "Add Task Reads as You Type",
+             detail: "Type “run 5 miles a week” or “study every weeknight at 9pm” and the button in the middle of the bar over the keyboard shows what it will be. Return adds it that way. Tap that button to change the type, the mode, the day or the time first.",
+             color: .purple),
         Item(symbol: "bell.badge", title: "Reminders at a Time",
              detail: "Give a task a time and an alert: at the time, a few minutes before, a day or a week before, or on a date and time of your own. Check a task off right from its notification, or have it remind you again in an hour or tomorrow. Settings ▸ Reminders sets when reminders before a date come.",
              color: .orange),

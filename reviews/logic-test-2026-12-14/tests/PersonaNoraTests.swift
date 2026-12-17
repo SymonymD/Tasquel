@@ -209,8 +209,8 @@ final class NoraLife {
             type("invoice2", "Invoice Acme Fri", in: "Money", stepName: "S1 ✨ typed again, step 8")
             type("invoice14", "invoice acme jan 14", in: "Money", stepName: "S1 ✨ typed a date a week on, step 9")
             if live {
-                // The day tasks went into next week (their days had gone by on Sunday): look there.
-                phone.view(weeksAhead: 1)
+                // The day tasks stay here, dated next week (their days had gone by on Sunday; pick
+                // 4a, 2026-12-16: until then they went into next week).
                 let money = phone.card("Money")
                 let inv = shown(ids["invoice"])?.task, inv2 = shown(ids["invoice2"])?.task, inv14 = copy(ids["invoice14"])?.task
                 log("invoice: \(inv.map(desc) ?? "-") / again: \(inv2.map(desc) ?? "-") / jan 14: \(inv14.map(desc) ?? "-")")
@@ -230,7 +230,7 @@ final class NoraLife {
                 // Date Reminders: Smart Add made the day tasks One-Time (a day said is One-Time):
                 // "is tomorrow".
                 for (key, dateDay) in [("invoice", day(1, 7)), ("flour", day(1, 4)), ("ovens", day(1, 8)), ("supplier", day(1, 3))] {
-                    let title = shown(ids[key])?.task.title ?? key
+                    let title = shown(ids[key])?.task.title ?? s.weeks.flatMap { $0.categories.flatMap(\.tasks) }.first { $0.id == ids[key] }?.title ?? key  // "tomorrow" is in next week
                     let r = s.expiryReminders.filter { $0.title.hasPrefix(title) && $0.day == dateDay }
                     expect(!r.isEmpty, "S1 no Date Reminder on \(dateDay) for “\(title)”")
                 }
