@@ -83,6 +83,14 @@ struct ViewTypeDepthTests {
         #expect(depth <= Self.budget, "AddRowBar nests \(depth) deep")
     }
 
+    /// The tour's Smart Add drawing with its keyboard bar (1.3), also Help ▸ Tasks' graphic.
+    @Test("The Smart Add drawing stays shallow")
+    func smartAddDrawingDepth() {
+        let depth = genericDepth(of: type(of: SmartAddAnimation().content(.finished)))
+        print("VIEW-TYPE-DEPTH SmartAddAnimation.content: \(depth)")
+        #expect(depth <= Self.budget, "SmartAddAnimation nests \(depth) deep")
+    }
+
     /// What the popup measured once its row's ladder was erased (2026-12-15), so it doesn't
     /// grow without a look. Raise it only after the popup has opened in a simulator held to
     /// the phone's stack (`PhoneStack`) and on a phone.

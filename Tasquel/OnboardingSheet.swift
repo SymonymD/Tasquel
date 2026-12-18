@@ -160,7 +160,7 @@ struct OnboardingSheet: View {
                             "Check off a checkbox, work toward a goal like 50 push-ups, or fill a list like Groceries. Goals and lists check themselves off when they're done.")
                 // Smart Add, only where it can run (Apple Intelligence on).
                 if SmartAddParser.current.isAvailable {
-                    Text("\(Image(systemName: "sparkles")) Or type it in your own words, like “Gym 3x per week”, and tap the sparkles to set it up for you.")
+                    Text("\(Image(systemName: "sparkles")) \(Text(LocalizedStringKey(Self.smartAddTypesLine)))")
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary(theme, rc: rc))
                         .multilineTextAlignment(.center)
@@ -182,8 +182,7 @@ struct OnboardingSheet: View {
                             then: buttonFirst ? AnyView(calendarButton) : nil)
                 if !buttonFirst { calendarButton }
             case .smartAdd:
-                featureText("Smart Add",
-                            "Type a task in your own words, like “Gym 3x per week”, and tap the sparkles: it becomes a repeating goal of 3. “Meditate 10 min daily” becomes 70 minutes for the week, 10 a tap. If it guessed wrong, tap Undo in the note under the new task.")
+                featureText("Smart Add", LocalizedStringKey(Self.smartAddDetail))
             case .tidyUp:
                 featureText("Tidy Up",
                             "Deleting doesn't ask first: tap Undo in the message to bring it back. Pull the cards down from the top and let go to close them all.")
@@ -246,6 +245,12 @@ struct OnboardingSheet: View {
         }
         .padding(.horizontal, sideMargin)
     }
+
+    /// Smart Add's words on the types page (where it runs) and its own page. Since 1.3 ✨ Smart
+    /// Add is on the bar over the keyboard and Return reads the words too; until then the
+    /// sparkles were a button in the card ("tap the sparkles"). `tourSmartAddWordsPointToTheBar`.
+    static let smartAddTypesLine = "Or type it in your own words, like “Gym 3x per week”, and press Return or tap ✨ Smart Add on the bar over the keyboard."
+    static let smartAddDetail = "Type a task in your own words, like “Gym 3x per week”, and press Return or tap ✨ Smart Add on the bar over the keyboard: it becomes a repeating goal of 3. “Meditate 10 min daily” becomes 70 minutes for the week, 10 a tap. If it guessed wrong, tap Undo in the note under the new task."
 
     private func finishOnboarding() {
         store.dismissWelcome()

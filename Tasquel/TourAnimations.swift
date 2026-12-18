@@ -6,8 +6,11 @@ import SwiftUI
 
 // MARK: - Smart Add Animation
 //
-// "gym 3x per week" is typed, the sparkles button is tapped, and the words become a
-// repeating goal of 3, with the "Added … · Undo" note under it.
+// "gym 3x per week" is typed in the card's Add Task field; the bar over the keyboard under the
+// card lights as the words are read (its type and mode button showing a goal that repeats, ✨
+// Smart Add growing to its words), ✨ Smart Add is tapped, and the words become a repeating goal
+// of 3, with the "Added … · Undo" note under it. Since 1.3 Smart Add is on that bar; until then
+// the sparkles were a button beside the field, in the card.
 
 struct SmartAddAnimation: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,11 +30,12 @@ struct SmartAddAnimation: View {
     struct Values {
         var opacity = 0.0
         var typed = 0.0      // how much of the words is typed, 0...1
-        var tap = 0.0        // the sparkles tap
+        var lit = 0.0        // the bar's buttons lit, the words read
+        var tap = 0.0        // the tap on the bar's ✨ Smart Add
         var added = 0.0      // the new goal row
         var note = 0.0       // "Added … · Undo"
 
-        static let finished = Values(opacity: 1, typed: 0, tap: 1, added: 1, note: 1)
+        static let finished = Values(opacity: 1, typed: 0, lit: 0, tap: 1, added: 1, note: 1)
     }
 
     static let words = "gym 3x per week"
@@ -50,6 +54,14 @@ struct SmartAddAnimation: View {
             LinearKeyframe(1, duration: 0.7)
             LinearKeyframe(0, duration: 0.05)
             LinearKeyframe(0, duration: 3.45)
+        }
+        // Lit once "3x" is read, out as the field clears for the next task.
+        KeyframeTrack(\.lit) {
+            LinearKeyframe(0, duration: 1.4)
+            SpringKeyframe(1, duration: 0.3, spring: .bouncy)
+            LinearKeyframe(1, duration: 0.85)
+            LinearKeyframe(0, duration: 0.2)
+            LinearKeyframe(0, duration: 3.25)
         }
         KeyframeTrack(\.tap) {
             LinearKeyframe(0, duration: 2.1)
@@ -70,9 +82,22 @@ struct SmartAddAnimation: View {
 
     func content(_ v: Values) -> some View {
         let shown = String(Self.words.prefix(Int((Double(Self.words.count) * v.typed).rounded())))
-        return VStack(alignment: .leading, spacing: 7) {
+        return VStack(spacing: 6) {
+            // Behind an `AnyView`: nested in full, the drawing's type was 24 deep
+            // (`smartAddDrawingDepth`, budget 20).
+            AnyView(card(v, shown: shown))
+            SmartAddBarDrawing(lit: v.lit, tap: v.tap)
+        }
+        .frame(width: 240, height: 160)
+        .opacity(v.opacity)
+        .accessibilityHidden(true)
+    }
+
+    /// The card: its Add Task field at the top, the goal Smart Add made and its note.
+    private func card(_ v: Values, shown: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             Illustration.label("FITNESS")
-            // The add-task row, at the card's top: the words being typed, and the sparkles button.
+            // The add-task row, at the card's top: the words being typed.
             HStack(spacing: 6) {
                 Image(systemName: "plus.circle").font(.system(size: 9)).foregroundStyle(.secondary)
                 HStack(spacing: 1) {
@@ -88,12 +113,6 @@ struct SmartAddAnimation: View {
                 .padding(.horizontal, 5)
                 .frame(maxWidth: .infinity, minHeight: 15, alignment: .leading)
                 .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
-                Image(systemName: "sparkles").font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(.tint)
-                    .padding(.horizontal, 5).padding(.vertical, 3)
-                    .background(.tint.opacity(0.15), in: Capsule())
-                    .overlay(Capsule().stroke(.tint.opacity(0.4), lineWidth: 0.75))
-                    .overlay { Illustration.ripple(v.tap) }
             }
             .frame(height: 16)
             // The goal Smart Add made under the field, and its note under it (their room opens
@@ -127,16 +146,80 @@ struct SmartAddAnimation: View {
                 Illustration.bar(width: 58, check: 1)
             }
         }
-        .padding(12)
+        .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(width: 196, alignment: .leading)
         .background(Illustration.cardBackground())
-        .frame(width: 240, height: 160)
-        .opacity(v.opacity)
-        .accessibilityHidden(true)
     }
 
     private func row<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 8) { content() }.frame(height: 16)
+    }
+}
+
+/// The bar over the keyboard as the Smart Add drawing shows it, with the keys' first row
+/// under it: the type and mode button in the middle (a goal that repeats once the words are
+/// read, lit), ✨ Smart Add right of it (the sparkle alone until lit, then its words), Done at
+/// the right. A view of its own, so the drawing's type stays shallow (`smartAddDrawingDepth`).
+struct SmartAddBarDrawing: View {
+    var lit: Double
+    var tap: Double
+
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                Spacer(minLength: 0)
+                typeAndMode
+                smartAdd
+                Text(verbatim: "Done").font(.system(size: 8, weight: .semibold)).foregroundStyle(.tint)
+                    .padding(.leading, 2)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 22)
+            keys
+        }
+        .padding(.top, 2)
+        .frame(width: 228, height: 36, alignment: .top)
+        .background(Color.primary.opacity(0.07),
+                    in: UnevenRoundedRectangle(topLeadingRadius: 10, topTrailingRadius: 10, style: .continuous))
+        .clipped()
+    }
+
+    private var typeAndMode: some View {
+        HStack(spacing: 4) {
+            Image(systemName: lit > 0.5 ? "target" : "checkmark.circle")
+            Image(systemName: lit > 0.5 ? "repeat" : "arrow.uturn.forward")
+            Image(systemName: "chevron.down").font(.system(size: 5.5, weight: .bold))
+        }
+        .font(.system(size: 7.5, weight: .semibold))
+        .foregroundStyle(lit > 0.5 ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        .padding(.horizontal, 10).frame(height: 15)
+        .background(.tint.opacity(0.22 * lit), in: Capsule())
+        .overlay(Capsule().stroke(lit > 0.5 ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.primary.opacity(0.15)), lineWidth: 1))
+    }
+
+    private var smartAdd: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "sparkles").font(.system(size: 7.5, weight: .bold))
+            Text(verbatim: "Smart Add").font(.system(size: 7.5, weight: .semibold))
+                .fixedSize()
+                .frame(width: 44 * lit, alignment: .leading)
+                .opacity(lit)
+                .clipped()
+        }
+        .foregroundStyle(.tint)
+        .padding(.horizontal, 6).frame(height: 15)
+        .background(.tint.opacity(0.22 * lit), in: Capsule())
+        .overlay(Capsule().stroke(.tint.opacity(lit), lineWidth: 1))
+        .overlay { Illustration.ripple(tap) }
+    }
+
+    /// The keys' first row, cut off by the drawing's edge.
+    private var keys: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<10, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: 2).fill(TourCardStyle()).frame(width: 17, height: 12)
+            }
+        }
     }
 }
 

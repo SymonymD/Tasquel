@@ -4331,7 +4331,7 @@ func smartAddNewRules(text: String, model: TaskMode, title: String, type: TaskTy
     let smart = KeyframeTimeline(initialValue: SmartAddAnimation.Values()) { SmartAddAnimation.timeline }
     #expect(abs(smart.duration - 6) < 0.001)
     let smartRest = smart.value(time: 5.0), smartDone = SmartAddAnimation.Values.finished
-    for path in [\SmartAddAnimation.Values.typed, \.tap, \.added, \.note] {
+    for path in [\SmartAddAnimation.Values.typed, \.lit, \.tap, \.added, \.note] {
         #expect(abs(smartRest[keyPath: path] - smartDone[keyPath: path]) < 0.05)
     }
     let tidy = KeyframeTimeline(initialValue: TidyUpAnimation.Values()) { TidyUpAnimation.timeline }
@@ -4346,6 +4346,29 @@ func smartAddNewRules(text: String, model: TaskMode, title: String, type: TaskTy
     for path in [\GoalStepsAnimation.Values.progress, \.plusTap, \.minusTap, \.check] {
         #expect(abs(goalRest[keyPath: path] - goalDone[keyPath: path]) < 0.05)
     }
+}
+
+/// The keyboard bar in the Smart Add drawing (1.3: ✨ Smart Add is on the bar over the keyboard,
+/// not in the card): it lights while the words are typed, the tap lands on it while it's lit,
+/// and it goes out once the field clears for the next task.
+@Test func smartAddDrawingTapsTheBar() {
+    let smart = KeyframeTimeline(initialValue: SmartAddAnimation.Values()) { SmartAddAnimation.timeline }
+    #expect(smart.value(time: 0.3).lit < 0.05, "unlit before anything is typed")
+    let tapMiddle = smart.value(time: 2.3)
+    #expect(tapMiddle.lit > 0.95 && tapMiddle.tap > 0.2, "the tap lands on a lit Smart Add")
+    #expect(smart.value(time: 1.9).typed > 0.95 && smart.value(time: 1.9).lit > 0.95)
+    #expect(smart.value(time: 4.0).lit < 0.05, "out again once the field is clear")
+}
+
+/// The tour's Smart Add words say where Smart Add is in 1.3: on the bar over the keyboard,
+/// with Return reading the words too (it was "tap the sparkles", in the card).
+@Test func tourSmartAddWordsPointToTheBar() {
+    for words in [OnboardingSheet.smartAddTypesLine, OnboardingSheet.smartAddDetail] {
+        #expect(words.contains("press Return or tap ✨ Smart Add on the bar over the keyboard"), "\(words)")
+        #expect(!words.contains("tap the sparkles"), "\(words)")
+    }
+    #expect(OnboardingSheet.smartAddDetail.contains("it becomes a repeating goal of 3"))
+    #expect(OnboardingSheet.smartAddDetail.contains("tap Undo in the note under the new task"))
 }
 
 // MARK: - This Week Only, Turned On and Off

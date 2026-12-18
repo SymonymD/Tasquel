@@ -216,4 +216,15 @@ final class DesignTourUITests: XCTestCase {
             snap("36-tour-\(i)")
         }
     }
+
+    /// Help ▸ Tasks, whose graphic is the tour's Smart Add drawing where Smart Add runs.
+    @MainActor func test13HelpTasks() {
+        let app = launch()
+        guard tapIfThere(app.buttons["Settings"]) else { return }
+        let help = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "How to Use Tasquel")).firstMatch
+        for _ in 0..<6 where !(help.exists && help.isHittable) { app.swipeUp() }
+        guard tapIfThere(help) else { return }
+        guard tapIfThere(app.buttons["Tasks"].firstMatch) else { return }
+        snap("37-help-tasks")
+    }
 }
